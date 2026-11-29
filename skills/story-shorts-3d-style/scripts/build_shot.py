@@ -546,7 +546,8 @@ def build(project, shot_id, outdir, quality, engine, stills, blend_only, render_
         return
     bpy.ops.render.render(animation=True)
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", str(fps), "-i", os.path.join(outdir, "frames", "%04d.png"),
-                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "16", os.path.join(outdir, "shot.mp4")], check=True)
+                    "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "16",
+                    os.path.join(outdir, "shot.mp4")], check=True)
 
 
 def main():

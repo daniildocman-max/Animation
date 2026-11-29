@@ -65,7 +65,7 @@ def main():
     cmd = ["ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex", ";".join(fc), "-map", f"[{vlabel}]"]
     if alabel:
         cmd += ["-map", f"[{alabel}]", "-c:a", "aac", "-b:a", "192k", "-shortest"]
-    cmd += ["-c:v", "libx264", "-profile:v", "high", "-crf", str(a.crf), "-preset", "medium", "-movflags", "+faststart", a.out]
+    cmd += ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-profile:v", "high", "-r", str(a.fps), "-crf", str(a.crf), "-preset", "medium", "-movflags", "+faststart", a.out]
     subprocess.run(cmd, check=True)
     print(f"final: {a.out}  ({dur(a.out):.2f}s, {len(a.shots)} shots)")
 
