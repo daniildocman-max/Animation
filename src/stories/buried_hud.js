@@ -147,7 +147,7 @@ export class HUD {
       const pts = [P(c.TUBE_X + 0.25, 0.9, c.CZ + 0.05), P(c.TUBE_X + 0.25, c.CB + c.CH + 0.15, c.CZ + 0.05), P(c.TUBE_X - 0.05, c.CB + 0.5, c.CZ + 0.4)];
       this.arrowDashed(pts, t * 1.6, k);
       if (t > 23.0) this.callout('ВОЗДУХ', pts[1][0], pts[1][1] - 40 * s, pts[1][0] + 260 * s, pts[1][1] - 260 * s, seg(t, 23.0, 23.5), { color: '#ffffff' }); }
-    if (t > 24.9 && t < 27.6) { const [x, y] = this.proj(c.hand, cam); this.callout('ВЕРЁВКА', x, y, x + 200 * s, y - 280 * s, seg(t, 24.9, 25.45)); }
+    if (t > 24.9 && t < 25.85) { const [x, y] = this.proj(c.hand, cam); this.callout('ВЕРЁВКА', x, y, x + 200 * s, y - 280 * s, seg(t, 24.9, 25.45)); }
     if (t > 26.75 && t < 28.6) { const [x, y] = P(c.BELL.x, 1.2, c.BELL.z); this.callout('КОЛОКОЛЬЧИК', x + 10 * s, y, x + 40 * s, y - 330 * s, seg(t, 26.75, 27.3)); }
     if (t > 28.75 && t < 30.6) { const [x, y] = P(c.BELL.x, 1.3, c.BELL.z); const k = clamp((t - 28.75) * 4) * (1 - seg(t, 30.2, 30.6)); this.ringWaves(x, y, t, k); this.text('ДЗИНЬ!', x - 40 * s, y - 210 * s, 90 * s, '#ffd21f', { scale: (0.85 + 0.15 * Math.abs(Math.sin(t * 20))) * easeOutBack(clamp((t - 28.75) * 4), 2) * (1 - seg(t, 30.3, 30.6)), rot: Math.sin(t * 18) * 0.08 }); }
     if (t > 30.75 && t < 31.6 && c.guard.group.visible) { const [x, y] = this.headTop(c.guard, cam, 0.35); this.exclaim(x, y - 60 * s, seg(t, 30.75, 31.3), 0.85); }
