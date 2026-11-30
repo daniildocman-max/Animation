@@ -23,7 +23,7 @@ class Limb {
   constructor(parent, mat, w, z) {
     this.a = new THREE.Mesh(UNIT, mat); this.b = new THREE.Mesh(UNIT, mat);
     this.j0 = new THREE.Mesh(DISC, mat); this.j1 = new THREE.Mesh(DISC, mat);
-    for (const m of [this.a, this.b, this.j0, this.j1]) { m.position.z = z; parent.add(m); m.castShadow = true; }
+    for (const m of [this.a, this.b, this.j0, this.j1]) { m.position.z = z; parent.add(m); }
     this.j0.scale.setScalar(w); this.j1.scale.setScalar(w); this.w = w;
   }
   set(p0, p1, p2) {
@@ -71,7 +71,7 @@ export class Char {
     const shirtDark = m('shirtDark', new THREE.Color(def.shirt).lerp(C(0x000000), 0.25).getHex());
     const shoeHi = m('shoeHi', 0x3a3a3a);
     this.lineMat = line;
-    const out = (shape, mat, z, parent, lw = LW, res) => { const o = outlined(shape, mat, lw, { lineMat: line, res }); o.position.z = z; parent.add(o); o.traverse((x) => { if (x.isMesh) x.castShadow = true; }); return o; };
+    const out = (shape, mat, z, parent, lw = LW, res) => { const o = outlined(shape, mat, lw, { lineMat: line, res }); o.position.z = z; parent.add(o); return o; };
     this.out = out;
 
     // ---- legs + shoes (in body space) ----
@@ -112,7 +112,7 @@ export class Char {
 
     // ---- arms (in body space, drawn over torso, under sleeves) ----
     this.arms = [new Limb(this.body, line, LIMB * 0.92, 0.05), new Limb(this.body, line, LIMB * 0.92, 0.05)];
-    this.hands = [0, 1].map(() => { const g = new THREE.Group(); this.body.add(g); g.position.z = 0.065; const d = new THREE.Mesh(DISC, line); d.scale.setScalar(0.14); d.castShadow = true; g.add(d); return g; });
+    this.hands = [0, 1].map(() => { const g = new THREE.Group(); this.body.add(g); g.position.z = 0.065; const d = new THREE.Mesh(DISC, line); d.scale.setScalar(0.14); g.add(d); return g; });
 
     // ---- head ----
     this.head = new THREE.Group(); this.torso.add(this.head); this.head.position.set(0, 0.8, 0.08);
@@ -126,7 +126,7 @@ export class Char {
     // ghost bits
     this.tail = null; this.halo = null;
     if (def.ghost) this.makeGhost();
-    this.soot = 0; this.time = 0;
+    this.soot = 0; this.time = 0; this.tint = new THREE.Color(1, 1, 1);
   }
 
   buildFace(line, skin) {
@@ -168,6 +168,7 @@ export class Char {
     // sweat drop
     const ds = new THREE.Shape(); ds.moveTo(0, 0.06); ds.quadraticCurveTo(0.035, 0.0, 0.03, -0.02); ds.absarc(0, -0.02, 0.03, 0, Math.PI, true); ds.quadraticCurveTo(-0.035, 0.0, 0, 0.06);
     this.sweat = outlined(ds, 0x8fd3ff, 0.018, { lineMat: line }); this.sweat.position.set(0.25, 0.14, 0.01); this.head.add(this.sweat);
+    this.tears = [-1, 1].map((sg) => { const tr = outlined(ds, 0x8fd3ff, 0.016, { lineMat: line }); tr.scale.setScalar(0.7); tr.position.set(sg * 0.12, -0.05, 0.02); this.face.add(tr); tr.userData.s = sg; return tr; });
     // red face tint (strain)
     this.redFace = new THREE.Mesh(new THREE.ShapeGeometry(ellipseShape(0.3, 0.28), 40), new THREE.MeshBasicMaterial({ color: 0xff4a3a, transparent: true, opacity: 0 }));
     this.redFace.position.set(-0.02, 0.0, 0.0015); this.head.add(this.redFace);
@@ -201,9 +202,8 @@ export class Char {
   makeGhost() {
     for (const l of this.legs) l.visible = false;
     for (const s of this.shoes) s.visible = false;
-    const pale = (mat, k) => { mat.color.copy(mat.userData.base).lerp(C(0xe8f3ff), k); };
-    for (const k in this.mats) if (k !== 'line') pale(this.mats[k], 0.62);
-    this.mats.line.color.set(0x2c3e5a);
+    for (const k in this.mats) if (k !== 'line') this.mats[k].userData.base.lerp(C(0xe8f3ff), 0.62);
+    this.mats.line.userData.base.set(0x2c3e5a);
     // tail
     const ts = smoothShape([[-0.2, 0.05], [0.2, 0.05], [0.22, -0.2], [0.14, -0.38], [0.18, -0.55], [0.05, -0.48], [-0.04, -0.62], [-0.1, -0.45], [-0.2, -0.36], [-0.22, -0.15]]);
     this.tail = this.out(ts, this.mats.shirt, 0.015, this.torso, LW, 100);
@@ -215,11 +215,14 @@ export class Char {
     this.halo = hg;
   }
 
-  setSoot(k) {
-    this.soot = k;
+  setSoot(k) { this.soot = k; }
+  setTint(c) { this.tint.copy(c); }
+  updateColors() {
     const dark = C(0x2a2522);
-    for (const n of ['skin', 'skinShade', 'shirt', 'shirtLight', 'shirtDark']) {
-      const m = this.mats[n]; m.color.copy(m.userData.base).lerp(dark, k * (n.startsWith('skin') ? 0.85 : 0.7));
+    for (const n in this.mats) {
+      const m = this.mats[n]; m.color.copy(m.userData.base);
+      if (n !== 'line' && this.soot > 0) m.color.lerp(dark, this.soot * (n.startsWith('skin') ? 0.85 : 0.7));
+      if (n !== 'line') m.color.multiply(this.tint);
     }
   }
 
@@ -305,6 +308,8 @@ export class Char {
     this.sweat.visible = !!face.sweat;
     if (face.sweat) { const k = typeof face.sweat === 'number' ? face.sweat : 0; this.sweat.position.y = 0.14 - k * 0.12; this.sweat.position.x = 0.25 + k * 0.03; }
     this.redFace.material.opacity = (face.red || 0) * 0.55;
+    for (const tr of this.tears) { tr.visible = !!face.tear; if (tr.visible) { const k = ((t * 0.9 + (tr.userData.s > 0 ? 0.5 : 0)) % 1); tr.position.y = -0.05 - k * 0.22; tr.position.x = tr.userData.s * (0.12 + k * 0.02); tr.scale.setScalar(0.7 * Math.min(1, Math.sin(k * Math.PI) * 2)); } }
+    this.updateColors();
     // ghost
     if (this.tail) { const w = Math.sin(t * 5); this.tail.rotation.z = w * 0.06; this.tail.scale.x = 1 + Math.sin(t * 7) * 0.05; }
     if (this.halo) { this.halo.position.y = 0.6 + Math.sin(t * 3) * 0.02; this.halo.rotation.z = Math.sin(t * 2) * 0.05; }

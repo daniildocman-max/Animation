@@ -53,7 +53,7 @@ async function grab(page, t, fmt = 'jpeg') {
     }
   } else if (mode === 'video') {
     const out = opt('out', path.join(ROOT, 'out.mp4'));
-    const from = +opt('from', 0), to = +opt('to', 35);
+    const from = +opt('from', 0), to = +opt('to', 63.5);
     const workers = +opt('workers', 2);
     const dir = path.join(ROOT, 'frames', 'seq'); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
     const n0 = Math.round(from * FPS), n1 = Math.round(to * FPS);

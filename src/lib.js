@@ -156,3 +156,73 @@ export function speckle(g, w, h, n, colors, rmin, rmax, seed = 1) {
 }
 // soft round sprite
 export const softDot = (() => { let t; return () => t || (t = canvasTex(128, 128, (g) => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.4, 'rgba(255,255,255,0.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); })); })();
+
+// ---------- keyframed character animation ----------
+const DISCRETE = new Set(['eyes', 'mouth', 'noBrow', 'tear']);
+export class Anim {
+  constructor() { this.pk = {}; this.fk = {}; this.segs = []; }
+  P(t, pose, ease) { for (const k in pose) (this.pk[k] ||= []).push([t, pose[k], ease]); return this; }
+  F(t, face, ease) { for (const k in face) (this.fk[k] ||= []).push([t, face[k], ease]); return this; }
+  // anchor segments
+  hold(t, pos) { this.segs.push({ type: 'hold', t0: t, t1: t, to: pos }); return this; }
+  walk(t0, t1, to, steps, opts = {}) { this.segs.push({ type: 'walk', t0, t1, to, n: steps, lift: opts.lift ?? 0.12, bob: opts.bob ?? 0.035 }); return this; }
+  glide(t0, t1, to, ease = smoother) { this.segs.push({ type: 'glide', t0, t1, to, ease }); return this; }
+  fn(t0, t1, f) { this.segs.push({ type: 'fn', t0, t1, f }); return this; }
+  build() {
+    for (const k in this.pk) this.pk[k].sort((a, b) => a[0] - b[0]);
+    for (const k in this.fk) this.fk[k].sort((a, b) => a[0] - b[0]);
+    this.segs.sort((a, b) => a.t0 - b.t0);
+    let cur = this.segs[0].to;
+    for (const s of this.segs) { s.from = cur; if (s.type !== 'fn') cur = s.to; else cur = s.f(s.t1); }
+    return this;
+  }
+  static sample(keys, t, discrete) {
+    if (!keys) return undefined;
+    if (t <= keys[0][0]) return keys[0][1];
+    for (let i = 0; i < keys.length - 1; i++) {
+      const [t0, v0] = keys[i], [t1, v1, e] = keys[i + 1];
+      if (t < t1) {
+        if (discrete || typeof v0 === 'boolean' || typeof v0 === 'string') return v0;
+        const k = (e || smoother)(clamp((t - t0) / (t1 - t0)));
+        if (Array.isArray(v0)) return v0.map((a, j) => (Array.isArray(a) ? a.map((b, m) => lerp(b, v1[j][m], k)) : lerp(a, v1[j], k)));
+        return lerp(v0, v1, k);
+      }
+    }
+    return keys[keys.length - 1][1];
+  }
+  pose(t) { const o = {}; for (const k in this.pk) o[k] = Anim.sample(this.pk[k], t, false); return o; }
+  face(t) { const o = {}; for (const k in this.fk) o[k] = Anim.sample(this.fk[k], t, DISCRETE.has(k)); return o; }
+  // anchor + foot plants (world xz) + lifts
+  anchor(t) {
+    let s = this.segs[0];
+    for (const g of this.segs) if (g.t0 <= t) s = g;
+    const A = s.from, B = s.to;
+    const res = { pos: [...(A || [0, 0])], y: 0, plants: null, lifts: [0, 0], walking: false, phase: 0, dir: [0, 0] };
+    if (s.type === 'hold') { res.pos = [...B]; return res; }
+    if (s.type === 'fn') { const r = s.f(Math.min(t, s.t1)); res.pos = [r[0], r[1]]; res.y = r[2] || 0; return res; }
+    const u = clamp((t - s.t0) / (s.t1 - s.t0));
+    if (s.type === 'glide') { const k = s.ease(u); res.pos = [lerp(A[0], B[0], k), lerp(A[1], B[1], k)]; return res; }
+    // walk
+    const n = s.n, slots = n + 1; const k = u * slots; const i = Math.min(slots - 1, Math.floor(k)); const f = k - i;
+    const footS = [0, 0]; const lifts = [0, 0];
+    for (let foot = 0; foot < 2; foot++) {
+      let prog = 0;
+      for (let st = 0; st < slots; st++) {
+        const mover = st < n ? st % 2 : (n - 1 + 1) % 2; // final slot: lagging foot
+        if (mover !== foot) continue;
+        const target = st < n ? Math.min(1, (st + 1) / n) : 1;
+        if (u >= 1 || st < i) prog = target;
+        else if (st === i) { const e = smooth(f); prog = lerp(prog, target, e); lifts[foot] = Math.sin(f * Math.PI) * s.lift; }
+      }
+      footS[foot] = prog;
+    }
+    const P = (p) => [lerp(A[0], B[0], p), lerp(A[1], B[1], p)];
+    res.plants = [P(footS[0]), P(footS[1])];
+    const body = smooth(u) * 0.35 + ((footS[0] + footS[1]) / 2) * 0.65;
+    res.pos = P(body);
+    res.lifts = lifts; res.walking = u > 0 && u < 1; res.phase = k;
+    res.y = res.walking ? Math.abs(Math.sin(k * Math.PI)) * s.bob : 0;
+    const dl = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1; res.dir = [(B[0] - A[0]) / dl, (B[1] - A[1]) / dl];
+    return res;
+  }
+}
