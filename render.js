@@ -29,7 +29,7 @@ async function openPage(browser, port) {
   const page = await browser.newPage({ viewport: { width: W, height: H } });
   page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.log('[page]', m.text()); });
   page.on('pageerror', (e) => console.log('[pageerror]', e.message));
-  await page.goto(`http://localhost:${port}/src/index.html?w=${W}&h=${H}&q=${Q}${opt("page") ? "&test=" + opt("page") : ""}${opt("story") ? "&story=" + opt("story") : ""}`);
+  await page.goto(`http://localhost:${port}/src/index.html?w=${W}&h=${H}&q=${Q}${opt("page") ? "&test=" + opt("page") : ""}${opt("story") ? "&story=" + opt("story") : ""}${opt("extra") ? "&" + opt("extra") : ""}`);
   await page.waitForFunction(() => window.READY === true, null, { timeout: 120000 });
   return page;
 }
