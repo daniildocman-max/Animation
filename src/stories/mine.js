@@ -7,6 +7,8 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { clamp, lerp, seg, smooth, smoother, easeIn, easeOut, easeOutBack, wobble, hash, canvasTex, rng } from '../lib.js';
 import { Char3D, walkPose, mixPose } from '../char3d.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+const RoundedBoxGeom = (w, h, d) => new RoundedBoxGeometry(w, h, d, 3, Math.min(w, h, d) * 0.3);
 import { MineHUD } from './mine_hud.js';
 
 export const DURATION = 33.6;
@@ -234,7 +236,57 @@ export async function init(renderer, W, H, Q) {
     for (let x = -10; x < 30; x += 0.5) { const b = new THREE.Mesh(new THREE.TetrahedronGeometry(0.025), wireM); b.position.set(x + hash(x * y) * 0.3, y, -3.2); scene.add(b); } }
   const sign = (txt, sub, x, z, col = '#d8382a') => { const t = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#f2efe4'; g.fillRect(0, 0, w, h); g.strokeStyle = col; g.lineWidth = 18; g.strokeRect(10, 10, w - 20, h - 20); g.fillStyle = col; g.textAlign = 'center'; g.font = '800 54px Mont'; g.fillText(txt, w / 2, 120); g.font = '800 30px Mont'; g.fillStyle = '#222'; g.fillText(sub, w / 2, 180); });
     const s = new THREE.Group(); const p = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.4, 0.07), postM); p.position.y = 0.7; s.add(p); const b = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.7, 0.03), [postM, postM, postM, postM, new THREE.MeshStandardMaterial({ map: t }), postM]); b.position.y = 1.3; b.rotation.z = 0.06; s.add(b); s.traverse((o) => { if (o.isMesh) o.castShadow = true; }); s.position.set(x, 0, z); scene.add(s); };
-  sign('МИНЫ!', 'НЕ ВХОДИТЬ', MA - 2.6, -2.6); sign('МИНЫ!', 'ОПАСНО', MS + 2.4, -2.5); sign('ПОДПИШИСЬ', 'ИЛИ БУМ', 7.8, -2.4, '#2a6a3a');
+  sign('МИНЫ!', 'НЕ ВХОДИТЬ', MA - 2.6, -2.6); sign('МИНЫ!', 'ОПАСНО', MS + 2.4, -2.5);
+
+  // ---------- extra detail: grass, flowers, bushes, clouds, stones & roots in the section ----------
+  {
+    const inHole = (x, z) => (Math.abs(x - MA) < 0.3 && z > -0.3) || (Math.abs(x - MS) < 0.26 && z > -0.26);
+    // grass blades (instanced): denser near the cut edge and around both mines
+    const bladeG = new THREE.BufferGeometry();
+    bladeG.setAttribute('position', new THREE.Float32BufferAttribute([-0.012, 0, 0, 0.012, 0, 0, 0.004, 0.5, 0.0, -0.004, 0.5, 0, 0.0, 1.0, 0.03], 3));
+    bladeG.setIndex([0, 1, 2, 0, 2, 3, 3, 2, 4]); bladeG.computeVertexNormals();
+    const bladeM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, side: THREE.DoubleSide });
+    const N = 26000; const grass = new THREE.InstancedMesh(bladeG, bladeM, N); const m4 = new THREE.Matrix4(); const q = new THREE.Quaternion(); const col = new THREE.Color(); const r = rng(77); let n = 0;
+    const greens = [0x6f9a3e, 0x82ad4a, 0x5a8434, 0x93b85a, 0x7a9e44, 0xa2b860];
+    const CR = [[MS - 0.2, -2.3], [MA - 1.25, -1.9]];
+    const place = (x, z, hMul = 1) => { if (n >= N || inHole(x, z) || z > -0.005) return; if (CR.some(([cx, cz]) => Math.abs(x - cx) < 0.62 && z > cz - 0.35 && z < cz + 1.6)) hMul *= 0.3; const h = (0.12 + r() * 0.2) * hMul; q.setFromEuler(new THREE.Euler((r() - 0.5) * 0.5 + (z > -0.15 ? 0.35 : 0), r() * Math.PI * 2, (r() - 0.5) * 0.5)); m4.compose(V3(x, 0.0, z), q, V3(1, h, 1)); grass.setMatrixAt(n, m4); grass.setColorAt(n, col.setHex(greens[Math.floor(r() * greens.length)]).offsetHSL(0, 0, (r() - 0.5) * 0.06)); n++; };
+    for (let i = 0; i < 9000; i++) place(-12 + r() * 44, -r() * 1.2, 1.1);                 // front strip
+    for (let i = 0; i < 5000; i++) place(MA - 4 + r() * 6, -r() * 4, 1.2);                 // walk area
+    for (let i = 0; i < 4500; i++) place(MS - 3 + r() * 6, -r() * 4, 1.2);                 // S-mine area
+    for (let i = 0; i < 7500; i++) place(-12 + r() * 44, -1 - r() * 14, 1.4);              // back field
+    grass.count = n; grass.receiveShadow = true; grass.instanceMatrix.needsUpdate = true; scene.add(grass);
+    // flowers
+    const stemM = sm(0x5a8434); const fcols = [0xffffff, 0xffe066, 0xc77dff, 0xff6b6b, 0x74c0fc];
+    const fl = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.03, 1), new THREE.MeshStandardMaterial({ roughness: 0.6 }), 700); let nf = 0;
+    for (let i = 0; i < 700; i++) { const x = -10 + r() * 40, z = -0.15 - r() * (i < 300 ? 3 : 12); if (inHole(x, z)) continue; const h = 0.18 + r() * 0.2; m4.makeTranslation(x, h, z); fl.setMatrixAt(nf, m4); fl.setColorAt(nf, col.setHex(fcols[i % 5])); nf++; }
+    fl.count = nf; scene.add(fl);
+    // bushes along the fence
+    for (let i = 0; i < 16; i++) { const x = -9 + i * 2.6 + r(); if (Math.abs(x - MS) < 1.5) continue; const b = new THREE.Group(); for (let k = 0; k < 4; k++) { const s2 = 0.25 + r() * 0.25; const bl = new THREE.Mesh(new THREE.IcosahedronGeometry(s2, 1), sm(new THREE.Color(0x4f7d32).offsetHSL(0, 0, (r() - 0.5) * 0.1), { flatShading: true })); bl.position.set((r() - 0.5) * 0.6, s2 * 0.8, (r() - 0.5) * 0.4); bl.castShadow = true; b.add(bl); } b.position.set(x, 0, -3.6 - r() * 0.8); scene.add(b); }
+    // clouds
+    for (let i = 0; i < 9; i++) { const c = new THREE.Group(); for (let k = 0; k < 6; k++) { const bl = new THREE.Mesh(new THREE.IcosahedronGeometry(4 + r() * 4, 2), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xdde6f0, emissiveIntensity: 0.5, roughness: 1, fog: false })); bl.position.set(k * 5 - 12 + r() * 3, r() * 3, r() * 4); bl.scale.y = 0.6; c.add(bl); } c.position.set(-80 + i * 30 + r() * 10, 45 + r() * 25, -200 - r() * 80); scene.add(c); }
+    // stones embedded in the cut face + roots near the top
+    const stoneM = sm(0x9a8f80, { flatShading: true, roughness: 0.9 }); const H2r = [[MA - 0.3, MA + 0.3, -0.25], [MS - 0.26, MS + 0.26, -0.5]];
+    for (let i = 0; i < 260; i++) { const x = -12 + r() * 44, y = -0.12 - Math.pow(r(), 1.6) * 6; if (H2r.some(([a, b, yb]) => x > a - 0.08 && x < b + 0.08 && y > yb - 0.08)) continue; const st = new THREE.Mesh(new THREE.DodecahedronGeometry(0.025 + r() * 0.07, 0), stoneM); st.position.set(x, y, 0.0); st.rotation.set(r() * 3, r() * 3, 0); st.scale.z = 0.6; scene.add(st); }
+    const rootM = sm(0x6a4428, { roughness: 1 });
+    for (let i = 0; i < 70; i++) { let x = -12 + r() * 44, y = -0.06; if (H2r.some(([a, b]) => x > a - 0.4 && x < b + 0.4)) continue; const pts = [V3(x, y, 0.004)]; for (let k = 0; k < 5; k++) { x += (r() - 0.5) * 0.25; y -= 0.06 + r() * 0.12; pts.push(V3(x, y, 0.004)); }
+      const rt2 = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.008 + r() * 0.008, 5), rootM); rt2.scale.z = 0.4; scene.add(rt2); }
+  }
+  // ---------- ammo crates with a stencilled «ПОДПИШИСЬ» (easter egg that fits the scene) ----------
+  const crateT = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#5c6a3a'; g.fillRect(0, 0, w, h); const r = rng(31);
+    for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? '#56643a' : '#606e3e'; g.fillRect(0, i * h / 6, w, h / 6 - 3); g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(0, (i + 1) * h / 6 - 3, w, 3); }
+    for (let i = 0; i < 300; i++) { g.fillStyle = `rgba(30,30,10,${r() * 0.15})`; g.fillRect(r() * w, r() * h, 2 + r() * 6, 1 + r() * 2); }
+    g.font = '800 74px Mont'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(236,226,190,0.9)'; g.fillText('ПОДПИШИСЬ', w / 2, h * 0.42);
+    g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 380; i++) { g.fillStyle = `rgba(0,0,0,${0.25 + r() * 0.35})`; g.fillRect(r() * w, h * 0.25 + r() * h * 0.35, 2 + r() * 4, 2 + r() * 4); } // worn paint
+    g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(236,226,190,0.7)'; g.font = '800 30px Mont'; g.fillText('7,62 · 440 ШТ', w / 2, h - 34); });
+  const crateSide = sm(0x5c6a3a, { roughness: 0.85 });
+  const makeCrate = (x, z, ry) => { const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.46, 0.5), [crateSide, crateSide, crateSide, crateSide, new THREE.MeshStandardMaterial({ map: crateT, roughness: 0.85 }), crateSide]); b.position.y = 0.23; b.castShadow = true; b.receiveShadow = true; g.add(b);
+    for (const sx of [-0.4, 0.4]) { const band = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.47, 0.51), sm(0x3a4224)); band.position.set(sx, 0.23, 0); g.add(band); }
+    for (const sx of [-1, 1]) { const hnd = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.012, 6, 12, Math.PI), metal(0x3a3a3a)); hnd.position.set(sx * 0.49, 0.3, 0); hnd.rotation.y = Math.PI / 2; g.add(hnd); }
+    const pal = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.1, 0.56), sm(0x8a6a44, { roughness: 0.9 })); pal.position.y = -0.05; g.add(pal); g.children.forEach((o) => { if (o !== pal) o.position.y += 0.1; }); pal.position.y = 0.05;
+    g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g); return g; };
+  { const c = makeCrate(MS - 0.2, -2.3, 0.08); c.scale.setScalar(0.85); }   // behind the S-mine: in frame through the whole second half
+  makeCrate(MA - 1.25, -1.9, 0.12);    // behind the soldier's path
+  { const c2 = makeCrate(MA - 1.2, -1.9, 0.12); c2.position.y = 0.56; c2.rotation.y = 0.02; c2.scale.setScalar(0.85); }
   // sandbag wall far away (hero hides there at the end)
   const bagM = sm(0xb9a77a, { roughness: 0.95 });
   for (let r = 0; r < 3; r++) for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.36, 4, 10), bagM); b.rotation.z = Math.PI / 2; b.position.set(MS + 1.6 + i * 0.52 + (r % 2) * 0.26, 0.16 + r * 0.28, -10.4); b.castShadow = true; scene.add(b); }
@@ -268,6 +320,24 @@ export async function init(renderer, W, H, Q) {
   // ---------- hero ----------
   const hero = new Char3D({ smooth: true, coat: '#5d6b3a', pants: '#4f5a33', shoes: '#3a2a1c', sole: '#1e1610', hat: 'helmet', hatColor: '#55603a', buttons: '#2a2a1a', coatLen: 0.18, cuff: '#4d5a30' });
   scene.add(hero.group);
+
+  // ---------- soldier gear ----------
+  {
+    const leather = sm(0x4a3020, { roughness: 0.7 }), web = sm(0x8a7a52, { roughness: 0.8 }), brass = metal(0xc9a13a, 0.35);
+    const belt = new THREE.Mesh(new THREE.TorusGeometry(0.236, 0.032, 10, 40), leather); belt.rotation.x = Math.PI / 2; belt.scale.set(1, 0.74, 1); belt.position.y = 0.07; hero.hips.add(belt);
+    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.06, 0.02), brass); buckle.position.set(0, 0.07, 0.176); hero.hips.add(buckle);
+    for (const sx of [-1, 1]) { const pch = new THREE.Mesh(RoundedBoxGeom(0.085, 0.09, 0.05), web); pch.position.set(sx * 0.12, 0.05, 0.165); pch.rotation.y = sx * 0.35; hero.hips.add(pch); const flap = new THREE.Mesh(new THREE.BoxGeometry(0.088, 0.03, 0.054), sm(0x7a6a44)); flap.position.set(sx * 0.12, 0.09, 0.166); flap.rotation.y = sx * 0.35; hero.hips.add(flap); }
+    const can = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.15, 20), sm(0x5a6440)); can.position.set(-0.235, -0.02, -0.04); hero.hips.add(can); const capC = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.03, 12), metal(0x777777)); capC.position.set(-0.235, 0.07, -0.04); hero.hips.add(capC);
+    const pack = new THREE.Mesh(RoundedBoxGeom(0.34, 0.36, 0.16), web); pack.position.set(0, 0.4, -0.25); pack.castShadow = true; hero.spine.add(pack);
+    const packFlap = new THREE.Mesh(RoundedBoxGeom(0.35, 0.14, 0.17), sm(0x7a6a44)); packFlap.position.set(0, 0.52, -0.255); hero.spine.add(packFlap);
+    const roll = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.46, 20), sm(0x6a5a4a)); roll.rotation.z = Math.PI / 2; roll.position.set(0, 0.64, -0.25); roll.castShadow = true; hero.spine.add(roll);
+    for (const sx of [-1, 1]) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.5, 0.012), web); st.position.set(sx * 0.105, 0.38, 0.163); st.rotation.z = sx * 0.06; hero.spine.add(st); const stB = st.clone(); stB.position.z = -0.163; hero.spine.add(stB); const over = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.012, 0.34), web); over.position.set(sx * 0.13, 0.665, 0); hero.spine.add(over); }
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.035, 10, 24), sm(0x4f5c32)); collar.rotation.x = Math.PI / 2; collar.position.y = 0.66; hero.spine.add(collar);
+    for (const kn of hero.knees) { const gt = new THREE.Mesh(new THREE.CylinderGeometry(0.098, 0.106, 0.2, 20), sm(0x8a7d5a)); gt.position.y = -0.33; kn.add(gt); for (let k = 0; k < 3; k++) { const ln = new THREE.Mesh(new THREE.TorusGeometry(0.103, 0.006, 4, 20), sm(0x6a5f44)); ln.rotation.x = Math.PI / 2 + 0.25; ln.position.y = -0.27 - k * 0.06; kn.add(ln); } }
+    const pocketM = sm(0x56633a); for (const sx of [-1, 1]) { const pk = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.08, 0.015), pocketM); pk.position.set(sx * 0.1, 0.5, 0.165); hero.spine.add(pk); }
+    const net = new THREE.Mesh(new THREE.SphereGeometry(0.375, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), new THREE.MeshStandardMaterial({ color: 0x3a4424, wireframe: true, transparent: true, opacity: 0.55 })); net.material.userData.op = 0.55; net.position.set(0, 0.42, -0.01); net.scale.set(1.01, 0.86, 1.03); net.rotation.x = -0.12; hero.head.add(net);
+    hero.group.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  }
   // x-ray bones in the right leg
   const boneM = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
   const bones = new THREE.Group();
@@ -278,7 +348,7 @@ export async function init(renderer, W, H, Q) {
   const heel = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), boneM); heel.position.set(0, -0.04, -0.05); footBones.add(heel);
   const boneMeshes = []; [hero.legs[0], hero.knees[0], footBones].forEach((o) => o.traverse((m) => { if (m.isMesh && m.material === boneM) { m.visible = false; boneMeshes.push(m); } }));
   const heroMats = new Set(); hero.group.traverse((m) => { if (m.isMesh && m.material !== boneM && m.material !== hero.faceMat) heroMats.add(m.material); });
-  const setXrayHero = (on) => { heroMats.forEach((m) => { m.transparent = on; m.opacity = on ? 0.22 : 1; m.depthWrite = !on; }); boneMeshes.forEach((b) => (b.visible = on)); hero.faceMesh.visible = !on; };
+  const setXrayHero = (on) => { heroMats.forEach((m) => { const op = m.userData.op ?? 1; m.transparent = on || op < 1; m.opacity = on ? 0.22 * op : op; m.depthWrite = !on && op === 1; }); boneMeshes.forEach((b) => (b.visible = on)); hero.faceMesh.visible = !on; };
 
   // ---------- post ----------
   const rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4 });
