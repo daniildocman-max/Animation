@@ -333,7 +333,7 @@ export async function init(renderer, W, H, Q) {
   Z.P(10.15, { hip: [0.05, 0.38], lean: 0.3, hands: [[0.55, 0.42], [0.9, 0.42]] });
   Z.F(10.1, { eyes: 'dot', lid: 0.25, mouth: 'smile', blush: 0.4, pupilSize: 0.05 });
   Z.P(10.6, { hip: [0, 0.5], lean: 0, hands: [[-0.15, 0.82], [0.25, 0.82]], headTilt: 0 });
-  Z.P(11.0, { hands: [[-0.25, 0.72], [0.3, 0.85]] });
+  Z.P(11.0, { hands: [[-0.4, 0.65], [0.3, 0.85]] });
   Z.F(11.2, { eyes: 'dot', lid: 0.1, mouth: 'teeth', brow: 0.45, look: [0.2, 0.3], pupil: [0.3, 0.5], blush: 0 });
   Z.F(12.95, { eyes: 'wide', mouth: 'O', red: 0, sweat: false, brow: -0.2, pupilSize: 0.03, look: [0, 0], pupil: [0, 0] });
   Z.walk(13.0, 13.4, [ZE_DIG[0] - 0.35, ZE_DIG[1]], 1, { lift: 0.1 });
@@ -482,9 +482,9 @@ export async function init(renderer, W, H, Q) {
     [26.6, [-11.6, 2.4, 15.6], [-11.8, 0.9, 6.9]],
     [28.5, [-10.0, 2.0, 13.2], [-10.3, 1.0, 7.4]],
     [31.0, [-11.4, 1.8, 12.4], [-11.9, 0.95, 7.5]],
-    [33.4, [-12.7, 1.9, 13.2], [-12.9, 1.0, 7.9]],
-    [35.6, [-12.8, 1.9, 14.4], [-12.85, 1.15, 7.9]],
-    [37.7, [-12.6, 1.75, 13.7], [-12.6, 1.3, 7.8]],
+    [33.4, [-12.8, 2.0, 14.2], [-13.0, 1.0, 7.9]],
+    [35.6, [-12.9, 2.0, 15.2], [-12.95, 1.15, 7.9]],
+    [37.7, [-12.7, 1.85, 14.5], [-12.7, 1.3, 7.8]],
     [38.7, [-10.5, 4.6, 21.0], [-9, 3.4, 4]],
     [40.2, [-6.0, 9.0, 30.0], [-3, 4.5, 2]],
     [42.0, [-8.6, 4.0, 18.5], [-11.0, 1.6, 7]],
@@ -514,8 +514,8 @@ export async function init(renderer, W, H, Q) {
   function ghostPath(t) {
     let gx = ROCK.x, gz = ROCK.z + 0.3;
     let gy = lerp(-1.2, 0.55, easeOut(seg(t, 42.6, 43.9))) + Math.sin(t * 2.2) * 0.07;
-    if (t > 46.0) { const k = smoother(seg(t, 46.0, 49.0)); gx = lerp(gx, 6.6, k); gz = lerp(gz, 15.0, k); gy = lerp(gy, 0.85 + Math.sin(t * 2.2) * 0.07, k); }
-    if (t > 53.4) { const k = smoother(seg(t, 53.4, 56.7)); gx = lerp(6.6, 0, k); gz = lerp(15.0, 0.4, k); gy = lerp(0.85, HEAVEN.y + 0.55, k) + Math.sin(t * 2.2) * 0.04 * (1 - k); }
+    if (t > 46.0) { const k = smoother(seg(t, 46.0, 49.0)); gx = lerp(gx, 7.3, k); gz = lerp(gz, 12.6, k); gy = lerp(gy, 1.25 + Math.sin(t * 2.2) * 0.07, k); }
+    if (t > 53.4) { const k = smoother(seg(t, 53.4, 56.7)); gx = lerp(7.3, 0, k); gz = lerp(12.6, 0.4, k); gy = lerp(1.25, HEAVEN.y + 0.55, k) + Math.sin(t * 2.2) * 0.04 * (1 - k); }
     if (t > 56.7) { gy = HEAVEN.y + 0.55 - smooth(seg(t, 60.6, 61.6)) * 0.1 + Math.sin(t * 1.4) * 0.02; }
     return [gx, gy, gz];
   }
@@ -661,8 +661,8 @@ export async function init(renderer, W, H, Q) {
         wrench.visible = true;
         const k = seg(t, 11.2, 12.95); const tw = Math.sin(k * Math.PI * 3.5);
         const strain = Math.min(1, (t - 11.2) * 2);
-        extra.hands = [[-0.22, 0.72], [0.12 + tw * 0.1, 1.18 + Math.abs(tw) * 0.04]];
-        extra.handRot = [0, Math.PI / 2 + tw * 0.35];
+        extra.hands = [[-0.4, 0.65], [0.73, 1.06 + tw * 0.07]];
+        extra.handRot = [0, -Math.PI / 2 + tw * 0.3];
         extra.lean = Math.sin(t * 55) * 0.012 * strain + tw * 0.05;
         extra.headTilt = -tw * 0.06;
         fx.red = k; fx.sweat = k > 0.3 ? (k * 4) % 1 : false;
@@ -711,9 +711,9 @@ export async function init(renderer, W, H, Q) {
         const inHand = (rz) => hm.clone().multiply(tmpM.makeRotationZ(rz)).multiply(new THREE.Matrix4().makeTranslation(0, -0.1, 0.06));
         let M;
         if (t < 10.6) { crate.group.updateMatrixWorld(true); M = lerpMat(crate.rockets.children[4].matrixWorld.clone(), inHand(-Math.PI / 2), t < 10.15 ? 0 : smooth(seg(t, 10.15, 10.6))); }
-        else if (t < 11.1) M = inHand(lerp(-Math.PI / 2, 0, smooth(seg(t, 10.6, 11.1))));
-        else if (t < 14.3) M = inHand(0);
-        else if (t < 16.85) M = inHand(-smooth(seg(t, 14.3, 14.9)) * Math.PI / 2);
+        else if (t < 11.1) M = inHand(lerp(-Math.PI / 2, -1.05, smooth(seg(t, 10.6, 11.1))));
+        else if (t < 14.3) M = inHand(-1.05);
+        else if (t < 16.85) M = inHand(lerp(-1.05, -Math.PI / 2, smooth(seg(t, 14.3, 14.9))));
         else { const b = new THREE.Matrix4().compose(ROCK.clone().setY(0.13).add(V3(0, 0, -0.45)), new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)), V3(1, 1, 1)); M = lerpMat(inHand(-Math.PI / 2), b, smooth(seg(t, 16.85, 17.15))); }
         heldRocket.matrixAutoUpdate = false; heldRocket.matrix.copy(M); heldRocket.matrixWorldNeedsUpdate = true;
       }
