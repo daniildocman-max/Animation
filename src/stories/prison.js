@@ -81,8 +81,8 @@ const CK = [
   [12.6, [-3.3, 1.55, 5.0], [-3.3, 1.15, -1.4], 38, 'whip'],
   [14.2, [-2.9, 1.2, 3.3], [-2.75, 0.75, -2.0], 38],
   [15.5, [-2.85, 1.05, 2.6], [-2.72, 0.6, -2.2], 38],
-  [16.3, [-1.5, 1.65, 1.25], [-1.6, 1.05, -1.3], 38],
-  [18.2, [-1.52, 1.55, 1.0], [-1.6, 1.0, -1.25], 38],
+  [16.3, [-1.5, 1.4, 0.75], [-1.6, 0.85, -1.05], 38],
+  [18.2, [-1.52, 1.35, 0.6], [-1.6, 0.84, -1.05], 38],
   [19.0, [-2.45, 1.25, 2.6], [-2.6, 0.95, -2.2], 38],
   [20.3, [-2.5, 1.3, 2.9], [-2.6, 0.95, -2.2], 38],
   [21.0, [-3.4, 1.55, 5.6], [-3.4, 1.2, -1.2], 38],
@@ -455,6 +455,7 @@ export async function init(renderer, W, H, Q) {
     if (age < 0.5 && hero.o.stubble) { hero.o.stubble = false; hero.setFace(f); }
   }
 
+  var darkPlugM = new THREE.MeshStandardMaterial({ color: 0x140d08, roughness: 1 });
   return {
     render(t) {
       const night = nightK(t), st = storm(t), lt = lightning(t), side = sideView(t);
@@ -470,7 +471,7 @@ export async function init(renderer, W, H, Q) {
       offLamp.intensity = t > T_SAFE ? 0 : 5; deskLamp.intensity = t > T_SAFE && t < T_STORM ? 4 : 0; safeLight.intensity = t > T_SAFE && t < T_STORM ? 5 : 0;
       moonSpot.intensity = night * 8 * (t < T_SAFE ? 1 : 0); winG.userData.gl.material.emissiveIntensity = lerp(0.6, 0.9, night) + lt * 3; winG.userData.gl.material.emissive.setHex(night > 0.5 ? 0x6a8acc : 0x9ac8ff);
       off.userData.win.userData.gl.material.emissive.setHex(t > T_SAFE ? 0x23305a : 0x9ac8ff);
-      tower.userData.win.material.emissiveIntensity = night * 1.5; searchSpot.intensity = night * 60 * (1 - st * 0.4); searchSpot.target.position.set(-6 + Math.sin(t * 0.7) * 8, 0, -4 + Math.cos(t * 0.5) * 2);
+      tower.userData.win.material.emissiveIntensity = night * 1.5; searchSpot.intensity = side ? 0 : night * 60 * (1 - st * 0.4); searchSpot.target.position.set(-6 + Math.sin(t * 0.7) * 8, 0, -4 + Math.cos(t * 0.5) * 2);
       bolt.intensity = lt * 6;
       candle.intensity = (t > T_NIGHT1 && t < T_BOOK) ? 2.2 : 0; candle.position.set(XC + 0.6, 0.3, -1.6);
       // ---- cell props ----
@@ -498,7 +499,7 @@ export async function init(renderer, W, H, Q) {
       // cell door + bars: door slides open in the morning
       const dOpen = t > T_MORNING ? smooth(seg(t, 40.5, 40.9)) : 0; doorBars.forEach((b) => (b.position.x = b.userData.x0 ?? (b.userData.x0 = b.position.x), b.position.x = b.userData.x0 - dOpen * 1.0));
       // tunnel plugs: rebuilt as simple meshes each frame
-      updatePlugs(progress(t), t);
+      updatePlugs(progress(t), t, side);
       exitPatch.forEach((m) => (m.visible = t < 31.6));
       // alarm
       const al = t > 41.6 ? (Math.sin(t * 14) > 0 ? 1 : 0.2) : 0; alarm.intensity = al * 10; alarmLamp.material.emissiveIntensity = al * 3;
@@ -556,9 +557,10 @@ export async function init(renderer, W, H, Q) {
   };
 
   // ---------- tunnel plugs (unexcavated rock/soil) ----------
-  function updatePlugs(pr, t) {
+  function updatePlugs(pr, t, side) {
     if (!updatePlugs.m) { updatePlugs.m = []; for (const half of [[TX0, XC], [XC, TX1]]) for (let k = 0; k < 3; k++) { const mat = k === 0 ? brickM : soilM; const m = worldBox(half[0], half[1], 0, 1, 0, 1, mat, 2.4, k ? depthCol : null); m.geometry.translate(-(half[0] + half[1]) / 2, -0.5, -0.5); m.geometry.computeBoundingSphere(); put(m, (half[0] + half[1]) / 2); m.position.x = (half[0] + half[1]) / 2; updatePlugs.m.push(m); } }
     const tip = tipAt(pr); const dug = t >= T_SIDE;
+    for (const h of [0, 3]) updatePlugs.m[h].material = side ? brickM : darkPlugM;
     const set = (k, y0, y1, z0, z1) => { for (const h of [0, 3]) { const m = updatePlugs.m[h + k]; const ok = y1 - y0 > 0.005 && z1 - z0 > 0.005; m.visible = ok; if (ok) { m.scale.set(1, y1 - y0, z1 - z0); m.position.y = (y0 + y1) / 2; m.position.z = (z0 + z1) / 2; } } };
     // B shaft (in the wall / ground): excavated from the top down
     const bTop = !dug ? 0.82 : tip.seg === 0 ? tip.y - 0.4 : -2.31;
