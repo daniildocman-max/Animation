@@ -16,15 +16,16 @@ const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const FX = -7.0;          // where the hero faints (street)
 const GX = 7.0;           // hero's grave
 const CB = -3.3;          // coffin bottom (hero)
-const CL = 2.35, CH = 0.86, CD = 0.8; // coffin size
+const CL = 2.8, CH = 0.86, CD = 0.8; // coffin size
 const CZ = -0.6;          // coffin / character depth
-const NX1 = GX - 3.45, NB1 = -3.15; // neighbour graves
-const NX2 = GX + 3.45, NB2 = -3.45;
+const FEET = 2.8 / 2 - 0.14; // hero's feet x inside the coffin (relative to coffin centre); body ~2.4 long
+const NX1 = GX - 3.75, NB1 = -3.15; // neighbour graves
+const NX2 = GX + 3.75, NB2 = -3.45;
 const TUBE_X = GX - 0.62; // breathing tube
 const FILL_Z = -0.16;     // front face of the grave fill (section plane through the tube)
 const POST_X = GX + 0.95; // bell post
 const BELL = V3(TUBE_X + 0.42, 1.18, CZ + 0.05);
-const PIT = [GX - 1.3, GX + 1.3];
+const PIT = [GX - 1.55, GX + 1.55];
 
 const lp = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.88, metalness: 0, flatShading: true, ...extra });
 
@@ -161,9 +162,15 @@ function makeGasLamp() {
 function makeBellPost() {
   const g = new THREE.Group(); const wood = lp(0x6e4b2c);
   const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.7, 0.12), wood); post.position.y = 0.85; g.add(post);
-  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.09, 0.09), wood); arm.position.set(-0.3, 1.62, 0); g.add(arm);
-  const roof = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.25, 4), lp(0x4a3322)); roof.position.set(-0.3, 1.82, 0); roof.rotation.y = Math.PI / 4; roof.scale.set(1.2, 1, 0.6); g.add(roof);
-  const bellPivot = new THREE.Group(); bellPivot.position.set(BELL.x - POST_X, 1.57, CZ + 0.05 - CZ); g.add(bellPivot);
+  const bx = BELL.x - POST_X; // bell offset from the post (negative)
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(-bx + 0.25, 0.09, 0.09), wood); arm.position.set(bx / 2 - 0.05, 1.66, 0); g.add(arm);
+  const brace = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.62, 0.07), wood); brace.position.set(-0.22, 1.42, 0); brace.rotation.z = 0.78; g.add(brace);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.24, 4), lp(0x4a3322)); roof.position.set(bx, 1.84, 0); roof.rotation.y = Math.PI / 4; roof.scale.set(1.1, 1, 0.7); g.add(roof);
+  const roofPost = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.14, 0.05), wood); roofPost.position.set(bx, 1.75, 0); g.add(roofPost);
+  const iron = lp(0x2a2a2a, { metalness: 0.5, roughness: 0.5 });
+  const hook = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.08, 5), iron); hook.position.set(bx, 1.6, 0); g.add(hook);
+  const bellPivot = new THREE.Group(); bellPivot.position.set(bx, 1.57, 0);
+  const eye = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.011, 4, 8), iron); eye.position.y = -0.02; bellPivot.add(eye); g.add(bellPivot);
   const brass = new THREE.MeshStandardMaterial({ color: 0xe0a52a, metalness: 0.75, roughness: 0.3, flatShading: true });
   const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.17, 0.26, 8, 1, true), brass); bell.position.y = -0.2; bellPivot.add(bell);
   const bt = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), brass); bt.position.y = -0.07; bellPivot.add(bt);
@@ -403,7 +410,7 @@ export async function init(renderer, W, H, Q) {
     let p = {};
     const coffinPos = coffinAt(t);
     if (t < 2.0) { // hook: in coffin, waking in the dark
-      placeLying(hero, GX + CL / 2 - 0.18, CB + 0.07 + 0.36, CZ);
+      placeLying(hero, GX + FEET, CB + 0.07 + 0.36, CZ);
       p = { armR: [0, 0.05, 0], armL: [0, 0.05, 0], head: [0, 0, -0.6] };
       f = t < 0.55 ? { eyes: 'closed', mouth: 'flat' } : { eyes: 'wide', mouth: 'o', brow: 'up' };
       if (t > 0.55) p.head = [0, 0, -0.6 + wobble(t, 0.55, 3, 5) * 0.15];
@@ -428,25 +435,25 @@ export async function init(renderer, W, H, Q) {
       const base = coffinPos;
       const yIn = base.y + 0.07 + 0.36;
       const streetY = 0.32;
-      if (t < 10.35) { placeLying(hero, FX + 0.95, lerp(streetY, yIn, inK) + Math.sin(inK * Math.PI) * 0.35, CZ); hero.group.position.x = lerp(FX + 0.95, base.x + CL / 2 - 0.18, inK); }
-      else placeLying(hero, base.x + CL / 2 - 0.18, yIn, CZ);
+      if (t < 10.35) { placeLying(hero, FX + 0.95, lerp(streetY, yIn, inK) + Math.sin(inK * Math.PI) * 0.35, CZ); hero.group.position.x = lerp(FX + 0.95, base.x + FEET, inK); }
+      else placeLying(hero, base.x + FEET, yIn, CZ);
       p = { armR: [0, 0.05, 0], armL: [0, 0.05, 0], head: [0, 0, -0.6 * smooth(seg(t, 10.0, 10.4))] };
       f = { eyes: 'x', mouth: 'wavy' };
       if (t > 10.3) f = { eyes: 'closed', mouth: 'flat' };
       // wake + knock
       if (t >= 14.9) f = { eyes: 'wide', mouth: 'scream', brow: 'worried' };
-      if (t >= 15.55 && t < 16.4) { const kk = (t - 15.55) / 0.85; const knock = Math.abs(Math.sin(kk * Math.PI * 4)); p.armL = [0.15, 0.3 + knock * 0.35, 0]; p.elbowL = 1.7 - knock * 0.8; p.armR = [0.5, 0.2 + knock * 0.15, 0]; p.elbowR = 1.9; f = { eyes: 'squeeze', mouth: 'scream', brow: 'angry' }; }
+      if (t >= 15.55 && t < 16.4) { const kk = (t - 15.55) / 0.85; const knock = Math.abs(Math.sin(kk * Math.PI * 4)); p.armL = [0.15, 0.12 + knock * 0.26, 0]; p.elbowL = 1.6 - knock * 0.6; p.armR = [0.5, 0.0, 0]; p.elbowR = 1.9; f = { eyes: 'squeeze', mouth: 'scream', brow: 'angry' }; }
       if (t >= 16.4) f = { eyes: 'wide', mouth: 'frown', brow: 'worried' };
       if (t >= 18.5) f = { eyes: 'open', mouth: 'o', brow: 'up' };
       if (t >= 22.6) f = { eyes: 'closed', mouth: 'blow', brow: null };
       if (t >= 23.4) f = { eyes: 'happy', mouth: 'smile' };
-      if (t >= 24.3) { const k = smooth(seg(t, 24.3, 24.8)); p.armL = [0.15, 0.05 + 0.3 * k, 0]; p.elbowL = 0.15 + 1.1 * k; f = { eyes: 'open', mouth: 'smile', brow: null }; p.head = [0, 0, -0.6 - 0.1 * k]; }
-      if (t >= 28.7 && t < 30.1) { const kk = (t - 28.7) / 1.4; const tug = Math.max(0, Math.sin(kk * Math.PI * 5)); p.armL = [0.15, 0.35 + tug * 0.3, 0]; p.elbowL = 1.25 - tug * 0.75; f = { eyes: 'squeeze', mouth: 'grin', brow: 'angry' }; }
-      if (t >= 30.1) { p.armL = [0.15, 0.35, 0]; p.elbowL = 1.25; f = { eyes: 'open', mouth: 'smile', brow: 'up' }; }
+      if (t >= 24.3) { const k = smooth(seg(t, 24.3, 24.8)); p.armL = [0.15, 0.04 + 0.1 * k, 0]; p.elbowL = 0.15 + 1.2 * k; f = { eyes: 'open', mouth: 'smile', brow: null }; p.head = [0, 0, -0.6 - 0.1 * k]; }
+      if (t >= 28.7 && t < 30.1) { const kk = (t - 28.7) / 1.4; const tug = Math.max(0, Math.sin(kk * Math.PI * 5)); p.armL = [0.15, 0.06 + tug * 0.2, 0]; p.elbowL = 1.35 - tug * 0.7; f = { eyes: 'squeeze', mouth: 'grin', brow: 'angry' }; }
+      if (t >= 30.1) { p.armL = [0.15, 0.1, 0]; p.elbowL = 1.35; f = { eyes: 'open', mouth: 'smile', brow: 'up' }; }
       if (t >= 32.45) { // stands up in the open grave and celebrates
         const k = easeOutBack(seg(t, 32.45, 33.0), 1.2), u = smooth(seg(t, 32.45, 32.9));
         hero.group.rotation.z = LYING * (1 - k);
-        hero.group.position.set(lerp(base.x + CL / 2 - 0.18, GX + 0.3, u), lerp(yIn, base.y + 0.07, u), CZ);
+        hero.group.position.set(lerp(base.x + FEET, GX + 0.3, u), lerp(yIn, base.y + 0.07, u), CZ);
         const j = Math.sin((t - 33.0) * 9) * smooth(seg(t, 33.0, 33.2));
         p = { armR: [0.2, 2.5 * u + j * 0.15, 0], armL: [0.2, 2.5 * u - j * 0.15, 0], elbowR: 0.3, elbowL: 0.3, head: [0, 0, -0.6 * (1 - u)], hipY: Math.abs(j) * 0.04 };
         f = { eyes: 'happy', mouth: 'grin' };
