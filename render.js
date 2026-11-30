@@ -1,5 +1,6 @@
 // Usage:
 //  node render.js stills  --times 1,2.5,10 [--w 540 --h 960] [--out dir] [--page test]
+//  add --story stories/<name> to render src/stories/<name>.js instead of src/story.js
 //  node render.js video   --out out.mp4 [--w 1080 --h 1920] [--from 0 --to 35] [--q final] [--workers 2]
 const http = require('http');
 const fs = require('fs');
@@ -28,7 +29,7 @@ async function openPage(browser, port) {
   const page = await browser.newPage({ viewport: { width: W, height: H } });
   page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.log('[page]', m.text()); });
   page.on('pageerror', (e) => console.log('[pageerror]', e.message));
-  await page.goto(`http://localhost:${port}/src/index.html?w=${W}&h=${H}&q=${Q}${opt("page") ? "&test=" + opt("page") : ""}`);
+  await page.goto(`http://localhost:${port}/src/index.html?w=${W}&h=${H}&q=${Q}${opt("page") ? "&test=" + opt("page") : ""}${opt("story") ? "&story=" + opt("story") : ""}`);
   await page.waitForFunction(() => window.READY === true, null, { timeout: 120000 });
   return page;
 }
