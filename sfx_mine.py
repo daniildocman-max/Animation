@@ -1,13 +1,27 @@
 # Sound for «Как работает мина»: procedural SFX + soft music + voice-over mix. Usage: python3 sfx_mine.py voice.mp3 out.wav
 import numpy as np, wave, sys
-SR = 48000; DUR = 33.6
+SR = 48000; DUR = 34.6
 N = int(SR * DUR); L = np.zeros(N); R = np.zeros(N)
 rs = np.random.RandomState(7)
 def tt(d): return np.arange(int(SR * d)) / SR
 def env(n, a=0.005, r=0.1):
     e = np.ones(n); na = min(n, max(1, int(a * SR))); nr = min(n, max(1, int(r * SR)))
     e[:na] = np.linspace(0, 1, na); e[-nr:] *= np.linspace(1, 0, nr) ** 2; return e
-def add(t0, sig, vol=1.0, pan=0.0):
+import json as _json
+_MAP = _json.load(open(__file__.rsplit('/', 1)[0] + '/audio/mine_v2_timemap.json' if '/' in __file__ else 'audio/mine_v2_timemap.json'))
+def to_voice(ta):  # original animation time -> new voice time
+    for i in range(1, len(_MAP)):
+        a0, b0 = _MAP[i - 1]; a1, b1 = _MAP[i]
+        if ta <= b1: return a0 + (ta - b0) * (a1 - a0) / (b1 - b0)
+    return _MAP[-1][0] + ta - _MAP[-1][1]
+def to_anim(tv):
+    for i in range(1, len(_MAP)):
+        a0, b0 = _MAP[i - 1]; a1, b1 = _MAP[i]
+        if tv <= a1: return b0 + (tv - a0) * (b1 - b0) / (a1 - a0)
+    return _MAP[-1][1] + tv - _MAP[-1][0]
+def add(t0, sig, vol=1.0, pan=0.0):  # event times are written in the original animation timeline
+    add_raw(to_voice(t0), sig, vol, pan)
+def add_raw(t0, sig, vol=1.0, pan=0.0):
     i = int(t0 * SR); sig = sig[:max(0, N - i)]
     if i < 0 or len(sig) == 0: return
     l = np.cos((pan + 1) * np.pi / 4); r = np.sin((pan + 1) * np.pi / 4)
@@ -114,15 +128,16 @@ def music():
     lo = [55.0, 55.0, 65.41, 55.0, 61.74, 55.0, 73.42, 65.41]
     t = 0.0; k = 0
     while t < DUR - 0.5:
-        if 8.3 < t < 11.25 or t < 1.6: k += 1; t += e; continue  # film section: projector only
-        f = lo[k % 8] * (2 if t > 13.0 else 1) * (1.0595 if t > 23.2 else 1)
-        add(t, pluck(f * 2, 0.5, 0.14 if t < 28.6 else 0.1), 1.0, -0.2 if k % 2 else 0.2)
-        if k % 4 == 0: add(t, tone(f, 0.9, 2.5, (1, 2)) * 0.18, 1.0)
-        if k % 2 == 1 and t > 17.8: add(t, hp(noise(0.05), 6000) * np.exp(-tt(0.05) * 80) * 0.15, 1.0, 0.4)
+        ta = to_anim(t)
+        if 8.3 < ta < 11.25 or ta < 1.6: k += 1; t += e; continue  # film section: projector only
+        f = lo[k % 8] * (2 if ta > 13.0 else 1) * (1.0595 if ta > 23.2 else 1)
+        add_raw(t, pluck(f * 2, 0.5, 0.14 if ta < 28.6 else 0.1), 1.0, -0.2 if k % 2 else 0.2)
+        if k % 4 == 0: add_raw(t, tone(f, 0.9, 2.5, (1, 2)) * 0.18, 1.0)
+        if k % 2 == 1 and ta > 17.8: add_raw(t, hp(noise(0.05), 6000) * np.exp(-tt(0.05) * 80) * 0.15, 1.0, 0.4)
         k += 1; t += e
 music()
-amb = lpf(noise(DUR), 350) * 0.05 + birds(DUR) * 0.8; amb *= env(len(amb), 1.0, 1.0); add(0, amb, 0.8)
-add(8.38, projector(2.9), 1.0)
+amb = lpf(noise(DUR), 350) * 0.05 + birds(DUR) * 0.8; amb *= env(len(amb), 1.0, 1.0); add_raw(0, amb, 0.8)
+add(8.38, projector(to_voice(11.25) - to_voice(8.38)), 1.0)
 
 # ---------------- events ----------------
 add(0.0, M(whoosh(1.4, 200, 1500) * 0.4, sweep(300, 1200, 1.4) * env(int(1.4 * SR), 0.2, 0.3) * 0.08), 0.8)  # scanner
@@ -177,7 +192,7 @@ if len(sys.argv) > 2:
     out = sys.argv[2]
 else:
     out = sys.argv[1] if len(sys.argv) > 1 else 'sfx_buried.wav'
-pk = np.abs(sfx).max(); sfx = sfx / pk * 0.42
+pk = np.abs(sfx).max(); sfx = sfx / pk * 0.14  # v2: effects/music 3x quieter than v1 (0.42)
 vp = np.abs(voice).max() or 1; voice = voice / vp * 0.9
 mx = np.tanh((sfx + voice) * 1.05)
 mx[-int(0.3 * SR):] *= np.linspace(1, 0, int(0.3 * SR))[:, None]

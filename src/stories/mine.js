@@ -11,7 +11,11 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 const RoundedBoxGeom = (w, h, d) => new RoundedBoxGeometry(w, h, d, 3, Math.min(w, h, d) * 0.3);
 import { MineHUD } from './mine_hud.js';
 
-export const DURATION = 33.6;
+export const DURATION = 34.6;
+const DBG = new URLSearchParams(location.search).get('cam')?.split(',').map(Number); // debug close-up camera
+// new voice-over (v2): voice time -> animation time, piecewise-linear through matching words
+const TMAP = [[0, 0], [1.26, 1.26], [2.56, 2.76], [4.92, 4.9], [5.4, 5.44], [6.36, 6.24], [7.4, 7.06], [8.3, 7.74], [8.86, 8.38], [9.96, 9.32], [11.2, 10.52], [12.02, 11.3], [13.28, 12.32], [13.84, 13.02], [15.96, 15.08], [18.1, 16.94], [18.78, 17.8], [19.52, 18.56], [20.8, 19.64], [21.96, 20.96], [23.52, 22.78], [24.02, 23.18], [26.42, 25.94], [27.94, 27.4], [29.2, 28.58], [30.04, 29.32], [31.78, 30.78], [34.6, 33.6]];
+const warp = (tv) => { if (tv <= 0) return tv; for (let i = 1; i < TMAP.length; i++) if (tv <= TMAP[i][0]) { const [a0, b0] = TMAP[i - 1], [a1, b1] = TMAP[i]; return b0 + (tv - a0) * (b1 - b0) / (a1 - a0); } return TMAP[TMAP.length - 1][1] + tv - TMAP[TMAP.length - 1][0]; };
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const MA = 0.0;   // pressure mine (x)
 const MS = 16.0;  // bouncing mine (x)
@@ -188,7 +192,7 @@ function camAt(t) {
 }
 
 export async function init(renderer, W, H, Q) {
-  for (const f of ['montserrat-cyrillic-800-normal', 'montserrat-latin-800-normal']) { const ff = new FontFace('Mont', `url(./fonts/${f}.woff2)`, { weight: '800' }); await ff.load(); document.fonts.add(ff); }
+  for (const f of ['nunito-cyrillic-900-normal', 'nunito-latin-900-normal']) { const ff = new FontFace('Mont', `url(./fonts/${f}.woff2)`, { weight: '800' }); await ff.load(); document.fonts.add(ff); }
   const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0xe8eedc, 40, 160);
   const cam = new THREE.PerspectiveCamera(40, W / H, 0.02, 2000); const camPrev = cam.clone(); scene.add(cam);
   scene.add(makeSky());
@@ -337,6 +341,20 @@ export async function init(renderer, W, H, Q) {
     const pocketM = sm(0x56633a); for (const sx of [-1, 1]) { const pk = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.08, 0.015), pocketM); pk.position.set(sx * 0.1, 0.5, 0.165); hero.spine.add(pk); }
     const net = new THREE.Mesh(new THREE.SphereGeometry(0.375, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), new THREE.MeshStandardMaterial({ color: 0x3a4424, wireframe: true, transparent: true, opacity: 0.55 })); net.material.userData.op = 0.55; net.position.set(0, 0.42, -0.01); net.scale.set(1.01, 0.86, 1.03); net.rotation.x = -0.12; hero.head.add(net);
     hero.group.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    // plasticine look: fingerprint/thumb-press bump map + subtle tonal variation, soft waxy surface
+    const clayBump = canvasTex(1024, 1024, (g, w, h) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); const r = rng(42);
+      for (let i = 0; i < 26; i++) { const x = r() * w, y = r() * h, rad = 40 + r() * 70; const gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, 'rgba(40,40,40,0.55)'); gr.addColorStop(0.7, 'rgba(90,90,90,0.25)'); gr.addColorStop(1, 'rgba(128,128,128,0)'); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); } // thumb presses
+      for (let i = 0; i < 18; i++) { const x = r() * w, y = r() * h, sc = 0.6 + r() * 0.7, rot = r() * 3; g.save(); g.translate(x, y); g.rotate(rot); g.scale(sc, sc * 0.75); // fingerprint whorl
+        for (let k = 1; k < 16; k++) { g.strokeStyle = k % 2 ? 'rgba(50,50,50,0.38)' : 'rgba(190,190,190,0.25)'; g.lineWidth = 3; g.beginPath(); for (let a = 0; a <= 6.3; a += 0.12) { const q = k * 4.2 + Math.sin(a * 3 + k) * 1.5; a ? g.lineTo(Math.cos(a) * q * 1.25, Math.sin(a) * q) : g.moveTo(q * 1.25, 0); } g.stroke(); } g.restore(); }
+      for (let i = 0; i < 2600; i++) { g.fillStyle = r() > 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)'; g.beginPath(); g.arc(r() * w, r() * h, 1 + r() * 3, 0, 7); g.fill(); }
+      for (let i = 0; i < 40; i++) { g.strokeStyle = 'rgba(50,50,50,0.35)'; g.lineWidth = 2 + r() * 2; g.beginPath(); const x = r() * w, y = r() * h; g.moveTo(x, y); g.quadraticCurveTo(x + (r() - 0.5) * 80, y + (r() - 0.5) * 80, x + (r() - 0.5) * 140, y + (r() - 0.5) * 140); g.stroke(); } // tool smears
+    }, [1.5, 1.5], false);
+    const clayTone = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#f4f4f4'; g.fillRect(0, 0, w, h); const r = rng(7); for (let i = 0; i < 60; i++) { const x = r() * w, y = r() * h, rad = 30 + r() * 70; const gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, `rgba(${r() > 0.5 ? '255,255,255' : '190,190,190'},0.35)`); gr.addColorStop(1, 'rgba(240,240,240,0)'); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); } }, [1.5, 1.5]);
+    const done = new Set();
+    hero.group.traverse((o) => { if (!o.isMesh || o === hero.faceMesh || o.material.wireframe || done.has(o.material)) return; const m = o.material; done.add(m);
+      if (!m.map) m.map = clayTone; m.bumpMap = clayBump; m.bumpScale = 6.0; m.roughness = 0.5; m.metalness = 0; m.needsUpdate = true; });
+  }
+  {
   }
   // x-ray bones in the right leg
   const boneM = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
@@ -425,7 +443,8 @@ export async function init(renderer, W, H, Q) {
   }
 
   return {
-    render(t) {
+    render(tv) {
+      const t = warp(tv);
       // ---- pressure mine mechanics ----
       const press = t < STEP_T ? 0 : t < 8.3 ? smooth(seg(t, STEP_T, 5.1)) : t < 11.2 ? (t < 10.05 ? 1 : 1) : t < BOOM_B ? 0 : 1;
       pm.cap.position.y = pm.H + 0.012 - press * 0.03; earthLid.position.y = -0.005 - press * 0.03;
@@ -485,18 +504,18 @@ export async function init(renderer, W, H, Q) {
       closeLight.position.set(ct1[0], ct1[1] + 0.25, 0.9); closeLight.intensity = near ? 2.2 : 0;
 
       // ---- camera ----
-      const [, cp0, ct0, fov0] = camAt(t - 1 / 30);
-      cam.position.set(...cp1); cam.lookAt(...ct1); cam.fov = fov; cam.updateProjectionMatrix();
+      const [, cp0, ct0, fov0] = camAt(warp(tv - 1 / 30));
+      cam.position.set(...cp1); cam.lookAt(...ct1); cam.fov = fov; if (DBG) { cam.position.set(DBG[0], DBG[1], DBG[2]); cam.lookAt(DBG[3], DBG[4], DBG[5]); cam.fov = DBG[6] || 30; } cam.updateProjectionMatrix();
       camPrev.position.set(...cp0); camPrev.lookAt(...ct0); camPrev.fov = fov0; camPrev.aspect = cam.aspect; camPrev.updateProjectionMatrix();
       cam.updateMatrixWorld(); camPrev.updateMatrixWorld();
       const fp = V3(...ct1); const a = fp.clone().project(cam), b = fp.clone().project(camPrev);
       const shake = (bb > 0 && bb < 0.5 ? wobble(bb, 0, 11, 7) * 0.08 : 0) + (bu > 0 && bu < 0.8 ? wobble(bu, 0, 9, 5) * 0.25 : 0) + (t > LAUNCH && t < LAUNCH + 0.4 ? wobble(t, LAUNCH, 12, 9) * 0.04 : 0);
       cam.position.y += shake; cam.position.x += shake * 0.6;
       const vel = new THREE.Vector2((b.x - a.x) * 0.5, (b.y - a.y) * 0.5); if (vel.length() > 0.08) vel.setLength(0.08);
-      blur.enabled = vel.length() > 0.003; blur.uniforms.vel.value.copy(vel).multiplyScalar(-1.2);
+      blur.enabled = !DBG && vel.length() > 0.003; blur.uniforms.vel.value.copy(vel).multiplyScalar(-1.2);
 
       composer.render();
-      hud.draw(t, cam, { hero, pm, sb, MA, MS, JUMP_H, RING_R, STEP_T, BOOM_A, BOOM_B, LAUNCH, BURST, spark });
+      hud.draw(t, cam, { tv, hero, pm, sb, MA, MS, JUMP_H, RING_R, STEP_T, BOOM_A, BOOM_B, LAUNCH, BURST, spark });
     },
   };
 }
