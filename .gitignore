@@ -2,3 +2,6 @@ node_modules/
 frames/
 *.wav
 renders/darwin_award_v2_1080x1920.mp4
+renders/mine_1080x1920.mp4
+renders/prison_1080x1920.mp4
+renders/mine_v2_1080x1920.mp4
