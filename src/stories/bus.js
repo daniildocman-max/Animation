@@ -30,7 +30,7 @@ const T_TEASE = 3.25, T_JUNK = 4.62, T_PAY = 6.0, T_DEAL = 7.5, T_YARD = 9.32, T
   T_CUT = 27.58, T_LUK = 28.44, T_RIBS = 29.1, T_PRESS = 30.9, T_FILL0 = 32.8, T_FILL1 = 33.95, T_GRASS0 = 34.08, T_GRASS1 = 35.4, T_NOTHING = 35.66,
   T_WEEK = 36.86, T_COZY = 37.74, T_LIGHT = 39.4, T_SOFA = 39.84, T_TV = 40.26, T_CONSOLE = 40.86, T_STORM = 42.04, T_URAGAN = 42.44, T_RUN = 43.0, T_KNOCK = 44.34, T_END = 46.0;
 // story state time: the hook teaser (3.25–4.6) shows the ending (storm, knocking)
-const stateT = (t) => (DBT ? DBT : t >= T_TEASE && t < T_JUNK ? 44.75 + (t - T_TEASE) * 0.75 : t);
+const stateT = (t) => (DBT ? DBT : t >= T_TEASE && t < 4.88 ? 44.75 + (t - T_TEASE) * 0.75 : t);
 
 const BlurShader = { uniforms: { tDiffuse: { value: null }, vel: { value: new THREE.Vector2() } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
@@ -52,8 +52,8 @@ const CK = [
   [3.0, [-2.8, 2.05, 3.0], [-5.6, 1.55, -1.8], 42],
   [3.35, [-1.4, 1.0, 9.0], [-1.2, -0.5, -2.0], 48, 'whip'],
   [3.85, [-0.6, -1.6, 8.6], [-0.6, -1.75, -1.6], 48],
-  [4.55, [-0.8, -1.65, 8.0], [-0.7, -1.75, -1.6], 48],
-  [5.0, [JX + 1.0, 2.6, 9.5], [JX - 0.6, 1.8, -3.5], 44, 'whip'],
+  [4.62, [-0.8, -1.65, 8.0], [-0.7, -1.75, -1.6], 48],
+  [5.05, [JX + 1.0, 2.6, 9.5], [JX - 0.6, 1.8, -3.5], 44, 'whip'],
   [5.8, [JX + 1.6, 2.0, 5.6], [JX + 0.9, 1.35, -1.4], 40],
   [7.4, [JX + 1.4, 1.9, 4.8], [JX + 0.9, 1.35, -1.4], 40],
   [8.3, [JX + 0.6, 2.3, 9.6], [JX - 0.4, 1.7, -3.6], 44],
@@ -305,7 +305,7 @@ export async function init(renderer, W, H, Q) {
       place(hero, B0.x + 0.6, B0.y + BUS.roof1, B0.z + 0.1, 0.25); const jump = t < 0.5 ? 0 : Math.abs(Math.sin((t - 0.5) * 5)) * 0.15 * (1 - smooth(seg(t, 1.3, 1.6)));
       hero.group.position.y += jump; p = { armR: [2.75, -0.45, 0], armL: [2.75, -0.45, 0], elbowR: 0.25, elbowL: 0.25, head: [-0.15, 0, 0] }; f = { eyes: 'happy', mouth: 'grin' };
       if (t > 1.5) { p = { armR: [0.75, 0.55, 0], elbowR: 1.5, armL: [0.2, 0.3, 0], elbowL: 0.4, head: [0, 0.2, 0.1] }; f = { eyes: 'happy', mouth: 'grin', brow: null }; }
-    } else if (ts >= 36.86 || (t >= T_TEASE && t < T_JUNK)) { // bunker: sofa + gamepad
+    } else if (ts >= 36.86) { // bunker: sofa + gamepad
       const s0 = BU.sofaSeatY; place(hero, B0.x + 0.35, B0.y + BUS.floor - 0.02, B0.z - 0.62, 0.45); pad.visible = true;
       const tap = Math.sin(ts * 20) * 0.05; p = { ...SIT, armR: [1.05 + tap, 0.25, 0], armL: [1.05 - tap, 0.25, 0], elbowR: 1.05, elbowL: 1.05, head: [0.05, 0.35, 0], spine: [-0.05, 0, 0] }; f = { eyes: 'half', mouth: 'smile', brow: null };
       if (ts > T_TV && ts < 41.4) f = { eyes: 'happy', mouth: 'grin' };
@@ -322,7 +322,7 @@ export async function init(renderer, W, H, Q) {
       if (ts > 9.6 && ts < 11.9) { p.head = [0, -0.6, 0]; f = { eyes: 'half', mouth: 'flat', brow: 'flat' }; }
       if (ts > 12.4 && ts < 13.4) { p.head = [0, 0.6, 0]; f = { eyes: 'half', mouth: 'flat', brow: 'flat' }; }
       if (ts > T_EZDIT && ts < 14.2) { f = { eyes: 'wide', mouth: 'o', brow: 'up' }; p.head = [0, 0.5, 0]; }
-      if (ts > T_IGNORE) { phones.visible = true; const k = smooth(seg(ts, T_IGNORE, 15.6)); phones.position.y = (1 - k) * 0.5; phones.scale.setScalar(Math.max(0.01, k)); const bob = Math.sin(ts * 8) * 0.1; p.head = [bob * 0.6, 0.1, bob * 0.5]; p.armR = [0.3, 0.5, 0]; p.elbowR = 2.0; p.armL = [2.0 + bob, 0.6, 0]; p.elbowL = 1.9; f = { eyes: 'closed', mouth: 'smile' }; hero.group.position.y = Math.abs(Math.sin(ts * 4)) * 0.04; }
+      if (ts > T_IGNORE) { phones.visible = true; const k = smooth(seg(ts, T_IGNORE, 15.6)); phones.position.y = (1 - k) * 0.5; phones.scale.setScalar(Math.max(0.01, k)); const bob = Math.sin(ts * 8) * 0.1; p.head = [bob * 0.6, 0.1, bob * 0.5]; p.armR = [0.3, 0.5, 0]; p.elbowR = 2.0; p.armL = [0.35, 0.55, 0]; p.elbowL = 2.0; f = { eyes: 'closed', mouth: 'smile' }; hero.group.position.y = Math.abs(Math.sin(ts * 4)) * 0.04; }
     } else if (ts < T_CRANE) { // pays the workers, then watches the digging
       place(hero, -4.92, 0, -0.75, 0.9); p = { armR: [0.35, 0.55, 0], armL: [0.35, 0.55, 0], elbowR: 2.0, elbowL: 2.0 };
       if (ts > 18.0 && ts < 19.0) { const k = smooth(seg(ts, 18.0, 18.3)) * (1 - smooth(seg(ts, 18.75, 19.0))); p.armR = [1.3 * k + 0.1, 0.05, 0]; p.elbowR = 0.3; f = { eyes: 'happy', mouth: 'grin' }; }
@@ -338,7 +338,7 @@ export async function init(renderer, W, H, Q) {
       else { const ribI = Math.min(6, Math.floor(seg(ts, T_RIBS, 30.6) * 7)); const rx = BUS.ribs[ribI]; place(hero, B0.x + clamp(rx - 0.45, -3.2, 2.0), ry, B0.z + 0.35, 0.5); torch.visible = true;
         p = { legR: [0.1, 0.1], legL: [0.7, 0.1], kneeR: 1.6, kneeL: 1.2, hipY: -0.42, spine: [0.45, 0, 0], armR: [1.2, -0.1, 0], elbowR: 0.6, armL: [0.9, 0.1, 0], elbowL: 0.8, head: [0.3, 0.2, 0] }; f = { eyes: 'half', mouth: 'flat', brow: 'angry' }; }
     } else if (ts < T_FILL0 - 0.3) { // stands on the roof next to the new shaft: thumbs up
-      place(hero, B0.x + BUS.HX + 1.0, B0.y + BUS.roof1 + 0.16, B0.z + 0.35, 0.1); p = { armR: [0.75, 0.55, 0], elbowR: 1.5, armL: [0.1, 0.2, 0], head: [-0.2, 0, 0.1] }; f = { eyes: 'happy', mouth: 'grin' };
+      place(hero, B0.x + BUS.HX + 1.0, B0.y + BUS.roof1 + 0.16, B0.z + 0.35, 0.1); p = { armR: [0.5, 0.75, 0], elbowR: 0.9, armL: [0.1, 0.2, 0], head: [-0.2, 0, 0.1] }; f = { eyes: 'happy', mouth: 'grin' };
     } else if (ts < T_GRASS0) { // shovels soil in from the edge
       place(hero, -4.9, 0, -0.55, 0.9); heroShovel.visible = true; const sw = Math.sin((ts - T_FILL0) * 6); p = { spine: [0.35 + sw * 0.15, 0, 0], armR: [0.9 + sw * 0.4, 0.1, 0], elbowR: 0.5, armL: [0.7 + sw * 0.4, -0.1, 0], elbowL: 0.6, kneeR: 0.3, kneeL: 0.3, hipY: -0.06, legR: [0.2, 0.05], legL: [0.3, 0.05] }; f = { eyes: 'half', mouth: 'flat', brow: 'angry' };
     } else if (ts < T_NOTHING) { // pushes the turf roll
@@ -395,7 +395,7 @@ export async function init(renderer, W, H, Q) {
   return {
     render(t) {
       const ts = stateT(t); const st = storm(ts), lt = lightning(ts), g = gust(ts);
-      const tease = t >= T_TEASE && t < T_JUNK;
+      const tease = t >= T_TEASE && t < 4.88;
       // ---- sky + lights ----
       skyMat.uniforms.top.value.setHex(0x5a9ee0).lerp(new THREE.Color(0x0a0c12), st); skyMat.uniforms.hor.value.setHex(0xdbe8f0).lerp(new THREE.Color(0x1e232c), st); skyMat.uniforms.storm.value = st; skyMat.uniforms.time.value = t;
       scene.fog.color.copy(skyMat.uniforms.hor.value); scene.fog.near = lerp(45, 18, st); scene.fog.far = lerp(200, 70, st);
