@@ -5,6 +5,7 @@
 процедурные звуки и музыка, сведённые с голосом.
 
 **Текущий стиль — см. раздел «★ ОСНОВНОЙ СТИЛЬ» ниже.** Образцы:
+`renders/bus_bunker_1080x1920_web.mp4` («Бункер из автобуса», пластилин, история с цепляющим началом-тизером),
 `renders/mine_v2_1080x1920_web.mp4` («Как работает мина», пластилин), `renders/prison_1080x1920_web.mp4`
 («Пожизненный срок»), `renders/buried_alive_1080x1920.mp4` («Похоронен заживо», low-poly).
 Ранний 2D-стиль: `renders/darwin_award_v2_1080x1920_web.mp4`.
@@ -159,4 +160,18 @@ python3 sfx_buried.py audio/buried_alive_voice.mp3 frames/buried_mix.wav
 node render.js video --story stories/buried_alive --to 34.5 --workers 4 --audio frames/buried_mix.wav --out frames/draft.mp4
 node render.js video --story stories/buried_alive --to 34.5 --w 1080 --h 1920 --q final --workers 4 \
   --audio frames/buried_mix.wav --out renders/buried_alive_1080x1920.mp4
+```
+
+---
+
+## Ролик «Бункер из автобуса»
+
+`src/stories/bus.js` (сцена, тайминги по озвучке, камера), `bus_models.js` (школьный автобус с разрезом, люком, рёбрами и
+уютным интерьером; экскаватор с IK стрелы; автокран; дома, заборы, свалка), `bus_hud.js` (субтитры, плашки, «ХА-ХА», чек-лист),
+`sfx_bus.py` (звук). Приём для цепляющего начала: `stateT(t)` — на 3,25–4,9 с мир показывается в состоянии финала (тизер),
+отладка состояния — `--extra "st=40"`.
+
+```bash
+python3 sfx_bus.py audio/bus_voice.mp3 frames/bus_mix.wav
+node render.js video --story stories/bus --to 48 --w 1080 --h 1920 --q final --workers 4 --audio frames/bus_mix.wav --out renders/bus_bunker_1080x1920.mp4
 ```
