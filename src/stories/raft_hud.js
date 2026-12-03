@@ -46,11 +46,10 @@ export class RaftHUD extends HUDBase {
     // ---- throw the log ----
     if (t > 2.25 && t < 2.85) { const [x, y] = P(c.solo.position); this.callout('БРЕВНО', x, y, x + 80 * s, y - 230 * s, seg(t, 2.25, 2.5), { size: 56 }); }
     if (t > 2.8 && t < 3.3) { const [x, y] = P(V(-0.7, 0.3, 0)); this.burst(x, y, 140 * s, seg(t, 2.8, 3.3), '#ffffff', 'ПЛЮХ!'); }
-    // ---- teaser ----
-    if (c.tease) { this.tag('СПОЙЛЕР', seg(t, 3.33, 3.55), '#ffffff', '#e8302a', 400); this.title('ВОТ ЭТО ПЛОТ!', this.H * 0.135, seg(t, 3.45, 3.75), 96, '#ffd21f');
-      const [x, y] = P(c.RG.localToWorld(V(0.8, 3.4, 0))); for (let i = 0; i < 5; i++) { const a = t * 3 + i * 1.26; const kk = 0.6 + 0.4 * Math.sin(t * 9 + i); this.star(x + Math.cos(a) * 120 * s, y + Math.sin(a) * 60 * s, 18 * s * kk, '#ffd21f'); } }
+    // ---- proud on the lonely log ----
+    if (t > 3.38 && t < 4.24) { const [x, y] = P(c.solo.position); this.callout('ПЛОТ!', x + 90 * s, y, x + 330 * s, y - 150 * s, seg(t, 3.38, 3.65), { size: 72 }); const [hx, hy] = Hd(c.hero, 0.3); for (let i = 0; i < 4; i++) { const a = t * 3 + i * 1.57; const kk = 0.6 + 0.4 * Math.sin(t * 9 + i); this.star(hx + Math.cos(a) * 110 * s, hy + Math.sin(a) * 40 * s, 18 * s * kk * seg(t, 3.4, 3.6), '#ffd21f'); } }
     // ---- log floats away ----
-    if (t > 4.24 && t < 4.95) { const [x, y] = P(c.solo.position); this.callout('ПЛОТ?', x, y, x - 60 * s, y - 330 * s, seg(t, 4.24, 4.5), { size: 60 }); }
+    if (t > 4.24 && t < 4.95) { const [x, y] = P(c.solo.position); this.callout('ПЛОТ?', x + 90 * s, y, x + 330 * s, y - 150 * s, seg(t, 4.24, 4.5), { size: 60 }); }
     if (t > 4.95 && t < 5.5) { const [x, y] = P(V(-0.85, 0.5, 0.1));  this.burst(x, y, 130 * s, seg(t, 4.95, 5.5), '#bff4ff', 'БУЛЬК!'); }
     if (t > 5.2 && t < 5.85) { const [x0, y0] = P(c.solo.position.clone().add(V(0.4, 0.35, 0))); this.arrowDashed([[x0, y0], [x0 + 260 * s * smooth(seg(t, 5.2, 5.6)), y0]], t * 1.5, seg(t, 5.2, 5.4), '#ffffff'); const [x, y] = Hd(c.hero, 0.3); this.question(x, y, seg(t, 5.4, 5.85), 0.9); }
     // ---- several logs + rope ----

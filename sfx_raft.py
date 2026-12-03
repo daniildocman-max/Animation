@@ -208,7 +208,7 @@ add(35.0, wind(5.5) * 0.5, 1.0)
 add(0.0, M(whoosh(1.6, 200, 3000) * 0.8, sweep(400, 1600, 1.4) * env(int(1.4 * SR), 0.05, 0.3) * 0.1), 1.0)   # pull-back
 add(0.05, shout(0.7, 480), 0.6); add(1.0, M(tone(110, 0.6, 3) * 0.4, tone(117, 0.6, 3) * 0.4), 0.5)          # SOS / shark sting
 add(1.9, whoosh(0.4, 300, 2500), 0.8); add(2.3, whoosh(0.5, 200, 1500), 0.8); add(2.8, splash(1.0), 1.0)
-add(3.28, whoosh(0.4, 300, 2500), 0.8); add(3.33, M(ding(1568), sparkle(0.8)), 0.6); add(4.2, record_scratch(), 0.6)
+add(3.0, whoosh(0.45, 200, 1800), 0.7); add(3.45, M(wood(150) * 0.6, plop()), 0.8); add(3.4, M(harp([523, 659, 784, 1046], 0.06), sparkle(0.6)), 0.5); add(4.2, record_scratch(), 0.6)
 add(4.3, bigwave(), 0.6); add(4.95, splash(1.3), 1.0); add(5.1, bubbles(0.9), 0.6); add(5.4, M(tone(392, 0.25, 6) * 0.3, tone(330, 0.35, 5) * 0.3), 0.5)
 add(6.0, whoosh(0.4, 300, 2500), 0.7)
 for i in range(7): add(6.2 + i * 0.16, M(wood(160 + i * 12) * 0.6, plop() * 0.6), 0.6, -0.3 + i * 0.1)

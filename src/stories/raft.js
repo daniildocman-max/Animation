@@ -36,8 +36,9 @@ const T_THROW = 2.3, T_SPLASH1 = 2.8, T_TEASE = 3.3, T_TEASE1 = 4.2, T_BUT = 4.2
   T_SPIN = 23.54, T_TWIST = 24.62, T_RUDDER = 25.42, T_BOARD = 27.2, T_TURN = 28.04, T_RUL = 29.02, T_DIR = 30.06,
   T_SLOW = 30.94, T_SLOWW = 32.34, T_SAIL0 = 33.18, T_VERT = 33.78, T_SAIL = 34.36, T_WIND = 35.14, T_FAST = 35.62,
   T_CANOPY0 = 36.52, T_CANOPY = 37.9, T_LEAVES = 38.42, T_SUN = 39.58, T_CONGRATS = 40.52, T_SAVED = 42.48;
-// story-state time: the hook teaser shows the finished raft
-const stateT = (t) => (DBT ? DBT : t >= T_TEASE && t < T_TEASE1 ? 41.4 + (t - T_TEASE) * 0.6 : t);
+// story-state time (debug override only)
+const stateT = (t) => (DBT ? DBT : t);
+const T_HOP = 3.0, T_HOPL = 3.45; // hero hops onto the lonely log
 const fullMode = (ts, t) => (t >= 23.72 && t < 25.55) || (t >= 28.92 && t < 30.92); // top-down shots: no cut
 
 // ---------- waves ----------
@@ -86,10 +87,10 @@ const CK = [
   [1.78, [-2.0, 8.6, 17.5], [-4.6, 0.2, -2.6], 46, 'out'],
   [1.92, [-1.95, 8.7, 17.8], [-4.6, 0.2, -2.6], 46],
   [2.12, [-2.9, 1.2, 5.6], [-2.9, 0.85, 0.0], 46, 'whip'],
-  [3.2, [-2.2, 1.0, 5.9], [-2.1, 0.55, 0.0], 46],
-  [3.36, [2.9, 1.7, 6.4], [0.1, 1.15, 0], 44, 'whip', 'R'],
-  [4.15, [2.4, 1.8, 5.6], [0.1, 1.2, 0], 42, null, 'R'],
-  [4.3, [0.2, 0.95, 5.0], [-0.4, 0.55, 0.0], 44, 'whip'],
+  [2.95, [-2.1, 1.0, 5.9], [-1.9, 0.55, 0.0], 46],
+  [3.6, [-0.9, 1.05, 5.4], [-0.8, 0.75, 0.0], 44],
+  [4.25, [-0.4, 1.0, 5.0], [-0.6, 0.65, 0.0], 42],
+  [4.6, [0.0, 0.95, 5.2], [-0.4, 0.55, 0.0], 44],
   [5.8, [0.6, 0.8, 6.2], [0.1, 0.25, 0.0], 46],
   [6.05, [-0.4, 1.7, 6.6], [-0.9, 0.15, 0.0], 46, 'whip'],
   [7.85, [0.0, 1.6, 6.2], [-0.4, 0.15, 0.0], 46],
@@ -358,7 +359,13 @@ export async function init(renderer, W, Hh, Q) {
       else { const k = smooth(seg(ts, T_THROW, T_THROW + 0.15)); p = { armR: [lerp(3.4, 1.4, k), 0.25, 0], armL: [lerp(3.4, 1.4, k), 0.25, 0], elbowR: 0.2, elbowL: 0.2, spine: [lerp(-0.2, 0.35, k), 0, 0], legR: [0.4, 0.1], legL: [-0.3, 0.1], kneeR: 0.3 }; f = { eyes: 'open', mouth: 'grin', brow: null }; if (ts > 2.6) { p.spine = [0.1, 0, 0]; p.armR = [0.8, 0.3, 0]; p.armL = [0.8, 0.3, 0]; f = { eyes: 'happy', mouth: 'grin' }; } }
     } else if (ts < T_TIE) { // standing on the lonely log; it slips away
       const sp = soloPose(ts); const lx = -0.7; const wy = water(lx, 0);
-      if (ts < T_FALL1 - 0.1) { place(hero, scene, lx, wy + 0.15, 0, 0.1); const wob = Math.sin(ts * 11) * 0.25; hero.group.rotation.z = wob * 0.35; p = { armR: [0.3, 1.35 + wob, 0], armL: [0.3, 1.35 - wob, 0], elbowR: 0.2, elbowL: 0.2, legR: [0.05, 0.22], legL: [0.05, 0.22], kneeR: 0.25, kneeL: 0.25, hipY: -0.05 }; f = { eyes: 'happy', mouth: 'grin', brow: null }; if (ts > T_BUT) f = { eyes: 'wide', mouth: 'o', brow: 'up' }; }
+      if (ts < T_HOPL) { const u = seg(ts, T_HOP, T_HOPL); const x0 = SHORE, y0 = T(SHORE, 0); place(hero, scene, lerp(x0, lx, u), lerp(y0, wy + 0.15, u) + Math.sin(u * Math.PI) * 0.55, 0, lerp(0.35, 0.1, u));
+        if (ts < T_HOP) { p = { spine: [0.1, 0, 0], armR: [0.8, 0.3, 0], armL: [0.8, 0.3, 0] }; f = { eyes: 'happy', mouth: 'grin' }; }
+        else { p = { legR: [1.0, 0.12], legL: [1.0, 0.12], kneeR: 1.4, kneeL: 1.4, armR: [2.7, 0.4, 0], armL: [2.7, 0.4, 0], elbowR: 0.2, elbowL: 0.2, hipY: -0.05 }; f = { eyes: 'squeeze', mouth: 'grin', brow: null }; } }
+      else if (ts < T_BUT) { place(hero, scene, lx, wy + 0.15, 0, 0.1); const k = 1 - seg(ts, T_HOPL, T_HOPL + 0.15); const wob = Math.sin(ts * 5) * 0.05; hero.group.rotation.z = wob; sunglasses.visible = ts > 3.38;
+        p = { hipY: -0.2 * k, kneeR: 0.5 * k, kneeL: 0.5 * k, armR: [0.35, 0.75, 0], elbowR: 1.9, armL: [0.35, 0.75, 0], elbowL: 1.9, legR: [0.05, 0.2], legL: [0.05, 0.2], spine: [-0.12, 0, 0], head: [-0.15, 0, 0.08] }; f = { eyes: 'happy', mouth: 'grin', brow: null };
+        if (ts > 3.38) { p.armR = [2.9, 0.55, 0]; p.elbowR = 0.15; } }
+      else if (ts < T_FALL1 - 0.1) { place(hero, scene, lx, wy + 0.15, 0, 0.1); sunglasses.visible = ts < 4.6; const wob = Math.sin(ts * 11) * 0.25; hero.group.rotation.z = wob * 0.35; p = { armR: [0.3, 1.35 + wob, 0], armL: [0.3, 1.35 - wob, 0], elbowR: 0.2, elbowL: 0.2, legR: [0.05, 0.22], legL: [0.05, 0.22], kneeR: 0.25, kneeL: 0.25, hipY: -0.05 }; f = { eyes: 'happy', mouth: 'grin', brow: null }; if (ts > T_BUT) f = { eyes: 'wide', mouth: 'o', brow: 'up' }; }
       else if (ts < T_FALL1 + 0.35) { const u = seg(ts, T_FALL1 - 0.1, T_FALL1 + 0.35); place(hero, scene, lx - u * 0.15, wy + 0.15 - easeIn(u) * 1.6, 0.1, 0.1); hero.group.rotation.z = 0.35 + u * 0.4; p = { armR: [2.8, 0.6, 0], armL: [2.8, 0.6, 0], elbowR: 0.2, elbowL: 0.2, legR: [0.9 * u, 0.2], legL: [0.6, 0.2], kneeR: 0.4 }; f = { eyes: 'wide', mouth: 'scream', brow: 'up' }; }
       else { const u = smooth(seg(ts, T_FALL1 + 0.35, T_FALL1 + 0.8)); place(hero, scene, lx - 0.15, wy - lerp(1.45, 1.05, u) + Math.sin(ts * 4) * 0.03, 0.1, 0.1); p = SWIM(ts); f = { eyes: 'half', mouth: ts > 5.5 ? 'wavy' : 'blow', brow: 'worried' }; }
     } else if (ts < T_THEREFORE) { // first raft: push logs from the beach, then hold it in the water
@@ -477,7 +484,7 @@ export async function init(renderer, W, Hh, Q) {
       { const u = seg(ts, 30.9, 33.0); turtle.visible = u > 0 && u < 1; if (turtle.visible) { turtle.position.set(rp.x + lerp(-3.2, 4.2, u), -0.75 + Math.sin(ts * 3) * 0.05, rp.z - 0.15); turtle.rotation.set(0, 0, 0.1); turtle.userData.flips.forEach(([f, s], i) => (f.rotation.x = Math.sin(ts * 7 + i) * 0.5 * s)); } }
       // the first log
       { const sp = soloPose(ts); solo.visible = ts > 1.95 && ts < 7.5; if (solo.visible) { if (!sp) { hero.group.updateMatrixWorld(true); const a = V3(), b = V3(); hero.hands[0].getWorldPosition(a); hero.hands[1].getWorldPosition(b); solo.position.copy(a).add(b).multiplyScalar(0.5).add(V3(0, 0.12, 0)); solo.rotation.set(0, Math.PI / 2 - 0.35 + Math.PI / 2, 0); }
-        else { const y = sp.float ? waveH(sp.x, sp.z, t, ts) - 0.03 : sp.y; solo.position.set(sp.x, y, sp.z); solo.rotation.set(0, sp.ry, sp.rz * (sp.float ? 0.1 : 1)); if (sp.float) solo.rotation.x = Math.sin(t * 2) * 0.06; } } }
+        else { const y = sp.float ? waveH(sp.x, sp.z, t, ts) - 0.03 : sp.y; solo.position.set(sp.x, y, sp.z); solo.rotation.set(0, sp.ry + (sp.float ? Math.PI / 2 : 0), sp.rz * (sp.float ? 0.1 : 1)); if (sp.float) solo.rotation.x = Math.sin(t * 2) * 0.06; } } }
       // ---- hero ----
       heroUpdate(t, ts, rp);
       // ---- splashes ----
@@ -497,7 +504,7 @@ export async function init(renderer, W, Hh, Q) {
       { let n = 0; if (ts > 28.9) for (let i = 0; i < 90; i++) { const back = (i + (t * 30) % 1) * 0.045; const pp = raftPose(ts - back); if (pp.v < 0.25) continue; const side = (i % 3 - 1) * (0.5 + back * 0.4); const c = Math.cos(pp.yaw), s = Math.sin(pp.yaw); const x = pp.x - c * 1.4 - s * side, z = pp.z + s * 1.4 - c * side; const sc = (0.4 + back * 0.6) * (1 - back / 4.2) * clamp(pp.v / 1.2, 0.35, 1.3); if (sc <= 0.02) continue; m4.compose(V3(x, waveH(x, z, t, ts) + 0.03, Math.min(z, ZC - 0.05)), qq.setFromEuler(new THREE.Euler(-Math.PI / 2, 0, i)), V3(sc, sc, sc)); foams.setMatrixAt(n++, m4); }
         foams.count = n; foams.instanceMatrix.needsUpdate = true; }
       // ---- sun sprite (hot in the canopy scene, smiling at the end) ----
-      { const hot = ts > 36.5 && ts < 40.2; sunSpr.visible = hot || ts > 40.4 || (ts > 3.2 && ts < 4.3); sunSpr.material.map = hot ? sunHot : sunHappy; const pulse = hot ? 1 + Math.sin(t * 10) * 0.04 : 1;
+      { const hot = ts > 36.5 && ts < 40.2; sunSpr.visible = hot || ts > 40.4; sunSpr.material.map = hot ? sunHot : sunHappy; const pulse = hot ? 1 + Math.sin(t * 10) * 0.04 : 1;
         sunSpr.position.set(rp.x - 7.5, 9.5, rp.z - 16); sunSpr.scale.set(7 * pulse, 7 * pulse, 1); if (ts > 40.4) { sunSpr.position.set(rp.x - 10, 7.5, rp.z - 22); } }
       // ---- grade ----
       grade.uniforms.time.value = t;
@@ -505,7 +512,7 @@ export async function init(renderer, W, Hh, Q) {
       grade.uniforms.tint.value.set(1 + heat * 0.1 + eve * 0.05, 1 - heat * 0.02, 1 - heat * 0.12 - eve * 0.06); grade.uniforms.sat.value = 1.12 + heat * 0.1;
       skyMat.uniforms.top.value.setHex(0x3a8ee8).lerp(new THREE.Color(0x4a6ad0), eve); skyMat.uniforms.hor.value.setHex(0xd8f0f8).lerp(new THREE.Color(0xffc890), eve); skyMat.uniforms.eve.value = eve; scene.fog.color.copy(skyMat.uniforms.hor.value);
       sun.color.setHex(0xfff2dc).lerp(new THREE.Color(0xffc890), eve);
-      grade.uniforms.flash.value = Math.max(0, 1 - Math.abs(t - T_TEASE - 0.06) / 0.12) * 0.45 + Math.max(0, 1 - Math.abs(t - T_TEASE1 - 0.05) / 0.1) * 0.3 + Math.max(0, 1 - Math.abs(ts - T_SNAP - 0.03) / 0.1) * 0.25;
+      grade.uniforms.flash.value = Math.max(0, 1 - Math.abs(ts - T_SNAP - 0.03) / 0.1) * 0.25;
       // ---- camera ----
       const [cp0, ct0, fov0] = camAt(t - 1 / 30);
       cam.position.set(...cpos); cam.lookAt(...ctgt); cam.fov = fov;
@@ -523,7 +530,7 @@ export async function init(renderer, W, Hh, Q) {
       const zoomBlur = t > 0.3 && t < 1.6 ? 0.5 : 1; vel.multiplyScalar(zoomBlur);
       blur.enabled = !DBG && vel.length() > 0.003; blur.uniforms.vel.value.copy(vel).multiplyScalar(-1.2);
       composer.render();
-      hud.draw(t, cam, { ts, hero, rp, RG, solo, fin, turtle, tease: t >= T_TEASE && t < T_TEASE1, logs, beams, bottles, rudder, mast, canopy, sunSpr, full, waveH: (x, z) => waveH(x, z, t, ts) });
+      hud.draw(t, cam, { ts, hero, rp, RG, solo, fin, turtle, tease: false, logs, beams, bottles, rudder, mast, canopy, sunSpr, full, waveH: (x, z) => waveH(x, z, t, ts) });
     },
   };
 }
