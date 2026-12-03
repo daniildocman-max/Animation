@@ -338,7 +338,9 @@ export async function init(renderer, W, Hh, Q) {
   // ---------- post ----------
   const rt = new THREE.WebGLRenderTarget(W, Hh, { type: THREE.HalfFloatType, samples: 4 });
   const composer = new EffectComposer(renderer, rt); composer.setPixelRatio(1); composer.setSize(W, Hh);
-  composer.addPass(new RenderPass(scene, cam)); if (!QS.get('noao')) { const ao = new GTAOPass(scene, cam, W, Hh); ao.updateGtaoMaterial({ radius: 0.35, distanceExponent: 1.5, thickness: 1.5, scale: 1.0, samples: 8 }); ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 8 }); ao.blendIntensity = 0.85; composer.addPass(ao); } const bloom = new UnrealBloomPass(new THREE.Vector2(W, Hh), 0.32, 0.5, 0.86); composer.addPass(bloom);
+  composer.addPass(new RenderPass(scene, cam)); if (!QS.get('noao')) { const ao = new GTAOPass(scene, cam, W, Hh); ao.updateGtaoMaterial({ radius: 0.35, distanceExponent: 1.5, thickness: 1.5, scale: 1.0, samples: 8 }); ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 8 }); ao.blendIntensity = 0.85; composer.addPass(ao);
+    // AO only from opaque geometry: sprites / transparent smoke / sky would otherwise show up as black quads
+    const aoRender = ao.render.bind(ao); const hid = []; ao.render = (...args) => { scene.traverse((o) => { if (!o.visible || o === scene) return; const m = o.material; if (o.isSprite || (m && (m.transparent || m.side === THREE.BackSide || m.depthWrite === false))) { o.visible = false; hid.push(o); } }); aoRender(...args); for (const o of hid) o.visible = true; hid.length = 0; }; } const bloom = new UnrealBloomPass(new THREE.Vector2(W, Hh), 0.32, 0.5, 0.86); composer.addPass(bloom);
   const blur = new ShaderPass(BlurShader); composer.addPass(blur); composer.addPass(new OutputPass());
   const grade = new ShaderPass(GradeShader); grade.uniforms.res.value.set(W, Hh); composer.addPass(grade);
   const hud = new FridgeHUD(renderer, W, Hh);
@@ -533,7 +535,7 @@ export async function init(renderer, W, Hh, Q) {
         const R = ts < T_HIT ? lerp(25, D, Math.pow(seg(ts, 10.8, T_HIT), 1.6)) : D + (ts - T_HIT) * 40;
         wall.forEach((s, i) => { s.visible = on; if (!on) return; const a = dir + (hash(i * 3) - 0.5) * 0.6; const rr = R - hash(i * 7) * 10; const hu = Math.pow(hash(i * 11), 1.2); const hh = hu * 24 * (1 - Math.abs(a - dir) * 0.9) + Math.sin(t * 2 + i) * 0.6;
           s.position.set(C.x + Math.cos(a) * rr, Math.max(0.5, hh), C.z + Math.sin(a) * rr); s.scale.setScalar((8 + hash(i * 5) * 10) * (1.25 - hu * 0.4)); s.material.rotation = t * (hash(i) - 0.5) * 0.6 + i;
-          s.material.opacity = 0.95 * (ts < T_HIT ? 1 : Math.max(0, 1 - (ts - T_HIT) * 5.0)) * smooth(seg(ts, 10.8, 11.3)); s.material.color.setHex(0x8a6a4c).lerp(new THREE.Color(0xe8d8c0), clamp(hu * 1.3 + hash(i) * 0.25)); });
+          s.material.opacity = 0.95 * (ts < T_HIT ? 1 : Math.max(0, 1 - (ts - T_HIT) * 8.0)) * smooth(seg(ts, 10.8, 11.3)); s.material.color.setHex(0x8a6a4c).lerp(new THREE.Color(0xe8d8c0), clamp(hu * 1.3 + hash(i) * 0.25)); });
         dome.visible = on && ts < T_HIT + 0.3; if (dome.visible) { dome.position.set(C.x, 0, C.z); dome.scale.set(R + 4, (R + 4) * 0.45, R + 4); domeMat.uniforms.time.value = t; domeMat.uniforms.op.value = smooth(seg(ts, 10.8, 11.6)) * (1 - smooth(seg(ts, T_HIT, T_HIT + 0.3))); }
         // dust engulfing the fridge at the hit
         engulf.forEach((s, i) => { const u = (ts - (T_HIT - 0.4) - hash(i * 3) * 0.25) / 0.9; s.visible = u > 0 && u < 1 && ts < T_HIT + 0.3; if (!s.visible) return; const fp = ts < T_HIT ? FS : flightPos(ts);
