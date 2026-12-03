@@ -8,6 +8,7 @@
 `renders/bus_bunker_1080x1920_web.mp4` («Бункер из автобуса», пластилин, история с цепляющим началом-тизером),
 `renders/mine_v2_1080x1920_web.mp4` («Как работает мина», пластилин), `renders/prison_1080x1920_web.mp4`
 («Пожизненный срок»), `renders/buried_alive_1080x1920.mp4` («Похоронен заживо», low-poly).
+`renders/well_shelter_1080x1920_web.mp4` («Убежище в колодце», пластилин, прыжок-зацепка + тизер).
 Ранний 2D-стиль: `renders/darwin_award_v2_1080x1920_web.mp4`.
 
 ---
@@ -174,4 +175,20 @@ node render.js video --story stories/buried_alive --to 34.5 --w 1080 --h 1920 --
 ```bash
 python3 sfx_bus.py audio/bus_voice.mp3 frames/bus_mix.wav
 node render.js video --story stories/bus --to 48 --w 1080 --h 1920 --q final --workers 4 --audio frames/bus_mix.wav --out renders/bus_bunker_1080x1920.mp4
+```
+
+---
+
+## Ролик «Убежище в колодце»
+
+`src/stories/well.js` (сцена, тайминги по озвучке `audio/well_voice.mp3`, камера), `well_models.js` (колодец-сруб с воротом, ведром и
+верёвкой, костёр, дымоход-змейка, диван, торшер, туалет, грядки и растения), `well_hud.js` (субтитры, термометр, знак «не повторяйте»,
+часы, чек-лист комнат, штамп «ПРОИГРАЛ!»), `sfx_well.py` (звук).
+Приёмы: зацепка — прыжок в колодец с камерой, пикирующей за героем по разрезу (`camHook`), затем тизер готового подземного дома
+(`stateT`, 2,46–3,72 с); комнаты «выкапываются» блоками-пробками `worldBox(...).userData.set()` с мировыми UV (`DIG`);
+внутренняя стенка шахты `frontLin` включается только для кадров изнутри колодца. Отладка состояния — `--extra "st=34"`.
+
+```bash
+python3 sfx_well.py audio/well_voice.mp3 frames/well_mix.wav
+node render.js video --story stories/well --to 45 --w 1080 --h 1920 --q final --workers 4 --audio frames/well_mix.wav --out renders/well_shelter_1080x1920.mp4
 ```
