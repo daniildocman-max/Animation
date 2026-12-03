@@ -604,7 +604,9 @@ export async function init(renderer, W, Hh, Q) {
       if (!DBG) { cam.position.y += shake; cam.position.x += shake * 0.6; }
       const vel = new THREE.Vector2((b.x - a.x) * 0.5, (b.y - a.y) * 0.5); if (vel.length() > 0.08) vel.setLength(0.08);
       const jump = Math.hypot(cp1[0] - cp0[0], cp1[1] - cp0[1], cp1[2] - cp0[2]); if (jump > 3) vel.set(0, 0); if (t > T_REW && t < T_REW1) vel.multiplyScalar(0.4); if (t > T_HIT && t < 17.38) vel.multiplyScalar(0.35);
-      blur.enabled = !DBG && vel.length() > 0.003; blur.uniforms.vel.value.copy(vel).multiplyScalar(-1.2);
+      // motion blur only on fast moves (whips, flight); slow drifts and static shots stay sharp
+      const vl = vel.length(), DZ = 0.012, ve = Math.max(0, vl - DZ); if (vl > 0) vel.multiplyScalar(ve / vl);
+      blur.enabled = !DBG && ve > 0.0015; blur.uniforms.vel.value.copy(vel).multiplyScalar(-1.2);
       composer.render();
       hud.draw(t, cam, { ts, hero, res, fridge, FS, FB, C, mush, VU, flightPos, moundH: MD.h * moundK(ts), leaf, torch, radio, paper, glow, bucket, finalBucket });
     },
