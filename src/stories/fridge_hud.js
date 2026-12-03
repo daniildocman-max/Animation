@@ -75,7 +75,7 @@ export class FridgeHUD extends HUDBase {
     g.restore(); }
 
   draw(t, cam, c) {
-    this.begin(); const s = this.s; const V = (x, y, z) => new THREE.Vector3(x, y, z); const P = (v) => this.proj(v, cam); const Hd = (ch, up = 0.3) => { ch.group.updateMatrixWorld(true); const v = ch.head.getWorldPosition(V(0, 0, 0)); v.y += (0.3 + up) * ch.group.scale.y; return P(v); }; // world-up (works for the lying hero) const ts = c.ts;
+    this.begin(); const s = this.s; const V = (x, y, z) => new THREE.Vector3(x, y, z); const P = (v) => this.proj(v, cam); const Hd = (ch, up = 0.3) => { ch.group.updateMatrixWorld(true); const v = ch.head.getWorldPosition(V(0, 0, 0)); v.y += (0.3 + up) * ch.group.scale.y; return P(v); }; const ts = c.ts; // Hd: world-up (works for the lying hero)
     const FL = (x, y, z) => { c.fridge.updateMatrixWorld(true); return P(c.fridge.localToWorld(V(x, y, z))); };
     // ---- hook ----
     if (t < 2.62) { const out = 1 - seg(t, 2.5, 2.62); this.title('ХОЛОДИЛЬНИК', this.H * 0.095, seg(t, 0.0, 0.3) * out, 92, '#ffffff'); this.title('ПРОТИВ ЯДЕРКИ?!', this.H * 0.095 + 100 * s, seg(t, 0.12, 0.45) * out, 96, '#ffd21f');
