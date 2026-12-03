@@ -141,7 +141,7 @@ export class FridgeHUD extends HUDBase {
     if (t > 40.75 && t < 45.35) { this.g.save(); this.g.translate(40 * s, this.H * 0.06); this.g.scale(1.25, 1.25); this.checklist(['ЕДА', 'РАДИО', 'ФОНАРИК', 'ГАЗЕТА', 'ВЕДРО'], [41.96, 43.1, 43.36, 43.64, 44.26], t, 0, 0, 300); this.g.restore(); }
     if (t > 43.15 && t < 44.6) { const [x, y] = P(c.radio.getWorldPosition(V(0, 0, 0)).add(V(0, 0.25, 0))); this.note(x, y, t, seg(t, 43.15, 43.4)); }
     if (t > 44.3 && t < 44.75) { const [x, y] = P(c.bucket.getWorldPosition(V(0, 0, 0)).add(V(0, 0.35, 0))); this.exclaim(x, y, seg(t, 44.3, 44.5), 0.8); }
-    if (t > 44.8 && t < 45.35) { const [x, y] = Hd(c.hero, 0.1); this.text('ХЕ-ХЕ', Math.min(x, this.W - 160 * s), y - 40 * s, 70 * s, '#ffffff', { scale: easeOutBack(seg(t, 44.85, 45.0), 2.5), rot: -0.1 }); }
+    if (t > 44.8 && t < 45.35) { const [x, y] = Hd(c.hero, 0.1); this.text('ХЕ-ХЕ', clamp(x, 170 * s, this.W - 170 * s), y - 40 * s, 70 * s, '#ffffff', { scale: easeOutBack(seg(t, 44.85, 45.0), 2.5), rot: -0.1 }); }
     if (t > 45.0 && t < 45.4) this.tag('ВЕДРО = ТУАЛЕТ', seg(t, 45.0, 45.2), '#111', '#ffd21f', this.H / s * 0.62, 150);
     if (t > 45.4 && t < 46.1) { const k = seg(t, 45.4, 45.6); const bp = c.bucket.getWorldPosition(V(0, 0, 0)); this.tag('ДЕНЬ 9', k, '#ffffff', '#e8302a', 250);
       this.stink(bp.clone().add(V(0, 0.28, 0)), cam, t, k, 0.6); this.flies(bp.clone().add(V(0, 0.4, 0)), cam, t, k, 4, 0.18);

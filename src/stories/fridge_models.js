@@ -42,14 +42,10 @@ export function makeFridge() {
   const liner = (w, h, d, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), inner); m.position.set(x, y, z); IN.add(m); return m; };
   liner(W - 2 * t, H - 2.6 * t, 0.01, 0, y0 + H / 2, z0 + t + 0.005);
   for (const s of [-1, 1]) liner(0.01, H - 2.6 * t, D - t, s * (W / 2 - t - 0.005), y0 + H / 2, 0.03);
-  for (let i = 0; i < 6; i++) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.02, D - t - 0.05), inner); r.position.set(-W / 2 + t + 0.01, y0 + 0.4 + i * 0.25, 0.03); IN.add(r); const r2 = r.clone(); r2.position.x *= -1; IN.add(r2); }
-  const shelf = new THREE.Group(); { const sm2 = new THREE.MeshStandardMaterial({ color: 0xd8eef8, roughness: 0.1, transparent: true, opacity: 0.55 }); const sh = new THREE.Mesh(new THREE.BoxGeometry(W - 2 * t - 0.02, 0.015, D - t - 0.06), sm2); shelf.add(sh); const lip = new THREE.Mesh(new THREE.BoxGeometry(W - 2 * t - 0.02, 0.03, 0.02), inner); lip.position.set(0, 0, (D - t - 0.06) / 2); shelf.add(lip); } shelf.position.set(0, y0 + 1.72, 0.03); IN.add(shelf);
-  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), new THREE.MeshBasicMaterial({ color: 0xfff4d0, toneMapped: false })); bulb.position.set(0.3, y1 - t * 1.6 - 0.03, -0.15); IN.add(bulb);
-  const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.03, 0.1), inner); lamp.position.set(0.3, y1 - t * 1.6 - 0.01, -0.15); IN.add(lamp);
+  const shelf = new THREE.Group(); shelf.position.set(0, y0 + 1.72, 0.03); IN.add(shelf); // empty (clean interior)
+  const bulb = new THREE.Object3D(); bulb.position.set(0.3, y1 - t * 1.6 - 0.03, -0.15); IN.add(bulb); // light anchor only
   // feet
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) cyl(g, 0.03, 0.035, feet, chrome, sx * (W / 2 - 0.1), feet / 2, sz * (D / 2 - 0.1), 12);
-  // back coil (grille)
-  for (let i = 0; i < 9; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, H * 0.7, 6), metal(0x2a2a2a, 0.5)); c.position.set(-0.36 + i * 0.09, y0 + H * 0.45, z0 - 0.03); g.add(c); }
   // door (hinge on the left, x = -W/2) — geometry in fridge-local coordinates offset from the hinge so the paint line matches
   const hinge = new THREE.Group(); hinge.position.set(-W / 2, 0, z1); g.add(hinge);
   const door = new THREE.Group(); hinge.add(door);
@@ -75,27 +71,71 @@ export function makeFridge() {
 export const puffTex = () => canvasTex(256, 256, (g, w, h) => { const r = rng(17); for (let i = 0; i < 9; i++) { const x = w / 2 + (r() - 0.5) * 80, y = h / 2 + (r() - 0.5) * 80, rr = 50 + r() * 60; const gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, 'rgba(255,255,255,0.6)'); gr.addColorStop(0.6, 'rgba(255,255,255,0.28)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); } });
 
 // mushroom cloud made of soft lumpy puffs: update(age, t, fade)
+const NOISE_GLSL = `
+  float h3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+  float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
+               mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
+  float fbm3(vec3 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { s += a * n3(p); p *= 2.03; a *= 0.5; } return s; }`;
+// billowing smoke / fire puff: lit by the sun, hot underside glows, turbulent fbm banding, soft rim
+function puffMat() {
+  return new THREE.ShaderMaterial({ transparent: true, fog: false,
+    uniforms: { col: { value: new THREE.Color(0xe8dccc) }, heat: { value: 0 }, op: { value: 1 }, time: { value: 0 }, seed: { value: 0 }, sunDir: { value: new THREE.Vector3(-0.4, 0.8, 0.45).normalize() } },
+    vertexShader: `varying vec3 vN; varying vec3 vW; varying vec3 vL; uniform float time, seed;
+      ${NOISE_GLSL}
+      void main(){ vec3 p = position; float d = fbm3(p * 1.6 + vec3(seed, time * 0.25, seed * 0.7)); p *= 0.88 + 0.32 * d; vL = p;
+        vec4 w = modelMatrix * vec4(p, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `uniform vec3 col, sunDir; uniform float heat, op, time, seed; varying vec3 vN; varying vec3 vW; varying vec3 vL;
+      ${NOISE_GLSL}
+      void main(){ vec3 n = normalize(vN); float nz = fbm3(vL * 2.2 + vec3(seed, -time * 0.4, 0.0)); float nz2 = fbm3(vL * 5.0 + vec3(time * 0.2, seed, 1.0));
+        float diff = clamp(dot(n, sunDir) * 0.55 + 0.45, 0.0, 1.0); float ao = 0.55 + 0.45 * smoothstep(0.25, 0.75, nz);
+        vec3 c = col * (0.42 + 0.7 * diff) * ao * (0.85 + 0.3 * nz2);
+        float under = clamp(-n.y * 0.9 + 0.35, 0.0, 1.0);
+        float f = heat * smoothstep(0.3, 0.85, nz * 0.8 + under * 0.55 + heat * 0.25);
+        vec3 fire = mix(vec3(0.9, 0.18, 0.02), vec3(1.0, 0.62, 0.18), smoothstep(0.35, 0.7, nz2)); fire = mix(fire, vec3(1.0, 0.95, 0.75), smoothstep(0.75, 1.0, f));
+        c = mix(c, fire * (1.4 + 1.6 * f), clamp(f * 1.3, 0.0, 1.0));
+        vec3 v = normalize(cameraPosition - vW); float rim = pow(1.0 - abs(dot(n, v)), 2.5); c += rim * mix(col * 0.35, vec3(1.0, 0.5, 0.15), heat * 0.6);
+        gl_FragColor = vec4(c, op * (1.0 - rim * 0.35));
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` });
+}
+export function glowTex(soft = 0.5) { return canvasTex(256, 256, (c, w, h) => { const g = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(soft * 0.4, 'rgba(255,250,230,0.85)'); g.addColorStop(soft, 'rgba(255,200,120,0.25)'); g.addColorStop(1, 'rgba(255,160,80,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); }); }
 export function makeMushroom() {
   const g = new THREE.Group(); const r = rng(91); const puffs = [];
-  const geo = new THREE.SphereGeometry(1, 22, 16); { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const v = V3(p.getX(i), p.getY(i), p.getZ(i)); const n = 1 + 0.1 * Math.sin(v.x * 4 + v.y * 3) * Math.cos(v.z * 5 + v.x) + 0.05 * Math.sin(v.y * 9 + v.z * 7); v.multiplyScalar(n); p.setXYZ(i, v.x, v.y, v.z); } geo.computeVertexNormals(); }
-  const mk = (kind, u, a, rad, size) => { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xe8dccc, emissive: 0xff7a2a, emissiveIntensity: 0, roughness: 1, fog: false, transparent: true })); g.add(m); puffs.push({ m, kind, u, a, rad, size, ph: r() * 6 }); };
-  for (let i = 0; i < 30; i++) mk('stem', i / 29, r() * 6.28, 0.3 + r() * 0.7, 2.6 + r() * 1.2);
-  for (let i = 0; i < 40; i++) mk('cap', r(), (i / 40) * 6.28, 0.75 + r() * 0.25, 4.2 + r() * 2.0);
-  for (let i = 0; i < 14; i++) mk('top', r(), r() * 6.28, r() * 0.6, 5.0 + r() * 2.0);
-  for (let i = 0; i < 22; i++) mk('base', r(), (i / 22) * 6.28, 0.6 + r() * 0.4, 3 + r() * 2.5);
-  const fireball = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), new THREE.MeshBasicMaterial({ color: 0xfff0b0, toneMapped: false, fog: false, transparent: true })); g.add(fireball);
+  const geo = new THREE.IcosahedronGeometry(1, 5);
+  const mk = (kind, u, a, rad, size) => { const m = new THREE.Mesh(geo, puffMat()); m.material.uniforms.seed.value = r() * 50; g.add(m); puffs.push({ m, kind, u, a, rad, size, ph: r() * 6 }); };
+  for (let i = 0; i < 34; i++) mk('stem', i / 33, r() * 6.28, 0.3 + r() * 0.7, 2.6 + r() * 1.2);
+  for (let i = 0; i < 52; i++) mk('cap', r(), (i / 52) * 6.28, 0.75 + r() * 0.25, 4.2 + r() * 2.0);
+  for (let i = 0; i < 16; i++) mk('top', r(), r() * 6.28, r() * 0.6, 5.0 + r() * 2.0);
+  for (let i = 0; i < 30; i++) mk('base', r(), (i / 30) * 6.28, 0.6 + r() * 0.4, 3 + r() * 2.5);
+  // fireball: turbulent emissive sphere (bloom)
+  const fbMat = new THREE.ShaderMaterial({ transparent: true, fog: false, toneMapped: false, uniforms: { time: { value: 0 }, op: { value: 1 }, hot: { value: 1 } },
+    vertexShader: `varying vec3 vL; varying vec3 vN; varying vec3 vW; void main(){ vL = position; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `uniform float time, op, hot; varying vec3 vL; varying vec3 vN; varying vec3 vW; ${NOISE_GLSL}
+      void main(){ float n = fbm3(vL * 3.0 + vec3(0.0, -time * 1.5, time * 0.5)); float rim = 1.0 - abs(dot(normalize(vN), normalize(cameraPosition - vW)));
+        vec3 c = mix(vec3(1.0, 0.35, 0.05), vec3(1.0, 0.8, 0.35), smoothstep(0.3, 0.6, n)); c = mix(c, vec3(1.0, 1.0, 0.9), smoothstep(0.55, 0.8, n) * hot);
+        c *= 1.6 + 2.5 * hot; float a = op * (1.0 - smoothstep(0.75, 1.0, rim) * 0.7); gl_FragColor = vec4(c, a); }` });
+  const fireball = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 5), fbMat); g.add(fireball);
+  // condensation (Wilson) ring + bright flare sprite
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.08, 10, 64), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, fog: false, depthWrite: false })); ring.rotation.x = Math.PI / 2; g.add(ring);
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(1, 64), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.3, fog: false, depthWrite: false, side: THREE.DoubleSide, map: glowTex(0.9) })); disc.rotation.x = -Math.PI / 2; g.add(disc);
+  const flare = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(0.35), color: 0xfff2d8, transparent: true, depthWrite: false, fog: false, toneMapped: false, blending: THREE.AdditiveBlending })); g.add(flare);
+  const streak = new THREE.Sprite(flare.material.clone()); g.add(streak);
   g.userData.update = (age, t, fade = 0) => { // age: seconds since detonation (<0 hidden)
     g.visible = age > 0 && fade < 0.999; if (!g.visible) return;
-    const grow = 1 - Math.exp(-age * 0.75); const H = 6 + 36 * grow; const capR = 5 + 10 * grow; const hot = Math.exp(-age * 0.6);
+    const grow = 1 - Math.exp(-age * 0.75); const H = 6 + 36 * grow; const capR = 5 + 10 * grow; const hot = Math.exp(-age * 0.45);
     const cool = Math.min(1, age / 12);
-    for (const p of puffs) { const m = p.m; m.material.opacity = 1 - fade; let x, y, z, s, col;
-      if (p.kind === 'stem') { y = p.u * H * 0.92; const rr = p.rad * (1.6 + 1.0 * grow) * (1 - p.u * 0.35); const a = p.a + t * 0.25 + p.u * 3; x = Math.cos(a) * rr; z = Math.sin(a) * rr; s = p.size * (0.55 + 0.5 * grow) * (0.85 + 0.35 * (1 - p.u)); m.material.emissiveIntensity = hot * 2.2 * (1 - p.u * 0.5); col = [0xc8b8a8, 0xe0d4c4]; }
-      else if (p.kind === 'cap') { const a = p.a + t * 0.1; const v = p.u * 6.28 + t * 0.6; y = H + Math.sin(v) * capR * 0.32; const rr = capR * p.rad + Math.cos(v) * capR * 0.28; x = Math.cos(a) * rr; z = Math.sin(a) * rr; s = p.size * (0.5 + 0.7 * grow); m.material.emissiveIntensity = hot * 1.8 * (Math.sin(v) < 0 ? 1 : 0.5); col = [0xd8c8b4, 0xf4ece0]; }
-      else if (p.kind === 'top') { y = H + capR * 0.38; x = Math.cos(p.a) * capR * p.rad; z = Math.sin(p.a) * capR * p.rad; s = p.size * (0.5 + 0.7 * grow); m.material.emissiveIntensity = hot * 1.2; col = [0xe8dccc, 0xfaf4ea]; }
-      else { const rr = (5 + 16 * grow) * p.rad; y = 1.0 + p.u * 1.5; x = Math.cos(p.a) * rr; z = Math.sin(p.a) * rr; s = p.size * (0.4 + 0.6 * grow); m.material.emissiveIntensity = hot * 1.6; col = [0xb8a490, 0xd0c4b0]; }
-      m.material.color.setHex(col[0]).lerp(new THREE.Color(col[1]), 0.5 + 0.5 * Math.sin(p.ph)).lerp(new THREE.Color(0x9a948c), cool * 0.4);
+    for (const p of puffs) { const m = p.m; const U = m.material.uniforms; U.op.value = 1 - fade; U.time.value = t; let x, y, z, s, col, heat;
+      if (p.kind === 'stem') { y = p.u * H * 0.92; const rr = p.rad * (1.6 + 1.0 * grow) * (1 - p.u * 0.35); const a = p.a + t * 0.25 + p.u * 3; x = Math.cos(a) * rr; z = Math.sin(a) * rr; s = p.size * (0.55 + 0.5 * grow) * (0.85 + 0.35 * (1 - p.u)); heat = hot * (1 - p.u * 0.4); col = [0xb8a898, 0xd8ccbc]; }
+      else if (p.kind === 'cap') { const a = p.a + t * 0.1; const v = p.u * 6.28 + t * 0.6; y = H + Math.sin(v) * capR * 0.32; const rr = capR * p.rad + Math.cos(v) * capR * 0.28; x = Math.cos(a) * rr; z = Math.sin(a) * rr; s = p.size * (0.5 + 0.7 * grow); heat = hot * (Math.sin(v) < 0 ? 1.0 : 0.55); col = [0xd0c0ac, 0xf0e8dc]; }
+      else if (p.kind === 'top') { y = H + capR * 0.38; x = Math.cos(p.a) * capR * p.rad; z = Math.sin(p.a) * capR * p.rad; s = p.size * (0.5 + 0.7 * grow); heat = hot * 0.45; col = [0xe8dccc, 0xfaf4ea]; }
+      else { const rr = (5 + 18 * grow) * p.rad; y = 0.8 + p.u * 1.6; x = Math.cos(p.a) * rr; z = Math.sin(p.a) * rr; s = p.size * (0.4 + 0.7 * grow); heat = hot * 0.8; col = [0xa89480, 0xc8b8a0]; }
+      U.heat.value = Math.min(1, heat * 1.15); U.col.value.setHex(col[0]).lerp(new THREE.Color(col[1]), 0.5 + 0.5 * Math.sin(p.ph)).lerp(new THREE.Color(0x8a847c), cool * 0.45);
       m.position.set(x, y, z); m.scale.set(s, s * 0.82, s); m.rotation.set(p.ph + t * 0.1, p.ph, 0); }
-    fireball.visible = age < 2.0; const fk = Math.min(1, age / 0.2); fireball.position.y = 5 + age * 7; fireball.scale.setScalar(3 + 8 * fk); fireball.material.opacity = Math.max(0, 1 - age / 2.0) * (1 - fade);
+    fireball.visible = age < 2.6; const fk = 1 - Math.exp(-age * 9); fireball.position.y = 5 + age * 8; fireball.scale.setScalar(3 + 9 * fk); fbMat.uniforms.time.value = t; fbMat.uniforms.hot.value = Math.exp(-age * 1.2); fbMat.uniforms.op.value = Math.max(0, 1 - age / 2.6) * (1 - fade);
+    const rk = (age - 0.35) / 2.6; ring.visible = disc.visible = rk > 0 && rk < 1; if (ring.visible) { const R = capR * (0.9 + 1.6 * rk); ring.position.y = disc.position.y = H * 0.62; ring.scale.set(R, R, 1 + rk * 3); disc.scale.setScalar(R * 1.05); ring.material.opacity = 0.75 * Math.sin(Math.PI * Math.min(1, rk * 1.4)) * (1 - fade); disc.material.opacity = 0.35 * Math.sin(Math.PI * rk) * (1 - fade); }
+    const fl = Math.exp(-age * 2.2); flare.visible = streak.visible = fl > 0.02; flare.position.y = streak.position.y = 6 + age * 6; flare.scale.setScalar(60 * fl + 20); flare.material.opacity = fl; streak.scale.set(260 * fl + 40, 10 * fl + 3, 1); streak.material.opacity = fl * 0.8;
   };
   return g;
 }
