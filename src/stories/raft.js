@@ -512,8 +512,11 @@ export async function init(renderer, W, Hh, Q) {
       if (DBG) { cam.position.set(DBG[0], DBG[1], DBG[2]); cam.lookAt(DBG[3], DBG[4], DBG[5]); cam.fov = DBG[6] || 40; }
       cam.updateProjectionMatrix();
       camPrev.position.set(...cp0); camPrev.lookAt(...ct0); camPrev.fov = fov0; camPrev.aspect = cam.aspect; camPrev.updateProjectionMatrix(); cam.updateMatrixWorld(); camPrev.updateMatrixWorld();
-      const fp = V3(...ctgt), a = fp.clone().project(cam), b = fp.clone().project(camPrev);
-      const shake = (ts > T_LAND && ts < T_LAND + 0.5 ? wobble(ts, T_LAND, 9, 7) * 0.05 : 0) + (ts > T_SNAP && ts < T_SNAP + 0.4 ? wobble(ts, T_SNAP, 10, 8) * 0.03 : 0) + (ts > T_FAST && ts < 40.4 ? Math.sin(t * 37) * 0.006 : 0);
+      const fp = V3(...ctgt), a = fp.clone().project(cam);
+      // when the camera rides with the raft, measure blur relative to the raft (keep the raft and the hero sharp)
+      const fpPrev = fp.clone(); if (t > 28.85) { const r1 = raftPose(stateT(t)), r0 = raftPose(stateT(t - 1 / 30)); fpPrev.x -= r1.x - r0.x; fpPrev.z -= r1.z - r0.z; }
+      const b = fpPrev.project(camPrev);
+      const shake = (ts > T_LAND && ts < T_LAND + 0.5 ? wobble(ts, T_LAND, 9, 7) * 0.05 : 0) + (ts > T_SNAP && ts < T_SNAP + 0.4 ? wobble(ts, T_SNAP, 10, 8) * 0.03 : 0) + (ts > T_FAST && ts < 36.6 ? Math.sin(t * 37) * 0.006 : 0);
       if (!DBG) cam.position.y += shake;
       const vel = new THREE.Vector2((b.x - a.x) * 0.5, (b.y - a.y) * 0.5); if (vel.length() > 0.08) vel.setLength(0.08);
       const jump = Math.hypot(cpos[0] - cp0[0], cpos[1] - cp0[1], cpos[2] - cp0[2]); if (jump > 3) vel.set(0, 0); if (t < 0.4) vel.set(0, 0);
