@@ -75,7 +75,7 @@ export class FridgeHUD extends HUDBase {
     g.restore(); }
 
   draw(t, cam, c) {
-    this.begin(); const s = this.s; const V = (x, y, z) => new THREE.Vector3(x, y, z); const P = (v) => this.proj(v, cam); const Hd = (ch, up = 0.3) => this.headTop(ch, cam, up); const ts = c.ts;
+    this.begin(); const s = this.s; const V = (x, y, z) => new THREE.Vector3(x, y, z); const P = (v) => this.proj(v, cam); const Hd = (ch, up = 0.3) => { ch.group.updateMatrixWorld(true); const v = ch.head.getWorldPosition(V(0, 0, 0)); v.y += (0.3 + up) * ch.group.scale.y; return P(v); }; // world-up (works for the lying hero) const ts = c.ts;
     const FL = (x, y, z) => { c.fridge.updateMatrixWorld(true); return P(c.fridge.localToWorld(V(x, y, z))); };
     // ---- hook ----
     if (t < 2.62) { const out = 1 - seg(t, 2.5, 2.62); this.title('ХОЛОДИЛЬНИК', this.H * 0.095, seg(t, 0.0, 0.3) * out, 92, '#ffffff'); this.title('ПРОТИВ ЯДЕРКИ?!', this.H * 0.095 + 100 * s, seg(t, 0.12, 0.45) * out, 96, '#ffd21f');
@@ -107,8 +107,8 @@ export class FridgeHUD extends HUDBase {
     if (t > 15.95 && t < 17.38) { const fp = c.flightPos(ts); const [x, y] = P(fp.clone().add(V(0, 1.2, 0))); this.text('А-А-А-А!', x - 40 * s, y - 210 * s, 72 * s, '#ffffff', { scale: easeOutBack(seg(t, 15.95, 16.15), 2), rot: -0.1 + Math.sin(t * 25) * 0.03 }); }
     if (t > 16.64 && t < 17.38) { const [x, y] = P(c.leaf.position); this.callout('КАК ЛИСТ', x, y, x + 20 * s, y + 280 * s, seg(t, 16.64, 16.9), { size: 56, color: '#7ed957' }); }
     // ---- bury ----
-    if (t > 17.5 && t < 18.2) { const [x0, y0] = P(V(0, 0.4, -0.5)), [x1, y1] = P(V(0, -2.0, -0.5)); this.arrowDashed([[x0, y0], [x0, lerp(y0, y1, smooth(seg(t, 17.5, 17.9)))]], t * 1.5, seg(t, 17.5, 17.7), '#ffd21f'); }
-    if (t > 17.9 && t < 18.95) { const [x, y] = P(V(0, -1.2, -0.5)); this.callout('В ЗЕМЛЮ', x, y, x - 120 * s, y - 520 * s, seg(t, 17.9, 18.2), { size: 58 }); }
+    if (t > 17.5 && t < 18.2) { const [x0, y0] = P(V(0, 0.4, -0.5)), [x1, y1] = P(V(0, -1.45, -0.5)); this.arrowDashed([[x0, y0], [x0, lerp(y0, y1, smooth(seg(t, 17.5, 17.9)))]], t * 1.5, seg(t, 17.5, 17.7), '#ffd21f'); }
+    if (t > 17.9 && t < 19.1) { const [x, y] = P(V(0.3, -1.0, -0.5)); this.callout('В ЗЕМЛЮ', x, y, x + 60 * s, y - 560 * s, seg(t, 17.9, 18.2), { size: 58 }); }
     // ---- wave over ----
     if (t > 19.3 && t < 20.7) { const [x0, y0] = P(V(-3.5, 1.4, -0.5)), [x1] = P(V(3.5, 1.4, -0.5)); this.windArrows(x0, y0, x1, t, smooth(seg(t, 19.3, 19.5)) * (1 - seg(t, 20.5, 20.7))); }
     if (t > 19.96 && t < 20.85) { const [x, y] = P(V(0, -0.9, -0.5)); this.callout('НАД ВАМИ', x, y, x + 60 * s, y - 640 * s, seg(t, 19.96, 20.25), { size: 58, color: '#7ed957' }); }
@@ -119,7 +119,7 @@ export class FridgeHUD extends HUDBase {
     // ---- earth layer ----
     if (t > 24.4 && t < 28.65) { this.gauge(this.W * 0.76, this.H * 0.12, 1, t < T(28.14) ? 0.95 + Math.sin(t * 40) * 0.03 : lerp(0.95, 0.12, smooth(seg(t, 28.14, 28.5))), 'РАДИАЦИЯ'); }
     if (t > 25.4 && t < 28.65) { const [x, y0] = P(V(-3.15, 0, -0.1)), [, y1] = P(V(-3.15, c.moundH, -0.1)); this.ruler(x, y0, y1, seg(t, 25.4, 25.9), '~1 М'); }
-    if (t > 26.6 && t < 28.65) { const k = seg(t, 26.6, 26.85); for (let i = 0; i < 3; i++) { const [sx, sy] = P(V(-0.9 + i * 0.9, c.moundH + 0.05, -0.5)), [ex, ey] = P(V(-0.9 + i * 0.9, -0.6, -0.5)); this.wavy(sx, sy, ex, ey, t + i * 0.3, k, '#9aff3a', 0.45); const mx = lerp(sx, ex, 0.47), my = lerp(sy, ey, 0.47); this.cross(mx, my, seg(t, 26.9 + i * 0.1, 27.2 + i * 0.1), 26); } }
+    if (t > 26.6 && t < 28.65) { const k = seg(t, 26.6, 26.85); for (let i = 0; i < 3; i++) { const [sx, sy] = P(V(-0.9 + i * 0.9, c.moundH + 0.05, -0.5)), [ex, ey] = P(V(-0.9 + i * 0.9, -0.45, -0.5)); this.wavy(sx, sy, ex, ey, t + i * 0.3, k, '#9aff3a', 0.45); const mx = lerp(sx, ex, 0.47), my = lerp(sy, ey, 0.47); this.cross(mx, my, seg(t, 26.9 + i * 0.1, 27.2 + i * 0.1), 26); } }
     if (t > 28.14 && t < 28.7) { this.text('÷1000', this.W * 0.5, this.H * 0.21, 150 * s, '#7ed957', { scale: easeOutBack(seg(t, 28.14, 28.3), 2.5), rot: -0.08 }); }
     // ---- suffocating ----
     if (t > 29.0 && t < 33.8) { const v = t < 32.4 ? lerp(0.75, 0.06, smooth(seg(t, 29.2, 30.6))) : lerp(0.06, 0.95, smooth(seg(t, 32.5, 33.4))); this.bar(this.W * 0.5, this.H * 0.13, seg(t, 29.0, 29.3) * (1 - seg(t, 33.6, 33.8)), v, 'КИСЛОРОД', v < 0.3 ? '#ff4a3a' : v < 0.6 ? '#ffd21f' : '#4ac8ff'); }
@@ -127,7 +127,7 @@ export class FridgeHUD extends HUDBase {
     // ---- vent pipe ----
     if (t > 31.7 && t < 33.0) { const [x, y] = P(V(0.3, 0.6, -0.4)); this.callout('ВЕНТИЛЯЦИЯ', x, y, x - 200 * s, y - 300 * s, seg(t, 31.7, 32.0) * (1 - seg(t, 32.85, 33.0)), { size: 56 }); }
     if (t > 32.9 && t < 33.95) { const [x, y] = P(V(0.6, 1.95, -0.4)); this.callout('ИЗГИБ', x, y, x + 200 * s, y + 60 * s, seg(t, 32.9, 33.15), { size: 64 }); }
-    if (t > 33.0 && t < 33.95) { const pts = [V(0.85, 1.2, -0.4), V(0.7, 1.5, -0.4), V(0.7, 1.75, -0.4), V(0.5, 1.92, -0.4), V(0.3, 1.75, -0.4), V(0.3, -0.2, -0.4), V(0.2, -0.65, -0.4)].map((v) => P(v)); const k = seg(t, 33.0, 33.6); const n = Math.max(2, Math.ceil(pts.length * smooth(k))); this.arrowDashed(pts.slice(0, n), t * 1.5, k, '#9ad8ff'); }
+    if (t > 33.0 && t < 33.95) { const pts = [V(0.85, 1.2, -0.4), V(0.7, 1.5, -0.4), V(0.7, 1.75, -0.4), V(0.5, 1.92, -0.4), V(0.3, 1.75, -0.4), V(0.3, -0.45, -0.4), V(0.45, -1.0, -0.4)].map((v) => P(v)); const k = seg(t, 33.0, 33.6); const n = Math.max(2, Math.ceil(pts.length * smooth(k))); this.arrowDashed(pts.slice(0, n), t * 1.5, k, '#9ad8ff'); }
     if (t > 34.2 && t < 36.4) { const k = seg(t, 34.2, 34.5) * (1 - seg(t, 36.2, 36.4)); const [x, y] = P(V(0.7, 1.45, -0.4)); this.cross(x, y + 40 * s, seg(t, 35.02, 35.3) * (1 - seg(t, 36.2, 36.4)), 36);
       const [dx, dy] = P(V(0.45, 2.4, -0.4)); this.callout('ПЫЛЬ', dx, dy, dx - 260 * s, dy - 120 * s, k, { size: 56, color: '#c8ff5a' });
       { const cx = 0.5, cy = 1.72, R = 0.3; const pts = []; for (let i = 0; i <= 10; i++) { const a = 1.9 - i / 10 * 1.9; pts.push(P(V(cx + Math.cos(a) * R, cy + Math.sin(a) * R, -0.3))); } pts.push(P(V(cx + R + 0.02, cy - 0.5, -0.3))); const kk = seg(t, 34.5, 35.2); const n = Math.max(2, Math.ceil(pts.length * smooth(kk))); this.arrowDashed(pts.slice(0, n), t * 1.5, kk * (1 - seg(t, 36.2, 36.4)), '#c8ff5a'); }
@@ -140,15 +140,30 @@ export class FridgeHUD extends HUDBase {
     // ---- supplies ----
     if (t > 40.75 && t < 45.35) { this.g.save(); this.g.translate(40 * s, this.H * 0.06); this.g.scale(1.25, 1.25); this.checklist(['ЕДА', 'РАДИО', 'ФОНАРИК', 'ГАЗЕТА', 'ВЕДРО'], [41.96, 43.1, 43.36, 43.64, 44.26], t, 0, 0, 300); this.g.restore(); }
     if (t > 43.15 && t < 44.6) { const [x, y] = P(c.radio.getWorldPosition(V(0, 0, 0)).add(V(0, 0.25, 0))); this.note(x, y, t, seg(t, 43.15, 43.4)); }
-    if (t > 44.7 && t < 45.35) { const [x, y] = Hd(c.hero, 0.3); this.exclaim(x, y, seg(t, 44.7, 44.9), 0.8); }
-    if (t > 45.35 && t < 46.1) { const [x, y] = Hd(c.hero, 0.2); this.text('НЕ СМОТРИ!', this.W * 0.5, this.H * 0.67, 90 * s, '#ffffff', { scale: easeOutBack(seg(t, 45.35, 45.55), 2.5), rot: -0.06 }); this.sweat(x, y + 60 * s, (t * 0.9) % 1, 1); }
+    if (t > 44.3 && t < 44.75) { const [x, y] = P(c.bucket.getWorldPosition(V(0, 0, 0)).add(V(0, 0.35, 0))); this.exclaim(x, y, seg(t, 44.3, 44.5), 0.8); }
+    if (t > 44.8 && t < 45.35) { const [x, y] = Hd(c.hero, 0.1); this.text('ХЕ-ХЕ', Math.min(x, this.W - 160 * s), y - 40 * s, 70 * s, '#ffffff', { scale: easeOutBack(seg(t, 44.85, 45.0), 2.5), rot: -0.1 }); }
+    if (t > 45.0 && t < 45.4) this.tag('ВЕДРО = ТУАЛЕТ', seg(t, 45.0, 45.2), '#111', '#ffd21f', this.H / s * 0.62, 150);
+    if (t > 45.4 && t < 46.1) { const k = seg(t, 45.4, 45.6); const bp = c.bucket.getWorldPosition(V(0, 0, 0)); this.tag('ДЕНЬ 9', k, '#ffffff', '#e8302a', 250);
+      this.stink(bp.clone().add(V(0, 0.28, 0)), cam, t, k, 0.6); this.flies(bp.clone().add(V(0, 0.4, 0)), cam, t, k, 4, 0.18);
+      const [x, y] = Hd(c.hero, 0.0); this.text('ФУ-У!', Math.min(x, this.W - 160 * s), y - 60 * s, 80 * s, '#c8ff5a', { scale: easeOutBack(seg(t, 45.5, 45.7), 2.5), rot: 0.08 }); }
     // ---- final ----
     if (t > 46.3) { this.stamp('ВЫЖИЛ!', seg(t, 46.6, 50), '#2fa84a', 0.15, 140); }
+    if (t > 46.3) { const bp = c.finalBucket.getWorldPosition(V(0, 0, 0)); const k = seg(t, 46.4, 46.8); this.stink(bp.clone().add(V(0, 0.3, 0)), cam, t, k, 0.45); this.flies(bp.clone().add(V(0, 0.35, 0)), cam, t, k, 5, 0.22); }
+    if (t > 48.55) { const [x, y] = Hd(c.res, 0.45); this.text('НЕТ, СПАСИБО!', Math.min(x, this.W - 330 * s), y - 30 * s, 64 * s, '#ffffff', { scale: easeOutBack(seg(t, 48.55, 48.75), 2.5), rot: -0.06 }); }
     if (t > 46.15 && t < 46.9) { const [x, y] = Hd(c.res, 0.35); this.exclaim(x, y, seg(t, 46.15, 46.4), 0.8); }
-    if (t > 47.0) { const [x, y] = Hd(c.hero, 0.3); for (let i = 0; i < 4; i++) { const a = t * 3 + i * 1.57; const kk = 0.6 + 0.4 * Math.sin(t * 9 + i); this.star(x + Math.cos(a) * 120 * s, y + Math.sin(a) * 40 * s, 20 * s * kk * seg(t, 47.0, 47.3), '#ffd21f'); } }
+    if (t > 47.0 && t < 47.6) { const [x, y] = Hd(c.hero, 0.3); for (let i = 0; i < 4; i++) { const a = t * 3 + i * 1.57; const kk = 0.6 + 0.4 * Math.sin(t * 9 + i); this.star(x + Math.cos(a) * 120 * s, y + Math.sin(a) * 40 * s, 20 * s * kk * seg(t, 47.0, 47.3), '#ffd21f'); } }
     this.subtitles(t);
     this.end();
   }
+  // stink: wavy greenish lines rising from a world point
+  stink(wp, cam, t, k, h = 0.5) { if (k <= 0) return; const g = this.g, s = this.s; const [x, y] = this.proj(wp, cam); const [, y2] = this.proj(wp.clone().add(new THREE.Vector3(0, h, 0)), cam); const L = Math.max(80 * s, y - y2);
+    g.save(); g.lineCap = 'round'; for (let i = 0; i < 3; i++) { const u0 = (t * 0.8 + i / 3) % 1; const xs = x + (i - 1) * 34 * s; g.globalAlpha = k * Math.sin(u0 * Math.PI);
+      for (const [w, c] of [[11 * s, 'rgba(40,50,20,0.6)'], [6 * s, '#b8d84a']]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); for (let j = 0; j <= 20; j++) { const v = j / 20; const yy = y - u0 * L * 0.4 - v * L; const xx = xs + Math.sin(v * 9 - t * 6 + i) * 12 * s; j ? g.lineTo(xx, yy) : g.moveTo(xx, yy); } g.stroke(); } } g.restore(); }
+  // flies buzzing around a world point
+  flies(wp, cam, t, k, n = 4, r = 0.2) { if (k <= 0) return; const g = this.g, s = this.s; const [cx, cy] = this.proj(wp, cam); const [rx] = this.proj(wp.clone().add(new THREE.Vector3(r, 0, 0)), cam); const R = Math.max(40 * s, Math.abs(rx - cx));
+    for (let i = 0; i < n; i++) { const a = t * (5 + i) + i * 2.1; const x = cx + Math.cos(a) * R * (0.7 + 0.3 * Math.sin(t * 3 + i)), y = cy + Math.sin(a * 1.3) * R * 0.6 - Math.abs(Math.sin(t * 2 + i)) * R * 0.4; const fl = Math.sin(t * 90 + i) > 0 ? 1 : 0.6;
+      g.save(); g.globalAlpha = k; g.translate(x, y); g.fillStyle = 'rgba(220,235,255,0.85)'; g.strokeStyle = '#111'; g.lineWidth = 2 * s; for (const sx of [-1, 1]) { g.beginPath(); g.ellipse(sx * 7 * s, -7 * s, 7 * s, 4.5 * s * fl, sx * 0.6, 0, 7); g.fill(); g.stroke(); }
+      g.fillStyle = '#1a1a1a'; g.beginPath(); g.ellipse(0, 0, 7 * s, 5.5 * s, 0, 0, 7); g.fill(); g.restore(); } }
   windArrows(x0, y0, x1, t, k, n = 4) { if (k <= 0) return; const g = this.g, s = this.s; g.save(); g.lineCap = 'round'; for (let i = 0; i < n; i++) { const u = (t * 1.6 + i / n) % 1; const y = y0 + (i - n / 2) * 70 * s + Math.sin(t * 3 + i) * 10 * s; const xa = lerp(x0, x1, u), xb = xa + 170 * s; g.globalAlpha = k * Math.sin(u * Math.PI);
       for (const [w, c] of [[14 * s, '#111'], [8 * s, '#ffffff']]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(xa, y); g.bezierCurveTo(xa + 60 * s, y - 20 * s, xa + 110 * s, y + 20 * s, xb, y); g.arc(xb, y - 22 * s, 22 * s, Math.PI / 2, -Math.PI * 0.9, true); g.stroke(); } } g.restore(); }
 }

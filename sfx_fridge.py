@@ -185,6 +185,9 @@ def snore(d):
         x[i:i + n] += s[:max(0, len(x) - i)]
     return x * 0.5
 def radio_static(d): t = tt(d); return bp(noise(d), 1200, 5000) * 0.2 * env(len(t), 0.02, 0.1)
+def buzz(d):
+    t = tt(d); f = 210 + 25 * np.sin(2 * np.pi * 3.1 * t) + 15 * np.sin(2 * np.pi * 7.3 * t); ph = 2 * np.pi * np.cumsum(f) / SR
+    x = np.sign(np.sin(ph)) * 0.5 + np.sin(2 * ph) * 0.3; x = bp(x, 300, 3000) * (0.6 + 0.4 * np.sin(2 * np.pi * 1.7 * t) ** 2); return x * 0.12 * env(len(t), 0.05, 0.2)
 def fanfare():
     out = np.zeros(int(SR * 2.2))
     for k, (f, d0) in enumerate([(523.25, 0.0), (659.25, 0.15), (783.99, 0.3), (1046.5, 0.45)]):
@@ -220,9 +223,10 @@ add(13.02, M(sweep(300, 1500, 0.6) * env(int(0.6 * SR), 0.05, 0.2) * 0.2, ding(1
 add(15.9, M(nuke(1.5) * 0.5, whoosh(1.2, 100, 3000)), 1.2); add(15.95, M(clank(500) * 0.6, thud(0.3, 120)), 0.8)
 add(16.64, M(swish(0.5), ding(2093) * 0.25), 0.6)
 add(17.38, whoosh(0.35, 300, 2500), 0.7)
-for k in range(5): add(17.45 + k * 0.14, shovel(), 0.7, -0.2)
-add(18.1, whoosh(0.3, 300, 2500), 0.6); add(18.3, slam(), 0.8); add(18.52, thud(0.3, 90), 0.8); add(18.75, M(thud(0.5, 60) * 1.4, dirt(0.4)), 1.1)
-add(18.85, dirt(0.3), 0.7); add(18.95, dirt(0.3), 0.6)
+for k in range(5): add(17.45 + k * 0.13, shovel(), 0.7, 0.3)
+add(18.05, whoosh(0.35, 300, 2500), 0.6); add(18.32, thud(0.2, 140), 0.6); add(18.47, slam(), 0.8)
+add(18.52, creak(0.25, 150), 0.5); add(18.6, whoosh(0.25, 200, 1500), 0.5); add(18.73, thud(0.3, 90), 0.7); add(18.98, M(thud(0.5, 60) * 1.4, dirt(0.4)), 1.1)
+add(19.05, dirt(0.3), 0.7); add(19.15, dirt(0.3), 0.6)
 for k in range(6): add(19.4 + k * 0.2, M(clank(600 + k * 120) * 0.3, thud(0.15, 200) * 0.4), 0.4, -0.5 + k * 0.2)
 add(19.6, M(creak(0.4, 120), thud(0.3, 80)), 0.6)
 add(20.6, M(tone(523, 0.3, 6) * 0.3, tone(659, 0.4, 5) * 0.3), 0.4)
@@ -250,10 +254,13 @@ add(41.96, M(pop(), ding(1318) * 0.4), 0.6); add(42.1, M(pop()), 0.4); add(42.2,
 for k in range(5): add(42.5 + k * 0.12, M(bp(noise(0.06), 1500, 5000) * np.exp(-tt(0.06) * 40) * 0.5), 0.5)
 add(43.1, M(pop(), radio_static(0.4)), 0.6); add(43.25, M(pluck(784, 0.3, 0.2), pluck(988, 0.3, 0.2)), 0.5)
 add(43.36, M(click(3000), pop()), 0.7); add(43.64, paper(0.35), 0.8); add(44.26, M(clank(1200) * 0.5, thud(0.2, 150) * 0.5, pop()), 0.7)
-add(44.7, M(tone(440, 0.15, 10) * 0.3, tone(330, 0.3, 6) * 0.3), 0.5); add(45.35, paper(0.4), 0.9)
+add(44.85, M(tone(523, 0.12, 10) * 0.25, tone(659, 0.12, 10) * 0.25), 0.5); add(45.0, M(pop(), ding(1046) * 0.3), 0.5)
+add(45.4, M(record_scratch() * 0.6), 0.5); add(45.42, buzz(0.7), 0.6, -0.3); add(45.5, M(tone(220, 0.3, 4, (1, 2)) * 0.3, tone(185, 0.4, 3, (1, 2)) * 0.3), 0.5)
 add(46.1, M(thud(0.5, 60) * 1.3, dirt(0.6) * 1.2, whoosh(0.5, 200, 2500)), 1.0); add(46.2, M(sweep(300, 900, 0.2) * env(int(0.2 * SR), 0.01, 0.1) * 0.3), 0.6)
 add(46.6, fanfare(), 0.6); add(46.65, sparkle(1.0), 0.4); add(47.2, M(clank(1300) * 0.3), 0.4)
 for k in range(5): add(47.25 + k * 0.33, step(soft=True), 0.4)
+add(46.4, buzz(3.6) * 0.8, 0.5, 0.2); add(47.6, M(tone(330, 0.25, 5) * 0.2, tone(262, 0.35, 4) * 0.2), 0.4)
+add(48.55, trombone([(233.1, 0.25), (196.0, 0.5)]), 0.5)
 
 # ---------------- mix with voice ----------------
 import subprocess

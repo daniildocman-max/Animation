@@ -21,7 +21,7 @@ const DBT = +QS.get('st') || 0; // debug: override story-state time
 
 // ---------- key times (voice) ----------
 const T_DIVE = 0.35, T_IN = 0.8, T_SLAM = 1.15, T_ROCKET = 1.55, T_BOOM = 2.68, T_REW = 3.8, T_REW1 = 4.45, T_PAINT0 = 4.72, T_PAINT1 = 5.9, T_GOIN = 6.0, T_FLASH2 = 7.0, T_REFL = 7.82,
-  T_PEEK = 9.4, T_PROB = 10.5, T_WAVE = 11.26, T_DUCK = 11.75, T_SPEED = 13.02, T_HIT = 15.9, T_LEAF = 16.64, T_BURY = 17.38, T_LEAP = 18.1, T_HOP = 18.35, T_LAND = 18.75,
+  T_PEEK = 9.4, T_PROB = 10.5, T_WAVE = 11.26, T_DUCK = 11.75, T_SPEED = 13.02, T_HIT = 15.9, T_LEAF = 16.64, T_BURY = 17.38, T_LEAP = 18.05, T_IN2 = 18.42, T_TIP = 18.52, T_TIP1 = 18.72, T_LAND = 18.98,
   T_OVER = 19.34, T_FALL = 21.38, T_IRR = 23.06, T_MOUND = 24.36, T_M1 = 26.3, T_K1000 = 28.14, T_CHOKE = 29.62, T_PIPE = 31.06, T_PIPE1 = 32.4, T_BEND = 32.86, T_DUST = 34.2, T_NOT = 35.02,
   T_WAIT = 36.56, T_WEEKS = 37.26, T_LOW = 38.88, T_EVAC = 39.56, T_LIST = 40.62, T_FOOD = 41.96, T_RADIO = 43.1, T_TORCH = 43.36, T_PAPER = 43.64, T_BUCKET = 44.26, T_USEFUL = 44.7, T_END = 46.1;
 // story-state time: «Но, постойте» rewinds the hook back to the start (VHS)
@@ -31,12 +31,15 @@ const cutaway = (ts) => ts >= T_BURY;
 // ---------- layout ----------
 const C = V3(-62, 0, -150); // ground zero (far away)
 const FS = V3(0, 0, -0.45); // fridge on the surface (front face at z = 0)
-const FB = V3(0, -2.35, -0.47); // fridge buried (top at y = -0.17)
-const PIT = { x: [-0.62, 0.62], y: [-2.35, 0], zd: 1.0 };
+const FSU = V3(-2.05, 0, -0.47); // fridge standing next to the pit (bury scene)
+const LIE = -Math.PI / 2; // buried fridge lies on its side: top → +x, door still faces the camera
+const FB = V3(-1.12, -1.05, -0.47); // buried fridge origin (feet end): spans x -1.12..1.06, y -1.6..-0.5
+const FTOP = -0.5; // upper side of the buried fridge
+const PIT = { x: [-1.25, 1.25], y: [-1.62, 0], zd: 1.0 };
 const SLOT = { x: [0.2, 0.4], z: -0.62 }; // channel for the vent pipe in the section face
 const MD = { b0: -2.9, b1: 2.9, t0: -1.45, t1: 1.45, h: 1.25 }; // earth mound
-const VX = 0.3, VZ = -0.4, VY0 = -0.3, VY1 = 1.72; // vent pipe
-const FLOOR = FB.y + FR.feet + FR.t; // inside floor (buried)
+const VX = 0.3, VZ = -0.4, VY0 = -0.56, VY1 = 1.72; // vent pipe
+const FLOOR = -1.6 + FR.t; // inside floor of the lying fridge (world y)
 const moundK = (ts) => smooth(seg(ts, T_MOUND + 0.05, T_M1));
 
 const BlurShader = { uniforms: { tDiffuse: { value: null }, vel: { value: new THREE.Vector2() } },
@@ -62,51 +65,67 @@ function flightPos(ts) { const u = flightU(ts); return V3(FS.x + 1.6 * u + 0.9 *
 // ---------- camera: [t, pos, target, fov, ease] ----------
 const WIDE = [[0.85, 1.15, 5.3], [-3.9, 3.3, -13.9], 50];
 const CK = [
-  [0.0, [0.95, 1.15, 5.6], [-3.9, 3.3, -13.9], 50],
+  [0.0, [1.15, 1.05, 5.9], [-3.9, 3.3, -13.9], 52],
   [1.2, [0.88, 1.15, 5.35], [-3.9, 3.3, -13.9], 50],
-  [2.6, [0.8, 1.18, 5.1], [-3.9, 3.3, -13.9], 50],
+  [2.6, [0.6, 1.25, 4.8], [-3.9, 3.3, -13.9], 48],
   [2.95, [1.1, 1.3, 6.6], [-4.0, 3.5, -13.9], 52],
-  [3.15, [1.1, 1.3, 6.7], [-4.0, 3.5, -13.9], 52],
+  [3.15, [1.2, 1.25, 6.9], [-4.0, 3.5, -13.9], 52],
   [3.38, [0.9, 1.3, 3.9], [0.0, 1.1, -0.45], 44, 'whip'],
-  [3.8, [0.85, 1.28, 3.7], [0.0, 1.1, -0.45], 44],
+  [3.8, [0.75, 1.24, 3.4], [0.0, 1.1, -0.45], 42],
   [4.45, ...WIDE],
-  [4.72, [2.6, 1.35, 4.9], [0.85, 1.0, -0.45], 44, 'whip'],
-  [5.95, [2.45, 1.4, 4.6], [0.8, 1.1, -0.45], 44],
-  [6.7, [1.9, 1.35, 4.7], [0.2, 1.1, -0.45], 44],
+  [4.72, [3.0, 1.2, 4.6], [0.85, 1.0, -0.45], 44, 'whip'],
+  [5.95, [1.7, 1.55, 4.9], [0.8, 1.15, -0.45], 44],
+  [6.7, [1.6, 1.3, 4.3], [0.2, 1.1, -0.45], 44],
   [7.25, [1.0, 1.3, 6.8], [-4.0, 3.5, -13.9], 50, 'whip'],
-  [9.3, [0.9, 1.25, 6.2], [-4.0, 3.4, -13.9], 50],
+  [9.3, [2.1, 0.75, 5.7], [-3.6, 3.7, -13.9], 50],
   [9.6, [1.45, 1.45, 4.1], [0.2, 1.25, -0.45], 44, 'whip'],
-  [11.0, [1.4, 1.45, 3.9], [0.2, 1.3, -0.45], 44],
+  [11.0, [0.85, 1.35, 3.3], [0.2, 1.3, -0.45], 42],
   [11.45, [-1.0, 1.3, 7.6], [-3.5, 3.7, -12.3], 54, 'whip'],
+  [12.85, [-0.7, 1.0, 6.5], [-3.3, 3.6, -12.3], 52],
+  [13.15, [-1.8, 0.45, 6.4], [-3.0, 3.9, -12.3], 52, 'whip'],
+  [14.25, [-1.4, 0.5, 5.8], [-3.0, 3.8, -12.3], 50],
+  [14.5, [1.3, 1.0, 3.3], [0.0, 1.2, -0.45], 44, 'whip'],
+  [15.2, [1.0, 1.1, 2.9], [0.0, 1.2, -0.45], 42],
+  [15.5, [-0.8, 1.2, 7.0], [-3.2, 3.4, -12.3], 54, 'whip'],
   [15.7, [-0.8, 1.2, 7.0], [-3.2, 3.4, -12.3], 54],
   // 15.9 .. 17.38: follow the flying fridge (camAt)
-  [17.6, [0.45, 0.35, 9.3], [0.45, -0.35, -0.5], 46, 'whip'],
-  [18.9, [0.3, 0.25, 8.8], [0.25, -0.45, -0.5], 46],
-  [19.4, [0.3, 0.5, 9.0], [0.3, -0.05, -0.5], 48],
-  [20.9, [0.3, 0.45, 8.6], [0.3, -0.1, -0.5], 48],
+  [17.6, [-0.2, 0.75, 11.6], [-0.2, 0.15, -0.5], 46, 'whip'],
+  [18.1, [0.1, 0.9, 10.8], [-0.1, 0.35, -0.5], 46],
+  [18.5, [-1.3, 0.85, 9.2], [-1.4, 0.55, -0.5], 46],
+  [18.8, [-0.8, 0.3, 8.6], [-0.7, -0.1, -0.5], 46],
+  [19.05, [-0.1, -0.2, 7.4], [0.0, -0.7, -0.5], 46],
+  [19.4, [-0.6, 0.5, 9.4], [-0.1, -0.1, -0.5], 48],
+  [20.9, [0.9, 0.45, 8.6], [0.3, -0.1, -0.5], 48],
   [21.5, [0.2, 0.9, 10.6], [0.2, 0.55, -0.5], 48],
-  [22.85, [0.2, 0.6, 9.9], [0.2, 0.2, -0.5], 48],
-  [23.25, [0.1, -1.0, 4.8], [0.0, -1.15, -0.5], 44, 'whip'],
-  [24.2, [0.1, -0.95, 5.3], [0.0, -1.05, -0.5], 44],
-  [24.75, [0.4, 0.25, 11.2], [0.3, -0.15, -0.5], 48, 'whip'],
-  [28.5, [0.3, 0.1, 10.4], [0.3, -0.25, -0.5], 48],
-  [28.95, [0.05, -1.3, 3.0], [0.0, -1.38, -0.5], 40, 'whip'],
-  [30.85, [0.05, -1.3, 2.6], [0.0, -1.38, -0.5], 40],
-  [31.25, [0.5, 0.0, 9.6], [0.4, -0.2, -0.5], 48, 'whip'],
-  [33.6, [0.6, 0.2, 8.8], [0.5, 0.0, -0.5], 48],
-  [34.1, [1.0, 1.85, 3.2], [0.6, 1.55, -0.4], 40, 'whip'],
-  [36.3, [0.95, 1.8, 2.85], [0.6, 1.52, -0.4], 40],
-  [36.85, [0.3, 0.2, 11.0], [0.3, -0.25, -0.5], 48, 'whip'],
-  [39.2, [0.3, 0.2, 10.3], [0.3, -0.2, -0.5], 48],
+  [22.85, [-0.5, 0.6, 9.4], [0.0, 0.25, -0.5], 48],
+  [23.25, [0.5, -0.9, 4.4], [0.1, -1.1, -0.5], 44, 'whip'],
+  [24.2, [-0.2, -1.0, 3.9], [0.1, -1.1, -0.5], 44],
+  [24.75, [0.9, 0.35, 11.4], [0.3, -0.1, -0.5], 48, 'whip'],
+  [28.5, [-0.5, 0.0, 9.8], [0.1, -0.3, -0.5], 48],
+  [28.95, [0.5, -1.05, 2.6], [0.66, -1.2, -0.5], 42, 'whip'],
+  [30.85, [0.8, -1.15, 2.0], [0.72, -1.22, -0.5], 40],
+  [31.25, [-0.3, 0.1, 9.4], [0.3, -0.25, -0.5], 48, 'whip'],
+  [33.6, [1.0, 0.3, 8.2], [0.5, 0.1, -0.5], 48],
+  [34.1, [1.7, 1.95, 3.0], [0.6, 1.5, -0.4], 40, 'whip'],
+  [36.3, [0.1, 1.8, 2.9], [0.6, 1.5, -0.4], 40],
+  [36.85, [0.3, 1.5, 11.6], [0.3, -0.2, -0.5], 48, 'whip'],
+  [39.2, [0.0, 0.0, 9.4], [0.1, -0.45, -0.5], 48],
   [39.55, [0.95, 2.3, 5.6], [0.1, 1.95, -0.5], 42, 'whip'],
-  [40.4, [0.9, 2.3, 5.3], [0.1, 1.95, -0.5], 42],
-  [40.75, [0.05, -1.15, 3.15], [0.0, -1.22, -0.5], 42, 'whip'],
-  [44.6, [0.0, -1.12, 2.8], [0.0, -1.28, -0.5], 42],
-  [45.15, [0.0, -1.12, 2.35], [0.0, -1.25, -0.5], 38],
-  [45.95, [0.0, -1.12, 2.25], [0.0, -1.25, -0.5], 38],
-  [46.3, [0.7, 2.6, 5.4], [-0.3, 1.85, -0.8], 44, 'whip'],
-  [50.0, [1.0, 2.95, 6.8], [-0.3, 1.9, -0.9], 46],
+  [40.4, [0.55, 2.2, 4.9], [0.1, 1.95, -0.5], 42],
+  [40.75, [0.1, -0.9, 3.7], [0.1, -1.08, -0.5], 44, 'whip'],
+  [43.6, [0.75, -0.98, 2.7], [0.6, -1.12, -0.5], 44],
+  [44.35, [-0.45, -1.0, 2.3], [-0.68, -1.2, -0.5], 42, 'whip'],
+  [44.6, [-0.5, -1.0, 2.2], [-0.7, -1.2, -0.5], 42],
+  [44.8, [0.82, -1.1, 2.1], [0.74, -1.2, -0.5], 38, 'whip'],
+  [45.25, [0.82, -1.1, 1.9], [0.74, -1.2, -0.5], 36],
+  [45.4, [0.05, -0.85, 4.4], [-0.05, -1.1, -0.5], 44, 'whip'],
+  [45.95, [-0.1, -0.9, 4.0], [-0.05, -1.1, -0.5], 44],
+  [46.3, [-0.4, 2.5, 4.9], [-0.25, 1.85, -0.9], 44, 'whip'],
+  [48.2, [0.9, 2.55, 5.3], [-0.15, 1.9, -0.9], 44],
+  [50.0, [0.5, 2.8, 6.3], [-0.05, 1.95, -0.9], 46],
 ];
+const BEATS = [1.15, 2.68, 7.82, 10.82, 13.02, 15.98, 18.98, 20.28, 22.32, 23.06, 28.14, 30.16, 32.86, 35.02, 38.88, 39.62, 42.38, 44.26, 45.34, 46.1];
+const ROLL = (t) => (t > 11.45 && t < 15.9 ? Math.sin(t * 1.4) * 0.05 * smooth(seg(t, 11.45, 12.5)) : 0) + (t > 29.0 && t < 31.0 ? Math.sin(t * 2.2) * 0.05 : 0) + (t > 23.06 && t < 24.36 ? Math.sin(t * 3) * 0.035 : 0) + (t > 15.9 && t < 17.38 ? 0.12 * Math.sin((t - 15.9) * 3) : 0);
 const whipK = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
 function camKeys(t) {
   for (let i = 0; i < CK.length - 1; i++) { const a = CK[i], b = CK[i + 1];
@@ -230,13 +249,13 @@ export async function init(renderer, W, Hh, Q) {
   const dent = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 8), sm(0x2a2a2a)); dent.visible = false;
   // shelf contents (supplies)
   const pops = []; const pop = (obj, t0, parent) => { parent.add(obj); pops.push({ obj, t0, s: obj.scale.clone() }); obj.visible = false; return obj; };
-  const SH = FU.shelf.position.y + 0.01;
-  const cans = [[-0.36, 0xd8302a, 0], [-0.24, 0x3a8ae8, 1], [-0.3, 0x3ac85a, 2]].map(([x, c, i], k) => { const cn = makeCan(c, i); cn.position.set(x, SH + (k === 2 ? 0.115 : 0), k === 2 ? -0.12 : -0.05 - k * 0.12); return pop(cn, T_FOOD + k * 0.08, FU.IN); });
-  const sausage = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, 0.22, 6, 12), sm(0xb8503a)); sausage.rotation.z = Math.PI / 2; sausage.position.set(-0.1, SH + 0.04, 0.12); pop(sausage, T_FOOD + 0.2, FU.IN);
-  const water = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.26, 14), new THREE.MeshStandardMaterial({ color: 0x9ad8ff, transparent: true, opacity: 0.6, roughness: 0.1 })); water.position.set(-0.42, FR.feet + FR.t + 0.13, -0.25); pop(water, T_FOOD + 0.25, FU.IN);
-  const radio = makeRadio(); radio.position.set(0.15, SH, -0.15); pop(radio, T_RADIO, FU.IN);
-  const torch = makeFlashlight(); torch.position.set(0.38, SH + 0.03, 0.05); torch.rotation.y = 0.5; torch.rotation.z = -0.35; pop(torch, T_TORCH, FU.IN);
-  const bucket = makePailBucket(); bucket.position.set(0.0, FR.feet + FR.t, -0.12); pop(bucket, T_BUCKET, FU.IN);
+  const SZ = -0.15; // front strip of the lying fridge's floor
+  const cans = [[-0.32, 0xd8302a, 0], [-0.21, 0x3a8ae8, 1], [-0.265, 0x3ac85a, 2]].map(([x, c, i], k) => { const cn = makeCan(c, i); cn.position.set(x, FLOOR + (k === 2 ? 0.112 : 0), SZ); return pop(cn, T_FOOD + k * 0.08, scene); });
+  const sausage = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, 0.22, 6, 12), sm(0xb8503a)); sausage.rotation.z = Math.PI / 2; sausage.position.set(-0.02, FLOOR + 0.035, SZ + 0.02); pop(sausage, T_FOOD + 0.2, scene);
+  const water = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.26, 14), new THREE.MeshStandardMaterial({ color: 0x9ad8ff, transparent: true, opacity: 0.6, roughness: 0.1 })); water.rotation.set(0, 0.3, Math.PI / 2); water.position.set(-0.6, FLOOR + 0.05, SZ - 0.02); pop(water, T_FOOD + 0.25, scene);
+  const radio = makeRadio(); radio.scale.setScalar(0.72); radio.position.set(0.84, FLOOR, -0.2); radio.rotation.y = -0.25; pop(radio, T_RADIO, scene);
+  const torch = makeFlashlight(); torch.position.set(0.22, FLOOR + 0.04, SZ); torch.rotation.y = 0.4; pop(torch, T_TORCH, scene);
+  const bucket = makePailBucket(); bucket.scale.setScalar(0.8); bucket.position.set(-0.84, FLOOR, -0.45); pop(bucket, T_BUCKET, scene);
   const paper = makeNewspaper(); scene.add(paper); paper.visible = false;
   const heldCan = makeCan(0xd8302a, 0); scene.add(heldCan); heldCan.visible = false;
   const spoon = new THREE.Mesh(new THREE.CapsuleGeometry(0.01, 0.12, 4, 8), metal(0xd0d0d0)); scene.add(spoon); spoon.visible = false;
@@ -317,6 +336,11 @@ export async function init(renderer, W, Hh, Q) {
   const place = (ch, x, y, z, ry, parent = scene) => { if (ch.group.parent !== parent) parent.add(ch.group); ch.group.position.set(x, y, z); ch.group.rotation.set(0, ry, 0); };
   const IN_Y = FR.feet + FR.t; // inside floor (fridge local)
   const inF = (x = 0, z = 0.02, ry = 0, dy = 0) => place(hero, x, IN_Y + dy, z, ry, fridge);
+  const LX = -0.69, LY = -1.28, LZ = -0.47; // lying hero: soles / body axis in the buried fridge (head → +x)
+  const lie = (dx = 0, dy = 0, dz = 0) => { place(hero, LX + dx, LY + dy, LZ + dz, 0); hero.group.rotation.set(0, 0, LIE); };
+  const LP = (o = {}) => ({ legR: [0.45, 0.05], legL: [0.25, 0.08], kneeR: 0.75, kneeL: 0.45, armR: [0.3, 0.12, 0], armL: [0.4, 0.1, 0], elbowR: 0.5, elbowL: 0.6, head: [0, 0, -0.25], ...o });
+  const CURL = { legR: [1.5, 0.08], legL: [1.4, 0.1], kneeR: 2.1, kneeL: 2.1, spine: [0.3, 0, 0], armR: [1.1, 0.05, 0], armL: [1.1, 0.05, 0], elbowR: 1.2, elbowL: 1.2, head: [0.1, 0, -0.25] };
+  const PINCH = { armR: [1.75, -0.38, 0], elbowR: 2.35 }; // pinching the nose
   const talk = (t, on = true) => (on && Math.sin(t * 19) > -0.1 ? 'open' : 'flat');
 
   // fridge transform & door
@@ -334,10 +358,13 @@ export async function init(renderer, W, Hh, Q) {
       if (ts > T_PEEK && ts < T_DUCK + 0.4) door = -0.7 * smooth(seg(ts, T_PEEK, 9.6)) * (1 - smooth(seg(ts, T_DUCK + 0.15, T_DUCK + 0.32)));
     } else if (ts < T_BURY) { // flying
       const u = flightU(ts); p = flightPos(ts); rz = -1.6 * u - 0.5 * u * u; rx = 0.9 * u; door = -0.4 - 0.9 * Math.abs(Math.sin(u * 7));
-    } else if (ts < T_HOP) { p = V3(1.75, 0, FB.z); door = ts > T_LEAP - 0.12 && ts < T_HOP ? -1.9 * smooth(seg(ts, T_LEAP - 0.12, T_LEAP)) * (1 - smooth(seg(ts, 18.25, T_HOP))) : 0; }
-    else if (ts < T_LAND) { const u = seg(ts, T_HOP, T_LAND); if (u < 0.45) { const k = u / 0.45; p = V3(lerp(1.75, 0.95, k), Math.sin(k * Math.PI) * 0.35, FB.z); sy = 1 + Math.sin(k * Math.PI) * 0.08; rz = -Math.sin(k * Math.PI) * 0.12; }
-      else { const k = (u - 0.45) / 0.55; p = V3(lerp(0.95, 0, smooth(Math.min(1, k * 1.6))), k < 0.3 ? Math.sin(k / 0.3 * Math.PI / 2) * 0.25 : 0.25 - Math.pow((k - 0.3) / 0.7, 2) * (0.25 - FB.y), FB.z); rz = Math.sin(k * Math.PI) * 0.1; } }
-    else { p = FB.clone(); sy = 1 - wobble(ts, T_LAND, 4, 7) * 0.06; }
+    } else if (ts < T_TIP) { p = FSU.clone(); door = ts > 17.95 && ts < 18.52 ? -1.9 * smooth(seg(ts, 17.95, 18.1)) * (1 - smooth(seg(ts, T_IN2, 18.5))) : 0;
+      if (ts > T_IN2 && ts < T_TIP) rz = Math.sin(seg(ts, T_IN2, T_TIP) * Math.PI * 3) * 0.02;
+    } else if (ts < T_LAND) { // tips over into the pit (pivot: bottom-right corner), slides, drops
+      const Qx = FSU.x + FR.W / 2;
+      if (ts < T_TIP1) { const a = LIE * easeIn(seg(ts, T_TIP, T_TIP1)); rz = a; p = V3(Qx - FR.W / 2 * Math.cos(a), -FR.W / 2 * Math.sin(a), FSU.z); }
+      else { rz = LIE; const u = seg(ts, T_TIP1, T_LAND); const kx = smooth(Math.min(1, u / 0.3)), ky = easeIn(clamp((u - 0.22) / 0.78)); p = V3(lerp(Qx, FB.x, kx), lerp(FR.W / 2, FB.y, ky), FSU.z); }
+    } else { p = FB.clone(); rz = LIE; sy = 1 - wobble(ts, T_LAND, 4, 7) * 0.06; }
     return { p, rx, ry, rz, sy, door };
   }
 
@@ -347,8 +374,8 @@ export async function init(renderer, W, Hh, Q) {
     if (ts < T_DIVE) { // sprint to the open fridge
       const u = ts / T_DIVE; place(hero, lerp(1.05, 0.5, u), 0, lerp(0.85, 0.6, u), -0.7); p = walkPose(ts * 16, 0.6, 1); f = { eyes: 'wide', mouth: 'scream', brow: 'worried' };
     } else if (ts < T_IN) { // dive in, spin to face out
-      const u = seg(ts, T_DIVE, T_IN); const a = V3(0.5, 0, 0.6), b = FS.clone().add(V3(0, IN_Y, 0.02)); const pos = a.clone().lerp(b, smooth(u)); pos.y += Math.sin(u * Math.PI) * 0.45; place(hero, pos.x, pos.y, pos.z, lerp(-0.7, -Math.PI * 2, smooth(u)));
-      p = { legR: [-0.6, 0.1], legL: [-0.3, 0.1], kneeR: 0.9, kneeL: 0.5, spine: [0.5 * (1 - u), 0, 0], armR: [2.9, 0.25, 0], armL: [2.9, 0.25, 0], elbowR: 0.1, elbowL: 0.1, head: [-0.2, 0, 0] }; f = { eyes: 'squeeze', mouth: 'scream', brow: 'up' };
+      const u = seg(ts, T_DIVE, T_IN); const a = V3(0.5, 0, 0.6), m = V3(0.05, 0.45, 0.75), b = FS.clone().add(V3(0, IN_Y, 0.02)); const k = smooth(u); const pos = a.clone().multiplyScalar((1 - k) * (1 - k)).add(m.clone().multiplyScalar(2 * k * (1 - k))).add(b.clone().multiplyScalar(k * k)); place(hero, pos.x, pos.y, pos.z, lerp(-0.7, -Math.PI * 2, k));
+      p = { legR: [0.6, 0.1], legL: [0.4, 0.1], kneeR: 1.5, kneeL: 1.3, spine: [0.5 * (1 - u), 0, 0], armR: [2.9, 0.25, 0], armL: [2.9, 0.25, 0], elbowR: 0.1, elbowL: 0.1, head: [-0.2, 0, 0] }; f = { eyes: 'squeeze', mouth: 'scream', brow: 'up' };
     } else if (ts < 1.2) { // pull the door shut
       inF(0.05, 0.05); const k = smooth(seg(ts, 0.85, T_SLAM)); p = { armR: [1.3, 0.9 - k * 0.6, 0], elbowR: 0.2 + k * 0.9, armL: [0.3, 0.2, 0], spine: [0.05, 0, -0.08], head: [0, -0.3, 0] }; f = { eyes: 'open', mouth: 'grin', brow: 'angry' };
     } else if (ts < T_BOOM + 0.05) { inF(); hero.group.visible = false; // hidden behind the door
@@ -361,9 +388,12 @@ export async function init(renderer, W, Hh, Q) {
       const up = lerp(0.9, 2.1, pk); p = { armR: [up + sw, -0.05, 0], elbowR: 0.25, armL: [up + sw - 0.15, 0.25, 0], elbowL: 0.6, spine: [0.05, 0, 0], head: [-0.15 - pk * 0.2, 0, 0] }; f = { eyes: 'half', mouth: 'grin', brow: 'angry' };
       if (ts < T_PAINT0) { p = { armR: [0.45, 0.1, 0], elbowR: 0.3, armL: [0.9, 0.5, 0], elbowL: 1.5 }; f = { eyes: 'open', mouth: 'smile', brow: 'up' }; }
       if (ts > T_PAINT1 - 0.05) { p = { armR: [0.4, 0.1, 0], elbowR: 0.3, armL: [1.3, 0.3, 0], elbowL: 1.3 }; f = { eyes: 'happy', mouth: 'grin' }; }
-    } else if (ts < 6.5) { // hop inside
-      const u = seg(ts, 6.12, 6.45); const a = V3(1.72, 0, -0.2), b = FS.clone().add(V3(0, IN_Y, 0.02)); const pos = a.clone().lerp(b, smooth(u)); pos.y += Math.sin(u * Math.PI) * 0.3; place(hero, pos.x, pos.y, pos.z, lerp(-1.2, 0, smooth(u)));
-      p = u > 0 && u < 1 ? { legR: [0.5, 0.1], legL: [0.2, 0.1], kneeR: 1.0, kneeL: 0.6, armR: [1.2, 0.3, 0], armL: [1.2, 0.3, 0] } : { armR: [0.3, 0.2, 0], armL: [0.3, 0.2, 0] }; f = { eyes: 'happy', mouth: 'grin' };
+    } else if (ts < 6.5) { // walk round to the front of the fridge, then hop in backwards
+      const A = V3(1.72, 0, -0.2), M = V3(0.5, 0, 0.66), B = FS.clone().add(V3(0, IN_Y, 0.02));
+      if (ts < 6.3) { const u = smooth(seg(ts, 6.02, 6.3)); const pos = A.clone().lerp(M, u); place(hero, pos.x, 0, pos.z, lerp(-1.2, -0.98, u)); p = u > 0 && u < 1 ? walkPose(ts * 18, 0.55, 0.4) : { armR: [0.4, 0.1, 0], elbowR: 0.3, armL: [1.3, 0.3, 0], elbowL: 1.3 }; }
+      else { const u = smooth(seg(ts, 6.3, 6.47)); const pos = M.clone().lerp(B, u); pos.y += Math.sin(u * Math.PI) * 0.28; place(hero, pos.x, pos.y, pos.z, lerp(-0.98, 0, u));
+        p = u < 1 ? { legR: [0.5, 0.1], legL: [0.2, 0.1], kneeR: 1.0, kneeL: 0.6, armR: [1.2, 0.3, 0], armL: [1.2, 0.3, 0] } : { armR: [0.3, 0.2, 0], armL: [0.3, 0.2, 0] }; }
+      f = { eyes: 'happy', mouth: 'grin' };
     } else if (ts < T_PEEK) { inF(); hero.group.visible = false;
     } else if (ts < T_DUCK + 0.32) { // peek out: thumbs up, then sees the wave
       inF(0.22, 0.12, 0.25); const k = smooth(seg(ts, T_PEEK, 9.65)); p = { spine: [0.05, 0, -0.18 * k], armL: [1.3 * k, 0.25, 0], elbowL: 1.4 * k, armR: [0.2, 0.15, 0], head: [0, 0.15, -0.1 * k] }; f = { eyes: 'happy', mouth: 'grin' };
@@ -374,42 +404,41 @@ export async function init(renderer, W, Hh, Q) {
     } else if (ts < 16.05) { inF(); hero.group.visible = false;
     } else if (ts < T_BURY) { // flying, screaming, clinging to the shelf
       inF(0.0, 0.05); const sh = Math.sin(ts * 40) * 0.05; p = { armR: [2.9, 0.35, 0], armL: [2.9, 0.35, 0], elbowR: 0.4, elbowL: 0.4, legR: [0.3 + sh, 0.2], legL: [-0.2 - sh, 0.2], kneeR: 0.6, kneeL: 0.3, head: [-0.2, sh, 0] }; f = { eyes: 'squeeze', mouth: 'scream', brow: 'up' };
-    } else if (ts < T_LEAP) { // digging the pit
-      place(hero, -1.05, 0, -0.55, 1.25); shovel.visible = true; p = DIG(ts); p.spine = [0.6 + Math.sin(ts * 11) * 0.15, 0, 0]; f = { eyes: 'half', mouth: 'grin', brow: 'angry' };
-      hero.group.position.y = 0;
-    } else if (ts < 18.3) { // leap over the pit into the fridge
-      const u = seg(ts, T_LEAP, 18.28); const a = V3(-1.05, 0, -0.55), b = V3(1.75, IN_Y, FB.z + 0.02); const pos = a.clone().lerp(b, smooth(u)); pos.y += Math.sin(u * Math.PI) * 0.9; place(hero, pos.x, pos.y, pos.z, lerp(1.25, 0, u));
-      p = { legR: [0.9, 0.1], legL: [-0.4, 0.1], kneeR: 1.2, kneeL: 0.5, armR: [2.7, 0.3, 0], armL: [2.7, 0.3, 0], elbowR: 0.2, elbowL: 0.2 }; f = { eyes: 'wide', mouth: 'grin', brow: 'up' };
-    } else if (ts < T_LAND) { inF(); hero.group.visible = ts > 18.3 && ts < 18.36;
-      p = { armR: [0.3, 0.2, 0], armL: [0.3, 0.2, 0] };
-    } else if (ts < T_END) { // inside the buried fridge
-      inF(0, 0.02); p = { armR: [0.15, 0.12, 0], armL: [0.15, 0.12, 0] }; f = { eyes: 'open', mouth: 'smile' };
-      if (ts < T_OVER - 0.25) { const k = smooth(seg(ts, T_LAND + 0.05, 18.95)); p = { armL: [1.3 * k, 0.3, 0], elbowL: 1.4 * k, armR: [0.2, 0.15, 0], hipY: -wobble(ts, T_LAND, 3, 6) * 0.1 }; f = { eyes: 'happy', mouth: 'grin' }; }
-      else if (ts < 20.6) { const sh = Math.sin(ts * 50) * 0.02; p = { ...HUG, spine: [0.25 + sh, 0, sh], head: [-0.05, sh * 2, 0] }; inF(0, -0.05); f = { eyes: 'squeeze', mouth: 'wavy', brow: 'worried' }; }
-      else if (ts < T_FALL) { p = { armR: [0.4, 0.6, 0], elbowR: 1.5, armL: [0.4, 0.6, 0], elbowL: 1.5 }; f = { eyes: 'happy', mouth: 'grin' }; }
-      else if (ts < T_IRR) { p = { head: [-0.45, 0, 0], armR: [0.3, 0.2, 0], armL: [0.3, 0.2, 0] }; f = { eyes: 'open', mouth: 'o', brow: 'worried' }; }
-      else if (ts < T_MOUND) { glow = smooth(seg(ts, T_IRR, T_IRR + 0.3)); const sh = Math.sin(ts * 30) * 0.03; p = { armR: [0.7, 0.55, 0], elbowR: 1.7, armL: [0.7, 0.55, 0], elbowL: 1.7, spine: [0.1, 0, sh], head: [0.05, sh * 3, 0] }; f = { eyes: 'dizzy', mouth: 'wavy', brow: 'worried' }; }
-      else if (ts < T_K1000) { glow = 1 - smooth(seg(ts, 26.6, T_K1000)); p = { head: [-0.4, 0, 0], armR: [0.3, 0.25, 0], armL: [0.3, 0.25, 0] }; f = { eyes: 'open', mouth: 'o', brow: 'up' }; }
-      else if (ts < 28.75) { p = { armL: [1.3, 0.3, 0], elbowL: 1.4, armR: [1.3, 0.3, 0], elbowR: 1.4 }; f = { eyes: 'happy', mouth: 'grin' }; }
-      else if (ts < 31.0) { const sw = Math.sin(ts * 6) * 0.08; p = { armR: [1.25, -0.15, 0], elbowR: 2.25, armL: [1.25, -0.15, 0], elbowL: 2.25, spine: [0.15 + sw, 0, sw], head: [0.1, 0, sw * 2] }; f = { eyes: ts > T_CHOKE ? 'squeeze' : 'open', mouth: ts > T_CHOKE ? (Math.sin(ts * 14) > 0 ? 'scream' : 'wavy') : 'flat', brow: 'worried' }; }
-      else if (ts < T_PIPE1) { inF(0.22, 0.02); const k = Math.sin(ts * 9) * 0.06; p = { armR: [2.95, -0.05, 0], elbowR: 0.25 + k, armL: [2.95, -0.05, 0], elbowL: 0.25 - k, head: [-0.5, 0, 0], spine: [-0.08, 0, 0] }; f = { eyes: 'open', mouth: 'grin', brow: 'angry' }; }
-      else if (ts < T_WAIT) { const br = smooth(seg(ts, 32.95, 33.3)) * (1 - smooth(seg(ts, 33.6, 34.0))); p = { armR: [0.6 + br, 0.9 * br + 0.15, 0], armL: [0.6 + br, 0.9 * br + 0.15, 0], elbowR: 0.4, elbowL: 0.4, spine: [-0.2 * br, 0, 0], head: [-0.3 * br, 0, 0] }; f = { eyes: ts > 32.9 ? 'happy' : 'squeeze', mouth: br > 0.3 ? 'o' : ts > 32.9 ? 'grin' : 'wavy' }; }
-      else if (ts < T_LIST) { inF(0, -0.05); p = { ...HUG, head: [0.25 + Math.sin(ts * 2) * 0.05, 0, 0.15] }; f = { eyes: 'closed', mouth: 'blow' };
-        if (ts > T_EVAC + 0.15) { p = { ...HUG, head: [-0.3, 0, 0] }; f = { eyes: 'wide', mouth: 'o', brow: 'up' }; } }
-      else if (ts < T_FOOD) { const k = smooth(seg(ts, T_LIST, 41.0)); p = { armR: [0.5, 0.5, 0], elbowR: 1.4, armL: [0.5, 0.5, 0], elbowL: 1.4, hipY: -0.4 * (1 - k) }; f = { eyes: 'happy', mouth: 'grin' }; }
-      else if (ts < T_PAPER) { heldCan.visible = ts > T_FOOD + 0.1; spoon.visible = heldCan.visible; const ch = Math.sin(ts * 20) > 0; const lift = Math.max(0, Math.sin((ts - 42.1) * 5)); p = { armL: [1.1, 0.25, 0], elbowL: 1.3, armR: [1.0 + lift * 0.4, 0.1, 0], elbowR: 1.3 + lift * 0.8 }; f = { eyes: 'happy', mouth: ch ? 'grin' : 'flat' };
-        if (ts > T_RADIO) { p.head = [-0.15, 0.3, 0.12 * Math.sin(ts * 8)]; f = { eyes: 'happy', mouth: 'smile' }; } }
-      else if (ts < T_BUCKET + 0.05) { paper.visible = true; p = { armR: [1.2, 0.3, 0], elbowR: 1.0, armL: [1.2, 0.3, 0], elbowL: 1.0, head: [0.15, 0, 0] }; f = { eyes: 'open', mouth: 'smile' }; }
-      else { // sitting on the bucket with the newspaper
-        inF(0, -0.12, 0, 0.32 - (0.98 - 0.4) * 0.75 + 0.06); paper.visible = true; p = { ...SIT_BUCKET, armR: [1.2, 0.3, 0], elbowR: 1.0, armL: [1.2, 0.3, 0], elbowL: 1.0, head: [0.15, 0, 0] }; f = { eyes: 'open', mouth: 'smile' };
-        if (ts > T_USEFUL) { const k = smooth(seg(ts, T_USEFUL, 44.95)); p.armR = [lerp(1.2, 0.9, k), 0.4, 0]; p.armL = [lerp(1.2, 0.9, k), 0.4, 0]; p.head = [0, 0, 0]; f = { eyes: 'open', mouth: 'wavy', brow: 'up' }; }
-        if (ts > 45.35) { const k = smooth(seg(ts, 45.35, 45.55)); p.armR = [lerp(0.9, 1.5, k), 0.3, 0]; p.armL = [lerp(0.9, 1.5, k), 0.3, 0]; p.elbowR = lerp(1.0, 1.25, k); p.elbowL = p.elbowR; p.head = [0.25 * k, 0, 0]; f = { eyes: 'squeeze', mouth: 'wavy', brow: 'up' }; }
-      }
-    } else { // final: bursts out of the mound with the bucket
-      const u = seg(ts, T_END, 46.6); const y = u < 1 ? lerp(MD.h - 1.0, MD.h, easeOut(u)) + Math.sin(u * Math.PI) * 0.5 : MD.h; place(hero, -0.75, y, -0.95, 0.25); finalBucket.visible = true;
-      p = { armR: [3.05, 0.2, 0], elbowR: 0.05, armL: [3.05, 0.2, 0], elbowL: 0.05, legR: [0.3 * (1 - u), 0.1], legL: [0.1, 0.1] }; f = { eyes: 'happy', mouth: 'grin' };
-      if (ts > 47.2) { const jump = Math.abs(Math.sin((ts - 47.2) * 6)) * 0.12; hero.group.position.y += jump; }
-      if (ts > 48.6) { p = { armR: [3.05, 0.2, 0], elbowR: 0.05, armL: [3.05, 0.2, 0], elbowL: 0.05, head: [-0.2, 0, 0] }; }
+    } else if (ts < T_LEAP) { // digging the pit (right of it; the fridge stands on the left)
+      place(hero, 1.72, 0, -0.55, -1.25); shovel.visible = true; p = DIG(ts); p.spine = [0.6 + Math.sin(ts * 11) * 0.15, 0, 0]; f = { eyes: 'half', mouth: 'grin', brow: 'angry' };
+    } else if (ts < T_IN2 + 0.1) { // leap over the pit, land in front of the fridge, hop in backwards
+      const A = V3(1.72, 0, -0.55), M = V3(FSU.x + 0.05, 0, 0.66), B = V3(FSU.x, IN_Y, FSU.z + 0.02);
+      if (ts < 18.3) { const u = seg(ts, T_LEAP, 18.3); const pos = A.clone().lerp(M, smooth(u)); pos.y += Math.sin(u * Math.PI) * 1.0; place(hero, pos.x, pos.y, pos.z, -1.4);
+        p = { legR: [0.9, 0.1], legL: [-0.4, 0.1], kneeR: 1.2, kneeL: 0.5, armR: [2.7, 0.3, 0], armL: [2.7, 0.3, 0], elbowR: 0.2, elbowL: 0.2 }; f = { eyes: 'wide', mouth: 'grin', brow: 'up' }; }
+      else { const u = smooth(seg(ts, 18.3, T_IN2)); const pos = M.clone().lerp(B, u); pos.y += Math.sin(u * Math.PI) * 0.22; place(hero, pos.x, pos.y, pos.z, lerp(-1.4, 0, u));
+        p = { legR: [0.5, 0.1], legL: [0.2, 0.1], kneeR: 1.0 * (1 - u), kneeL: 0.6 * (1 - u), armR: [0.8, 0.5, 0], armL: [0.8, 0.5, 0], elbowR: 0.6 }; f = { eyes: 'happy', mouth: 'grin' }; }
+    } else if (ts < T_LAND) { hero.group.visible = false;
+    } else if (ts < T_END) { // lying inside the buried fridge
+      lie(); p = LP(); f = { eyes: 'open', mouth: 'smile' }; const br = Math.sin(t * 2.4) * 0.03; p.spine = [br, 0, 0];
+      if (ts < T_OVER - 0.25) { const k = smooth(seg(ts, 19.25, 19.4)); p = LP({ armL: [lerp(0.4, 1.35, k), 0.25, 0], elbowL: lerp(0.6, 1.5, k) }); f = ts < 19.2 ? { eyes: 'dizzy', mouth: 'wavy' } : { eyes: 'happy', mouth: 'grin' }; }
+      else if (ts < 20.6) { const sh = Math.sin(ts * 50) * 0.02; p = { ...CURL, spine: [0.3 + sh, 0, sh], head: [0.1, sh * 2, -0.25] }; lie(0.1, sh * 0.5); f = { eyes: 'squeeze', mouth: 'wavy', brow: 'worried' }; }
+      else if (ts < T_FALL) { p = LP({ armL: [1.35, 0.25, 0], elbowL: 1.5, armR: [1.2, 0.3, 0], elbowR: 1.4 }); f = { eyes: 'happy', mouth: 'grin' }; }
+      else if (ts < T_IRR) { p = LP({ head: [0.05, 0.35, -0.45], armR: [0.6, 0.6, 0], elbowR: 1.2 }); f = { eyes: 'open', mouth: 'o', brow: 'worried' }; }
+      else if (ts < T_MOUND) { glow = smooth(seg(ts, T_IRR, T_IRR + 0.3)); const sh = Math.sin(ts * 30) * 0.03; p = { ...CURL, spine: [0.3, 0, sh], head: [0.1, sh * 3, -0.25] }; lie(0.1, sh * 0.4); f = { eyes: 'dizzy', mouth: 'wavy', brow: 'worried' }; }
+      else if (ts < T_K1000) { glow = 1 - smooth(seg(ts, 26.6, T_K1000)); p = LP({ head: [0.05, 0.35, -0.45], armR: [0.5, 0.5, 0], elbowR: 1.0 }); f = { eyes: 'open', mouth: 'o', brow: 'up' }; }
+      else if (ts < 28.75) { const pm = Math.abs(Math.sin(ts * 12)) * 0.3; p = LP({ armL: [1.4 + pm, 0.3, 0], elbowL: 1.4, armR: [1.4 + pm, 0.3, 0], elbowR: 1.4 }); f = { eyes: 'happy', mouth: 'grin' }; }
+      else if (ts < 31.0) { const sw = Math.sin(ts * 6) * 0.08; p = LP({ armR: [1.25, -0.15, 0], elbowR: 2.25, armL: [1.25, -0.15, 0], elbowL: 2.25, spine: [0.15 + sw, 0, sw], head: [0.1, 0, -0.25 + sw * 2], legR: [0.6 + sw, 0.05], legL: [0.2 - sw, 0.08] }); f = { eyes: ts > T_CHOKE ? 'squeeze' : 'open', mouth: ts > T_CHOKE ? (Math.sin(ts * 14) > 0 ? 'scream' : 'wavy') : 'flat', brow: 'worried' }; }
+      else if (ts < T_PIPE1) { const k = Math.sin(ts * 9) * 0.06; const up = smooth(seg(ts, 31.0, 31.25)); p = LP({ armR: [0.15, lerp(0.12, 1.2, up) + k, 0], elbowR: lerp(0.5, 0.15, up), armL: [1.0, 0.2, 0], elbowL: 1.2, head: [0, 0.25, -0.5] }); f = { eyes: 'open', mouth: 'grin', brow: 'angry' }; }
+      else if (ts < T_WAIT) { const b2 = smooth(seg(ts, 32.95, 33.3)) * (1 - smooth(seg(ts, 33.6, 34.0))); p = LP({ armR: [0.6 + b2, 0.15 + 0.9 * b2, 0], armL: [0.6 + b2, 0.15 + 0.9 * b2, 0], elbowR: 0.4, elbowL: 0.4, spine: [-0.2 * b2, 0, 0], head: [-0.2 * b2, 0, -0.25] }); f = { eyes: ts > 32.9 ? 'happy' : 'squeeze', mouth: b2 > 0.3 ? 'o' : ts > 32.9 ? 'grin' : 'wavy' }; }
+      else if (ts < T_LIST) { p = { ...CURL, head: [0.15 + Math.sin(ts * 2) * 0.05, 0, -0.1] }; lie(0.1); f = { eyes: 'closed', mouth: 'blow' };
+        if (ts > T_EVAC + 0.15) { p = { ...CURL, head: [-0.1, 0, -0.35] }; f = { eyes: 'wide', mouth: 'o', brow: 'up' }; } }
+      else if (ts < T_FOOD) { const k = smooth(seg(ts, T_LIST, 41.0)); p = LP({ armR: [0.5 + k, 0.5, 0], elbowR: 1.4, armL: [0.5 + k, 0.5, 0], elbowL: 1.4 }); f = { eyes: 'happy', mouth: 'grin' }; }
+      else if (ts < T_PAPER) { heldCan.visible = ts > T_FOOD + 0.1; spoon.visible = heldCan.visible; const ch = Math.sin(ts * 20) > 0; const lift = Math.max(0, Math.sin((ts - 42.1) * 5)); p = LP({ armL: [1.1, 0.25, 0], elbowL: 1.3, armR: [1.0 + lift * 0.4, 0.1, 0], elbowR: 1.3 + lift * 0.8 }); f = { eyes: 'happy', mouth: ch ? 'grin' : 'flat' };
+        if (ts > T_RADIO) { p.head = [-0.1, 0.25, -0.25 + 0.15 * Math.sin(ts * 8)]; f = { eyes: 'happy', mouth: 'smile' }; } }
+      else if (ts < T_BUCKET + 0.1) { paper.visible = true; p = LP({ armR: [1.25, 0.3, 0], elbowR: 0.9, armL: [1.25, 0.3, 0], elbowL: 0.9 }); f = { eyes: 'open', mouth: 'smile' }; }
+      else if (ts < T_USEFUL) { p = LP({ head: [0.1, -0.5, -0.1] }); f = { eyes: 'open', mouth: 'o', brow: 'up' }; } // looks at the bucket
+      else if (ts < 45.34) { const k = smooth(seg(ts, T_USEFUL, 44.9)); p = LP({ head: [0, lerp(-0.5, 0.1, k), -0.25], armL: [1.0, 0.5, 0], elbowL: 2.0 }); f = { eyes: 'half', mouth: 'grin', brow: 'angry' }; } // sly look at the viewer
+      else { p = LP({ ...PINCH, armL: [0.9, 0.6, 0], elbowL: 0.3 + Math.abs(Math.sin(ts * 14)) * 0.6, head: [0, 0.15, -0.25] }); f = { eyes: 'squeeze', mouth: 'wavy', brow: 'worried' }; } // the bucket stinks
+    } else { // final: bursts out of the mound with the stinky bucket held at arm's length
+      const u = seg(ts, T_END, 46.6); const y = u < 1 ? lerp(MD.h - 1.0, MD.h, easeOut(u)) + Math.sin(u * Math.PI) * 0.5 : MD.h; const turn = smooth(seg(ts, 48.2, 48.5)); place(hero, -0.75, y, -0.95, lerp(0.25, 0.85, turn)); finalBucket.visible = true;
+      p = { ...PINCH, armL: [lerp(1.5, 1.45, turn), lerp(0.65, 0.2, turn), 0], elbowL: 0.1, legR: [0.3 * (1 - u), 0.1], legL: [0.1, 0.1] }; f = { eyes: 'happy', mouth: 'grin' };
+      if (u >= 1 && ts < 48.2) { const jump = Math.abs(Math.sin((ts - 46.6) * 6)) * 0.1; hero.group.position.y += jump; }
+      if (ts > 48.5) { p.armL = [1.45 + Math.sin(ts * 5) * 0.05, 0.2, 0]; f = { eyes: 'happy', mouth: 'grin', brow: 'up' }; }
     }
     // material tint: charring / radiation glow
     heroMats.forEach((m, i) => { m.color.copy(heroCols[i]).lerp(new THREE.Color(0x1a1714), charK * 0.88); if (m.emissive) { m.emissive.setHex(0x6aff3a); m.emissiveIntensity = glow * (0.12 + 0.06 * Math.sin(t * 12)); } });
@@ -421,9 +450,11 @@ export async function init(renderer, W, Hh, Q) {
     const on = ts > 39.3 && ts < 40.62 || ts >= T_END; res.group.visible = on; if (!on) { res.group.position.set(0, -60, 0); return; }
     let p = { armR: [0.2, 0.15, 0], armL: [0.2, 0.15, 0] }, f = { eyes: 'open', mouth: 'smile', brow: null };
     if (ts < 40.62) { place(res, -0.2, MD.h, -0.42, 1.2); const kn = Math.abs(Math.sin((ts - 39.6) * 14)); p = { armL: [0.75 + kn * 0.25, 0.05, 0], elbowL: 0.5 + kn * 0.5, armR: [0.3, 0.2, 0], head: [0.3, -0.6, 0], spine: [0.15, -0.3, 0] }; f = { eyes: 'open', mouth: 'smile', brow: 'up' }; }
-    else { place(res, 0.45, MD.h, -1.15, -0.35); const k = smooth(seg(ts, T_END + 0.05, 46.4));
+    else { place(res, 0.55, MD.h, -1.1, -0.55); const k = smooth(seg(ts, T_END + 0.05, 46.4));
       p = { spine: [-0.3 * k, 0, 0], armR: [1.6 * k, 0.6, 0], elbowR: 1.3, armL: [1.6 * k, 0.6, 0], elbowL: 1.3 }; f = { eyes: 'wide', mouth: 'o', brow: 'up' }; res.group.position.z -= 0.15 * k;
-      if (ts > 46.9) { p = { armL: [1.4, 0.4, 0], elbowL: 1.4, armR: [0.3, 0.2, 0] }; f = { eyes: 'happy', mouth: 'grin' }; } }
+      if (ts > 46.9) { p = { armL: [1.4, 0.4, 0], elbowL: 1.4, armR: [0.3, 0.2, 0] }; f = { eyes: 'happy', mouth: 'grin' }; }
+      if (ts > 47.6) { const w = Math.sin(ts * 16) * 0.35; p = { spine: [-0.15, 0, 0], armL: [1.5, 0.3 + w, 0], elbowL: 0.6, armR: [0.3, 0.2, 0], head: [0.05, 0.2, 0] }; f = { eyes: 'squeeze', mouth: 'wavy', brow: 'worried' }; }
+      if (ts > 48.5) { const w = Math.sin(ts * 14) * 0.3; const k2 = smooth(seg(ts, 48.5, 48.75)); p = { spine: [-0.3 * k2, 0, 0], armR: [1.5, 0.25 + w, 0], elbowR: 0.25, armL: [1.5, 0.25 - w, 0], elbowL: 0.25, head: [0.1, Math.sin(ts * 12) * 0.35, 0] }; f = { eyes: 'squeeze', mouth: 'wavy', brow: 'worried' }; res.group.position.x += 0.15 * k2; } }
     res.pose(p); res.setFace(f);
   }
 
@@ -450,16 +481,16 @@ export async function init(renderer, W, Hh, Q) {
       // ---- ground parts ----
       FRONT.visible = !cut; pitGrass.visible = ts < T_BURY + 0.05;
       { const k = smooth(seg(ts, T_BURY + 0.05, T_LEAP - 0.05)); setBox(pitFill, PIT.x[0], PIT.x[1], PIT.y[0], lerp(PIT.y[1], PIT.y[0], k), -PIT.zd, 0); pitFill.visible = pitFill.visible && (ts < T_LEAP); }
-      { const kb = smooth(seg(ts, T_LAND + 0.05, 19.0)); const yTop = FB.y + FR.feet + FR.H; // fridge top
-        setBox(backL, PIT.x[0], -FR.W / 2, PIT.y[0], lerp(PIT.y[0], yTop, kb), -PIT.zd, 0); setBox(backR, FR.W / 2, PIT.x[1], PIT.y[0], lerp(PIT.y[0], yTop, kb), -PIT.zd, 0);
-        const kt = smooth(seg(ts, 18.9, 19.05)); setBox(topL, PIT.x[0], SLOT.x[0], yTop, lerp(yTop, 0, kt), -PIT.zd, 0); setBox(topR, SLOT.x[1], PIT.x[1], yTop, lerp(yTop, 0, kt), -PIT.zd, 0); setBox(slotBack, SLOT.x[0], SLOT.x[1], yTop, lerp(yTop, 0, kt), -PIT.zd, SLOT.z);
-        const ventK = smooth(seg(ts, T_PIPE + 0.1, T_PIPE1)); const top = ts > 18.9 ? Math.max(lerp(yTop, 0, kt), moundTopY(0.3, ts)) : yTop; const bot = lerp(yTop, MD.h + 0.2, ventK); setBox(slotFill, SLOT.x[0], SLOT.x[1], bot, top, SLOT.z, 0); if (!cut) [backL, backR, topL, topR, slotBack, slotFill].forEach((m) => (m.visible = false)); }
+      { const kb = smooth(seg(ts, T_LAND + 0.02, 19.12)); const yTop = FTOP, xR = FB.x + FR.feet + FR.H;
+        setBox(backL, PIT.x[0], FB.x, PIT.y[0], lerp(PIT.y[0], yTop, kb), -PIT.zd, 0); setBox(backR, xR, PIT.x[1], PIT.y[0], lerp(PIT.y[0], yTop, kb), -PIT.zd, 0);
+        const kt = smooth(seg(ts, 19.08, 19.24)); setBox(topL, PIT.x[0], SLOT.x[0], yTop, lerp(yTop, 0, kt), -PIT.zd, 0); setBox(topR, SLOT.x[1], PIT.x[1], yTop, lerp(yTop, 0, kt), -PIT.zd, 0); setBox(slotBack, SLOT.x[0], SLOT.x[1], yTop, lerp(yTop, 0, kt), -PIT.zd, SLOT.z);
+        const ventK = smooth(seg(ts, T_PIPE + 0.1, T_PIPE1)); const top = ts > 19.08 ? Math.max(lerp(yTop, 0, kt), moundTopY(0.3, ts)) : yTop; const bot = lerp(yTop, MD.h + 0.2, ventK); setBox(slotFill, SLOT.x[0], SLOT.x[1], bot, top, SLOT.z, 0); if (!cut) [backL, backR, topL, topR, slotBack, slotFill].forEach((m) => (m.visible = false)); }
       MOUND.visible = moundK(ts) > 0.001; MOUND.scale.y = Math.max(0.001, moundK(ts));
       VU.set(smooth(seg(ts, T_PIPE + 0.1, T_PIPE1)), easeOutBack(seg(ts, T_BEND, T_BEND + 0.3), 2)); vent.visible = cut;
       // ---- fridge ----
-      const fs = fridgeState(ts); fridge.position.copy(fs.p); fridge.rotation.set(fs.rx, fs.ry, fs.rz); fridge.scale.set(1, fs.sy, 1); FU.hinge.rotation.y = fs.door; FU.hinge.visible = !(ts >= T_LAND);
+      const fs = fridgeState(ts); fridge.position.copy(fs.p); fridge.rotation.set(fs.rx, fs.ry, fs.rz); FU.hinge.rotation.y = fs.door; FU.hinge.visible = !(ts >= T_LAND); FU.shelf.visible = ts < T_LAND; fridge.scale.set(ts >= T_LAND ? fs.sy : 1, ts >= T_LAND ? 1 : fs.sy, 1);
       FU.U.paintY.value = ts < T_PAINT0 ? -1 : lerp(-0.05, FR.H + 0.3, seg(ts, T_PAINT0, T_PAINT1)); FU.U.charK.value = ts > T_BOOM + 0.03 && ts < T_REW ? smooth(seg(ts, T_BOOM + 0.03, 2.9)) : 0;
-      FU.IN.visible = ts >= T_LAND || (ts > 2.7 && ts < 3.8) || ts < 1.3 || (ts > 5.9 && ts < 6.7) || (ts > 9.3 && ts < 12.2) || (ts > 15.95 && ts < 17.4) || (ts > 17.9 && ts < 18.5);
+      FU.IN.visible = ts >= T_LAND || (ts > 2.7 && ts < 3.8) || ts < 1.3 || (ts > 5.9 && ts < 6.7) || (ts > 9.3 && ts < 12.2) || (ts > 15.95 && ts < 17.4) || (ts > 17.9 && ts < 18.55);
       FU.bulb.visible = FU.IN.visible; fridge.updateMatrixWorld(true); FU.bulb.getWorldPosition(fridgeL.position); fridgeL.intensity = ts >= T_LAND ? (ts > 19.3 && ts < 20.6 ? (Math.sin(t * 37) > 0.3 ? 1.2 : 0.25) : 1.2) : 0;
       for (const P of pops) { const k = easeOutBack(seg(ts, P.t0, P.t0 + 0.35), 2.2); P.obj.visible = k > 0.001 && ts < T_END; P.obj.scale.copy(P.s).multiplyScalar(Math.max(0.001, k)); }
       // torch light
@@ -490,7 +521,7 @@ export async function init(renderer, W, Hh, Q) {
       // ---- dust puffs: slam, explosion, landing into the pit, backfill, burst-out ----
       dust.forEach((d, i) => { const a = i / dust.length * Math.PI * 2; let u = -1, c = FS, r0 = 0.5, sc = 0.5;
         if (ts > T_BOOM && ts < 3.6) { u = seg(ts, T_BOOM, 3.6); c = FS; r0 = 0.7; sc = 1.0; }
-        else if (ts > T_LAND - 0.05 && ts < 19.5) { u = seg(ts, T_LAND - 0.05, 19.5); c = V3(0, 0.05, -0.5); r0 = 0.6; sc = 0.6; }
+        else if (ts > T_LAND - 0.05 && ts < 19.6) { u = seg(ts, T_LAND - 0.05, 19.6); c = V3(0, 0.05, -0.5); r0 = 1.1; sc = 0.8; }
         else if (ts > T_END && ts < 47.2) { u = seg(ts, T_END, 47.2); c = V3(-0.75, MD.h, -0.95); r0 = 0.4; sc = 0.6; }
         d.visible = u > 0 && u < 1; if (!d.visible) return; const r = r0 + easeOut(u) * 0.8; d.position.set(c.x + Math.cos(a) * r, c.y + 0.15 + u * 0.4, c.z + Math.sin(a) * r * 0.6); d.scale.setScalar((0.6 + u * 1.4) * sc); d.material.opacity = 0.7 * (1 - u); });
       // ---- clods: digging the pit, pouring the mound, bursting out ----
@@ -516,9 +547,10 @@ export async function init(renderer, W, Hh, Q) {
       radL.intensity = glow * 1.1; if (glow > 0) { hero.group.updateMatrixWorld(true); hero.spine.getWorldPosition(radL.position); radL.position.z += 0.4; }
       // hand props: newspaper, can, final bucket
       hero.group.updateMatrixWorld(true);
-      if (paper.visible) { hero.hands[0].getWorldPosition(tmp); const b = V3(); hero.hands[1].getWorldPosition(b); paper.position.copy(tmp).lerp(b, 0.5).add(V3(0, 0.08, 0.04)); paper.quaternion.copy(fridge.quaternion); paper.rotation.x = -0.1; }
+      if (paper.visible) { hero.hands[0].getWorldPosition(tmp); const b = V3(); hero.hands[1].getWorldPosition(b); paper.position.copy(tmp).lerp(b, 0.5).add(V3(0, 0.0, 0.05)); paper.rotation.set(-0.1, 0, 0); }
+      if (ts > 45.34 && ts < T_END) { paper.visible = true; paper.position.set(bucket.position.x, FLOOR + 0.27, bucket.position.z); paper.rotation.set(-Math.PI / 2, 0, 0.4); paper.scale.setScalar(0.62); } else paper.scale.setScalar(1);
       if (heldCan.visible) { hero.hands[1].getWorldPosition(heldCan.position); heldCan.position.y -= 0.05; heldCan.position.z += 0.03; hero.hands[0].getWorldPosition(spoon.position); spoon.rotation.set(0.4, 0, 0.3); }
-      if (finalBucket.visible) { hero.hands[0].getWorldPosition(tmp); const b = V3(); hero.hands[1].getWorldPosition(b); finalBucket.position.copy(tmp).lerp(b, 0.5).add(V3(0, 0.03, 0)); finalBucket.rotation.set(0, 0, Math.sin(t * 6) * 0.08); }
+      if (finalBucket.visible) { hero.hands[1].getWorldPosition(tmp); finalBucket.position.copy(tmp).add(V3(0, -0.3, 0)); finalBucket.rotation.set(Math.sin(t * 5) * 0.06, 0, Math.sin(t * 6) * 0.08); }
       // ---- grade ----
       grade.uniforms.time.value = t;
       const flash = Math.max(0, 1 - Math.abs(ts - T_BOOM - 0.06) / 0.22) * (ts > T_BOOM - 0.2 && t < T_REW ? 1 : 0) + Math.max(0, 1 - Math.abs(t - T_FLASH2 - 0.06) / 0.25) * 0.92 + Math.max(0, 1 - Math.abs(t - T_REW1) / 0.08) * 0.4;
@@ -529,6 +561,10 @@ export async function init(renderer, W, Hh, Q) {
       // ---- camera ----
       const [, cp1, ct1, fov] = camAt(t), [, cp0, ct0, fov0] = camAt(t - 1 / 30);
       cam.position.set(...cp1); cam.lookAt(...ct1); cam.fov = fov;
+      if (!DBG) { const d = Math.hypot(cp1[0] - ct1[0], cp1[1] - ct1[1], cp1[2] - ct1[2]); const amp = 0.0045 * d;
+        cam.position.x += (Math.sin(t * 1.3) * 0.6 + Math.sin(t * 2.9 + 1) * 0.4) * amp; cam.position.y += (Math.sin(t * 1.7 + 2) * 0.6 + Math.sin(t * 3.3) * 0.4) * amp;
+        let pk = 0; for (const b of BEATS) if (t >= b && t < b + 0.8) pk = Math.max(pk, Math.exp(-(t - b) * 6) * (1 - Math.exp(-(t - b) * 40))); cam.fov = fov * (1 - 0.085 * pk);
+        cam.rotateZ(Math.sin(t * 0.9) * 0.012 + Math.sin(t * 0.37 + 1) * 0.01 + ROLL(t)); }
       if (DBG) { cam.position.set(DBG[0], DBG[1], DBG[2]); cam.lookAt(DBG[3], DBG[4], DBG[5]); cam.fov = DBG[6] || 40; }
       cam.updateProjectionMatrix();
       camPrev.position.set(...cp0); camPrev.lookAt(...ct0); camPrev.fov = fov0; camPrev.aspect = cam.aspect; camPrev.updateProjectionMatrix(); cam.updateMatrixWorld(); camPrev.updateMatrixWorld();
@@ -540,7 +576,7 @@ export async function init(renderer, W, Hh, Q) {
       const jump = Math.hypot(cp1[0] - cp0[0], cp1[1] - cp0[1], cp1[2] - cp0[2]); if (jump > 3) vel.set(0, 0); if (t > T_REW && t < T_REW1) vel.multiplyScalar(0.4); if (t > T_HIT && t < 17.38) vel.multiplyScalar(0.35);
       blur.enabled = !DBG && vel.length() > 0.003; blur.uniforms.vel.value.copy(vel).multiplyScalar(-1.2);
       composer.render();
-      hud.draw(t, cam, { ts, hero, res, fridge, FS, FB, C, mush, VU, flightPos, moundH: MD.h * moundK(ts), leaf, torch, radio, paper, glow });
+      hud.draw(t, cam, { ts, hero, res, fridge, FS, FB, C, mush, VU, flightPos, moundH: MD.h * moundK(ts), leaf, torch, radio, paper, glow, bucket, finalBucket });
     },
   };
 }
