@@ -58,8 +58,8 @@ export function makeTV(screenTex) { // screen faces +z, origin bottom centre of 
   box(g, 1.62, 0.95, 0.07, blk, 0, 1.15, -0.1, 0.02); box(g, 0.3, 0.05, 0.25, blk, 0, 0.52, -0.05); box(g, 0.06, 0.12, 0.04, blk, 0, 0.6, -0.1);
   const scr = new THREE.Mesh(new THREE.PlaneGeometry(1.52, 0.86), new THREE.MeshBasicMaterial({ map: screenTex, toneMapped: false })); scr.position.set(0, 1.15, -0.06); g.add(scr);
   // console (white, vertical) on the stand
-  const con = new THREE.Group(); const wh = sm(0xf4f6fa, { roughness: 0.3 }); box(con, 0.1, 0.42, 0.34, wh, 0, 0.21, 0, 0.04); box(con, 0.06, 0.4, 0.3, sm(0x111111, { roughness: 0.3 }), 0, 0.21, 0, 0.02);
-  const led = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.3, 0.012), new THREE.MeshBasicMaterial({ color: 0x3aa0ff, toneMapped: false })); led.position.set(0.062, 0.21, 0.15); con.add(led); con.position.set(0.68, 0.5, 0); con.rotation.y = 0.3; g.add(con);
+  const con = new THREE.Group(); const wh = sm(0xf4f6fa, { roughness: 0.3 }); box(con, 0.1, 0.42, 0.28, wh, 0, 0.21, 0, 0.04); box(con, 0.06, 0.4, 0.24, sm(0x111111, { roughness: 0.3 }), 0, 0.21, 0, 0.02);
+  const led = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.3, 0.012), new THREE.MeshBasicMaterial({ color: 0x3aa0ff, toneMapped: false })); led.position.set(0.062, 0.21, 0.12); con.add(led); con.position.set(0.7, 0.5, 0.09); con.rotation.y = 0; g.add(con);
   g.userData = { screen: scr, console: con, led };
   shadowAll(g); scr.castShadow = false; return g;
 }
@@ -162,7 +162,8 @@ export function makeGamepad() { const g = new THREE.Group(); const b = sm(0x1c1c
 export function makeDrill() { const g = new THREE.Group(); const y = sm(0xffc21f, { roughness: 0.45 }), k = sm(0x222222); box(g, 0.06, 0.13, 0.07, k, 0, -0.03, 0, 0.02); box(g, 0.07, 0.09, 0.22, y, 0, 0.07, 0.06, 0.03); cyl(g, 0.025, 0.02, 0.05, k, 0, 0.07, 0.19, 10).rotation.x = Math.PI / 2;
   const bit = cyl(g, 0.006, 0.004, 0.11, metal(0xbbbbbb), 0, 0.07, 0.27, 6); bit.rotation.x = Math.PI / 2; g.userData.bit = bit; return shadowAll(g); }
 export function makeHammer() { const g = new THREE.Group(); cyl(g, 0.016, 0.018, 0.32, sm(0xff5a1f), 0, -0.1, 0, 8); const h = box(g, 0.05, 0.05, 0.16, metal(0x777777, 0.35), 0, -0.27, 0.02); return shadowAll(g); }
-export function makeGlass() { const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.04, 0.12, 16, 1, true), new THREE.MeshPhysicalMaterial({ color: 0xcff4ff, roughness: 0.05, transparent: true, opacity: 0.55, side: THREE.DoubleSide })); g.add(m);
+export function makeGlass() { const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.04, 0.12, 16, 1, true), new THREE.MeshPhysicalMaterial({ color: 0xbfefff, roughness: 0.05, transparent: true, opacity: 0.8, side: THREE.DoubleSide, emissive: 0x2a5a70 })); g.add(m);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.006, 6, 20), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.1 })); rim.rotation.x = Math.PI / 2; rim.position.y = 0.06; g.add(rim);
   const bt = new THREE.Mesh(new THREE.CircleGeometry(0.04, 16), m.material); bt.rotation.x = Math.PI / 2; bt.position.y = -0.06; g.add(bt); return g; }
 export function makeScrewdriver() { const g = new THREE.Group(); cyl(g, 0.018, 0.016, 0.1, sm(0xff3a2a), 0, 0, 0, 8); cyl(g, 0.005, 0.005, 0.14, metal(0xbbbbbb), 0, -0.12, 0, 6); return shadowAll(g); }
 export function makePoleSaw(len = 3.2) { // pole along +x from the grip (origin)

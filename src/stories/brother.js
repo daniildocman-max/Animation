@@ -356,7 +356,7 @@ export async function init(renderer, W, Hh, Q) {
   const pad = makeGamepad(); scene.add(pad); pad.scale.setScalar(1.0);
   const drill = makeDrill(); hero.hands[0].add(drill); drill.position.set(0, -0.06, 0.0); drill.rotation.set(Math.PI / 2, 0, 0); drill.scale.setScalar(1 / HS * 0.85);
   const hammer = makeHammer(); holdIn(hammer, hero, 0, Math.PI / 2); hammer.scale.setScalar(1 / HS * 0.85);
-  const glass = makeGlass(); bro.hands[0].add(glass); glass.scale.setScalar(1 / BS * 0.9);
+  const glass = makeGlass(); scene.add(glass); glass.scale.setScalar(1.7); glass.rotation.z = -Math.PI / 2;
   const driver = makeScrewdriver(); holdIn(driver, mom, 0, Math.PI / 2 + 0.3); driver.scale.setScalar(1 / MS * 0.9);
   const saw = makePoleSaw(3.0); scene.add(saw);
 
@@ -492,7 +492,7 @@ export async function init(renderer, W, Hh, Q) {
         if (lieK > 0) placeHip(bro, V3(-2.75, F2 + 0.14, -1.2), 0, 0, Math.PI / 2 * lieK, BS); p = { armR: [0.4, 1.2, 0], armL: [0.4, 1.2, 0], legR: [0.2, 0.3], legL: [0.1, 0.3], head: [0, 0, Math.sin(ts * 7) * 0.3] }; f = { eyes: 'x', mouth: 'wavy', brow: 'worried' }; blinkOK = false; }
     } else if (ts < T_RUN || (ts >= T_SIREN && ts < T_GLOW)) { // listening with the glass
       place(bro, -1.48, F2, -2.4, Math.PI / 2); glass.visible = ts > T_GLASS - 0.2; const lean = smooth(seg(ts, T_GLASS - 0.2, T_GLASS + 0.2));
-      p = { armR: [1.55 * lean + 0.2, -0.6 * lean, 0], elbowR: 2.2 * lean, armL: [0.2, 0.15, 0], head: [0, 0.2 * lean, -0.35 * lean], spine: [0, 0.2 * lean, -0.1 * lean] }; f = { eyes: 'half', mouth: 'flat', brow: 'angry' };
+      p = { armR: [1.3 * lean + 0.2, -0.25 * lean, 0], elbowR: 1.5 * lean, armL: [0.2, 0.15, 0], head: [0, 0.2 * lean, -0.35 * lean], spine: [0, 0.2 * lean, -0.1 * lean] }; f = { eyes: 'half', mouth: 'flat', brow: 'angry' };
       if (ts > T_HEAR && ts < T_RUN) f = { eyes: 'wide', mouth: 'o', brow: 'up' }; if (ts > 21.7 && ts < T_RUN) f = { eyes: 'half', mouth: 'grin', brow: 'angry' };
       if (ts > T_SIREN) f = { eyes: 'half', mouth: ts > 29.6 ? 'wavy' : 'flat', brow: 'worried' };
       if (ts < T_GLASS - 0.2) { const u = seg(ts, T_NIGHT, T_GLASS - 0.25); place(bro, lerp(-2.6, -1.48, smooth(u)), F2, -2.4, Math.PI / 2); if (u < 1) p = walkPose(ts * 9, 0.4); }
@@ -512,7 +512,7 @@ export async function init(renderer, W, Hh, Q) {
         if (ts > T_DARK + 0.6) { f = { eyes: 'half', mouth: 'frown', brow: 'worried' }; p.head = [0, 0, 0.1]; } }
     } else if (ts < T_MOMUP) { // tree: climb, crawl, squish, back off, ride the falling branch
       const TR = L.TREE; if (ts < T_CLIMB) vis = false;
-      else if (ts < T_CRAWL - 0.4) { const u = seg(ts, T_CLIMB, T_CRAWL - 0.45); place(bro, TR.x, lerp(0.0, L.BR_Y - 0.9, u), TR.z + 0.48, Math.PI); const c = Math.sin(ts * 12); p = { armR: [2.6 + c * 0.3, 0.45, 0], elbowR: 0.9, armL: [2.6 - c * 0.3, 0.45, 0], elbowL: 0.9, legR: [0.9 + c * 0.4, 0.4], kneeR: 1.2, legL: [0.9 - c * 0.4, 0.4], kneeL: 1.2 }; f = { eyes: 'squeeze', mouth: 'grin', brow: 'angry' }; }
+      else if (ts < T_CRAWL - 0.4) { const u = seg(ts, T_CLIMB, T_CRAWL - 0.45); place(bro, TR.x, lerp(0.0, L.BR_Y - 0.9, u), TR.z + 0.66, Math.PI); const c = Math.sin(ts * 12); p = { armR: [2.5 + c * 0.25, 0.75, 0], elbowR: 0.7, armL: [2.5 - c * 0.25, 0.75, 0], elbowL: 0.7, legR: [0.45 + c * 0.3, 0.75], kneeR: 1.3, legL: [0.45 - c * 0.3, 0.75], kneeL: 1.3, spine: [0.15, 0, 0] }; f = { eyes: 'squeeze', mouth: 'grin', brow: 'angry' }; }
       else { // on the branch: crawl toward the window (hips height above the branch)
         let hx; if (ts < T_SQUISH) hx = lerp(TR.x - 0.6, 5.62, smooth(seg(ts, T_CRAWL - 0.4, T_SQUISH))); else if (ts < T_WIN + 0.1) hx = 5.62; else hx = lerp(5.62, 6.45, smooth(seg(ts, T_WIN + 0.1, 43.9)));
         const c = ts < T_SQUISH || (ts > T_WIN + 0.1 && ts < 43.9) ? Math.sin(ts * 13) : 0; const hy = L.BR_Y + 0.14 + 0.3;
@@ -536,7 +536,11 @@ export async function init(renderer, W, Hh, Q) {
     }
     bro.group.visible = vis; if (!vis) return bpad;
     if (blinkOK && f.eyes === 'open' && blink(t, 1.3)) f = { ...f, eyes: 'closed' };
-    bro.pose(p); bro.setFace(f); return bpad;
+    bro.pose(p); bro.setFace(f);
+    if (glass.visible) { // glass pressed between the ear and the wall (world space), the hand holds it
+      bro.group.updateMatrixWorld(true); const hp = bro.head.getWorldPosition(V3(0, 0, 0)); const k = smooth(seg(ts, T_GLASS - 0.2, T_GLASS + 0.2));
+      glass.position.set(lerp(hp.x + 0.05, PX0 - 0.105, k), hp.y + 0.2, hp.z - 0.16); }
+    return bpad;
   }
 
   // ================= MOM =================
