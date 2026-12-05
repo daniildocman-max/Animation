@@ -146,6 +146,17 @@ const CK = [
   [36.0, [7.4, 9.8, 12.0], [7.0, 9.7, -2.5], 42],
   [36.3, [7.2, 9.8, 13.0], [7.0, 9.7, -2.5], 42],
   [38.0, [7.0, 9.8, 11.0], [7.0, 9.7, -2.5], 40],
+  [38.3, [7.0, 9.8, 10.8], [7.0, 9.7, -2.5], 40],
+  // the list: each compartment in its own shot (hard cuts), slow push-in inside every shot
+  [38.32, [-8.5, -1.8, 42.0], [-8.5, -3.6, -2.5], 46], [40.36, [-8.5, -2.2, 38.0], [-8.5, -3.8, -2.5], 46],
+  [40.38, [-16.5, -4.0, 21.0], [-16.5, -5.0, -2.5], 44], [40.84, [-16.3, -4.1, 19.5], [-16.5, -5.0, -2.5], 44],
+  [40.86, [-1.5, -4.0, 22.5], [-1.5, -5.0, -2.5], 44], [41.44, [-1.4, -4.1, 21.0], [-1.5, -5.0, -2.5], 44],
+  [41.46, [20.2, 8.4, 14.5], [20.5, 8.0, -2.5], 44], [43.23, [19.8, 8.4, 12.8], [20.4, 8.0, -2.5], 44],
+  [43.25, [-22.0, 6.7, 17.0], [-22.0, 6.4, -2.5], 44], [45.46, [-21.6, 6.8, 15.0], [-21.8, 6.5, -2.5], 42],
+  [45.48, [5.0, 19.0, 23.5], [5.0, 18.9, -2.5], 46], [45.96, [5.0, 19.0, 22.0], [5.0, 18.9, -2.5], 46],
+  [45.98, [18.5, -4.7, 23.0], [18.5, -5.2, -2.5], 46], [47.3, [17.0, -5.0, 17.5], [17.5, -5.3, -2.5], 46], [47.9, [16.5, -5.0, 16.5], [17.5, -5.3, -2.5], 46],
+  [48.2, [3.0, 9.0, 60.0], [3.0, 9.0, -2.5], 48, 'whip'],
+  [51.5, [0.0, 14.0, 128.0], [0.0, 16.5, -2.5], 48],
 ];
 // smooth fly-through (reservoirs → generators → fish farm → garden → football → final): Hermite spline, no cuts
 const SP = [
@@ -173,7 +184,6 @@ function spline(t) {
 const BEATS = [0.66, 1.5, T_BUNK, T_BOMB, T_SHARDS, T_500, T_W1, T_HIT1, T_DOOR, T_TONS, T_PROT, T_HIT2, T_DOOR2, T_W3, T_SHAKE, T_SPRK, T_W4, T_NOWAT, T_NOEN, T_WATER, T_FUEL, T_GENON, T_AQ, T_GARD, T_FOOT, T_KICK, 49.02];
 const whipK = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
 function camKeys(t) {
-  if (t >= SP[0][0]) return spline(Math.min(t, SP[SP.length - 1][0]));
   for (let i = 0; i < CK.length - 1; i++) { const a = CK[i], b = CK[i + 1];
     if (t <= b[0]) { const u = (t - a[0]) / (b[0] - a[0]); const k = b[4] === 'whip' ? whipK(u) : smoother(u);
       return [t, a[1].map((v, j) => lerp(v, b[1][j], k)), a[2].map((v, j) => lerp(v, b[2][j], k)), lerp(a[3], b[3], k)]; } }
@@ -249,11 +259,11 @@ export async function init(renderer, W, Hh, Q) {
     rect(2, -3, 17, 6, 12, 'flr'); for (let i = 0; i < 40; i++) { const xa = -3 + i * 0.5, xb = xa + 0.5; S.push([2, xa, archTop(xa), xb, archTop(xb)]); }
     rect(3, 17, 24, 6, 10.5, 'fcr'); rect(4, -22, -11, -8, -1.8); rect(5, -8, 5, -8, -1.8); rect(6, -26, -18, 4.5, 8.5); rect(7, -5, 15, 17, 21); rect(8, 8, 30, -8, -2.4);
     const pos = [], cid = [], idx = []; let n = 0;
-    for (const [c, x0, y0, x1, y1] of S) { pos.push(x0, y0, 0, x1, y1, 0, x1, y1, -DR, x0, y0, -DR); cid.push(c, c, c, c); idx.push(n, n + 1, n + 2, n, n + 2, n + 3); n += 4; }
+    for (const [c, x0, y0, x1, y1] of S) { for (let k = 0; k < 2; k++) { pos.push(x0, y0, 0, x1, y1, 0, x1, y1, -DR, x0, y0, -DR); cid.push(c, c, c, c); } idx.push(n, n + 1, n + 2, n, n + 2, n + 3, n + 4, n + 6, n + 5, n + 4, n + 7, n + 6); n += 8; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('cid', new THREE.Float32BufferAttribute(cid, 1)); g.setIndex(idx); g.computeVertexNormals();
     const walls = new THREE.Mesh(g, wallM); walls.receiveShadow = true; MTN.add(walls); }
   // dig fronts
-  const fronts = DIRS.slice(0, 9).map(() => { const g = new THREE.PlaneGeometry(1, 1); g.translate(0.5, 0, -0.5); g.setAttribute('cid', new THREE.Float32BufferAttribute([-1, -1, -1, -1], 1)); const m = new THREE.Mesh(g, wallM); m.receiveShadow = true; MTN.add(m); return m; });
+  const fronts = DIRS.slice(0, 9).map(() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(24), 3)); g.setIndex([0, 2, 1, 2, 3, 1, 4, 5, 6, 6, 5, 7]); g.setAttribute('cid', new THREE.Float32BufferAttribute(new Array(8).fill(-1), 1)); const m = new THREE.Mesh(g, wallM); m.receiveShadow = true; MTN.add(m); return m; });
   // skin: ridge near the section, rounding off behind
   const ridgeF = (z) => Math.exp(-Math.pow(Math.max(0, -z - 6), 2) / (2 * 30 * 30));
   const hSkin = (x, z) => { const f = ridgeF(z); const xx = x / (0.75 + 0.25 * f); const h = yM(xx) * f; const nz = (Math.sin(x * 0.31 + z * 0.17) * 0.6 + Math.sin(x * 0.73 - z * 0.41) * 0.35 + 0.95) * 0.5 * Math.min(1, -z / 3) * Math.min(1, h / 3); return h + nz; };
@@ -279,7 +289,7 @@ export async function init(renderer, W, Hh, Q) {
     for (let i = 0; i < N * 5 && n < N; i++) { const x = -100 + r() * 200, z = 1.5 + Math.pow(r(), 1.2) * 60; const h = hFront(x, z); if (h > 36 && r() < 0.7) continue; if (h < 0.8) continue; if (Math.abs(x - XL) < 6 && z < 7) continue;
       const s = 0.55 + r() * 0.5; q.setFromEuler(new THREE.Euler((r() - 0.5) * 0.1, r() * 6.28, (r() - 0.5) * 0.1)); m4.compose(V3(x, h - 0.15, z), q, V3(s, s * (0.9 + r() * 0.4), s)); inst.setMatrixAt(n++, m4); }
     inst.count = n; inst.castShadow = true; inst.receiveShadow = true; FRONT.add(inst); }
-  { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-62, 0, 0, 45, 0, 0, 45, 2.6, 0, -62, 2.6, 0], 3)); g.setAttribute('cid', new THREE.Float32BufferAttribute([-3, -3, -3, -3], 1)); g.setIndex([0, 1, 2, 0, 2, 3]); g.computeVertexNormals();
+  { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-62, 0, 0, 45, 0, 0, 45, 2.6, 0, -62, 2.6, 0, -62, 0, 0, 45, 0, 0, 45, 2.6, 0, -62, 2.6, 0], 3)); g.setAttribute('cid', new THREE.Float32BufferAttribute(new Array(8).fill(-3), 1)); g.setIndex([0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6]); g.computeVertexNormals();
     const fw = new THREE.Mesh(g, wallM); fw.receiveShadow = true; FRONT.add(fw); }
   // the little cave as a closed rock box (interior faces), open toward the mouth (-x)
   const caveBox = (() => { const t = rockT.clone(); t.needsUpdate = true; t.repeat.set(0.55, 0.35); const m = new THREE.MeshStandardMaterial({ map: t, color: 0xb8aea4, roughness: 0.95, side: THREE.BackSide });
@@ -506,9 +516,9 @@ export async function init(renderer, W, Hh, Q) {
         else { m.position.set(a, -d, 0); m.rotation.set(Math.PI / 2, 0, 0); m.scale.set(b - a, DR, 1); } });
       // fronts: geometry is translated (0.5,0,-0.5) → for x-dir (rotated -π/2 about y) local x→+z... use explicit placement instead
       fronts.forEach((m, i) => { if (!m.visible) return; const d = P[i]; const [a, b] = span(i, d); m.rotation.set(0, 0, 0); m.scale.set(1, 1, 1); m.position.set(0, 0, 0);
-        const g = m.geometry; const p = g.attributes.position; if (DIRS[i][0]) { p.setXYZ(0, d, b, 0); p.setXYZ(1, d, b, -DR); p.setXYZ(2, d, a, 0); p.setXYZ(3, d, a, -DR); } else { p.setXYZ(0, a, -d, 0); p.setXYZ(1, b, -d, 0); p.setXYZ(2, a, -d, -DR); p.setXYZ(3, b, -d, -DR); } p.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere(); });
+        const g = m.geometry; const p = g.attributes.position; if (DIRS[i][0]) { p.setXYZ(0, d, b, 0); p.setXYZ(1, d, b, -DR); p.setXYZ(2, d, a, 0); p.setXYZ(3, d, a, -DR); } else { p.setXYZ(0, a, -d, 0); p.setXYZ(1, b, -d, 0); p.setXYZ(2, a, -d, -DR); p.setXYZ(3, b, -d, -DR); } for (let k = 0; k < 4; k++) p.setXYZ(k + 4, p.getX(k), p.getY(k), p.getZ(k)); p.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere(); });
       const OPEN = ts < T_BOMB + 0.04; FRONT.visible = OPEN; sec.visible = !OPEN; caveBox.position.x = XL - 0.3; caveBox.scale.x = Math.max(0.01, P[0] - XL + 0.29);
-      portalL.visible = ts > T_MORE; portalR.visible = P[0] > XR - 0.5;
+      portalL.visible = false; portalR.visible = false;
       // ---- tunnel interior ----
       const tx1 = Math.min(P[0], XR + 0.2); tRoad.scale.x = Math.max(0.01, tx1 - XL); tLine.scale.x = tRoad.scale.x; tRoad.visible = tLine.visible = ts > T_MORE;
       tLine.material.color.setHex(0xfff2a0); tLamps.forEach((l) => (l.visible = l.position.x < P[0] - 0.5 && ts > T_MORE));
@@ -609,7 +619,7 @@ export async function init(renderer, W, Hh, Q) {
       const vel = new THREE.Vector2((b.x - a.x) * 0.5, (b.y - a.y) * 0.5); if (vel.length() > 0.08) vel.setLength(0.08);
       const jump = Math.hypot(cp1[0] - cp0[0], cp1[1] - cp0[1], cp1[2] - cp0[2]); if (jump > 8) vel.set(0, 0);
       const vl = vel.length(), DZ = 0.012, ve = Math.max(0, vl - DZ); if (vl > 0) vel.multiplyScalar(ve / vl);
-      blur.enabled = !DBG && ve > 0.0015; blur.uniforms.vel.value.copy(vel).multiplyScalar(t > 38.0 ? -0.45 : -1.2);
+      blur.enabled = !DBG && ve > 0.0015; blur.uniforms.vel.value.copy(vel).multiplyScalar(-1.2);
       composer.render();
       hud.draw(t, cam, { ts, hero, friends, P, yM, door1, door2, blds, gens, water, fuel, aqua, ball, train, TRAINS, trainFront, XL, XR, mush, E, B1F });
     },
