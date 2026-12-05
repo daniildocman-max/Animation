@@ -232,3 +232,22 @@ node render.js video --story stories/well --to 45 --w 1080 --h 1920 --q final --
 python3 sfx_raft.py audio/raft_voice.mp3 frames/raft_mix.wav
 node render.js video --story stories/raft --to 45 --w 1080 --h 1920 --q final --workers 4 --audio frames/raft_mix.wav --out renders/raft_1080x1920.mp4
 ```
+
+---
+
+## Ролик «Укрытие в снеговике»
+
+`src/stories/snowman.js` (сцена, тайминги по озвучке, камера), `snowman_models.js` (снеговик с x-ray оболочкой — шейдерный
+rim-alpha через `onBeforeCompile`, морковка-трубочка, угольные / стеклянные глаза, ледяная корка; купол-иглу с обрезкой по высоте
+`buildY` и отверстием шахты; ёлки, нож, ведро, лопата, мебель шпионской базы, радар, гирлянда, плакат «ТСС!»),
+`snowman_hud.js` (субтитры, плашки, бинокль-маска для вида «через глаза снеговика», термометр, штампы, счётчик снеговиков ×N),
+`sfx_snowman.py` (звук: хруст снега, «пуф», тычок ножом, звон льда, плеск воды, сова, петух).
+Приёмы: цепляющее начало — погоня солдат + прыжок «рыбкой» в снеговика + крупный титр «СПРЯТАЛСЯ В СНЕГОВИКЕ?!»;
+разрез земли — сетка боксов только с видимыми гранями (быстро в SwiftShader) + `mergeStatic`; POV через стеклянные глаза
+без motion blur; на крупном плане стёкол bloom приглушается (иначе чёрное становится серым). Отладка состояния — `--extra "st=30"`.
+Пасхалка «ПОДПИШИСЬ» — ящик на складе и плакат на базе.
+
+```bash
+python3 sfx_snowman.py audio/snowman_voice.mp3 frames/snowman_mix.wav
+node render.js video --story stories/snowman --to 40 --w 1080 --h 1920 --q final --workers 3 --audio frames/snowman_mix.wav --out renders/snowman_1080x1920.mp4
+```
