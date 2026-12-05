@@ -43,8 +43,8 @@ export function makeSprings(w, d, h0 = 0.8) {
 
 // ---------- open-front building with floors and furniture ----------
 const stripeTex = () => canvasTex(256, 32, (g, w, h) => { g.fillStyle = '#ffd21f'; g.fillRect(0, 0, w, h); g.fillStyle = '#1a1a1a'; for (let x = -32; x < w + 32; x += 32) { g.beginPath(); g.moveTo(x, h); g.lineTo(x + 16, 0); g.lineTo(x + 32, 0); g.lineTo(x + 16, h); g.closePath(); g.fill(); } }, [1, 1]);
-export function makeBuilding(w, d, floors, seed, accent = 0x3a8ae8) {
-  const g = new THREE.Group(); const r = rng(seed); const FH = 1.9;
+export function makeBuilding(w, d, floors, seed, accent = 0x3a8ae8, FH = 1.9) {
+  const g = new THREE.Group(); const r = rng(seed);
   const white = sm(0xeef0f2, { roughness: 0.55 }), grey = sm(0xc8ccd2), dark = sm(0x3a3e46), glass = new THREE.MeshStandardMaterial({ color: 0x9ad0ff, transparent: true, opacity: 0.35, roughness: 0.05 });
   const wallT = canvasTex(256, 256, (c, W, H) => { c.fillStyle = '#e4e8ee'; c.fillRect(0, 0, W, H); c.fillStyle = 'rgba(0,0,0,0.06)'; for (let x = 0; x < W; x += 64) c.fillRect(x, 0, 3, H); for (let y = 0; y < H; y += 64) c.fillRect(0, y, W, 2); }, [w / 1.2, FH * floors / 1.2]);
   const wallM = new THREE.MeshStandardMaterial({ map: wallT, roughness: 0.7 });
@@ -172,6 +172,58 @@ export function makeAquarium(w, h, d, makeFish, makeSeaweed) {
   g.userData.update = (t) => { fish.forEach((o, i) => { const u = Math.sin(t * o.sp + o.ph); const x = u * (w / 2 - 0.35); const dir = Math.cos(t * o.sp + o.ph); o.f.position.set(x, 0.35 + o.y + Math.sin(t * 2 + i) * 0.06, o.z); o.f.rotation.y = dir > 0 ? 0 : Math.PI; o.f.userData.tail.rotation.y = Math.sin(t * 14 + i) * 0.5; });
     weeds.forEach((s) => s.userData.sway(t)); bub.forEach((b, i) => { const u = (t * 0.35 + hash(i)) % 1; b.position.set(-w / 2 + 0.3 + hash(i * 3) * (w - 0.6), 0.5 + u * (h - 0.2), -d / 2 + 0.25 + hash(i * 7) * (d - 0.5)); }); };
   shadowAll(g); water.castShadow = false; back.castShadow = false; return g;
+}
+
+
+// ---------- fish farm: two-tier rack of grow-out tanks with farmed trout, aerators, feeder ----------
+function makeTrout(s = 1, seed = 1) {
+  const g = new THREE.Group(); const r = rng(seed); const tone = 0.9 + r() * 0.2;
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.12, 18, 12), sm(new THREE.Color(0x9aa8a2).multiplyScalar(tone), { roughness: 0.3, metalness: 0.25 })); body.scale.set(2.0, 0.75, 0.48); g.add(body);
+  const back = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), sm(0x4a5a46, { roughness: 0.5 })); back.scale.set(1.96, 0.78, 0.5); back.position.y = 0.004; g.add(back);
+  const band = new THREE.Mesh(new THREE.SphereGeometry(0.121, 16, 6, 0, Math.PI * 2, Math.PI * 0.46, Math.PI * 0.1), sm(0xe88a9a, { roughness: 0.4 })); band.scale.set(1.98, 0.76, 0.49); g.add(band);
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.16, 4), sm(0x6a7a6a)); tail.rotation.z = Math.PI / 2; tail.position.x = -0.27; tail.scale.z = 0.25; g.add(tail);
+  const fin = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.09, 3), sm(0x5a6a56)); fin.position.set(0.0, 0.1, 0); fin.scale.z = 0.2; g.add(fin);
+  for (const sz of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 6), sm(0xffffff)); e.position.set(0.17, 0.02, sz * 0.045); g.add(e); const pp = new THREE.Mesh(new THREE.SphereGeometry(0.011, 6, 4), sm(0x111111)); pp.position.set(0.183, 0.02, sz * 0.055); g.add(pp); }
+  g.scale.setScalar(s); g.userData.tail = tail; return g;
+}
+export function makeFishFarm(w, d) {
+  const g = new THREE.Group(); const steel = metal(0x8a9098, 0.6), dark = sm(0x2a3036), blue = sm(0x2a6ab8, { roughness: 0.5 });
+  const TH = 1.15, tiers = [0.35, 2.05]; const tw = w - 0.5, td = d - 1.0; const fish = [], bub = [], pellets = [];
+  // rack legs + shelves
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(g, 0.1, 3.55, 0.1, steel, sx * (tw / 2 + 0.08), 1.78, sz * (td / 2 + 0.08) - 0.2);
+  tiers.forEach((y0, k) => {
+    box(g, tw + 0.3, 0.12, td + 0.3, steel, 0, y0 - 0.06, -0.2);
+    // tank: blue plastic back/bottom/sides, glass front
+    box(g, tw, 0.06, td, blue, 0, y0 + 0.03, -0.2); box(g, tw, TH, 0.06, blue, 0, y0 + TH / 2, -0.2 - td / 2); for (const sx of [-1, 1]) box(g, 0.06, TH, td, blue, sx * tw / 2, y0 + TH / 2, -0.2);
+    const water = new THREE.Mesh(new THREE.BoxGeometry(tw - 0.08, TH - 0.18, td - 0.08), new THREE.MeshStandardMaterial({ color: 0x3a9a9a, transparent: true, opacity: 0.32, roughness: 0.05, depthWrite: false })); water.position.set(0, y0 + 0.06 + (TH - 0.18) / 2, -0.2); g.add(water);
+    const surf = new THREE.Mesh(new THREE.PlaneGeometry(tw - 0.08, td - 0.08), new THREE.MeshStandardMaterial({ color: 0x6ad0d0, transparent: true, opacity: 0.45, roughness: 0.05, depthWrite: false })); surf.rotation.x = -Math.PI / 2; surf.position.set(0, y0 + TH - 0.12, -0.2); g.add(surf);
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(tw, TH, 0.03), new THREE.MeshStandardMaterial({ color: 0xcfefff, transparent: true, opacity: 0.12, roughness: 0.02, depthWrite: false })); glass.position.set(0, y0 + TH / 2, -0.2 + td / 2); g.add(glass);
+    box(g, tw + 0.06, 0.08, 0.08, dark, 0, y0 + TH, -0.2 + td / 2); box(g, tw + 0.06, 0.08, 0.08, dark, 0, y0 + 0.04, -0.2 + td / 2);
+    // aeration line on the bottom + air pipe
+    box(g, tw - 0.4, 0.04, 0.04, dark, 0, y0 + 0.1, -0.2 - td / 2 + 0.3);
+    const lbl = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.34), new THREE.MeshStandardMaterial({ map: canvasTex(384, 88, (c, W, H) => { c.fillStyle = '#ffd21f'; c.fillRect(0, 0, W, H); c.fillStyle = '#111'; c.font = '900 52px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(k ? 'МАЛЬКИ' : 'ФОРЕЛЬ', W / 2, H / 2 + 3); }), roughness: 0.7 }));
+    lbl.position.set(-tw / 2 + 0.95, y0 + TH + 0.2, -0.2 + td / 2 + 0.03); g.add(lbl);
+    const n = k ? 14 : 10, sc = k ? 0.95 : 1.5;
+    for (let i = 0; i < n; i++) { const f = makeTrout(sc * (0.9 + hash(i * 7 + k) * 0.2), i + k * 31); g.add(f); fish.push({ f, y0, ph: hash(i * 3 + k) * 6.28, lane: hash(i * 5 + k * 9), hy: hash(i * 11 + k), sp: 0.35 + hash(i * 13 + k) * 0.2, sc: sc }); }
+    for (let i = 0; i < 12; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.025 + (i % 3) * 0.012, 8, 6), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, roughness: 0.1 })); g.add(b); bub.push({ b, y0, i: i + k * 20 }); }
+  });
+  // top pipes + feeder hopper over the lower tank? (on the upper tier side)
+  const pipe = cyl(g, 0.06, 0.06, tw + 0.4, sm(0x3a8ae8), 0, 3.45, -0.2 - td / 2 + 0.1, 10); pipe.rotation.z = Math.PI / 2;
+  for (const y0 of tiers) { const v = cyl(g, 0.04, 0.04, 3.45 - y0 - TH + 0.2, sm(0x3a8ae8), tw / 2 - 0.3, (3.45 + y0 + TH) / 2, -0.2 - td / 2 + 0.1, 8); }
+  const hop = new THREE.Group(); hop.position.set(tw / 2 - 0.9, 3.4, -0.4); g.add(hop); const hc = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.08, 0.55, 14), sm(0xe8e8e8, { roughness: 0.4 })); hc.position.y = 0; hop.add(hc); cyl(hop, 0.33, 0.33, 0.06, sm(0xe8742a), 0, 0.29, 0, 14);
+  for (let i = 0; i < 14; i++) { const p = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 4), sm(0x8a5a2a)); g.add(p); pellets.push(p); }
+  // floor props: feed sack, bucket with fish, net
+  const sack = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.36, 0.7, 12), sm(0xd8c08a, { roughness: 1 })); sack.position.set(w / 2 - 0.25, 0.35, d / 2 - 0.75); sack.scale.z = 0.7; g.add(sack);
+  const sl = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.22), new THREE.MeshStandardMaterial({ map: canvasTex(128, 72, (c, W, H) => { c.fillStyle = '#d8c08a'; c.fillRect(0, 0, W, H); c.fillStyle = '#7a3a1a'; c.font = '900 34px sans-serif'; c.textAlign = 'center'; c.fillText('КОРМ', W / 2, 48); }) })); sl.position.set(w / 2 - 0.25, 0.42, d / 2 - 0.75 + 0.26); g.add(sl);
+  const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.17, 0.36, 14, 1, true), sm(0x3a8ae8, { side: THREE.DoubleSide })); bucket.position.set(-w / 2 + 0.35, 0.18, d / 2 - 0.65); g.add(bucket);
+  for (let i = 0; i < 3; i++) { const f = makeTrout(0.75, 90 + i); f.position.set(-w / 2 + 0.35 + (i - 1) * 0.06, 0.38 + i * 0.03, d / 2 - 0.65); f.rotation.set(0, i * 1.1, 1.2 - i * 0.3); g.add(f); }
+  const net = new THREE.Group(); net.position.set(-w / 2 + 0.15, 1.75, -0.2 - td / 2 + 0.6); g.add(net); const hnd = cyl(net, 0.025, 0.025, 1.4, sm(0xc8a060), 0, 0, 0, 8); hnd.rotation.z = 0.15; const ring = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.02, 6, 18), dark); ring.position.set(0.1, -0.85, 0); net.add(ring);
+  g.userData.update = (t, feed = 0) => {
+    fish.forEach((o, i) => { const L = tw / 2 - 0.45; const a = t * o.sp + o.ph; const x = Math.sin(a) * L; const dir = Math.cos(a); const z = -0.2 - td / 2 + 0.35 + o.lane * (td - 0.7);
+      const yy = o.y0 + 0.3 + o.hy * (TH - 0.6) * (1 - feed * 0.6) + feed * 0.45 * (1 - o.hy * 0.3); o.f.position.set(x, Math.min(o.y0 + TH - 0.25, yy + Math.sin(t * 2 + i) * 0.04), z); o.f.rotation.set(0, dir > 0 ? 0 : Math.PI, 0); o.f.userData.tail.rotation.y = Math.sin(t * 13 + i) * 0.5; });
+    bub.forEach((o) => { const u = (t * 0.45 + hash(o.i)) % 1; o.b.position.set(-tw / 2 + 0.4 + hash(o.i * 3) * (tw - 0.8), o.y0 + 0.12 + u * (TH - 0.3), -0.2 - td / 2 + 0.3 + hash(o.i * 7) * 0.2); });
+    pellets.forEach((p, i) => { const u = (t * 1.2 + hash(i * 5)) % 1; p.visible = feed > 0.05; p.position.set(tw / 2 - 0.9 + (hash(i) - 0.5) * 0.5, 3.1 - u * 1.4, -0.4 + (hash(i * 3) - 0.5) * 0.5); }); };
+  shadowAll(g); g.traverse((o) => { if (o.isMesh && o.material.transparent) o.castShadow = false; }); return g;
 }
 
 // ---------- football ----------

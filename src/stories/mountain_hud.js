@@ -70,9 +70,9 @@ export class MountainHUD extends HUDBase {
       const pulse = 0.5 + 0.5 * Math.sin(t * 12); this.trefoil(this.W * 0.86, this.H * 0.27, 62 * s, seg(t, 0.3, 0.6) * out, t * 0.6); this.g.save(); this.g.globalAlpha = 0.16 * pulse * out; this.g.fillStyle = '#ff2a1a'; this.g.fillRect(0, 0, this.W, this.H); this.g.restore(); }
     if (t > 0.05 && t < 0.66) { const [x, y] = Hd(c.hero, 0.35); this.text('А-А-А!', x + 40 * s, y - 70 * s, 70 * s, '#ffffff', { scale: easeOutBack(seg(t, 0.05, 0.2), 2.5), rot: -0.1 + Math.sin(t * 30) * 0.03 }); }
     if (t > 0.7 && t < 1.5) { for (let i = 0; i < 3; i++) { const t0 = 0.72 + i * 0.25; if (t > t0 && t < t0 + 0.3) this.burst(this.W * (0.62 + (i % 2) * 0.12), this.H * (0.4 + i * 0.05), 90 * s, seg(t, t0, t0 + 0.3), '#ffffff', 'ТУК!'); } }
-    if (t > 1.7 && t < 2.42) { const [x, y] = P(V(-40.6, 2.5, -2.5)); this.callout('ПЕЩЕРА', x, y, x + 60 * s, y - 380 * s, seg(t, 1.7, 2.0), { size: 60 }); }
+    if (t > 1.7 && t < 2.42) { const [x, y] = P(V(-39.6, 1.9, -1.2)); this.callout('ПЕЩЕРА', x, y, x + 60 * s, y - 380 * s, seg(t, 1.7, 2.0), { size: 60 }); }
     if (t > 2.45 && t < 3.4) { const [x, y] = P(V(-250, 60, -260)); this.trefoil(clamp(x, 120 * s, this.W - 120 * s), clamp(y, 200 * s, this.H * 0.4), 56 * s, seg(t, 2.45, 2.75), t); }
-    if (t > T(3.46) && t < 4.25) { const [x, y] = P(V(-41.5, 2.6, -2.5)); this.callout('БУНКЕР!', x, y, x + 40 * s, y - 420 * s, seg(t, 3.46, 3.75), { size: 66, color: '#7ed957' }); const [hx, hy] = Hd(c.hero, 0.3); this.star(hx - 100 * s, hy, 26 * s * seg(t, 3.6, 3.8), '#ffd21f'); }
+    if (t > T(3.46) && t < 4.25) { const [x, y] = P(V(-40.0, 3.6, -0.6)); this.callout('БУНКЕР!', x, y, x + 40 * s, y - 420 * s, seg(t, 3.46, 3.75), { size: 66, color: '#7ed957' }); const [hx, hy] = Hd(c.hero, 0.3); this.star(hx - 100 * s, hy, 26 * s * seg(t, 3.6, 3.8), '#ffd21f'); }
     if (t > 4.3 && t < 4.95) { const [x, y] = Hd(c.hero, 0.35); this.exclaim(x, y - 20 * s, seg(t, 4.3, 4.55), 0.9); }
     if (t > 4.94 && t < 5.6) this.burst(this.W * 0.5, this.H * 0.3, 270 * s, seg(t, 4.97, 5.6), '#ffd21f', 'БА-БАХ!');
     if (t > 6.0 && t < 6.86) this.stamp('В ЩЕПКИ!', seg(t, 6.0, 7.5), '#e8302a', 0.15, 120);
@@ -126,6 +126,7 @@ export class MountainHUD extends HUDBase {
     // ---- extras ----
     if (t > 43.4 && t < 48.1) { this.g.save(); this.g.translate(40 * s, this.H * 0.06); this.g.scale(1.25, 1.25); this.checklist(['АКВАРИУМ', 'ОГОРОД', 'ФУТБОЛ'], [44.1, 45.52, 46.46], t, 0, 0, 300); this.g.restore(); }
     if (t > 44.7 && t < 45.2) { const [x, y] = Hd(c.hero, 0.3); this.text('БУЛЬ!', x + 120 * s, y - 20 * s, 64 * s, '#4ab8ff', { scale: easeOutBack(seg(t, 44.75, 44.95), 2.5), rot: -0.1 }); }
+    if (t > 44.55 && t < 45.1) this.tag('РЫБА НА УЖИН', seg(t, 44.6, 44.85), '#ffffff', '#2a8ad8', 560);
     if (t > 47.42 && t < 48.15) this.text('ГОЛ!', this.W * 0.5, this.H * 0.3, 190 * s, '#ffd21f', { scale: easeOutBack(seg(t, 47.42, 47.62), 2.5), rot: -0.08 + Math.sin(t * 8) * 0.03 });
     // ---- final ----
     if (t > 48.5) this.stamp('БУНКЕР ГОТОВ!', seg(t, 49.0, 52), '#2fa84a', 0.14, 112, -0.1);
