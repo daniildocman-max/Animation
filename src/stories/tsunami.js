@@ -343,7 +343,7 @@ export async function init(renderer, W, Hh, Q) {
   // ---------- helpers ----------
   const place = (ch, x, y, z, ry) => { if (ch.group.parent !== scene) scene.add(ch.group); ch.group.visible = true; ch.group.position.set(x, y, z); ch.group.rotation.set(0, ry, 0); };
   const gw = (lx, ly, lz) => V3(GX + lx, ly, GZ + lz); // garage local -> world (no rotation)
-  const RUN = (ph) => walkPose(ph, 0.7, 1);
+  const RUN = (ph) => { const p = walkPose(ph, 0.7, 1); p.armR[0] *= 0.8; p.armL[0] *= 0.8; p.armR[1] = 0.35; p.armL[1] = 0.35; p.elbowR = p.elbowL = 0.8; return p; };
   const PANIC = (ph) => { const p = walkPose(ph, 0.75, 1); const w = Math.sin(ph * 1.5); return { ...p, armR: [0.9 + w * 0.4, 2.1, 0], armL: [0.9 - w * 0.4, 2.1, 0], elbowR: 0.5, elbowL: 0.5, spine: [0.05, 0, 0], head: [-0.15, 0, 0] }; };
   const SITF = { legR: [1.5, 0.12], legL: [1.5, 0.16], kneeR: 0.25, kneeL: 0.25, hipY: -0.83, spine: [-0.05, 0, 0] };
   const talk = (t) => (Math.sin(t * 19) > -0.1 ? 'open' : 'flat');
@@ -378,10 +378,10 @@ export async function init(renderer, W, Hh, Q) {
       const x = 8.2, z = 0.35; let ry = 0.45;
       if (t < T_NOTICE) { p = { armR: [0.4, 0.7, 0], armL: [0.4, 0.7, 0], elbowR: 1.9, elbowL: 1.9, head: [-0.1, 0.3, 0.05] }; f = { eyes: 'open', mouth: 'smile' }; shades.visible = true; }
       else if (t < T_DOWN) { const k = seg(t, T_NOTICE, T_NOTICE + 0.25); lift(); if (t < 3.95) { shades.visible = true; shades.position.set(0, 0.17 * k, -0.03 * k); shades.rotation.x = -0.35 * k; }
-        p = { armR: [0.4, 0.7, 0], armL: [lerp(0.4, 2.4, k), 0.5, 0], elbowL: lerp(1.9, 2.3, k), elbowR: 1.9, head: [0.15, 0.7, 0], spine: [0.1, 0.2, 0] }; f = { eyes: 'wide', mouth: 'o', brow: 'up' }; if (t > 4.3) { p.armL = [0.6, 0.4, 0]; p.elbowL = 0.4; } }
+        p = { armR: [0.4, 0.7, 0], armL: [lerp(0.4, 2.3, k), lerp(0.7, 0.9, k), 0], elbowL: lerp(1.9, 1.6, k), elbowR: 1.9, head: [0.15, 0.7, 0], spine: [0.1, 0.2, 0] }; f = { eyes: 'wide', mouth: 'o', brow: 'up' }; if (t > 4.3) { p.armL = [0.6, 0.4, 0]; p.elbowL = 0.4; } }
       else if (t < T_PEOPLE - 0.1) { lift(); p = { armL: [1.65, 0.35, 0], elbowL: 0.08, armR: [0.3, 0.3, 0], head: [0.1, 0.6, 0], spine: [0.05, 0.25, 0] }; f = { eyes: 'wide', mouth: 'open', brow: 'up' }; }
       else if (t < T_YOU) { lift(); const sh = t > 7.4 ? Math.sin(t * 9) * 0.35 : 0; p = { armR: [0.25, 0.3, 0], armL: [0.25, 0.3, 0], head: [0.05, 0.55 + sh, 0], spine: [0, 0.2, 0] }; f = { eyes: 'open', mouth: t > 7.4 ? 'frown' : 'flat', brow: 'worried' }; }
-      else if (t < 10.15) { lift(); const tap = Math.abs(Math.sin((t - T_YOU) * 9)) * 0.15; p = { armR: [2.75 + tap, 0.35, 0], elbowR: 0.15, armL: [0.3, 0.3, 0], head: [-0.05, 0.1, 0.1], spine: [-0.05, 0, 0] }; f = { eyes: 'happy', mouth: 'grin', brow: 'angry' }; }
+      else if (t < 10.15) { lift(); const tap = Math.abs(Math.sin((t - T_YOU) * 9)) * 0.15; p = { armR: [2.2 + tap, 1.05, 0], elbowR: 0.35, armL: [0.3, 0.3, 0], head: [-0.05, 0.1, 0.1], spine: [-0.05, 0, 0] }; f = { eyes: 'happy', mouth: 'grin', brow: 'angry' }; }
       else { lift(); const k = smooth(seg(t, 10.15, T_LEAVE)); ry = lerp(0.45, -1.15, k); p = { armR: [0.6, 0.2, 0], armL: [0.6, 0.2, 0], elbowR: 1.4, elbowL: 1.4, spine: [0.15 * k, 0, 0], legR: [0.25 * k, 0.05], kneeR: 0.4 * k }; f = { eyes: 'open', mouth: 'grin', brow: 'angry' }; }
       place(hero, x, terrain(x), z, ry);
     } else if (t < T_STEP2) { // step 1: leave the beach
@@ -389,9 +389,9 @@ export async function init(renderer, W, Hh, Q) {
     } else if (t < 22.5) { // step 2: look for a tall building
       place(hero, STEP2_X, 0, WALKZ, 0.1); lift();
       if (t < T_LOOK - 0.1) { const br = Math.sin(t * 9) * 0.04; p = { spine: [0.55 + br, 0, 0], armR: [0.75, 0.15, 0], armL: [0.75, 0.15, 0], elbowR: 0.25, elbowL: 0.25, legR: [0.35, 0.12], legL: [0.35, 0.12], kneeR: 0.6, kneeL: 0.6, hipY: -0.1, head: [-0.45, 0, 0] }; f = { eyes: 'half', mouth: 'open', brow: 'worried' }; }
-      else if (t < 21.3) { const look = Math.sin((t - T_LOOK) * 2.6); p = { armR: [2.45, 0.4, 0], elbowR: 2.0, armL: [0.3, 0.25, 0], head: [-0.25, look * 0.8, 0], spine: [-0.05, look * 0.2, 0] }; f = { eyes: 'open', mouth: 'flat', brow: 'flat' }; }
+      else if (t < 21.3) { const look = Math.sin((t - T_LOOK) * 2.6); p = { armR: [0.75, 0.6, 0], elbowR: 1.5, armL: [0.3, 0.25, 0], head: [-0.25, look * 0.8, 0], spine: [-0.05, look * 0.2, 0] }; f = { eyes: 'open', mouth: 'flat', brow: 'flat' }; }
       else if (t < 22.0) { hero.group.rotation.y = -0.35; p = { armR: [1.75, 0.45, 0], elbowR: 0.08, armL: [0.3, 0.25, 0], head: [-0.2, -0.55, 0], spine: [0, -0.2, 0] }; f = { eyes: 'wide', mouth: 'grin', brow: 'up' }; }
-      else { hero.group.rotation.y = -0.35; p = { armR: [2.75, 0.3, 0], elbowR: 0.08, armL: [0.3, 0.25, 0], head: [-0.5, -0.45, 0] }; f = { eyes: 'happy', mouth: 'grin' }; }
+      else { hero.group.rotation.y = -0.35; p = { armR: [2.6, 0.6, 0], elbowR: 0.08, armL: [0.3, 0.25, 0], head: [-0.5, -0.45, 0] }; f = { eyes: 'happy', mouth: 'grin' }; }
     } else if (t < CLIMB0 + GAR.levels * FL_DUR + 0.75) { // run + climb + walk on the roof
       const c = climbPose(t); place(hero, c.p.x, c.p.y, c.p.z, c.ry); lift();
       if (c.mode === 'climb') { p = RUN(c.ph); p.spine = [0.3, 0, 0]; p.legR[0] += 0.35; p.legL[0] += 0.35; f = { eyes: 'squeeze', mouth: 'grin', brow: 'angry' }; }
@@ -400,9 +400,9 @@ export async function init(renderer, W, Hh, Q) {
     } else { // on the roof
       const R = roofY(); const s = gw(3.15, R, 0.15); lift();
       if (t < T_REMAIN) { place(hero, s.x, s.y, s.z, 0.95);
-        if (t < T_WHEN) { p = { armR: [2.45, 0.4, 0], elbowR: 2.0, armL: [0.3, 0.25, 0], head: [-0.1, 0.35, 0] }; f = { eyes: 'open', mouth: 'flat', brow: 'flat' }; }
+        if (t < T_WHEN) { p = { armR: [0.75, 0.6, 0], elbowR: 1.5, armL: [0.3, 0.25, 0], head: [-0.1, 0.35, 0] }; f = { eyes: 'open', mouth: 'flat', brow: 'flat' }; }
         else if (t < T_SAFE - 0.1) { const sh = Math.sin(t * 30) * 0.02; p = { armL: [1.7, 0.4, 0], elbowL: 0.08, armR: [0.9, 0.5, 0], elbowR: 1.2, head: [-0.05, 0.45, sh], spine: [-0.1, 0.1, 0] }; f = { eyes: 'wide', mouth: 'scream', brow: 'up' }; }
-        else if (t < T_WATCH) { const j = Math.abs(Math.sin((t - T_SAFE) * 8)) * 0.1; hero.group.position.y += j; p = { armL: [2.8, 0.3, 0], elbowL: 0.2, armR: [0.5, 0.3, 0], elbowR: 1.4 }; f = { eyes: 'happy', mouth: 'grin' }; }
+        else if (t < T_WATCH) { const j = Math.abs(Math.sin((t - T_SAFE) * 8)) * 0.1; hero.group.position.y += j; p = { armL: [2.6, 0.65, 0], elbowL: 0.2, armR: [0.5, 0.3, 0], elbowR: 1.4 }; f = { eyes: 'happy', mouth: 'grin' }; }
         else if (t < T_BUT) { p = { armR: [1.2, 0.15, 0], armL: [1.2, 0.15, 0], elbowR: 0.5, elbowL: 0.5, spine: [0.2, 0.15, 0], head: [0.25, 0.35, 0] }; f = { eyes: 'wide', mouth: t > T_COVERS ? 'o' : 'wavy', brow: 'up' }; }
         else if (t < T_CALM) { p = { armR: [1.2, 0.15, 0], armL: [1.2, 0.15, 0], elbowR: 0.5, elbowL: 0.5, spine: [0.3, 0.1, 0], head: [0.45, 0.2, 0] }; f = { eyes: t > T_NOREACH ? 'happy' : 'wide', mouth: t > T_NOREACH ? 'grin' : 'o', brow: t > T_NOREACH ? null : 'up' }; }
         else { p = { armR: [0.4, 0.7, 0], armL: [0.4, 0.7, 0], elbowR: 1.9, elbowL: 1.9, head: [-0.05, 0.2, 0.08] }; f = { eyes: 'happy', mouth: 'smile' }; } }
@@ -418,7 +418,7 @@ export async function init(renderer, W, Hh, Q) {
       if (t < T_GO) { p = { armR: [0.5, 0.3, 0], elbowR: 1.2 + Math.sin(t * 5 + T.ph) * 0.3, armL: [0.2, 0.2, 0], head: [0, Math.sin(t * 1.5 + T.ph) * 0.3, 0] }; f = { eyes: t > 4.5 ? 'wide' : 'happy', mouth: t > 4.5 ? 'grin' : talk(t + T.ph), brow: t > 4.5 ? 'up' : null }; }
       else if (t < T.tp - 0.45) { const u = seg(t, T_GO, T.tp - 0.45); x = lerp(T.x0, T.x1, u); z = lerp(T.z0, T.z1, u); ry = 1.25; p = RUN((t - T_GO) * 13 + T.ph); f = { eyes: 'happy', mouth: 'grin' }; }
       else if (t < T.tp) { x = T.x1; z = T.z1; ry = 0.5; const k = smooth(seg(t, T.tp - 0.45, T.tp - 0.15)); p = { spine: [1.0 * k, 0, 0], armR: [0.9 * k + 0.2, 0.2, 0], armL: [0.9 * k + 0.2, 0.2, 0], elbowR: 0.2, elbowL: 0.2, legR: [0.5 * k, 0.15], legL: [0.5 * k, 0.15], kneeR: 0.9 * k, kneeL: 0.9 * k, hipY: -0.15 * k, head: [-0.2, 0, 0] }; f = { eyes: 'happy', mouth: 'open' }; }
-      else { x = T.x1; z = T.z1; ry = 0.3; const j = Math.abs(Math.sin((t - T.tp) * 7 + T.ph)); p = { armR: [2.85, 0.3, 0], elbowR: 0.25, armL: [1.2 + j * 0.5, 0.5, 0], elbowL: 0.4, head: [-0.2, 0, 0.1] }; f = { eyes: 'happy', mouth: 'grin' }; ch.group.position.y = 0; }
+      else { x = T.x1; z = T.z1; ry = 0.3; const j = Math.abs(Math.sin((t - T.tp) * 7 + T.ph)); p = { armR: [2.2, 1.15, 0], elbowR: 0.2, armL: [0.9 + j * 0.4, 0.7, 0], elbowL: 0.4, head: [-0.2, 0, 0.1] }; f = { eyes: 'happy', mouth: 'grin' }; ch.group.position.y = 0; }
       place(ch, x, terrain(x, z), z, ry); if (t > T.tp && t < T_NOT) ch.group.position.y += Math.abs(Math.sin((t - T.tp) * 7 + T.ph)) * 0.16;
       if (t >= T_GO && t < T.tp - 0.45) ch.group.position.y += Math.abs(Math.sin((t - T_GO) * 13 + T.ph)) * 0.05;
       ch.pose(p); ch.setFace(f); }
@@ -511,10 +511,10 @@ export async function init(renderer, W, Hh, Q) {
       const fp = V3(...ctgt), a = fp.clone().project(cam); const b = fp.clone().project(camPrev);
       const shake = (t > 0.6 && t < T_CRASH ? Math.sin(t * 41) * 0.012 * seg(t, 0.6, 2.4) : 0) + (Wv.mode === 'real' && ts > 33.72 && ts < 34.6 ? wobble(ts, 33.72, 8, 5) * 0.06 : 0) + (Wv.mode === 'real' && ts > 27.6 && ts < 29.4 ? Math.sin(t * 37) * 0.012 : 0) + (WHATIF(t) && t > 16.8 ? Math.sin(t * 43) * 0.02 : 0);
       if (!DBG) cam.position.y += shake;
-      const vel = new THREE.Vector2((b.x - a.x) * 0.5, (b.y - a.y) * 0.5); if (vel.length() > 0.08) vel.setLength(0.08);
+      const vel = new THREE.Vector2((b.x - a.x) * 0.5, (b.y - a.y) * 0.5); if (vel.length() > 0.03) vel.setLength(0.03);
       const jump = Math.hypot(cpos[0] - cp0[0], cpos[1] - cp0[1], cpos[2] - cp0[2]); if (jump > 3) vel.set(0, 0); if (t < 0.35) vel.set(0, 0);
       if (vel.length() < 0.004) vel.set(0, 0); // keep static / slow shots perfectly sharp
-      blur.enabled = !DBG && vel.length() > 0.003; blur.uniforms.vel.value.copy(vel).multiplyScalar(-1.2);
+      blur.enabled = !DBG && vel.length() > 0.003; blur.uniforms.vel.value.copy(vel).multiplyScalar(-0.6);
       composer.render();
       hud.draw(t, cam, { ts, Wv, hero, t1, t2, garage, cars, cafe, tower, houses, gw, roofY: roofY(), waveH: (x, z) => waveH(x, z, t, Wv) });
     },
