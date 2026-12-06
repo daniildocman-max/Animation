@@ -391,7 +391,7 @@ export async function init(renderer, W, Hh, Q) {
       if (t < T_LOOK - 0.1) { const br = Math.sin(t * 9) * 0.04; p = { spine: [0.55 + br, 0, 0], armR: [0.75, 0.15, 0], armL: [0.75, 0.15, 0], elbowR: 0.25, elbowL: 0.25, legR: [0.35, 0.12], legL: [0.35, 0.12], kneeR: 0.6, kneeL: 0.6, hipY: -0.1, head: [-0.45, 0, 0] }; f = { eyes: 'half', mouth: 'open', brow: 'worried' }; }
       else if (t < 21.3) { const look = Math.sin((t - T_LOOK) * 2.6); p = { armR: [0.75, 0.6, 0], elbowR: 1.5, armL: [0.3, 0.25, 0], head: [-0.25, look * 0.8, 0], spine: [-0.05, look * 0.2, 0] }; f = { eyes: 'open', mouth: 'flat', brow: 'flat' }; }
       else if (t < 22.0) { hero.group.rotation.y = -0.35; p = { armR: [1.75, 0.45, 0], elbowR: 0.08, armL: [0.3, 0.25, 0], head: [-0.2, -0.55, 0], spine: [0, -0.2, 0] }; f = { eyes: 'wide', mouth: 'grin', brow: 'up' }; }
-      else { hero.group.rotation.y = -0.35; p = { armR: [2.6, 0.6, 0], elbowR: 0.08, armL: [0.3, 0.25, 0], head: [-0.5, -0.45, 0] }; f = { eyes: 'happy', mouth: 'grin' }; }
+      else { hero.group.rotation.y = -0.35; p = { armR: [0.5, 2.5, 0], elbowR: 0.08, armL: [0.3, 0.25, 0], head: [-0.5, -0.45, 0] }; f = { eyes: 'happy', mouth: 'grin' }; }
     } else if (t < CLIMB0 + GAR.levels * FL_DUR + 0.75) { // run + climb + walk on the roof
       const c = climbPose(t); place(hero, c.p.x, c.p.y, c.p.z, c.ry); lift();
       if (c.mode === 'climb') { p = RUN(c.ph); p.spine = [0.3, 0, 0]; p.legR[0] += 0.35; p.legL[0] += 0.35; f = { eyes: 'squeeze', mouth: 'grin', brow: 'angry' }; }
@@ -402,7 +402,7 @@ export async function init(renderer, W, Hh, Q) {
       if (t < T_REMAIN) { place(hero, s.x, s.y, s.z, 0.95);
         if (t < T_WHEN) { p = { armR: [0.75, 0.6, 0], elbowR: 1.5, armL: [0.3, 0.25, 0], head: [-0.1, 0.35, 0] }; f = { eyes: 'open', mouth: 'flat', brow: 'flat' }; }
         else if (t < T_SAFE - 0.1) { const sh = Math.sin(t * 30) * 0.02; p = { armL: [1.7, 0.4, 0], elbowL: 0.08, armR: [0.9, 0.5, 0], elbowR: 1.2, head: [-0.05, 0.45, sh], spine: [-0.1, 0.1, 0] }; f = { eyes: 'wide', mouth: 'scream', brow: 'up' }; }
-        else if (t < T_WATCH) { const j = Math.abs(Math.sin((t - T_SAFE) * 8)) * 0.1; hero.group.position.y += j; p = { armL: [2.6, 0.65, 0], elbowL: 0.2, armR: [0.5, 0.3, 0], elbowR: 1.4 }; f = { eyes: 'happy', mouth: 'grin' }; }
+        else if (t < T_WATCH) { const j = Math.abs(Math.sin((t - T_SAFE) * 8)) * 0.1; hero.group.position.y += j; p = { armL: [0.4, 2.6, 0], elbowL: 0.2, armR: [0.5, 0.3, 0], elbowR: 1.4 }; f = { eyes: 'happy', mouth: 'grin' }; }
         else if (t < T_BUT) { p = { armR: [1.2, 0.15, 0], armL: [1.2, 0.15, 0], elbowR: 0.5, elbowL: 0.5, spine: [0.2, 0.15, 0], head: [0.25, 0.35, 0] }; f = { eyes: 'wide', mouth: t > T_COVERS ? 'o' : 'wavy', brow: 'up' }; }
         else if (t < T_CALM) { p = { armR: [1.2, 0.15, 0], armL: [1.2, 0.15, 0], elbowR: 0.5, elbowL: 0.5, spine: [0.3, 0.1, 0], head: [0.45, 0.2, 0] }; f = { eyes: t > T_NOREACH ? 'happy' : 'wide', mouth: t > T_NOREACH ? 'grin' : 'o', brow: t > T_NOREACH ? null : 'up' }; }
         else { p = { armR: [0.4, 0.7, 0], armL: [0.4, 0.7, 0], elbowR: 1.9, elbowL: 1.9, head: [-0.05, 0.2, 0.08] }; f = { eyes: 'happy', mouth: 'smile' }; } }
