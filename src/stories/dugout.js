@@ -91,8 +91,8 @@ const CK = [
   [9.95, [1.4, -0.35, 3.7], [0.15, -0.65, -0.4], 44, 'whip'],
   [10.9, [1.4, -0.3, 3.6], [0.15, -0.55, -0.4], 44],
   [11.85, [1.9, 0.6, 4.6], [0.6, 0.5, -0.5], 46],
-  [12.2, [-1.2, -0.4, 3.6], [-0.05, -0.55, -0.35], 44],
-  [13.3, [-1.1, -0.4, 3.4], [-0.05, -0.55, -0.35], 44],
+  [12.2, [-1.2, 0.05, 3.7], [-0.05, -0.15, -0.35], 44],
+  [13.3, [-1.1, 0.0, 3.5], [-0.05, -0.2, -0.35], 44],
   [13.9, [1.2, 0.2, 3.8], [0.1, -0.4, -0.4], 44],
   [15.3, [1.1, 0.15, 3.5], [0.1, -0.45, -0.4], 44],
   [15.7, [0.55, -0.85, 2.25], [0.0, -1.05, -0.25], 40],
@@ -102,13 +102,12 @@ const CK = [
   [19.5, [0.8, -2.8, 4.6], [0.0, -3.45, -0.6], 44],
   [21.3, [0.85, -3.2, 3.6], [0.15, -3.65, -0.6], 42],
   [21.85, [0.8, -3.1, 3.7], [0.15, -3.55, -0.6], 42],
-  [22.15, [0.6, -1.4, 5.2], [0.1, -1.6, -0.6], 46],
   [22.3, [1.2, 2.0, 8.8], [-0.7, 2.6, -2.0], 48, 'whip'],
   [23.75, [1.0, 1.9, 8.2], [-0.8, 2.4, -2.0], 48],
   [23.95, [2.6, -3.2, 5.6], [1.9, -3.8, -0.6], 46, 'whip'],
   [24.4, [2.7, -3.2, 5.4], [2.0, -3.8, -0.6], 46],
-  [25.3, [3.9, -2.9, 9.4], [3.8, -3.2, -0.7], 48],
-  [27.0, [3.9, -2.8, 9.1], [3.8, -3.1, -0.7], 48],
+  [25.3, [2.0, -3.3, 6.0], [2.0, -3.8, -0.7], 46],
+  [27.0, [5.4, -3.1, 6.2], [5.4, -3.6, -0.7], 46],
   [27.35, [5.6, 1.2, 5.4], [4.7, 0.6, -1.2], 44],
   [28.25, [5.4, 1.2, 5.1], [4.6, 0.6, -1.2], 44],
   [28.5, [-0.9, -3.25, 4.4], [-0.3, -3.75, -0.6], 44, 'whip'],
@@ -460,7 +459,7 @@ export async function init(renderer, W, Hh, Q) {
       heroUpdate(t, ts); soldiers(t, ts);
       // ---- wooden hatch ----
       { wood.visible = ts > T_HATCH - 0.05 && ts < 12.4; PU.paintOn.value = 1; PU.paintX.value = ts < T_PAINT ? -9 : ts > 9.15 ? 9 : lerp(-1.9, -0.62, seg(ts, T_PAINT + 0.05, 9.1)); const mat = wood.userData.mat; mat.clippingPlanes = ts < T_LIFT + 0.05 ? clip : null;
-        if (ts < 7.75) { hero.group.updateMatrixWorld(true); hero.hands[0].getWorldPosition(tmp); hero.hands[1].getWorldPosition(tmp2); const c = tmp.add(tmp2).multiplyScalar(0.5); const up = smooth(seg(ts, T_HATCH, 6.75)); wood.position.set(c.x, Math.max(c.y + 0.05, lerp(c.y, 1.82, up)), c.z + 0.05); wood.rotation.set(lerp(1.3, 0, up), 0.2 * (1 - up), 0); }
+        if (ts < 7.75) { hero.group.updateMatrixWorld(true); hero.hands[0].getWorldPosition(tmp); hero.hands[1].getWorldPosition(tmp2); const c = tmp.add(tmp2).multiplyScalar(0.5); const up = smooth(seg(ts, T_HATCH, 6.75)); wood.position.set(c.x, c.y + 0.06, c.z + 0.05); wood.rotation.set(lerp(1.3, 0, up), 0.2 * (1 - up), 0); }
         else if (ts < 8.2) { const k = smooth(seg(ts, 7.75, 8.2)); hero.group.updateMatrixWorld(true); hero.hands[0].getWorldPosition(tmp); hero.hands[1].getWorldPosition(tmp2); const c = tmp.add(tmp2).multiplyScalar(0.5); wood.position.set(lerp(c.x, -1.25, k), lerp(c.y + 0.05, 0.0, k), lerp(c.z + 0.05, 0.0, k)); wood.rotation.set(0, 0, 0); }
         else if (ts < T_WIND) { const k = hatchK(ts); wood.position.set(lerp(-1.25, 0, k), Math.sin(k * Math.PI) * 0.05, 0); wood.rotation.set(0, 0, 0); }
         else { const rat = ts > 10.3 && ts < T_LIFT ? Math.sin(ts * 41) * 0.03 : 0; const hop = ts > 10.55 && ts < T_BLOW ? Math.max(0, Math.sin((ts - 10.55) * 22)) * 0.06 : 0; const u = seg(ts, T_BLOW, 11.95);
