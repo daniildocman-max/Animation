@@ -27,7 +27,22 @@ const ZC = -0.45;                            // lane of the hero (and the burrow
 const XF = -0.75, YP = 0.2;                  // hero feet x when prone at the site, prone height on the grass
 const YB = -0.24;                            // hero height inside the burrow
 const ZN = -3.2;                             // back of the section block
-const HOLES = { PIT: { x: [-1.9, -0.15], y: [-0.38, 0], zd: 0.95 }, BUR: { x: [-0.15, 1.2], y: [-0.55, -0.08], zd: 0.95 }, NOTCH: { x: [1.2, 1.6], y: [-0.3, 0], zd: 0.95 } };
+const HOLES = {};
+// decoy mound (plan C): superellipsoid dome, burrow mouth facing the enemy (+x), leg hole on the top-back
+const MND = { x: 0.25, z: ZC, rxF: 0.92, rxB: 0.78, ry: 1.15, y0: -0.25, rz: 0.95, e: 0.6 };
+const moundY = (x, z) => { const a = (x - MND.x) / (x > MND.x ? MND.rxF : MND.rxB), b = (z - MND.z) / MND.rz; const r2 = a * a + b * b; return r2 < 1 ? MND.y0 + MND.ry * Math.pow(1 - Math.pow(r2, 1 / MND.e), MND.e / 2) : -1; };
+const moundFrontX = (y, z) => { const ny = Math.pow(clamp((y - MND.y0) / MND.ry), 1 / MND.e); const rho = Math.pow(Math.sqrt(Math.max(0, 1 - ny * ny)), MND.e); const b = (z - MND.z) / MND.rz; return MND.x + Math.sqrt(Math.max(0, rho * rho - b * b)) * MND.rxF; };
+const inMound = (x, z, pad = 0) => { const a = (x - MND.x) / ((x > MND.x ? MND.rxF : MND.rxB) + pad), b = (z - MND.z) / (MND.rz + pad); return a * a + b * b < 1; };
+const HF_Y = 0.42, HF_Z = ZC + 0.11, HF_R = 0.35;                    // front burrow mouth
+const HF_C = [moundFrontX(HF_Y, HF_Z), HF_Y, HF_Z];
+const HT_C = [-0.02, moundY(-0.02, ZC), ZC], HT_A = [-0.32, 0.95, 0], HT_R = 0.21; // leg hole (top-back) + its outward axis
+const T_PITCH = 0.4;                                                 // hero body pitch inside the burrow (head down)
+const bodyDir = (p) => [Math.cos(p), -Math.sin(p)];                 // prone body direction (feet -> head) in the x-y plane
+const H_HEAD = [HF_C[0] - 0.24, 0.33];                               // hero head centre in the burrow
+const H_HIPS = [H_HEAD[0] - 0.64 * bodyDir(T_PITCH)[0], H_HEAD[1] - 0.64 * bodyDir(T_PITCH)[1]];
+const D_PITCH = 0.12, D_HIPS = [0.17, moundY(0.17, ZC) + 0.19];    // dummy on top of the mound
+const D_HEAD = V3(D_HIPS[0] + 0.64 * Math.cos(D_PITCH), D_HIPS[1] - 0.64 * Math.sin(D_PITCH), ZC);
+const H_WIN = V3(1.62, 0, ZC + 0.2);                                 // hero stands here after bursting out
 const HILL = { x: 21.5, z: -1.5, rx: 5, ry: 1.3, rz: 4 };
 const hillY = (x, z) => { const u = ((x - HILL.x) / HILL.rx) ** 2 + ((z - HILL.z) / HILL.rz) ** 2; return u < 1 ? HILL.ry * Math.sqrt(1 - u) : 0; };
 const EF = V3(21.6, 0, -1.5); const EY = 1.47;          // enemy prone feet on the ridge
@@ -46,7 +61,7 @@ const T_POV0 = 1.0, T_LUCH = 1.58, T_SH = [2.8, 3.15, 3.5], T_INTRO = 4.12, T_GH
 const stateT = (t) => (DBT ? DBT : t);
 const EPOV = [[0, T_POV0], [T_EP1, 11.55], [T_TRICK, T_YAWN], [T_EP3, 46.85]], HPOV = [[T_HPOV, 48.55]];
 const inW = (t, W) => W.some(([a, b]) => t >= a && t < b);
-const CUT = [[T_DIG - 0.05, 29.85], [T_CRAWL, 38.0], [T_REVEAL, T_EN]]; // cutaway shots (front ground hidden)
+const CUT = []; // cutaway shots (front ground hidden)
 const MAPW = [T_MOVE, T_MOVE1];
 
 const BlurShader = { uniforms: { tDiffuse: { value: null }, vel: { value: new THREE.Vector2() } },
@@ -105,34 +120,38 @@ const CK = [
   [26.4, [-8.75, 1.0, 1.35], [-7.2, 0.6, -1.3], 38],
   [27.6, [-8.45, 1.15, 1.0], [-7.2, 0.8, -1.3], 36],
   [28.5, [-8.35, 1.25, 0.85], [-7.2, 0.95, -1.3], 36],
-  [28.85, [-1.95, 1.1, 5.3], [-1.6, 0.0, -0.4], 44, 'whip'],
-  [29.75, [-0.8, 1.05, 5.4], [-0.6, 0.0, -0.4], 44],
-  [30.8, [-0.6, 1.25, 5.9], [-0.45, 0.4, -0.2], 44],
-  [32.2, [-0.6, 1.25, 5.6], [-0.45, 0.4, -0.2], 44],
-  [32.6, [1.0, 0.9, 1.75], [0.75, 0.3, ZC], 38],
-  [33.7, [1.05, 0.85, 1.6], [0.75, 0.3, ZC], 36],
-  [34.0, [3.7, 0.6, 0.4], [0.9, 0.35, ZC], 30, 'whip'],
-  [35.75, [3.6, 0.58, 0.35], [0.9, 0.35, ZC], 28],
-  [36.1, [-2.0, 0.8, 4.1], [-1.85, -0.05, -0.4], 44, 'whip'],
-  [37.9, [-0.5, 0.7, 3.5], [-0.4, -0.1, -0.4], 44],
-  [38.25, [-0.6, 1.05, 3.0], [-0.3, 0.12, ZC], 42, 'whip'],
-  [41.9, [-0.55, 1.0, 2.6], [-0.3, 0.12, ZC], 40],
-  [42.2, [0.35, 0.4, 3.6], [0.25, -0.1, ZC], 42],
-  [43.55, [0.4, 0.4, 3.35], [0.25, -0.1, ZC], 42],
+  [28.85, [3.0, 1.6, 3.7], [-0.5, 0.45, ZC], 44, 'whip'],
+  [29.75, [2.8, 1.6, 3.4], [-0.45, 0.45, ZC], 44],
+  [30.8, [-0.1, 1.9, 5.6], [-0.2, 0.6, -0.2], 44],
+  [32.2, [-0.1, 1.85, 5.3], [-0.2, 0.6, -0.2], 44],
+  [32.6, [1.1, 1.8, 5.0], [-0.5, 0.75, -0.2], 44],
+  [32.98, [1.1, 1.8, 4.9], [-0.45, 0.75, -0.2], 44],
+  [33.05, [1.9, 1.35, 1.2], [0.7, 1.1, ZC], 36, 'whip'],
+  [33.7, [1.95, 1.3, 1.1], [0.7, 1.1, ZC], 36],
+  [34.0, [3.4, 1.15, 0.6], [0.8, 1.05, ZC], 30, 'whip'],
+  [35.75, [3.3, 1.13, 0.55], [0.8, 1.05, ZC], 28],
+  [36.1, [-0.8, 1.5, 4.8], [-0.8, 0.75, ZC], 44, 'whip'],
+  [37.6, [-0.7, 1.45, 4.5], [-0.7, 0.75, ZC], 44],
+  [37.9, [3.2, 0.75, -0.15], [0.8, 0.6, ZC], 36, 'whip'],
+  [38.25, [3.1, 0.75, -0.18], [0.8, 0.6, ZC], 36],
+  [38.55, [-1.6, 1.75, 1.7], [0.0, 0.9, ZC], 40, 'whip'],
+  [41.9, [-1.4, 1.7, 1.5], [0.0, 0.9, ZC], 40],
+  [42.2, [0.5, 1.75, 3.9], [0.2, 0.75, ZC], 42, 'whip'],
+  [43.55, [0.5, 1.7, 3.6], [0.2, 0.75, ZC], 42],
   [43.95, [18.75, 1.95, -0.6], ENF, 30, 'whip'],
   [44.75, [19.0, 1.9, -0.75], ENF, 28],
   // enemy POV (T_EP3..46.85)
-  [46.88, [1.9, 0.85, 2.1], [0.4, 0.3, ZC], 40],
-  [47.1, [1.8, 0.85, 2.0], [0.4, 0.35, ZC], 40],
+  [46.88, [1.8, 1.9, 3.4], [0.45, 0.9, ZC], 40],
+  [47.1, [1.75, 1.9, 3.3], [0.45, 0.9, ZC], 40],
   // hero POV (T_HPOV..48.55)
-  [48.58, [2.2, 0.55, 0.9], [1.3, 0.05, -0.25], 34],
-  [48.85, [2.15, 0.56, 0.85], [1.3, 0.05, -0.25], 34],
+  [48.58, [3.0, 0.7, 0.6], [1.2, 0.55, -0.3], 34],
+  [48.85, [2.95, 0.7, 0.55], [1.2, 0.55, -0.3], 34],
   // bullet cam special-cased (48.85..49.3)
   [49.32, [18.3, 2.4, 1.3], [21.0, 1.6, -1.5], 40],
   [49.85, [18.1, 2.45, 1.5], [21.1, 1.6, -1.5], 42],
-  [50.15, [-1.35, 1.15, 4.6], [-0.95, 0.85, ZC], 42, 'whip'],
-  [51.6, [-1.3, 1.15, 4.4], [-0.9, 0.98, ZC], 42],
-  [54.0, [-0.6, 2.4, 6.6], [-0.4, 0.6, ZC], 46],
+  [50.15, [4.3, 1.5, 3.4], [1.05, 0.95, -0.3], 42, 'whip'],
+  [51.6, [4.1, 1.5, 3.2], [1.05, 1.05, -0.3], 42],
+  [54.0, [4.6, 2.4, 5.6], [1.0, 0.6, ZC], 46],
 ];
 const lerp3 = (a, b, k) => a.map((v, j) => lerp(v, b[j], k));
 const whipE = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
@@ -142,14 +161,14 @@ function eScopeCam(t) {
   if (t < T_POV0) { const u = smooth(seg(t, 0, 0.75)); tgt = [lerp(-0.6, 0.62, u), lerp(0.25, 0.42, u) + Math.sin(t * 3) * 0.02 * (1 - u), lerp(ZC + 0.6, ZC, u)]; fov = lerp(5, 3.0, smooth(seg(t, 0.1, 0.8))); }
   else if (t < 11.6) { tgt = [0.9, 0.47, -0.2]; fov = lerp(4.5, 3.2, smooth(seg(t, T_EP1, 10.9))); tgt[0] += Math.sin(t * 2.3) * 0.04; tgt[1] += Math.sin(t * 1.7) * 0.03; }
   else if (t < T_YAWN + 0.1) { tgt = [-6.5, 2.35, -1.5]; fov = 4.2; tgt[1] += Math.sin(t * 2.1) * 0.03; }
-  else { tgt = [0.25, 0.22, ZC]; fov = lerp(5.5, 3.6, smooth(seg(t, T_EP3, 45.6))); tgt[0] += Math.sin(t * 2.3) * 0.03 - 0.15 * (1 - smooth(seg(t, T_EP3, 45.3))); }
+  else { tgt = [0.35, 0.95, ZC]; fov = lerp(7.5, 5.2, smooth(seg(t, T_EP3, 45.6))); tgt[2] += Math.sin(t * 2.3) * 0.03 - 0.2 * (1 - smooth(seg(t, T_EP3, 45.3))); }
   const kick = t > T_FIRE1 && t < 11.6 ? wobble(t, T_FIRE1, 4, 9) : t > T_FIRE3 && t < 46.85 ? wobble(t, T_FIRE3, 4, 9) : 0; tgt[1] += kick * 0.5;
-  return [t, [EYE_E.x, EYE_E.y, EYE_E.z], tgt, fov];
+  return [t, [EYE_E.x, EYE_E.y, EYE_E.z - (t > T_EP3 - 0.01 ? 4.0 : 0)], tgt, fov];
 }
-function hScopeCam(t) { const e = [ENF[0] - 0.4, 1.45, -1.5]; const u = smooth(seg(t, T_HPOV, 47.9)); return [t, [1.65, 0.28, ZC], [e[0] + (1 - u) * 0.9, e[1] + (1 - u) * 0.3 + Math.sin(t * 2) * 0.02, e[2]], lerp(9, 6.5, u)]; }
+function hScopeCam(t) { const e = [ENF[0] - 0.4, 1.45, -1.5]; const u = smooth(seg(t, T_HPOV, 47.9)); return [t, [1.27, 0.7, -0.2], [e[0] + (1 - u) * 0.9, e[1] + (1 - u) * 0.3 + Math.sin(t * 2) * 0.02, e[2]], lerp(9, 6.5, u)]; }
 function mapCam(t) { const u = smooth(seg(t, T_MOVE, T_MOVE1)); return [t, [lerp(2.5, 1.5, u), 42, -6.5], [lerp(2.5, 1.5, u), 0, -6.51], 50]; }
 // bullet path of the hero's return fire
-const B4A = V3(1.42, -0.02, ZC), B4B = V3(19.5, 1.62, -1.5);
+const B4A = V3(1.69, 0.71, -0.2), B4B = V3(19.5, 1.62, -1.5);
 function bulletCam(t) { const u = seg(t, 48.85, T_HIT4); const k = lerp(0.03, 0.97, u); const p = B4A.clone().lerp(B4B, k); return [t, [p.x - 1.1, p.y + 0.35, p.z + 0.75 - u * 0.25], [p.x + 0.6, p.y, p.z], 40]; }
 const SPECIAL = [[0, T_POV0, eScopeCam], [T_EP1, 11.55, eScopeCam], [T_TRICK, T_YAWN, eScopeCam], [T_EP3, 46.85, eScopeCam], [T_HPOV, 48.55, hScopeCam], [MAPW[0], MAPW[1], mapCam], [48.85, T_HIT4, bulletCam]];
 function camAt(t) {
@@ -266,7 +285,7 @@ export async function init(renderer, W, Hh, Q) {
   const mkGrass = (N, seed, gen) => { const gm = new THREE.InstancedMesh(bladeG, bladeM, N); const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color(); const r = rng(seed); let n = 0;
     const put = (x, y, z, hMul = 1) => { if (n >= N) return; const h = (0.06 + r() * 0.13) * hMul; q.setFromEuler(new THREE.Euler((r() - 0.5) * 0.6, r() * Math.PI * 2, (r() - 0.5) * 0.6)); m4.compose(V3(x, y, z), q, V3(1, h, 1)); gm.setMatrixAt(n, m4); gm.setColorAt(n, col.setHex(greens[Math.floor(r() * greens.length)]).offsetHSL(0, 0, (r() - 0.5) * 0.06)); n++; };
     gen(put, r); gm.count = n; gm.receiveShadow = true; gm.instanceMatrix.needsUpdate = true; return gm; };
-  const inTop = (x, z, pad = 0.03) => z > -HOLES.PIT.zd - pad && z < 0.02 && ((x > HOLES.PIT.x[0] - pad && x < HOLES.PIT.x[1] + pad) || (x > HOLES.NOTCH.x[0] - pad && x < HOLES.NOTCH.x[1] + pad));
+  const inTop = (x, z, pad = 0.03) => inMound(x, z, pad);
   const nearHill = (x, z) => ((x - HILL.x) / HILL.rx) ** 2 + ((z - HILL.z) / HILL.rz) ** 2 < 1;
   const grassB = mkGrass(42000, 77, (put, r) => {
     for (let i = 0; i < 14000; i++) { const x = -5 + r() * 10, z = -r() * 3.2; if (!inTop(x, z)) put(x, 0, z, 1.25); }
@@ -274,7 +293,7 @@ export async function init(renderer, W, Hh, Q) {
     for (let i = 0; i < 12000; i++) { const x = -30 + r() * 60, z = -0.5 - r() * 14; if (!nearHill(x, z)) put(x, 0, z, 1.3); }
     for (let i = 0; i < 6000; i++) { const a = r() * Math.PI * 2, d = Math.sqrt(r()); const x = HILL.x + Math.cos(a) * HILL.rx * d, z = HILL.z + Math.sin(a) * HILL.rz * d; put(x, hillY(x, z) - 0.02, z, 1.1); }
   }); G.add(grassB);
-  const grassPit = mkGrass(1600, 78, (put, r) => { for (let i = 0; i < 3000; i++) { const x = -2.0 + r() * 3.7, z = -r() * 1.0; if (inTop(x, z, 0)) put(x, 0, z, 1.2); } }); scene.add(grassPit);
+  const grassPit = mkGrass(2400, 78, (put, r) => { for (let i = 0; i < 4000; i++) { const x = -0.7 + r() * 2.0, z = ZC - 1.0 + r() * 2.0; if (inMound(x, z, 0.03)) put(x, 0, z, 1.25); } }); scene.add(grassPit);
   const grassF = mkGrass(16000, 79, (put, r) => { for (let i = 0; i < 9000; i++) { const x = -8 + r() * 16, z = 0.02 + r() * 4; put(x, 0, z, 1.2); } for (let i = 0; i < 7000; i++) { const x = -30 + r() * 60, z = 0.02 + r() * 10; if (!nearHill(x, z)) put(x, 0, z, 1.25); } }); FRONT.add(grassF);
   { const r = rng(9); const fcols = [0xffffff, 0xffe066, 0xc77dff, 0xff6b6b, 0x74c0fc]; const fl = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.03, 1), new THREE.MeshStandardMaterial({ roughness: 0.6 }), 600); const m4 = new THREE.Matrix4(), col = new THREE.Color(); let nf = 0;
     for (let i = 0; i < 600; i++) { const x = -20 + r() * 40, z = -0.3 - r() * 10; if (inTop(x, z, 0.2) || nearHill(x, z) || Math.abs(x) < 2.3 && z > -1.2) continue; m4.makeTranslation(x, 0.2 + r() * 0.15, z); fl.setMatrixAt(nf, m4); fl.setColorAt(nf, col.setHex(fcols[i % 5])); nf++; } fl.count = nf; G.add(fl); }
@@ -282,9 +301,50 @@ export async function init(renderer, W, Hh, Q) {
   const fills = []; const mkFill = (h, dir, t0, t1) => { const geo = boxGeo(h.x[0], h.x[1], h.y[0], h.y[1], -h.zd, 0); const ax = dir === 'x+' ? h.x[1] : dir === 'x-' ? h.x[0] : 0, ay = dir === 'y-' ? h.y[0] : dir === 'y+' ? h.y[1] : 0;
     geo.translate(-ax, -ay, 0); const tops = [], sides = []; splitBox(geo, [true, true, true, true, true, false], h.y[1] === 0 ? tops : sides, sides); const grp = new THREE.Group(); grp.position.set(ax, ay, 0);
     if (tops.length) { const m = new THREE.Mesh(mergeGeometries(tops), grassM); m.receiveShadow = true; grp.add(m); } const m2 = new THREE.Mesh(mergeGeometries(sides), soilM); m2.receiveShadow = true; m2.castShadow = true; grp.add(m2); scene.add(grp); fills.push({ dir, t0, t1, m: grp }); };
-  mkFill(HOLES.PIT, 'y-', 28.75, 29.2); mkFill(HOLES.BUR, 'x+', 29.05, 29.6); mkFill(HOLES.NOTCH, 'y-', 29.45, 29.7);
   // burrow lining: the dark back wall of the dug holes
-  { const bw = new THREE.Mesh(new THREE.PlaneGeometry(3.5, 0.6), new THREE.MeshStandardMaterial({ color: 0x4a3020, roughness: 1 })); bw.position.set(-0.15, -0.28, -0.94); scene.add(bw); fills.push({ back: bw }); }
+  // ---------- decoy mound ----------
+  const mound = new THREE.Group(); mound.position.set(MND.x, 0, MND.z); scene.add(mound);
+  { const sg = new THREE.SphereGeometry(1, 150, 80, 0, Math.PI * 2, 0, Math.PI * 0.62); const P = sg.attributes.position; const n = new THREE.Vector3();
+    const nz = (x, y, z) => 0.5 * Math.sin(x * 5.1 + z * 3.3) + 0.3 * Math.sin(y * 7.7 + x * 2.1 + 1) + 0.25 * Math.sin(z * 9.3 + y * 4.4 + 2) + 0.15 * Math.sin(x * 17 + z * 13);
+    const pts = []; for (let i = 0; i < P.count; i++) { n.fromBufferAttribute(P, i).normalize(); const hl = Math.hypot(n.x, n.z) || 1e-6; const hr = Math.pow(hl, MND.e), sy = Math.sign(n.y) * Math.pow(Math.abs(n.y), MND.e);
+      const dx = n.x / hl * hr, dz = n.z / hl * hr; const x = dx * (dx > 0 ? MND.rxF : MND.rxB), y = MND.y0 + sy * MND.ry, z = dz * MND.rz; const d = nz(x, y, z) * 0.028; P.setXYZ(i, x + n.x * d, y + n.y * d, z + n.z * d); }
+    let g = sg.toNonIndexed(); g.computeVertexNormals(); const p = g.attributes.position;
+    const holeCut = (c, ax, r, q) => { const vx = q.x - c[0], vy = q.y - c[1], vz = q.z - c[2]; const al = vx * ax[0] + vy * ax[1] + vz * ax[2]; if (al < -0.3) return false; return Math.hypot(vx - al * ax[0], vy - al * ax[1], vz - al * ax[2]) < r; };
+    const grassTri = [], soilTri = []; const q = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), nn = new THREE.Vector3();
+    const hfL = [HF_C[0] - MND.x, HF_C[1], HF_C[2] - MND.z], htL = [HT_C[0] - MND.x, HT_C[1], HT_C[2] - MND.z], htA = new THREE.Vector3(...HT_A).normalize().toArray();
+    for (let i = 0; i < p.count; i += 3) { a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); c.fromBufferAttribute(p, i + 2); q.copy(a).add(b).add(c).divideScalar(3);
+      if (q.y < -0.12) continue; if (holeCut(hfL, [1, 0, 0], HF_R, q) || holeCut(htL, htA, HT_R, q)) continue;
+      nn.subVectors(b, a).cross(c.clone().sub(a)).normalize(); const top = nn.y + nz(q.x * 2, 0, q.z * 2) * 0.12 > 0.72; (top ? grassTri : soilTri).push(i); }
+    const build = (list, isTop) => { const pos = [], nor = [], uv = [], col = []; const cc = new THREE.Color();
+      for (const i of list) for (let k = 0; k < 3; k++) { q.fromBufferAttribute(p, i + k); nn.fromBufferAttribute(g.attributes.normal, i + k); pos.push(q.x, q.y, q.z); nor.push(nn.x, nn.y, nn.z);
+        if (isTop) { uv.push((q.x + MND.x) / 2.4, (q.z + MND.z) / 2.4); col.push(1, 1, 1); }
+        else { uv.push((q.x * 0.8 + q.z * 0.6) / 1.4, (q.y - q.z * 0.3) / 1.4); const dh = Math.min(Math.hypot(q.x - hfL[0], q.y - hfL[1], q.z - hfL[2]) - HF_R, Math.hypot(q.x - htL[0], q.y - htL[1], q.z - htL[2]) - HT_R);
+          cc.setHex(0xdcc6a6).lerp(new THREE.Color(0xa88a68), clamp(1 - q.y / 0.8) * 0.5).multiplyScalar(lerp(0.78, 1, clamp(dh / 0.12))); col.push(cc.r, cc.g, cc.b); } }
+      const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); gg.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); gg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); gg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return gg; };
+    const tS2 = TX.soil(8, '#b49a7c'); const mSoilM = new THREE.MeshStandardMaterial({ map: tS2.map, bumpMap: tS2.bump, bumpScale: 2.5, vertexColors: true, roughness: 0.95 });
+    const mTop = new THREE.Mesh(build(grassTri, true), grassM), mSide = new THREE.Mesh(build(soilTri, false), mSoilM);
+    for (const m of [mTop, mSide]) { m.castShadow = true; m.receiveShadow = true; mound.add(m); }
+    // burrow tubes (inner walls), dark ends and soft lips
+    const tubeM = new THREE.MeshStandardMaterial({ map: tSoil.map, bumpMap: tSoil.bump, bumpScale: 2, color: 0x8a6440, roughness: 1, side: THREE.BackSide });
+    const endM = new THREE.MeshStandardMaterial({ color: 0x1e140c, roughness: 1 }); const lipM = new THREE.MeshStandardMaterial({ map: tS2.map, bumpMap: tS2.bump, bumpScale: 2, color: 0xd8c4a4, roughness: 0.95 });
+    const hole = (cL, ax, r, depth) => { const A = new THREE.Vector3(...ax).normalize(); const C = new THREE.Vector3(...cL); const qa = new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), A);
+      const tg = new THREE.CylinderGeometry(r + 0.02, r * 0.85, depth, 32, 4, true); const cl = []; const tp = tg.attributes.position; for (let i = 0; i < tp.count; i++) { const k = clamp(0.5 - tp.getY(i) / depth); cl.push(...new THREE.Color(0xffffff).multiplyScalar(lerp(1, 0.25, k)).toArray()); } tg.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); tubeM.vertexColors = true;
+      const tb = new THREE.Mesh(tg, tubeM); tb.quaternion.copy(qa); tb.position.copy(C).addScaledVector(A, 0.12 - depth / 2); tb.receiveShadow = true; mound.add(tb);
+      const en = new THREE.Mesh(new THREE.CircleGeometry(r * 0.9, 24), endM); en.quaternion.setFromUnitVectors(V3(0, 0, 1), A); en.position.copy(C).addScaledVector(A, 0.12 - depth); mound.add(en);
+      const lg = new THREE.TorusGeometry(r + 0.015, 0.045, 10, 48); const lp = lg.attributes.position; for (let i = 0; i < lp.count; i++) { const x = lp.getX(i), y = lp.getY(i), z = lp.getZ(i); const w = 1 + 0.12 * Math.sin(Math.atan2(y, x) * 5 + 1) * (Math.abs(z) < 0.06 ? 1 : 1); lp.setXYZ(i, x, y, z * w); }
+      // conform the lip to the mound surface: front lip follows moundFrontX, top lip follows moundY
+      for (let i = 0; i < lp.count; i++) { const x = lp.getX(i), y = lp.getY(i), z = lp.getZ(i) * 0.6;
+        if (ax[0] === 1) lp.setXYZ(i, moundFrontX(C.y + y, C.z + MND.z + x) - MND.x - 0.015 + z, C.y + y, C.z + x);
+        else lp.setXYZ(i, C.x + x, moundY(C.x + MND.x + x, C.z + MND.z + y) - 0.015 + z, C.z + y); }
+      lg.computeVertexNormals(); const lip = new THREE.Mesh(lg, lipM); lip.castShadow = true; lip.receiveShadow = true; mound.add(lip); };
+    hole(hfL, [1, 0, 0], HF_R, 0.7); hole(htL, HT_A, HT_R, 0.45); }
+  // grass on the mound top (none under the dummy) and a tuft in the burrow mouth
+  const grassMound = mkGrass(4200, 81, (put, r) => { for (let i = 0; i < 9000; i++) { const x = MND.x - MND.rxB + r() * (MND.rxB + MND.rxF), z = MND.z + (r() - 0.5) * 2 * MND.rz; const y = moundY(x, z); if (y < 0.35) continue;
+      const e = 0.02, sl = Math.hypot(moundY(x + e, z) - moundY(x - e, z), moundY(x, z + e) - moundY(x, z - e)) / (2 * e); if (sl > 1.2) continue;
+      if (Math.hypot(x - HT_C[0], z - HT_C[2]) < HT_R + 0.1 || (x > D_HIPS[0] - 0.25 && x < D_HEAD.x + 0.2 && Math.abs(z - ZC) < 0.3) || (x > HF_C[0] - 0.25 && Math.abs(z - HF_Z) < HF_R + 0.08 && y < HF_Y + HF_R + 0.12)) continue; put(x - MND.x, y - 0.03, z - MND.z, 0.95); }
+    for (let i = 0; i < 260; i++) { const z = HF_Z + (r() - 0.5) * 1.5 * HF_R, x = HF_C[0] - 0.05 + r() * 0.18; put(x - MND.x, HF_Y - HF_R + 0.03 - Math.max(0, x - HF_C[0]) * 0.5, z - MND.z, 2.0); }
+    for (let i = 0; i < 500; i++) { const a = r() * Math.PI * 2, d = 1.0 + r() * 0.12; const x = MND.x + Math.cos(a) * (Math.cos(a) > 0 ? MND.rxF : MND.rxB) * d, z = MND.z + Math.sin(a) * MND.rz * d; if (Math.abs(z - HF_Z) < 0.4 && x > MND.x) continue; put(x - MND.x, 0, z - MND.z, 1.6); } });
+  mound.add(grassMound);
   const crate = makeCrate(0.6, 0.42, 0.42, 'ПОДПИШИСЬ'); crate.position.set(-3.0, 0, -1.25); crate.rotation.y = 0.25; scene.add(crate);
   const crate2 = makeCrate(0.5, 0.36, 0.36, 'ПАТРОНЫ'); crate2.position.set(-3.05, 0.42, -1.3); crate2.rotation.y = -0.15; scene.add(crate2);
   // bottles on a log
@@ -346,6 +406,8 @@ export async function init(renderer, W, Hh, Q) {
 
   // ---------- helpers ----------
   const place = (ch, x, y, z, ry, rx = 0, rz = 0) => { ch.group.position.set(x, y, z); ch.group.rotation.set(rx, ry, rz, 'YXZ'); };
+  // prone-ish body placed by its hips; pitch -PI/2 = standing, 0 = lying flat, >0 = head down
+  const placeBody = (ch, hx, hy, z, pitch, yaw = Math.PI / 2) => { const hh = 0.98 * ch.group.scale.y, c = Math.cos(pitch); ch.group.position.set(hx - hh * c * Math.sin(yaw), hy + hh * Math.sin(pitch), z - hh * c * Math.cos(yaw)); ch.group.rotation.set(Math.PI / 2 + pitch, yaw, 0, 'YXZ'); };
   const blink = (t, ph = 0) => ((t + ph) % 3.3) < 0.11;
   // 2-bone arm IK by coordinate descent (keeps the pose's twist); target in world space
   function armIK(ch, i, target, init) { const s = i === 0 ? -1 : 1; let P = [...init]; const hp = new THREE.Vector3();
@@ -399,28 +461,31 @@ export async function init(renderer, W, Hh, Q) {
       place(hero, HR.x + 0.1, 0, HR.z + 0.15, -0.6); p = { ...CROSS, armR: [0.9, 0.25, 0], elbowR: 2.2, armL: [0.9, 0.25, 0], elbowL: 2.2, spine: [0.35, 0, 0], head: [0.45, 0, 0.1] }; f = { eyes: 'half', mouth: 'frown', brow: 'worried' };
       if (ts > T_IDEA) { const k = easeOutBack(seg(ts, T_IDEA, T_IDEA + 0.25), 2); p = { ...CROSS, armR: [0.5, 0.3, 0], elbowR: 1.2, armL: [0.5, 0.3, 0], elbowL: 1.2, spine: [lerp(0.35, -0.08, k), 0, 0], head: [lerp(0.45, -0.25, k), 0, 0] }; f = { eyes: 'wide', mouth: 'o', brow: 'up' }; blinkOK = false; }
       if (ts > T_BULB) { p = { ...CROSS, armR: [2.7, 0.3, 0], elbowR: 0.6, armL: [0.5, 0.3, 0], elbowL: 1.2, spine: [-0.08, 0, 0], head: [-0.3, 0, 0.1] }; f = { eyes: 'happy', mouth: 'grin', brow: 'up' }; }
-    } else if (ts < T_MAN) { // digging the decoy pit
-      place(hero, -2.35, 0, ZC + 0.1, Math.PI / 2 - 0.3); spade.visible = true; const sw = Math.sin(ts * 12); p = { spine: [0.45 + sw * 0.12, 0, 0], armR: [0.9 + sw * 0.35, 0.15, 0], elbowR: 0.5, armL: [0.7 + sw * 0.35, -0.05, 0], elbowL: 0.7, kneeR: 0.5, kneeL: 0.5, hipY: -0.1, legR: [0.35, 0.08], legL: [0.45, 0.08], head: [0.15, 0, 0] }; f = { eyes: 'half', mouth: 'grin', brow: 'angry' };
-    } else if (ts < T_CRAWL) { // presenting the dummy, then giving it binoculars
-      place(hero, -1.15, 0, 0.45, 0.25); p = { armR: [0.2, 0.1, 0], armL: [0.2, 0.1, 0] }; f = { eyes: 'open', mouth: 'smile', brow: null };
+    } else if (ts < T_MAN) { // shovelling earth into the decoy mound
+      place(hero, -1.3, 0, ZC + 0.5, Math.PI / 2 + 0.3); spade.visible = true; const sw = Math.sin(ts * 12); p = { spine: [0.45 + sw * 0.12, 0, 0], armR: [0.9 + sw * 0.35, 0.15, 0], elbowR: 0.5, armL: [0.7 + sw * 0.35, -0.05, 0], elbowL: 0.7, kneeR: 0.5, kneeL: 0.5, hipY: -0.1, legR: [0.35, 0.08], legL: [0.45, 0.08], head: [0.15, 0, 0] }; f = { eyes: 'half', mouth: 'grin', brow: 'angry' };
+    } else if (ts < T_CRAWL) { // presenting the dummy, tossing it the binoculars, then sneaking behind the mound
+      place(hero, -0.95, 0, 0.55, 0.45); p = { armR: [0.2, 0.1, 0], armL: [0.2, 0.1, 0] }; f = { eyes: 'open', mouth: 'smile', brow: null };
       if (ts > 30.2 && ts < T_BINO) { p = { armL: [1.4, 0.7, 0], elbowL: 0.2, armR: [0.2, 0.1, 0], head: [0, 0.4, 0] }; f = { eyes: 'happy', mouth: 'grin' }; if (ts > T_SAME) { p = { armL: [1.45, 0.25, 0], elbowL: 1.5, armR: [1.45, 0.25, 0], elbowR: 1.5, head: [0, 0.2, 0.1] }; f = { eyes: 'open', mouth: 'grin', brow: 'up' }; } }
-      if (ts >= T_BINO) { const w = smooth(seg(ts, T_BINO, 32.75)); const moving = w > 0 && w < 1; place(hero, lerp(-1.15, 1.75, w), moving ? Math.abs(Math.sin(ts * 12)) * 0.05 : 0, lerp(0.45, -0.1, w), moving ? Math.PI / 2 : -Math.PI / 2 - 0.3);
-        if (moving) p = walkPose(ts * 12, 0.6, 0.5); else { p = { ...KNEEL, armR: [1.3, 0.1, 0], elbowR: 0.5, armL: [1.3, -0.1, 0], elbowL: 0.5, spine: [0.45, 0, 0], head: [0.2, 0, 0] }; f = { eyes: 'open', mouth: 'grin', brow: 'angry' }; if (ts > 33.2) { p.armR = [0.3, 0.1, 0]; p.armL = [0.3, 0.1, 0]; p.spine = [0.1, 0, 0]; f = { eyes: 'happy', mouth: 'grin' }; } }
-        if (ts > 33.45) { const w2 = smooth(seg(ts, 33.45, 34.0)); place(hero, lerp(1.75, -2.6, w2), 0, lerp(-0.1, 0.45, w2), -Math.PI / 2); p = w2 < 1 ? walkPose(ts * 12, 0.6, 0.5) : {}; if (w2 >= 1) hero.group.visible = false; } }
-    } else if (ts < T_WIN) { // crawl into the burrow, legs out, return fire
-      const k0 = smooth(seg(ts, T_CRAWL + 0.15, 36.5)); const k1 = smoother(seg(ts, 36.6, 37.8));
-      const fx = lerp(-3.25, XF, k1), fy = ts < 36.6 ? lerp(0, YP, k0) : lerp(YP, YB, smooth(seg(ts, 36.9, 37.6)));
-      place(hero, ts < 36.6 ? lerp(-2.6, -3.25, k0) : fx, fy, ZC, Math.PI / 2, lerp(0, Math.PI / 2, ts < 36.6 ? k0 : 1));
-      p = PRONE(ts); f = { eyes: 'half', mouth: 'grin', brow: 'angry' };
-      if (ts < 37.8) { const c = Math.sin(ts * 11); p = { ...p, armR: [2.6 + c * 0.35, 0.3, 0], elbowR: 0.7 - c * 0.3, armL: [2.6 - c * 0.35, 0.3, 0], elbowL: 0.7 + c * 0.3, legR: [-0.1 + c * 0.15, 0.1], legL: [-0.1 - c * 0.15, 0.1], kneeR: 0.4 + c * 0.3, kneeL: 0.4 - c * 0.3 }; }
-      else { rifleProne(hRifle); ik = 'rifle'; const wig = ts > T_LEGS - 0.4 && ts < T_FIRE3 + 0.1; const amp = ts > T_WIG && ts < 43.2 ? 1.0 : 0.6; const w1 = Math.sin(ts * 9), w2 = Math.sin(ts * 9 + 2.2);
-        p = { ...p, legR: [-0.42, 0.12], legL: [-0.42, 0.12], kneeR: wig ? 0.95 + w1 * 0.45 * amp : 0.9, kneeL: wig ? 0.95 + w2 * 0.45 * amp : 0.9 }; f = { eyes: 'half', mouth: 'grin', brow: 'angry' };
+      if (ts >= T_BINO) { const wu = smooth(seg(ts, T_BINO, 32.55)), th = easeOut(seg(ts, 32.55, 32.75)); place(hero, -0.95, 0, 0.55, lerp(0.45, 1.0, wu));
+        p = { armL: [lerp(0.2, -0.6, wu) + th * 2.9, 0.3, 0], elbowL: lerp(0.3, 1.2, wu) * (1 - th) + 0.1, armR: [0.3, 0.2, 0], spine: [lerp(0, -0.15, wu) + th * 0.3, 0, 0], head: [-0.15, 0.3, 0] }; f = { eyes: 'half', mouth: 'grin', brow: 'angry' }; if (ts > 32.75) f = { eyes: 'happy', mouth: 'grin' };
+        if (ts > 33.45) { const w2 = smooth(seg(ts, 33.45, 34.2)); const moving = w2 < 1; place(hero, lerp(-0.95, -1.75, w2), moving ? Math.abs(Math.sin(ts * 12)) * 0.05 : 0, lerp(0.55, ZC, w2), moving ? Math.PI * 0.9 : Math.PI / 2); p = moving ? walkPose(ts * 12, 0.6, 0.5) : { ...KNEEL, hipY: -0.3, spine: [0.3, 0, 0], armR: [0.6, 0.2, 0], armL: [0.6, 0.2, 0], elbowR: 0.8, elbowL: 0.8 }; f = { eyes: 'half', mouth: 'grin', brow: 'angry' }; } }
+    } else if (ts < T_WIN) { // dive into the leg hole on top, slide down the burrow: head at the mouth, legs sticking out
+      const DIVE = [[35.95, -1.75, 0.55, -1.45], [36.35, -1.75, 0.45, -1.35], [36.7, -1.05, 1.55, 0.25], [37.0, -0.32, 1.22, 0.95], [37.65, H_HIPS[0], H_HIPS[1], T_PITCH]];
+      if (ts < 36.35) { place(hero, -1.75, 0, ZC, Math.PI / 2); const k = smooth(seg(ts, 35.95, 36.3)); p = { ...KNEEL, hipY: -0.3 - 0.15 * k, legL: [1.3 * (0.6 + 0.4 * k), 0.08], spine: [0.3 + 0.3 * k, 0, 0], armR: [0.4 - 0.9 * k, 0.2, 0], armL: [0.4 - 0.9 * k, 0.2, 0], elbowR: 0.6, elbowL: 0.6, head: [-0.3, 0, 0] }; f = { eyes: 'half', mouth: 'grin', brow: 'angry' }; }
+      else if (ts < 37.65) { let i = 1; while (i < DIVE.length - 1 && ts > DIVE[i + 1][0]) i++; const A = DIVE[i], B = DIVE[i + 1]; const u = seg(ts, A[0], B[0]); const k = i === DIVE.length - 2 ? easeOut(u) : u;
+        const hx = lerp(A[1], B[1], k), hy = lerp(A[2], B[2], k) + (i === 1 ? Math.sin(u * Math.PI) * 0.25 : 0), pt = lerp(A[3], B[3], i === 1 ? easeOut(u) : k); placeBody(hero, hx, hy, ZC, pt, Math.PI / 2);
+        p = { armR: [3.0, 0.25, 0], elbowR: 0.1, armL: [3.0, 0.25, 0], elbowL: 0.1, legR: [-0.15, 0.06], legL: [0.05, 0.06], kneeR: 0.3, kneeL: 0.1, head: [-0.5, 0, 0] }; f = { eyes: 'squeeze', mouth: 'grin', brow: 'up' }; blinkOK = false; }
+      else { placeBody(hero, H_HIPS[0], H_HIPS[1], ZC, T_PITCH, Math.PI / 2); rifleProne(hRifle); hRifle.rotation.x = -T_PITCH - 0.04; hRifle.visible = ts > 37.75; ik = hRifle.visible ? 'rifle' : null;
+        const wig = ts > T_LEGS - 0.4 && ts < T_FIRE3 + 0.1; const amp = ts > T_WIG && ts < 43.2 ? 1.0 : 0.6; const w1 = Math.sin(ts * 9), w2 = Math.sin(ts * 9 + 2.2);
+        p = { ...PRONE(ts, -1.05 - T_PITCH), legR: [0, 0.1], legL: [0, 0.1], kneeR: wig ? 0.95 + w1 * 0.4 * amp : 0.9, kneeL: wig ? 0.95 + w2 * 0.4 * amp : 0.9 }; if (!hRifle.visible) { p.armR = [2.6, 0.3, 0]; p.armL = [2.6, 0.3, 0]; }
+        f = { eyes: 'half', mouth: 'grin', brow: 'angry' };
         if (ts > T_REVEAL && ts < T_EN) f = { eyes: 'happy', mouth: 'grin' };
         if (ts > T_HIT3 && ts < T_HPOV + 0.3) f = { eyes: 'wide', mouth: 'o', brow: 'up' };
         if (ts > T_HPOV) f = { eyes: 'squeeze', mouth: 'grin', brow: 'angry' }; blinkOK = false; }
-    } else { // victory
-      const u = seg(ts, T_WIN, T_WIN + 0.45); const k = easeOut(u);
-      place(hero, lerp(-0.95, -1.15, k), u < 1 ? lerp(YB + 0.1, 0, k) + Math.sin(u * Math.PI) * 0.55 : 0, ZC + 0.1 * k, lerp(Math.PI / 2, 0, k), lerp(Math.PI / 2, 0, easeOut(seg(ts, T_WIN, T_WIN + 0.3))));
+    } else { // victory: bursts out of the burrow mouth and lands in front of the mound
+      const u = seg(ts, T_WIN, T_WIN + 0.5); const YW = 0.62;
+      if (u < 1) { const k = easeOut(u); placeBody(hero, lerp(HF_C[0] + 0.35, H_WIN.x, k), lerp(0.3, 0.725, k) + Math.sin(u * Math.PI) * 0.6, lerp(HF_Z, H_WIN.z, k), lerp(0, -Math.PI / 2, easeOut(seg(ts, T_WIN, T_WIN + 0.4))), lerp(Math.PI / 2, YW, k)); }
+      else place(hero, H_WIN.x, 0, H_WIN.z, YW);
       p = { armR: [2.9, 0.45, 0], elbowR: 0.2, armL: [2.9, 0.45, 0], elbowL: 0.2, head: [-0.15, 0, 0] }; f = { eyes: 'happy', mouth: 'grin' }; blinkOK = false; hRifle.visible = false;
       if (ts > 51.2) { const b = Math.sin(ts * 5); p = { armR: [2.9, 0.35 + b * 0.15, 0], elbowR: 0.25, armL: [0.4, 0.3, 0], elbowL: 1.5, head: [-0.1, 0, b * 0.1], spine: [0, 0, b * 0.05] }; f = { eyes: 'open', mouth: 'grin', brow: 'up' }; }
       if (ts > 52.3) { p = { armR: [1.45, 0.35, 0], elbowR: 1.45, armL: [0.4, 0.3, 0], elbowL: 1.5, head: [0, 0, 0.1] }; f = { eyes: 'happy', mouth: 'grin' }; } // thumbs up
@@ -473,8 +538,8 @@ export async function init(renderer, W, Hh, Q) {
   // ---------- dummy ----------
   function dummyUpdate(t, ts) {
     dummy.group.visible = ts > T_MAN; if (!dummy.group.visible) { bino.visible = false; return; }
-    const u = seg(ts, T_MAN + 0.05, T_MAN + 0.4); const y = u < 1 ? lerp(2.2, YP + 0.05, easeIn(u)) : YP + 0.05 + Math.abs(wobble(ts, T_MAN + 0.4, 3, 9)) * 0.1;
-    place(dummy, XF, y, ZC, Math.PI / 2, Math.PI / 2 - (u < 1 ? (1 - u) * 0.5 : 0));
+    const u = seg(ts, T_MAN + 0.05, T_MAN + 0.4); const dy = u < 1 ? (1 - easeIn(u)) * 1.6 : Math.abs(wobble(ts, T_MAN + 0.4, 3, 9)) * 0.08;
+    placeBody(dummy, D_HIPS[0], D_HIPS[1] + dy, ZC, D_PITCH - (u < 1 ? (1 - u) * 0.5 : 0));
     const p = { head: [-0.95, 0, 0], spine: [-0.1, 0, 0], armR: [2.3, 0.4, 0], elbowR: 1.6, armL: [2.3, 0.4, 0], elbowL: 1.6 };
     dummy.pose(p); dummy.setFace({ eyes: 'x', mouth: 'wavy', brow: null });
     // the head pops off when shot
@@ -482,9 +547,11 @@ export async function init(renderer, W, Hh, Q) {
       if (v >= 0.9) dummy.head.position.set(0, 0.7 + 0.9 * 1.4 - 0.5 * 9.8 * 0.81 * 0.5, -0.9); dummy.head.visible = true; }
     else dummy.head.position.set(0, 0.7, 0);
     // binoculars at the eyes
-    bino.visible = ts > 33.0 && ts < T_HIT3 + 0.02; const s = easeOutBack(seg(ts, 33.0, 33.3), 2.5); bino.scale.setScalar(Math.max(0.01, s) * 1.2);
-    if (bino.visible) { dummy.group.updateMatrixWorld(true); const e = worldOf(dummy.head, 0, 0.32, 0.45); bino.position.copy(e); const dir = worldOf(dummy.head, 0, 0.32, 1.45).sub(e).normalize(); bino.quaternion.setFromUnitVectors(V3(0, 1, 0), dir);
-      armIK(dummy, 0, worldOf(bino, -0.06, 0.08, 0.03), [2.4, 0.3, 1.5]); armIK(dummy, 1, worldOf(bino, 0.06, 0.08, 0.03), [2.4, 0.3, 1.5]); }
+    bino.visible = ts > 32.55 && ts < T_HIT3 + 0.02; bino.scale.setScalar(1.2);
+    if (bino.visible) { dummy.group.updateMatrixWorld(true); const e = worldOf(dummy.head, 0, 0.32, 0.45); const dir = worldOf(dummy.head, 0, 0.32, 1.45).sub(e).normalize();
+      if (ts < 33.0) { const u = seg(ts, 32.55, 33.0); const h0 = worldOf(hero.hands[1], 0, -0.05, 0); bino.position.copy(h0).lerp(e, u); bino.position.y += Math.sin(u * Math.PI) * 0.7; bino.rotation.set(u * 9, u * 5, u * 3); }
+      else { bino.position.copy(e); bino.quaternion.setFromUnitVectors(V3(0, 1, 0), dir); const g = smooth(seg(ts, 33.0, 33.25));
+        armIK(dummy, 0, worldOf(bino, -0.06, 0.08, 0.03).lerp(worldOf(dummy.spine, -0.3, 0.3, 0.4), 1 - g), [2.4, 0.3, 1.5]); armIK(dummy, 1, worldOf(bino, 0.06, 0.08, 0.03).lerp(worldOf(dummy.spine, 0.3, 0.3, 0.4), 1 - g), [2.4, 0.3, 1.5]); } }
   }
 
   // ---------- particles helpers ----------
@@ -496,8 +563,8 @@ export async function init(renderer, W, Hh, Q) {
       const [, cpos] = camAt(t);
       const cut = inW(t, CUT) && !DBG || QS.get('cut'); FRONT.visible = !cut;
       // ---- fills / pit grass ----
-      for (const F of fills) { if (F.back) { F.back.visible = ts > 29.0; continue; } const k = smooth(seg(ts, F.t0, F.t1)); F.m.visible = k < 0.999; if (F.dir === 'x+' || F.dir === 'x-') F.m.scale.x = Math.max(0.001, 1 - k); else F.m.scale.y = Math.max(0.001, 1 - k); }
-      grassPit.visible = ts < 28.8;
+      { const k = easeOutBack(seg(ts, T_DIG + 0.15, T_MAN - 0.2), 1.3); mound.visible = k > 0.001; mound.scale.set(lerp(0.75, 1, Math.min(1, k)), Math.max(0.01, k), lerp(0.75, 1, Math.min(1, k))); }
+      grassPit.visible = ts < T_DIG + 0.25;
       // ---- characters ----
       heroUpdate(t, ts); enemyUpdate(t, ts); dummyUpdate(t, ts);
       const eyeDist = Math.hypot(cpos[0] - EYE_E.x, cpos[1] - EYE_E.y, cpos[2] - EYE_E.z); if (eyeDist < 0.9) enemy.group.visible = false;
@@ -515,7 +582,7 @@ export async function init(renderer, W, Hh, Q) {
       if (bino.visible && ts > T_BGL - 0.1 && ts < T_HIT3) { const k = smooth(seg(ts, T_BGL - 0.1, T_BGL + 0.2)); const pulse = 0.85 + 0.15 * Math.sin(t * 11); const pov = inW(t, EPOV); const sc = (pov ? 0.9 : 1.1) * k * pulse * (1 + Math.max(0, 1 - Math.abs(ts - T_BGL) / 0.2)) * (ts > 38.0 && ts < T_EP3 && !pov ? 0.5 : 1);
         glintAt(1, worldOf(bino, -0.045, 0.19, 0), sc, 1); glintAt(2, worldOf(bino, 0.045, 0.19, 0), sc * 0.7, 0.8); }
       // ---- bullet ----
-      { const B = [[T_FIRE1 + 0.12, T_HIT1, MUZ_E, () => worldOf(hRifle.userData.lens, 0, 0, 0), 1.5], [T_FIRE2, T_HIT2, V3(E2.x + 1.5, 0.95, E2.z), () => V3(HR.x - 0.1, 0.75, HR.z), 1.5], [T_FIRE3 + 0.1, T_HIT3, MUZ_E, () => V3(0.55, 0.45, ZC), 1.5], [48.85, T_HIT4, B4A, () => B4B, 3]];
+      { const B = [[T_FIRE1 + 0.12, T_HIT1, MUZ_E, () => worldOf(hRifle.userData.lens, 0, 0, 0), 1.5], [T_FIRE2, T_HIT2, V3(E2.x + 1.5, 0.95, E2.z), () => V3(HR.x - 0.1, 0.75, HR.z), 1.5], [T_FIRE3 + 0.1, T_HIT3, MUZ_E, () => D_HEAD, 1.5], [48.85, T_HIT4, B4A, () => B4B, 3]];
         bullet.visible = false; for (const [a, b, from, to, sc] of B) if (ts > a && ts < b) { const u = seg(ts, a, b); const T2 = to(); bullet.position.copy(from).lerp(T2, u); bullet.quaternion.setFromUnitVectors(V3(0, 1, 0), T2.clone().sub(from).normalize()); bullet.visible = true; bullet.scale.setScalar(sc);
           bullet.userData.trail.scale.set(1, Math.min(u * from.distanceTo(T2), sc > 2 ? 2.2 : 3.5) / sc, 1); bullet.userData.rings.forEach((r, i) => { const q = ((t * 3 + i / 3) % 1); r.position.y = -q * 0.4; r.scale.setScalar(1 + q * 1.5); r.material.opacity = 0.3 * (1 - q); r.visible = sc > 2; }); } }
       // ---- muzzle flashes ----
@@ -542,29 +609,29 @@ export async function init(renderer, W, Hh, Q) {
         if (ts > T_HIT1 && ts < T_HIT1 + 0.8) { const u = seg(ts, T_HIT1, T_HIT1 + 0.8); for (let i = 0; i < 8; i++) { const a = i * 0.8; put(V3(0.9 + Math.cos(a) * u * 0.5, 0.47 + Math.sin(a) * u * 0.4, ZC + 0.1), 0.2 + u * 0.5, 0xffffff, 0.9 * (1 - u)); } }
         if (ts > T_HIT2 && ts < T_HIT2 + 0.6) { const u = seg(ts, T_HIT2, T_HIT2 + 0.6); for (let i = 0; i < 6; i++) { const a = i * 1.1; put(V3(HR.x - 0.2 + Math.cos(a) * u * 0.4, 0.75 + Math.sin(a) * u * 0.4, HR.z + 0.2), 0.2 + u * 0.4, 0xffffff, 0.9 * (1 - u)); } }
         // digging dust
-        if (ts > 28.7 && ts < 29.8) for (let i = 0; i < 6; i++) { const u = ((ts * 1.8) + i / 6) % 1; put(V3(lerp(-1.6, 1.2, seg(ts, 28.75, 29.7)) + (hash(i) - 0.5) * 0.4, -0.1 + u * 0.6, -0.3), 0.25 + u * 0.5, 0xc8a880, 0.6 * (1 - u)); }
+        if (ts > 28.7 && ts < 29.8) for (let i = 0; i < 6; i++) { const u = ((ts * 1.8) + i / 6) % 1; put(V3(MND.x + (hash(i) - 0.5) * 1.8, 0.05 + u * 0.8, ZC + 0.7), 0.25 + u * 0.5, 0xc8a880, 0.6 * (1 - u)); }
         // dummy lands
-        if (ts > T_MAN + 0.4 && ts < T_MAN + 1.0) { const u = seg(ts, T_MAN + 0.4, T_MAN + 1.0); for (let i = 0; i < 8; i++) put(V3(lerp(-0.6, 1.0, i / 7), 0.15 + u * 0.2, ZC + 0.35), 0.2 + u * 0.4, 0xe0d8c0, 0.7 * (1 - u)); }
+        if (ts > T_MAN + 0.4 && ts < T_MAN + 1.0) { const u = seg(ts, T_MAN + 0.4, T_MAN + 1.0); for (let i = 0; i < 8; i++) put(V3(lerp(D_HIPS[0] - 0.4, D_HEAD.x + 0.2, i / 7), D_HIPS[1] - 0.1 + u * 0.2, ZC + 0.3), 0.2 + u * 0.4, 0xe0d8c0, 0.7 * (1 - u)); }
         // dummy stuffing explosion
-        if (ts > T_HIT3 && ts < T_HIT3 + 1.0) { const u = seg(ts, T_HIT3, T_HIT3 + 1.0); for (let i = 0; i < 16; i++) { const a = i * 2.39; put(V3(0.55 + Math.cos(a) * u * (0.4 + hash(i) * 0.5), 0.45 + Math.abs(Math.sin(a)) * u * 0.8, ZC + Math.sin(a * 1.7) * u * 0.5), 0.2 + u * 0.5, i % 3 ? 0xfff4d8 : 0xe8d090, 0.95 * (1 - u)); } }
+        if (ts > T_HIT3 && ts < T_HIT3 + 1.0) { const u = seg(ts, T_HIT3, T_HIT3 + 1.0); for (let i = 0; i < 16; i++) { const a = i * 2.39; put(V3(D_HEAD.x + Math.cos(a) * u * (0.4 + hash(i) * 0.5), D_HEAD.y + Math.abs(Math.sin(a)) * u * 0.8, ZC + Math.sin(a * 1.7) * u * 0.5), 0.2 + u * 0.5, i % 3 ? 0xfff4d8 : 0xe8d090, 0.95 * (1 - u)); } }
         // enemy hit: dust on the ridge
         if (ts > T_HIT4 && ts < T_HIT4 + 1.2) { const u = seg(ts, T_HIT4, T_HIT4 + 1.2); for (let i = 0; i < 10; i++) { const a = i * 2.1; put(V3(20.3 + Math.cos(a) * u * 0.8 + u * 0.8, 1.5 + Math.abs(Math.sin(a)) * u * 0.7, -1.5 + Math.sin(a) * u * 0.6), 0.3 + u * 0.7, 0xe8e0c8, 0.85 * (1 - u)); } }
         // hero bursts out of the pit
-        if (ts > T_WIN && ts < T_WIN + 0.9) { const u = seg(ts, T_WIN, T_WIN + 0.9); for (let i = 0; i < 10; i++) { const a = i * 2.4; put(V3(-1.0 + Math.cos(a) * u * 0.7, 0.1 + Math.abs(Math.sin(a)) * u * 0.6, ZC + Math.sin(a) * u * 0.4), 0.25 + u * 0.5, 0xd8c8a0, 0.8 * (1 - u)); } }
+        if (ts > T_WIN && ts < T_WIN + 0.9) { const u = seg(ts, T_WIN, T_WIN + 0.9); for (let i = 0; i < 10; i++) { const a = i * 2.4; put(V3(HF_C[0] + 0.2 + Math.cos(a) * u * 0.8, HF_Y - 0.1 + Math.abs(Math.sin(a)) * u * 0.7, HF_Z + Math.sin(a) * u * 0.6), 0.3 + u * 0.6, 0xd8c8a0, 0.8 * (1 - u)); } }
         for (let i = n; i < puffs.length; i++) puffs[i].visible = false; }
       // ---- dirt clods / glass shards / straw / confetti ----
       { let n = 0; const setC = (p, r, s) => { if (n >= 60) return; m4.compose(p, qq.setFromEuler(new THREE.Euler(r, r * 1.3, 0)), V3(s, s, s)); chunks.setMatrixAt(n++, m4); };
-        if (ts > 28.7 && ts < T_MAN) { hero.group.updateMatrixWorld(true); spade.children[1].getWorldPosition(tmp); for (let i = 0; i < 26; i++) { const u = (ts * 2.4 + hash(i)) % 1; const v = V3(-0.6 - hash(i * 3) * 1.0, 1.0 + hash(i * 5) * 1.2, (hash(i * 7) - 0.5) * 0.6); setC(V3(tmp.x + v.x * u, Math.max(0.02, tmp.y + v.y * u - 4.9 * u * u), tmp.z + v.z * u), i + ts * 3, 1); } }
-        if (ts > T_WIN && ts < T_WIN + 0.9) { const u = seg(ts, T_WIN, T_WIN + 0.9); for (let i = 0; i < 20; i++) { const a = i * 2.39; setC(V3(-1.0 + Math.cos(a) * u * (0.5 + hash(i)), Math.max(0.02, 0.0 + 2.2 * u - 4.9 * u * u * (0.6 + hash(i * 2) * 0.6)), ZC + Math.sin(a) * u * 0.6), i + u * 7, 1.2); } }
+        if (ts > 28.7 && ts < T_MAN) { hero.group.updateMatrixWorld(true); spade.children[1].getWorldPosition(tmp); for (let i = 0; i < 26; i++) { const u = (ts * 2.4 + hash(i)) % 1; const v = V3(0.9 + hash(i * 3) * 0.9, 1.4 + hash(i * 5) * 1.0, -0.4 - hash(i * 7) * 0.5); setC(V3(tmp.x + v.x * u, Math.max(0.02, tmp.y + v.y * u - 4.9 * u * u), tmp.z + v.z * u), i + ts * 3, 1); } }
+        if (ts > T_WIN && ts < T_WIN + 0.9) { const u = seg(ts, T_WIN, T_WIN + 0.9); for (let i = 0; i < 20; i++) { const a = i * 2.39; setC(V3(HF_C[0] + 0.2 + Math.cos(a) * u * (0.5 + hash(i)), Math.max(0.02, 0.3 + 2.2 * u - 4.9 * u * u * (0.6 + hash(i * 2) * 0.6)), HF_Z + Math.sin(a) * u * 0.6), i + u * 7, 1.2); } }
         chunks.count = n; chunks.instanceMatrix.needsUpdate = true; chunks.visible = n > 0; }
       { let n = 0; const setS = (p, r, s) => { if (n >= 90) return; m4.compose(p, qq.setFromEuler(new THREE.Euler(r, r * 1.7, r * 0.6)), V3(s, s, s)); shards.setMatrixAt(n++, m4); };
         T_SH.forEach((s0, i) => { if (ts > s0 && ts < s0 + 0.9) { const u = seg(ts, s0, s0 + 0.9); const bp = bottles[i].position; for (let k = 0; k < 18; k++) { const a = k * 2.39; setS(V3(bp.x + Math.cos(a) * u * (0.6 + hash(k) * 0.6) - u * 0.6, Math.max(0.02, bp.y + 0.15 + 2.0 * u - 4.9 * u * u * 1.2), bp.z + Math.sin(a) * u * 0.6), k + u * 9, 1.4); } } });
         if (ts > T_HIT1 && ts < T_HIT1 + 0.8) { const u = seg(ts, T_HIT1, T_HIT1 + 0.8); const lp = V3(0.9, 0.47, -0.2); for (let k = 0; k < 16; k++) { const a = k * 2.39; setS(V3(lp.x + Math.cos(a) * u * 0.5 - u * 0.3, Math.max(0.02, lp.y + 1.2 * u - 4.9 * u * u), lp.z + Math.sin(a) * u * 0.5), k + u * 9, 1); } }
         if (ts > T_HIT4 && ts < T_HIT4 + 0.9) { const u = seg(ts, T_HIT4, T_HIT4 + 0.9); const lp = V3(19.9, 1.72, -1.5); for (let k = 0; k < 20; k++) { const a = k * 2.39; setS(V3(lp.x + Math.cos(a) * u * 0.6 + u * 0.5, Math.max(hillY(lp.x, lp.z), lp.y + 1.4 * u - 4.9 * u * u), lp.z + Math.sin(a) * u * 0.6), k + u * 9, 1.3); } }
         shards.count = n; shards.instanceMatrix.needsUpdate = true; shards.visible = n > 0; }
-      { let n = 0; if (ts > T_HIT3 && ts < T_HIT3 + 1.4) { const u = seg(ts, T_HIT3, T_HIT3 + 1.4); for (let k = 0; k < 40; k++) { const a = k * 2.39; m4.compose(V3(0.55 + Math.cos(a) * u * (0.4 + hash(k) * 0.8), Math.max(0.03, 0.45 + 2.2 * u * (0.5 + hash(k * 3)) - 4.9 * u * u * 0.8), ZC + Math.sin(a) * u * 0.7), qq.setFromEuler(new THREE.Euler(k + u * 8, k * 2, u * 5)), V3(1, 1, 1)); straw.setMatrixAt(n++, m4); } }
+      { let n = 0; if (ts > T_HIT3 && ts < T_HIT3 + 1.4) { const u = seg(ts, T_HIT3, T_HIT3 + 1.4); for (let k = 0; k < 40; k++) { const a = k * 2.39; m4.compose(V3(D_HEAD.x + Math.cos(a) * u * (0.4 + hash(k) * 0.8), Math.max(0.03, D_HEAD.y + 2.2 * u * (0.5 + hash(k * 3)) - 4.9 * u * u * 0.8), ZC + Math.sin(a) * u * 0.7), qq.setFromEuler(new THREE.Euler(k + u * 8, k * 2, u * 5)), V3(1, 1, 1)); straw.setMatrixAt(n++, m4); } }
         straw.count = n; straw.instanceMatrix.needsUpdate = true; straw.visible = n > 0; }
-      { let n = 0; if (ts > T_WIN + 0.3) { for (let k = 0; k < 160; k++) { const u = ((ts - T_WIN - 0.3) * 0.32 + hash(k) * 0.9) % 1; m4.compose(V3(-1.1 + (hash(k * 3) - 0.5) * 3.6 + Math.sin(ts * 2 + k) * 0.15, 2.6 - u * 2.6, ZC + (hash(k * 7) - 0.5) * 2.0), qq.setFromEuler(new THREE.Euler(ts * 4 + k, ts * 3 + k * 2, k)), V3(1, 1, 1)); confetti.setMatrixAt(n++, m4); } }
+      { let n = 0; if (ts > T_WIN + 0.3) { for (let k = 0; k < 160; k++) { const u = ((ts - T_WIN - 0.3) * 0.32 + hash(k) * 0.9) % 1; m4.compose(V3(H_WIN.x + (hash(k * 3) - 0.5) * 3.6 + Math.sin(ts * 2 + k) * 0.15, 2.6 - u * 2.6, H_WIN.z + (hash(k * 7) - 0.5) * 2.0), qq.setFromEuler(new THREE.Euler(ts * 4 + k, ts * 3 + k * 2, k)), V3(1, 1, 1)); confetti.setMatrixAt(n++, m4); } }
         confetti.count = n; confetti.instanceMatrix.needsUpdate = true; confetti.visible = n > 0; }
       // ---- dummy head after the hit hidden once it has landed far ----
       // ---- sun / lights ----
@@ -601,9 +668,9 @@ export async function init(renderer, W, Hh, Q) {
       const vl = vel.length(), DZ = 0.012, ve = Math.max(0, vl - DZ); if (vl > 0) vel.multiplyScalar(ve / vl);
       blur.enabled = !DBG && ve > 0.0015; blur.uniforms.vel.value.copy(vel).multiplyScalar(-1.2);
       if (QS.get('noshadow')) sun.castShadow = false;
-      if (QS.get('pos')) { console.error('lens', JSON.stringify(worldOf(hRifle.userData.lens,0,0,0)), 'hero', JSON.stringify(hero.group.position), hero.group.visible); }
+      if (QS.get('pos')) { console.error('lens', JSON.stringify(worldOf(hRifle.userData.lens,0,0,0)), 'muz', JSON.stringify(worldOf(hRifle.userData.muzzle,0,0,0)), 'head', JSON.stringify(worldOf(hero.head,0,0.3,0)), 'dhead', JSON.stringify(worldOf(dummy.head,0,0.3,0)), 'HF', JSON.stringify(HF_C), 'HT', JSON.stringify(HT_C), 'H_HIPS', JSON.stringify(H_HIPS)); }
       composer.render();
-      hud.draw(t, cam, { ts, hero, enemy, dummy, hRifle, eRifle, bino, stick, bottles, scopeE: inW(t, EPOV), scopeH: inW(t, HPOV), map: mapK, pathAt, EPATH, HR, E2 });
+      hud.draw(t, cam, { ts, hero, enemy, dummy, hRifle, eRifle, bino, stick, bottles, scopeE: inW(t, EPOV), scopeH: inW(t, HPOV), map: mapK, pathAt, EPATH, HR, E2, HF: V3(...HF_C), HT: V3(...HT_C) });
     },
   };
 }

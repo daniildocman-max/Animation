@@ -135,15 +135,15 @@ export class SniperHUD extends HUDBase {
     if (t > 28.0 && t < 28.6) { const [x, y] = Hd(c.hero, 1.3); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + t; const kk = Math.sin(seg(t, 28.0, 28.6) * Math.PI); this.star(x + Math.cos(a) * 160 * s, y + Math.sin(a) * 120 * s, 22 * s * kk, '#ffffff'); } }
     // ---- plan C ----
     { const k = win(28.65, 29.75); if (k > 0) this.tag('ПЛАН В', k, '#111', '#ffd21f', W * 0.5, Hh * 0.1, 64); }
-    { const k = win(29.2, 29.8); if (k > 0) { const [x, y] = P(V(-0.2, -0.3, 0)); this.callout('ЯМА-ОБМАНКА', x, y, W * 0.5, Hh * 0.62, k, { size: 46 }); } }
+    { const k = win(29.2, 29.8); if (k > 0) { const [x, y] = P(c.HF); this.callout('ЯМА-ОБМАНКА', x, y, W * 0.5, Hh * 0.62, k, { size: 46 }); } }
     { const k = win(30.4, 31.25); if (k > 0) { const [x, y] = Hd(c.dummy, 0.0); this.callout('МАНЕКЕН', x, y, x + 60 * s, y - 280 * s, k, { size: 46 }); } }
     { const k = win(31.25, 32.25); if (k > 0) { const [x0, y0] = Hd(c.hero, 0.0); const [x1, y1] = Hd(c.dummy, 0.0); this.equals((x0 + x1) / 2, Math.min(y0, y1) - 40 * s, k); this.title('ТОЧЬ-В-ТОЧЬ', Hh * 0.13, k, 92, '#ffd21f'); } }
     { const k = win(33.1, 33.75); if (k > 0) { const [x, y] = W0(c.bino, 0, 0.1, 0); this.callout('БИНОКЛЬ', x, y, x - 80 * s, y - 280 * s, k, { size: 46 }); } }
     { const k = win(34.3, 35.85); if (k > 0) { this.glintCompare(W / 2, Hh * 0.16, k, t); this.text('×2', W * 0.82, Hh * 0.27, 110 * s, '#ffd21f', { scale: easeOutBack(seg(t, 34.5, 34.8), 2.5), rot: -0.1 }); } }
-    { const k = win(37.2, 37.95); if (k > 0) { const [x, y] = P(V(0.5, -0.32, 0)); this.callout('НОРА', x, y, x + 120 * s, y + 220 * s, k, { size: 46 }); } }
+    { const k = win(37.2, 37.95); if (k > 0) { const [x, y] = P(c.HT); this.callout('НОРА', x, y, x + 120 * s, y - 260 * s, k, { size: 46 }); } }
     { const k = win(39.82, 41.95); if (k > 0) { const ft = c.hero.feet[0]; const [x, y] = W0(ft); this.callout('ТВОИ НОГИ', x, y, x - 150 * s, y - 300 * s, k, { size: 46 }); } }
     if (t > 41.38 && t < 41.96) { const [x, y] = W0(c.hero.feet[1]); this.ringWaves(x, y, t, win(41.38, 41.96)); }
-    { const k = win(42.2, 43.6); if (k > 0) { const [x, y] = Hd(c.dummy, 0.0); this.callout('МАНЕКЕН', x, y, x + 80 * s, y - 250 * s, k, { size: 44 }); const [x2, y2] = Hd(c.hero, -0.3); this.callout('ТЫ', x2, y2, x2 - 40 * s, y2 + 260 * s, seg(t, 42.4, 42.9), { size: 50, color: '#7ed957' }); } }
+    { const k = win(42.2, 43.6); if (k > 0) { const [x, y] = Hd(c.dummy, 0.0); this.callout('МАНЕКЕН', x, y, x + 80 * s, y - 250 * s, k, { size: 44 }); const [x2, y2] = W0(c.hero.feet[1]); this.callout('ТЫ', x2, y2, x2 - 140 * s, y2 + 300 * s, seg(t, 42.4, 42.9), { size: 50, color: '#7ed957' }); } }
     { const k = win(44.85, 46.7); if (k > 0) { this.text('БЛИК + ДВИЖЕНИЕ', W / 2, Hh * 0.7, 50 * s, '#ff4a3a', { scale: easeOutBack(clamp(k * 3), 2) }); } }
     if (t > 46.86 && t < 47.15) { const [x, y] = Hd(c.dummy, -0.1); this.burst(x, y, 190 * s, seg(t, 46.86, 47.2), '#fff4d8', 'ПУФ!'); }
     { const k = win(47.3, 48.55, 0.1); if (k > 0) { this.callout('ВСПЫШКА!', W / 2, Hh * 0.44, W * 0.5, Hh * 0.72, k, { size: 50 }); } }
