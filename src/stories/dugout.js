@@ -31,12 +31,12 @@ const SHD = -1.9; // first hole bottom
 const H = {
   SH: { x: [-0.5, 0.5], y: [SHD, 0], zd: 0.5 }, SH2: { x: [-0.5, 0.5], y: [-2.85, SHD], zd: 0.5 },
   CH: { x: [1.2, 6.2], y: [FL, FL + 0.55], zd: 0.7 }, CHV: { x: [6.2, 6.7], y: [FL, 0], zd: 0.7 },
-  VH: { x: [-3.75, -1.1], y: [FL + 0.95, FL + 1.3], zd: 0.6 }, VV: { x: [-3.75, -3.35], y: [FL + 0.95, 0], zd: 0.6 },
-  TA: { x: [-4.1, -1.2], y: [FL, FL + 0.85], zd: 1.0 }, RA: { x: [-6.0, -4.1], y: [FL, FL + 1.9], zd: 1.8 },
-  LAD: { x: [-1.3, -0.8], y: [FL - 0.6, FL], zd: 1.0 }, LOW: { x: [-4.6, 4.6], y: [FL - 2.4, FL - 0.6], zd: 2.0 },
+  VU: { x: [-1.08, -0.68], y: [FL + 1.0, FL + 2.45], zd: 0.6 }, VH: { x: [-3.75, -0.68], y: [FL + 2.05, FL + 2.45], zd: 0.6 }, VV: { x: [-3.75, -3.35], y: [FL + 2.05, 0], zd: 0.6 },
+  TA: { x: [-4.1, -1.2], y: [FL, FL + 1.5], zd: 1.2 }, RA: { x: [-6.0, -4.1], y: [FL, FL + 2.0], zd: 1.8 },
+  LAD: { x: [-1.5, -0.6], y: [FL - 0.6, FL], zd: 1.0 }, LOW: { x: [-4.6, 4.6], y: [FL - 2.4, FL - 0.6], zd: 2.0 },
 };
 const BANDS = []; for (let i = 0; i < 10; i++) { const y0 = FL + i * 0.155, hw = Math.sqrt(R * R - (y0 - FL) ** 2) + 0.03; BANDS.push({ x: [-hw, hw], y: [+(FL + i * 0.155).toFixed(4), +(FL + (i + 1) * 0.155).toFixed(4)], zd: 1.6 }); }
-const PIPE = [[-1.0, FL + 1.12], [-3.55, FL + 1.12], [-3.55, 0.75]];
+const PIPE = [[-0.88, FL + 1.1], [-0.88, FL + 2.25], [-3.55, FL + 2.25], [-3.55, 0.75]];
 const DRIFT = { x: -3.55, rx: 2.0, ry: 1.3, rz: 1.5 };
 const FIRE = V3(0.62, FL, -0.7);
 const CHPATH = [[FIRE.x, FL + 0.45], [1.4, FL + 0.32], [6.45, FL + 0.3], [6.45, 0.05], [6.9, 1.4], [7.4, 2.6]];
@@ -229,15 +229,15 @@ export async function init(renderer, W, Hh, Q) {
   mkFill({ x: H.SH2.x, y: [SNOWB, SHD], zd: 0.5 }, 'y-', 17.1, 17.3); mkFill({ x: H.SH2.x, y: [H.SH2.y[0], SNOWB], zd: 0.5 }, 'y-', 17.28, 17.5);
   BANDS.forEach((b, i) => { const t0 = 17.48 + (9 - i) * 0.075; mkFill(b, 'y-', t0, t0 + 0.12); });
   mkFill(H.CH, 'x+', 24.35, 25.0); mkFill({ x: H.CHV.x, y: [FL, SNOWB], zd: 0.7 }, 'y+', 24.98, 25.18); mkFill({ x: H.CHV.x, y: [SNOWB, 0], zd: 0.7 }, 'y+', 25.15, 25.32);
-  mkFill(H.VH, 'x-', 30.3, 30.62); mkFill({ x: H.VV.x, y: [H.VV.y[0], SNOWB], zd: 0.6 }, 'y+', 30.6, 30.8); mkFill({ x: H.VV.x, y: [SNOWB, 0], zd: 0.6 }, 'y+', 30.78, 30.95);
+  mkFill(H.VU, 'y+', 30.3, 30.45); mkFill(H.VH, 'x-', 30.43, 30.62); mkFill({ x: H.VV.x, y: [H.VV.y[0], SNOWB], zd: 0.6 }, 'y+', 30.6, 30.8); mkFill({ x: H.VV.x, y: [SNOWB, 0], zd: 0.6 }, 'y+', 30.78, 30.95);
   mkFill(H.TA, 'x-', 33.9, 34.2); mkFill(H.RA, 'x-', 34.15, 34.55); mkFill(H.LAD, 'y-', 34.2, 34.35); mkFill({ x: [-4.6, -0.8], y: H.LOW.y, zd: 2.0 }, 'x-', 34.35, 34.85); mkFill({ x: [-0.8, 4.6], y: H.LOW.y, zd: 2.0 }, 'x+', 34.4, 34.9);
   // igloo chamber
   const IU = { openL: { value: 0 }, openR: { value: 0 }, openV: { value: 0 }, buildY: { value: -10 }, holeR: { value: 0.52 }, holeY: { value: FL + Math.sqrt(R * R - 0.52 * 0.52) - 0.02 } };
   { const rg = new THREE.RingGeometry(R - 0.01, R + 0.22, 64, 1, 0, Math.PI); const p = rg.attributes.position; const cols = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const c = depthCol(p.getX(i), p.getY(i) + FL, 0, false); cols.set([c.r, c.g, c.b], i * 3); } rg.setAttribute('color', new THREE.BufferAttribute(cols, 3));
-    IU.backMat = new THREE.MeshStandardMaterial({ map: sMap, vertexColors: true, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -2 }); IU.backMat.onBeforeCompile = (sh) => { sh.uniforms.holeR = IU.holeR; sh.uniforms.holeY = IU.holeY; sh.uniforms.openL = IU.openL; sh.uniforms.openR = IU.openR; sh.uniforms.openV = IU.openV; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform float holeR, holeY, openL, openR, openV;').replace('void main() {', 'void main() {\n if ((abs(vWP.x) < holeR && vWP.y > holeY) || (vWP.y < ' + (FL + 0.86).toFixed(2) + ' && vWP.x < -1.15 && openL > 0.5) || (vWP.y < ' + (FL + 0.56).toFixed(2) + ' && vWP.x > 1.15 && openR > 0.5) || (vWP.y > ' + (FL + 0.94).toFixed(2) + ' && vWP.y < ' + (FL + 1.31).toFixed(2) + ' && vWP.x < -0.9 && openV > 0.5)) discard;'); }; IU.backGeo = rg; }
+    IU.backMat = new THREE.MeshStandardMaterial({ map: sMap, vertexColors: true, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -2 }); IU.backMat.onBeforeCompile = (sh) => { sh.uniforms.holeR = IU.holeR; sh.uniforms.holeY = IU.holeY; sh.uniforms.openL = IU.openL; sh.uniforms.openR = IU.openR; sh.uniforms.openV = IU.openV; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform float holeR, holeY, openL, openR, openV;').replace('void main() {', 'void main() {\n if ((abs(vWP.x) < holeR && vWP.y > holeY) || (vWP.y < ' + (FL + 1.51).toFixed(2) + ' && vWP.x < -1.15 && openL > 0.5) || (vWP.y < ' + (FL + 0.56).toFixed(2) + ' && vWP.x > 1.15 && openR > 0.5) || (vWP.y > ' + (FL + 0.98).toFixed(2) + ' && vWP.x > -1.1 && vWP.x < -0.66 && openV > 0.5)) discard;'); }; IU.backGeo = rg; }
   const igloo = makeIgloo(R, 0.22, IU); igloo.position.set(0, FL, 0); scene.add(igloo); igloo.remove(igloo.userData.back); const iglooBack = new THREE.Mesh(IU.backGeo, IU.backMat); iglooBack.position.set(0, FL, 0.006); scene.add(iglooBack);
   // igloo openings: discard the shell where the channel / vent / tunnel leave the dome
-  igloo.traverse((o) => { if (!o.isMesh) return; const prev = o.material.onBeforeCompile; o.material.onBeforeCompile = (sh) => { prev(sh); sh.fragmentShader = sh.fragmentShader.replace('if (vWP.y > buildY', `if ((vWP.y < ${(FL + 0.86).toFixed(2)} && vWP.x < -1.0 && openL > 0.5) || (vWP.y < ${(FL + 0.56).toFixed(2)} && vWP.x > 1.0 && openR > 0.5) || (vWP.y > ${(FL + 0.94).toFixed(2)} && vWP.y < ${(FL + 1.31).toFixed(2)} && vWP.x < -0.8 && openV > 0.5)) discard; if (vWP.y > buildY`).replace('uniform float buildY', 'uniform float openL, openR, openV, buildY'); sh.uniforms.openL = IU.openL; sh.uniforms.openR = IU.openR; sh.uniforms.openV = IU.openV; }; o.material.customProgramCacheKey = () => 'iglooD' + o.material.side; });
+  igloo.traverse((o) => { if (!o.isMesh) return; const prev = o.material.onBeforeCompile; o.material.onBeforeCompile = (sh) => { prev(sh); sh.fragmentShader = sh.fragmentShader.replace('if (vWP.y > buildY', `if ((vWP.y < ${(FL + 1.51).toFixed(2)} && vWP.x < -1.0 && openL > 0.5) || (vWP.y < ${(FL + 0.56).toFixed(2)} && vWP.x > 1.0 && openR > 0.5) || (vWP.y > ${(FL + 0.98).toFixed(2)} && vWP.x > -1.1 && vWP.x < -0.66 && openV > 0.5)) discard; if (vWP.y > buildY`).replace('uniform float buildY', 'uniform float openL, openR, openV, buildY'); sh.uniforms.openL = IU.openL; sh.uniforms.openR = IU.openR; sh.uniforms.openV = IU.openV; }; o.material.customProgramCacheKey = () => 'iglooD' + o.material.side; });
   // rooms (back walls + floors) — appear with the expansion
   const iT = iglooTex(5, 10); iT.wrapS = iT.wrapT = THREE.RepeatWrapping; const pl = TX.planks(4); const plankM = new THREE.MeshStandardMaterial({ map: pl.map, roughness: 0.8 }); plankM.map.repeat.set(2, 1);
   const ROOMS = new THREE.Group(); scene.add(ROOMS);
@@ -259,8 +259,14 @@ export async function init(renderer, W, Hh, Q) {
   const barrels = [3.1, 4.15].map((x, i) => { const b = pop(makeBarrel(), 35.15 + i * 0.05); b.position.set(x, FL - 2.36, -0.9 - i * 0.6); return b; });
   const lanterns = [V3(-3.1, FL - 2.36 + 0.73, -1.0), V3(2.35, FL - 2.36 + 0.45, -1.2)].map((p, i) => { const l = pop(makeLantern(), 35.1 + i * 0.05); l.position.copy(p); return l; });
   const garl = [pop(makeGarland(-4.5, 4.5, FL - 0.72, -1.95, 24), 35.2), pop(makeGarland(-5.9, -4.2, FL + 1.8, -1.75, 8), 34.75)];
-  const ladder2 = pop(makeLadder(0.9), 34.35); ladder2.position.set(-1.05, FL - 2.36, -0.5);
+  const ladder2 = pop(makeLadder(2.4), 34.35); ladder2.position.set(-1.05, FL - 2.36, -0.5);
   const ladder = pop(makeLadder(4.25), 19.35); ladder.position.set(0.36, FL, -0.25); ladder.rotation.y = Math.PI / 2;
+  const doorFrame = (x, y0, h, w, z, rot = 0) => { const g = new THREE.Group(); const wm = new THREE.MeshStandardMaterial({ color: 0x8a5a32, roughness: 0.8 });
+    for (const sx of [-1, 1]) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, h, 0.14), wm); post.position.set(sx * w / 2, h / 2, 0); g.add(post); }
+    const top = new THREE.Mesh(new THREE.BoxGeometry(w + 0.22, 0.13, 0.16), wm); top.position.y = h; g.add(top); g.position.set(x, y0, z); g.rotation.y = rot; shadowAll(g); return g; };
+  const doorA = pop(doorFrame(-1.3, FL, 1.42, 0.0, -0.08, Math.PI / 2), 34.25); doorA.children[0].position.x = -0.55; doorA.children[1].position.x = 0.55; doorA.children[2].geometry = new THREE.BoxGeometry(1.32, 0.13, 0.16);
+  const doorB = pop(doorFrame(-4.1, FL, 1.42, 0.0, -0.08, Math.PI / 2), 34.5); doorB.children[0].position.x = -0.55; doorB.children[1].position.x = 0.55; doorB.children[2].geometry = new THREE.BoxGeometry(1.32, 0.13, 0.16);
+  const lantT = pop(makeLantern(), 34.6); lantT.position.set(-2.65, FL + 0.04, -0.85);
   const radio = pop(makeRadio(), 35.3); radio.position.set(-1.1, FL + 0.04, -1.1); radio.rotation.y = 0.4;
   const rug = makeRug(0.85); rug.position.set(0.05, FL + 0.012, -0.7); scene.add(rug);
   const fire = makeFire(); fire.position.copy(FIRE); scene.add(fire);
@@ -275,7 +281,7 @@ export async function init(renderer, W, Hh, Q) {
   // vent pipe + drift
   const pipe = makeHalfPipe(PIPE, 0.12); scene.add(pipe);
   const capM = new THREE.MeshStandardMaterial({ map: sMap, vertexColors: true, roughness: 0.85 });
-  const drift = makeDrift(DRIFT.rx, DRIFT.ry, DRIFT.rz, new THREE.MeshStandardMaterial({ map: sMap, bumpMap: sBump, bumpScale: 1.4, roughness: 0.85 }), capM, [PIPE[1][0] - DRIFT.x - 0.14, PIPE[1][0] - DRIFT.x + 0.14, 0.75 + 0.36], clip); drift.position.set(DRIFT.x, 0, 0); scene.add(drift);
+  const drift = makeDrift(DRIFT.rx, DRIFT.ry, DRIFT.rz, new THREE.MeshStandardMaterial({ map: sMap, bumpMap: sBump, bumpScale: 1.4, roughness: 0.85 }), capM, [PIPE[2][0] - DRIFT.x - 0.14, PIPE[2][0] - DRIFT.x + 0.14, 0.75 + 0.36], clip); drift.position.set(DRIFT.x, 0, 0); scene.add(drift);
   // artillery: shells + scorch decals
   const shells = BOOMS.map(() => { const s = makeShell(); s.scale.setScalar(1.6); scene.add(s); return s; });
   const scorchT = canvasTex(256, 256, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(30,26,24,0.95)'); gr.addColorStop(0.45, 'rgba(60,50,44,0.75)'); gr.addColorStop(0.75, 'rgba(110,100,95,0.3)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); const r = rng(3); for (let i = 0; i < 40; i++) { g.fillStyle = 'rgba(40,34,30,0.5)'; const a = r() * 6.28, d = 60 + r() * 60; g.beginPath(); g.arc(w / 2 + Math.cos(a) * d, h / 2 + Math.sin(a) * d, 3 + r() * 8, 0, 7); g.fill(); } });

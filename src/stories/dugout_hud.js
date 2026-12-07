@@ -118,7 +118,7 @@ export class DugHUD extends HUDBase {
     if (t > 29.2 && t < 30.2) { const [x, y] = Hd(c.hero, 0.1); this.sweat(x, y, t * 2, 1); }
     { const k = win(30.7, 31.5); if (k > 0) { const [x, y] = P(V(-3.55, -1.4, 0)); this.callout('ВЕНТИЛЯЦИЯ', x, y, W * 0.55, Hh * 0.3, k, { size: 48 }); } }
     { const k = win(31.8, 32.9); if (k > 0) { const [x, y] = P(V(-3.0, 1.0, -0.3)); this.callout('ОГРОМНЫЙ СУГРОБ', x, y, W * 0.55, Hh * 0.21, k, { size: 46 }); } }
-    { const k = win(32.4, 33.5); if (k > 0) { const pts = [V(-2.6, 2.6, 0.2), V(-3.2, 1.25, 0), V(-3.55, 0.6, 0), V(-3.55, FL + 1.12, 0), V(-1.1, FL + 1.12, 0), V(-0.5, FL + 0.7, -0.3)].map(P); this.arrowDashed(pts, t * 3, k, '#9ad8ff'); } }
+    { const k = win(32.4, 33.5); if (k > 0) { const pts = [V(-2.6, 2.6, 0.2), V(-3.2, 1.25, 0), V(-3.55, 0.6, 0), V(-3.55, FL + 2.25, 0), V(-0.88, FL + 2.25, 0), V(-0.88, FL + 1.1, 0), V(-0.5, FL + 0.7, -0.3)].map(P); this.arrowDashed(pts, t * 3, k, '#9ad8ff'); } }
     if (t > 32.6 && t < 33.5) { const [x, y] = Hd(s1, 0.45); this.question(x, y, seg(t, 32.6, 33.4), 0.6); }
     // ---- expansion ----
     if (t > 34.3 && t < 35.72) { const L = [['СПАЛЬНЯ', V(-5.05, FL + 2.1, -0.6), 34.6], ['КУХНЯ', V(-3.0, FL - 0.35, -0.6), 35.0], ['СКЛАД', V(2.6, FL - 0.35, -0.6), 35.15]];
