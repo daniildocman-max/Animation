@@ -86,10 +86,10 @@ export class TimeHUD extends HUDBase {
     if (t > 14.42 && t < 15.3) { const [x, y] = Hd(c.teacher, 0.45); if (t < 14.85) this.exclaim(x, y, seg(t, 14.45, 14.8), 0.7); else this.hearts(x, y, t, win(14.85, 15.3, 0.15)); }
     { const k = win(14.75, 15.3, 0.12); if (k > 0) this.stamp('5+', seg(t, 14.75, 15.3), '#e8302a', 0.22, 140, -0.12); }
     // ---- evil ----
-    { const k = win(16.3, 18.45, 0.15); if (k > 0) { const [x, y] = Hd(c.hero, 0.1); this.horns(x, y, k); } }
+    
     if (t > 17.5 && t < 18.45) { const [x, y] = Hd(c.hero, 0.55); this.hahaha(x, y, t, win(17.5, 18.45, 0.1)); }
     // ---- shop ----
-    { const k = win(19.0, 20.25); if (k > 0) { c.gum.updateMatrixWorld(true); const [x, y] = P(c.gum.getWorldPosition(V(0, 0, 0))); this.callout('ЖВАЧКА', x, y, x - 120 * s, y - 280 * s, k, { size: 46, color: '#ff8ac8' }); } }
+    { const k = win(19.0, 20.25); if (k > 0) { c.gum.updateMatrixWorld(true); const [x, y] = P(c.gum.getWorldPosition(V(0, 0, 0))); this.callout('ЖВАЧКА', x, y, Math.max(170 * s, x - 120 * s), Math.max(Hh * 0.17, y - 280 * s), k, { size: 46, color: '#ff8ac8' }); } }
     { const k = win(21.2, 22.55); if (k > 0) { const cc = c.carts[2]; cc.updateMatrixWorld(true); const [x, y] = P(cc.localToWorld(V(0, 1.3, 0))); this.counter(x, y, k, 3, 130); } }
     { const k = win(22.6, 23.2, 0.1); if (k > 0) { const [x, y] = P(c.carts[1].localToWorld(V(0, 1.1, 0))); this.callout('ЧИПСЫ', x, y, x + 150 * s, y - 200 * s, k, { size: 44 }); } }
     { const k = win(23.2, 23.65, 0.08); if (k > 0) { const [x, y] = P(c.carts[0].localToWorld(V(0, 1.1, 0))); this.callout('КОЛА', x, y, x - 150 * s, y - 220 * s, k, { size: 44, color: '#ff6a5a' }); } }

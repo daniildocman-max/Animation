@@ -72,8 +72,8 @@ const CK = [
   [ORB.t1, orbPos(1), ORB.c, 46],
   [2.6, [-0.35, 1.25, 4.0], [0.6, 0.95, 1.0], 42],
   [3.35, [-0.25, 1.2, 3.8], [0.65, 0.95, 1.0], 42],
-  [3.95, [2.95, 1.3, 3.75], [1.95, 1.0, 0.7], 42],
-  [5.12, [3.05, 1.3, 3.5], [1.95, 1.0, 0.7], 41],
+  [3.95, [2.95, 2.35, 3.9], [1.95, 1.0, 0.7], 42],
+  [5.12, [3.05, 2.35, 3.7], [1.95, 1.0, 0.7], 41],
   [5.45, [1.7, 1.85, 5.8], [1.2, 0.8, 1.3], 46],
   [5.85, [-19.55, 5.0, 1.5], [-21.0, 4.25, -2.8], 44, 'whip'],
   [6.9, [-19.95, 4.9, 0.9], [-21.3, 4.2, -2.85], 42],
@@ -275,7 +275,7 @@ export async function init(renderer, W, Hh, Q) {
 
   // ---------- props in hands / air ----------
   const cup = MD.makeCup(); scene.add(cup); const donut = MD.makeDonut(); scene.add(donut);
-  const openBook = MD.makeOpenBook(1.15); scene.add(openBook);
+  const openBook = MD.makeOpenBook(0.95); scene.add(openBook);
   const bookStack = []; for (let i = 0; i < 8; i++) { const b = MD.makeBook([0x2f6ad8, 0xe8302a, 0x2aa84a, 0xffc020, 0x8a3ad8][i % 5], i === 0 ? 'УЧЕБНИК' : null, 1.05); scene.add(b); bookStack.push(b); }
   const chalk = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.07, 6), sm(0xffffff)); scene.add(chalk);
   const ropes = [MD.makeRope(), MD.makeRope()]; ropes.forEach((r) => scene.add(r));
@@ -318,6 +318,10 @@ export async function init(renderer, W, Hh, Q) {
   const watch = MD.makeWatch(); hero.elbows[1].add(watch); watch.position.set(0, -0.24, 0); watch.rotation.y = Math.PI;
   const cape = MD.makeCape(); hero.spine.add(cape); cape.position.set(0, 0.64, -0.13);
   const mask = MD.makeMask(); mask.position.y = 0.3; hero.head.add(mask);
+  const horns = new THREE.Group(); { const hm = new THREE.MeshStandardMaterial({ color: 0xe0262a, roughness: 0.45 });
+    for (const sd of [-1, 1]) { const g = new THREE.Group(); const c = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.26, 18), hm); c.position.y = 0.12; c.castShadow = true; g.add(c);
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.078, 16, 10), hm); g.add(b); g.position.set(sd * 0.2, 0.56, 0.08); g.rotation.set(0.25, 0, -sd * 0.45); horns.add(g); } }
+  hero.head.add(horns); horns.visible = false;
   const emblem = MD.makeEmblem(); emblem.position.set(0, 0.42, 0.158); hero.spine.add(emblem);
   // plasticine look
   { const clayBump = canvasTex(1024, 1024, (g, w, h) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); const r = rng(42);
@@ -395,6 +399,7 @@ export async function init(renderer, W, Hh, Q) {
   const LYING = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, Math.PI / 2, 0, 'YXZ'));
   function heroUpdate(t) {
     let p = {}, f = { eyes: 'open', mouth: 'smile', brow: null }; let blinkOK = true; hero.group.visible = true; hero.group.quaternion.identity();
+    { const hk = smooth(seg(t, 16.3, 16.6)) * (1 - smooth(seg(t, 18.3, 18.45))); horns.visible = hk > 0.01; const pop = hk < 1 ? hk * (1 + 0.6 * Math.sin(hk * Math.PI)) : 1; horns.scale.setScalar(Math.max(0.001, pop)); }
     cape.visible = mask.visible = emblem.visible = t > 31.75; const caped = cape.visible;
     if (t < 5.45) { // ---- opener ----
       place(hero, 0.95, SW, 1.25, -0.15);
@@ -432,8 +437,8 @@ export async function init(renderer, W, Hh, Q) {
     } else if (t < 18.5) { // ---- going evil ----
       const w = walkTo(hero, [-4.5, -1.5], [-4.5, 0.95], 15.3, 16.2, t, 8, 0.5); place(hero, w.x, SW, w.z, w.moving ? w.ry : 0);
       p = w.moving ? w.p : { armR: [0.2, 0.1, 0], armL: [0.2, 0.1, 0] }; f = { eyes: 'half', mouth: 'grin', brow: 'angry' };
-      if (t > 16.3) { const rub = Math.sin(t * 18) * 0.08; p = { armR: [1.15, -0.45 + rub, 0], elbowR: 1.6, armL: [1.15, -0.45 - rub, 0], elbowL: 1.6, spine: [0.12, 0, 0], head: [0.15, 0, 0] }; f = { eyes: 'half', mouth: 'grin', brow: 'angry' }; }
-      if (t > 17.45) { const lg = Math.sin(t * 24) * 0.07; p = { armR: [0.6, 0.7, 0], elbowR: 1.9, armL: [0.6, 0.7, 0], elbowL: 1.9, spine: [-0.2 + lg, 0, 0], head: [-0.35 + lg, 0, 0] }; f = { eyes: 'squeeze', mouth: 'grin', brow: 'angry' }; }
+      if (t > 16.3) { const rub = Math.sin(t * 18) * 0.08; p = { armR: [0.8, -0.5 + rub, 0], elbowR: 1.35, armL: [0.8, -0.5 - rub, 0], elbowL: 1.35, spine: [0.12, 0, 0], head: [0.15, 0, 0] }; f = { eyes: 'half', mouth: 'grin', brow: 'angry' }; }
+      if (t > 17.45) { const lg = Math.sin(t * 24) * 0.07; p = { armR: [0.5, -0.25, 0.25], elbowR: 1.2, armL: [0.5, -0.25, 0.25], elbowL: 1.2, spine: [-0.2 + lg, 0, 0], head: [-0.35 + lg, 0, 0] }; f = { eyes: 'squeeze', mouth: 'grin', brow: 'angry' }; }
     } else if (t < 20.4) { // ---- shop: gum ----
       place(hero, 1.0, SW, -1.0, 0.25); p = { ...PRESS }; f = { eyes: 'half', mouth: 'grin', brow: 'angry' };
       if (t > 18.65) { const reach = smooth(seg(t, 18.9, 19.2)), back = smooth(seg(t, 19.45, 19.75)); p = { armR: [lerp(0.2, 0.55, reach) * (1 - back) + 0.1 * back, lerp(0.1, 1.05, reach) * (1 - back) + 0.1 * back, 0], elbowR: 0.25, armL: [0.2, 0.1, 0], head: [0.1, -0.5 * reach * (1 - back) + Math.sin(t * 5) * 0.3 * back, 0] }; f = { eyes: 'half', mouth: back > 0.5 ? 'smile' : 'grin', brow: 'angry' };
@@ -489,6 +494,27 @@ export async function init(renderer, W, Hh, Q) {
 
   // ---------------- other characters ----------------
   const hideAll = () => { for (const c of people) if (c !== hero) c.group.visible = false; };
+
+  // keep fists out of their own head (no hands sinking into faces)
+  const _hc = new THREE.Vector3(), _hp = new THREE.Vector3(), _sp = new THREE.Vector3(), _q = new THREE.Quaternion(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _iq = new THREE.Quaternion();
+  const headLocal = (ch, w, out) => { out.copy(w); ch.head.worldToLocal(out); out.y -= 0.3; out.y /= 1.07; out.z /= 0.96; return out; };
+  function unclip(ch) {
+    for (let i = 0; i < 2; i++) {
+      for (let it = 0; it < 10; it++) {
+        ch.group.updateMatrixWorld(true);
+        ch.hands[i].localToWorld(_hp.set(0, -0.04, 0)); headLocal(ch, _hp, _hc);
+        const R = 0.4 + (ch.extraR || 0), d = _hc.length(); if (d >= R) break;
+        // push direction in head space -> world
+        const n = d > 1e-4 ? _hc.clone().multiplyScalar(1 / d) : new THREE.Vector3(0, 0, 1); n.y *= 1.07; n.z *= 0.96;
+        const tgt = _hp.clone().add(n.transformDirection(ch.head.matrixWorld).multiplyScalar((R - d) * ch.sc + 0.01 * ch.sc));
+        const sh = ch.arms[i]; sh.getWorldPosition(_sp);
+        _a.copy(_hp).sub(_sp).normalize(); _b.copy(tgt).sub(_sp).normalize();
+        _q.setFromUnitVectors(_a, _b); sh.parent.getWorldQuaternion(_iq);
+        // world-space delta -> shoulder parent space
+        const local = _iq.clone().invert().multiply(_q).multiply(_iq); sh.quaternion.premultiply(local);
+      }
+    }
+  }
   function cast(t) {
     hideAll(); const w = wt(t);
     const pose = (ch, p, f, ph = 1) => { if (f.eyes === 'open' && blink(w, ph)) f = { ...f, eyes: 'closed' }; ch.pose(p); ch.setFace(f); };
@@ -496,9 +522,9 @@ export async function init(renderer, W, Hh, Q) {
     if (t < 5.6) {
       // businessman: walks, trips, falls; coffee flies
       const tau = w - T_TRIP; const bx = Math.min(-1.0 + w * 1.3, -0.285 + Math.max(0, tau) * 0.6);
-      if (tau < 0) { place(biz, bx, SW, 0.3, Math.PI / 2 - 0.35); pose(biz, { ...walkPose(w * 9, 0.45), armR: [0.9, 0.1, 0], elbowR: 1.4 }, { eyes: 'open', mouth: 'smile' }); }
-      else { const fall = Math.min(1.42, easeIn(clamp(tau / 0.75)) * 1.42 + tau * 0.35); const ry = Math.PI / 2 - 0.35; place(biz, bx, SW, 0.3, ry); biz.group.rotateX(fall);
-        if (fall >= 1.42) biz.group.position.y = SW + 0.12; pose(biz, { armR: [2.4, 0.5, 0], armL: [2.0, 0.7, 0], elbowR: 0.3, elbowL: 0.3, legR: [-0.6, 0.05], kneeR: 0.4, legL: [0.3, 0.05], head: [-0.4, 0, 0] }, { eyes: fall >= 1.4 ? 'x' : 'wide', mouth: 'scream', brow: 'up' }); }
+      if (tau < 0) { place(biz, bx, SW, -0.15, Math.PI / 2 - 0.35); pose(biz, { ...walkPose(w * 9, 0.45), armR: [0.9, 0.1, 0], elbowR: 1.4 }, { eyes: 'open', mouth: 'smile' }); }
+      else { const fall = Math.min(1.42, easeIn(clamp(tau / 0.75)) * 1.42 + tau * 0.35); const ry = Math.PI / 2 - 0.35; place(biz, bx, SW, -0.15, ry); biz.group.rotateX(fall);
+        if (fall >= 1.42) biz.group.position.y = SW + 0.12; pose(biz, { armR: [1.2, 1.25, 0], armL: [1.0, 1.35, 0], elbowR: 0.5, elbowL: 0.5, legR: [-0.6, 0.05], kneeR: 0.4, legL: [0.3, 0.05], head: [-0.4, 0, 0] }, { eyes: fall >= 1.4 ? 'x' : 'wide', mouth: 'scream', brow: 'up' }); }
       // cop with donut
       place(cop, 2.3, SW, 0.45, -0.3); const hasD = t < 4.25; pose(cop, { armR: [1.3, 0.1, 0], elbowR: 1.9 - (t > 5.15 ? 0.15 * Math.sin(Math.PI * seg(t, 5.15, 5.45)) : 0), armL: [0.15, 0.1, 0], head: [0.05, t > 5.2 ? -0.35 : 0, t > 5.2 ? 0.15 : 0] }, { eyes: t > 5.2 ? 'wide' : 'happy', mouth: t > 5.2 ? 'o' : 'smile', brow: t > 5.2 ? 'up' : null }, 2);
     }
@@ -523,7 +549,7 @@ export async function init(renderer, W, Hh, Q) {
     // ---- crosswalk ----
     if (t > 38.4 && t < 41.2) {
       if (t < 39.48) { place(biz, -8.5, 0, lerp(2.6, 3.6, seg(w, wt(38.4), wt(38.8))), 0); pose(biz, { ...walkPose(w * 8, 0.45), armR: [1.1, 0.1, 0], elbowR: 1.6, head: [0, -0.9, 0] }, { eyes: 'wide', mouth: 'scream', brow: 'up' }); }
-      else if (t < 40.3) { hero.group.updateMatrixWorld(true); const ry = hero.group.rotation.y; const c = hero.group.position.clone().addScaledVector(fwdOf(ry), 0.34); c.y += 0.82; orient(biz, c, rightOf(ry).multiplyScalar(-1), V3(0, 1, 0).addScaledVector(fwdOf(ry), 0.3), 0.85);
+      else if (t < 40.3) { hero.group.updateMatrixWorld(true); const ry = hero.group.rotation.y; const c = hero.group.position.clone().addScaledVector(fwdOf(ry), 0.46); c.y += 0.9; orient(biz, c, rightOf(ry).multiplyScalar(-1), V3(0, 1, 0).addScaledVector(fwdOf(ry), 0.3), 0.85);
         pose(biz, { armR: [0.4, 0.2, 0], armL: [0.4, 0.2, 0], legR: [0.5, 0], legL: [0.5, 0], kneeR: 0.9, kneeL: 0.9, head: [-0.4, 0, 0] }, { eyes: 'wide', mouth: 'scream', brow: 'up' }); }
       else { place(biz, -8.55, SW, 1.05, 0.4); const k = seg(t, 40.55, 40.9); pose(biz, { armR: [0.3, 0.3, 0], armL: [0.3, 0.3, 0], head: [0, -0.8 + k * 0.8, 0] }, { eyes: t > 40.55 ? 'wide' : 'wide', mouth: t > 40.55 ? 'o' : 'scream', brow: 'up' }); }
     }
@@ -532,8 +558,8 @@ export async function init(renderer, W, Hh, Q) {
       if (t < 35.42) { place(granny, 15.75, AP[1], -2.15, 0.35); pose(granny, { armR: [1.4, 0.5, 0], elbowR: 0.5, armL: [1.4, 0.5, 0], elbowL: 0.5, head: [0, 0.25, 0] }, { eyes: 'wide', mouth: 'scream', brow: 'worried' });
         place(kid, 16.95, AP[1], -2.25, -0.3); pose(kid, { armR: [2.8, 0.3, 0], armL: [2.8, 0.3, 0], elbowR: 0.4, elbowL: 0.4 }, { eyes: 'wide', mouth: 'scream', brow: 'worried' }); }
       else if (t < 36.05) { hero.group.updateMatrixWorld(true); const ry = hero.group.rotation.y; const hp = hero.group.position;
-        orient(granny, hp.clone().add(V3(0, 1.15, 0)).addScaledVector(fwdOf(ry), -0.05), rightOf(ry), V3(0, -1, 0).addScaledVector(fwdOf(ry), -0.4), 0.95); pose(granny, { armR: [0.6, 0.1, 0], armL: [0.6, 0.1, 0], legR: [0.2, 0], legL: [0.3, 0], kneeR: 0.6, kneeL: 0.5, head: [-0.5, 0, 0] }, { eyes: 'wide', mouth: 'o', brow: 'up' });
-        orient(kid, hp.clone().add(V3(0, 0.72, 0)).addScaledVector(rightOf(ry), -0.22).addScaledVector(fwdOf(ry), 0.12), rightOf(ry).multiplyScalar(-1), fwdOf(ry), 0.75); pose(kid, { armR: [1.4, 0.2, 0], armL: [1.4, 0.2, 0], legR: [0.3, 0], legL: [0.5, 0], kneeR: 0.5, kneeL: 0.7 }, { eyes: 'wide', mouth: 'o', brow: 'up' }); }
+        orient(granny, hp.clone().add(V3(0, 1.2, 0)).addScaledVector(fwdOf(ry), -0.3), rightOf(ry), V3(0, -1, 0).addScaledVector(fwdOf(ry), -0.4), 0.95); pose(granny, { armR: [0.6, 0.1, 0], armL: [0.6, 0.1, 0], legR: [0.2, 0], legL: [0.3, 0], kneeR: 0.6, kneeL: 0.5, head: [-0.5, 0, 0] }, { eyes: 'wide', mouth: 'o', brow: 'up' });
+        orient(kid, hp.clone().add(V3(0, 0.74, 0)).addScaledVector(rightOf(ry), -0.36).addScaledVector(fwdOf(ry), 0.2), rightOf(ry).multiplyScalar(-1), fwdOf(ry), 0.75); pose(kid, { armR: [1.4, 0.2, 0], armL: [1.4, 0.2, 0], legR: [0.3, 0], legL: [0.5, 0], kneeR: 0.5, kneeL: 0.7 }, { eyes: 'wide', mouth: 'o', brow: 'up' }); }
       else { const k = smooth(seg(t, 36.05, 36.3)); place(granny, lerp(16.6, 16.05, k), SW, 1.35, 0.2); place(kid, lerp(17.2, 17.75, k), SW, 1.45, -0.2); const ok = t > 36.75;
         pose(granny, ok ? { armR: [1.2, -0.2, 0], elbowR: 1.7, armL: [1.2, -0.2, 0], elbowL: 1.7 } : { armR: [0.3, 0.3, 0], armL: [0.3, 0.3, 0] }, ok ? { eyes: 'happy', mouth: 'grin', brow: 'up' } : { eyes: 'wide', mouth: 'o', brow: 'up' });
         pose(kid, ok ? { armR: [2.8, 0.4, 0], armL: [2.8, 0.4, 0], elbowR: 0.3, elbowL: 0.3 } : { armR: [0.3, 0.3, 0], armL: [0.3, 0.3, 0] }, ok ? { eyes: 'happy', mouth: 'grin' } : { eyes: 'wide', mouth: 'o', brow: 'up' }); }
@@ -598,7 +624,7 @@ export async function init(renderer, W, Hh, Q) {
       if (tau > 0 && t < 5.6) for (let i = 0; i < 12; i++) { const tt = tau - 0.03 - i * 0.01; if (tt <= 0) continue; const p = c0.clone().addScaledVector(cv, tt).add(V3((hash(i) - 0.5) * 0.18 * tt * 3, 0.06 - 4.9 * tt * tt + (hash(i + 5)) * 0.08, (hash(i + 9) - 0.5) * 0.1)); if (p.y < 0.02) continue; m4.compose(p, qq.identity(), V3(1, 1, 1).multiplyScalar(0.012 + hash(i * 3) * 0.018)); cdrops.setMatrixAt(n++, m4); }
       cdrops.count = n; cdrops.instanceMatrix.needsUpdate = true; cdrops.visible = n > 0; }
     // donut
-    if (t < 4.25) { holdIn(donut, cop, 0, 0, [0, -0.08, 0.06]); donut.visible = t < 5.6; } else if (t < 5.6) { holdIn(donut, hero, 1, 0, [0, -0.08, 0.06]); donut.visible = true; donut.scale.setScalar(t > 4.45 ? 0.75 : 1); } else donut.visible = false;
+    hero.extraR = 0; if (t < 4.25) { holdIn(donut, cop, 0, 0, [0, -0.08, 0.06]); donut.visible = t < 5.6; } else if (t < 5.6) { holdIn(donut, hero, 1, 0, [0, -0.08, 0.06]); hero.extraR = 0.14; donut.visible = true; donut.scale.setScalar(t > 4.45 ? 0.75 : 1); } else donut.visible = false;
     // pigeons
     pigeons.forEach((pg, i) => { const [x, z, t0, sd] = PIG[i]; const tau = Math.max(0, w - t0); pg.visible = t < 5.6; pg.position.set(x + sd * tau * 1.2, SW + 0.06 + (tau > 0 ? 2.2 * tau + 1.2 * tau * tau : 0), z + tau * 0.8); pg.rotation.set(0, -Math.PI / 2 + sd * 0.8 + 0.6, tau > 0 ? 0.4 : 0); const fl = tau > 0 ? Math.sin(w * 42 + i) * 0.9 : 0; pg.userData.wings.forEach((wg, k) => (wg.rotation.x = (k ? 1 : -1) * fl)); });
     // gum
@@ -609,10 +635,10 @@ export async function init(renderer, W, Hh, Q) {
       bookStack.forEach((b, i) => { b.visible = t > 11.95 && t < 15.6; const pop = easeOutBack(seg(t, 11.95 + i * 0.03, 12.2 + i * 0.03), 2); const read = i < nRead || t > 13.45; b.scale.setScalar(1.05 * Math.max(0.01, pop));
         if (!read) { b.position.set(DESK.x, DESK.y + 0.025 + (7 - i) * 0.052, DESK.z); b.rotation.set(0, (hash(i) - 0.5) * 0.4, 0); }
         else { const ti = 12.1 + (i + 1) / 8 * 1.35; const u = smooth(seg(t, ti, ti + 0.15)); const dst = V3(PILE.x, PILE.y + 0.025 + i * 0.052, PILE.z); hero.group.updateMatrixWorld(true); handPos(hero, 1, tmp); b.position.copy(jumpArc(tmp, dst, 0.3, u)); b.rotation.set(0, i * 0.6, 0); } });
-      openBook.visible = reading && t > 12.1; if (openBook.visible) { const a = handPos(hero, 0, V3()), c = handPos(hero, 1, V3()); openBook.position.copy(a).add(c).multiplyScalar(0.5).add(V3(0, 0.03, 0)); openBook.rotation.set(0, hero.group.rotation.y, 0); openBook.rotateX(-0.9); openBook.userData.page.rotation.z = ((t * 9) % 1) * Math.PI; } }
+      openBook.visible = reading && t > 12.1; if (openBook.visible) { const a = handPos(hero, 0, V3()), c = handPos(hero, 1, V3()); openBook.position.copy(a).add(c).multiplyScalar(0.5).add(V3(0, -0.06, 0)).addScaledVector(fwdOf(hero.group.rotation.y), 0.24); openBook.rotation.set(0, hero.group.rotation.y, 0); openBook.rotateX(-0.9); openBook.userData.page.rotation.z = ((t * 9) % 1) * Math.PI; } }
     chalk.visible = t > 13.85 && t < 14.42; if (chalk.visible) holdIn(chalk, hero, 0, Math.PI / 2);
     // vault bags in hero's arms
-    vaultBags.forEach((b, i) => { b.visible = t > 25.5 && t < 26.4; if (b.visible) { hero.group.updateMatrixWorld(true); const hp = hero.group.position; const ry = hero.group.rotation.y; b.position.copy(hp).addScaledVector(fwdOf(ry), 0.28).addScaledVector(rightOf(ry), (i - 0.5) * 0.3); b.position.y = hp.y + 0.62 + i * 0.05; b.rotation.y = ry + i; } });
+    vaultBags.forEach((b, i) => { b.visible = t > 25.5 && t < 26.4; if (b.visible) { hero.group.updateMatrixWorld(true); const hp = hero.group.position; const ry = hero.group.rotation.y; b.position.copy(hp).addScaledVector(fwdOf(ry), 0.42).addScaledVector(rightOf(ry), (i - 0.5) * 0.3); b.position.y = hp.y + 0.62 + i * 0.05; b.rotation.y = ry + i; } });
     // robbers' bags: on the shoulders, then flying back to the counter
     robBags.forEach((b, i) => { const r = robs[i]; b.visible = t > 36.6 && t < 38.8; if (!b.visible) return; if (t < 37.7 + i * 0.1) { r.group.updateMatrixWorld(true); r.hands[0].getWorldPosition(b.position); b.position.y -= 0.25; b.rotation.set(0, 0, 0); }
       else { const u = smooth(seg(t, 37.7 + i * 0.1, 38.05 + i * 0.1)); const a = robBags[i].userData.a || (robBags[i].userData.a = b.position.clone()); b.position.copy(jumpArc(a, V3(6.9 + i * 0.6, SW + 1.11, -3.0), 0.8, u)); } });
@@ -656,7 +682,7 @@ export async function init(renderer, W, Hh, Q) {
       // watch glow
       { const fm = watch.userData.faceMat; const evil = t > 15.3 && t < 27.4, good = t > 31.6; fm.emissive.setHex(evil ? 0xff2a1a : good ? 0xffc020 : 0x5ad8ff); let gl = 0.25; for (const f of FZ) gl = Math.max(gl, Math.exp(-Math.abs(t - f.s) * 6) * 2.5); fm.emissiveIntensity = gl + (evil ? 0.6 : 0) + (good ? 0.5 : 0);
         watch.userData.hands[1].rotation.z = -t * 3; watch.userData.hands[0].rotation.z = -t * 0.25; }
-      world(t); heroUpdate(t); cast(t); particles(t, fs);
+      world(t); heroUpdate(t); cast(t); for (const ch of people) if (ch.group.visible) unclip(ch); particles(t, fs);
       // ---- camera ----
       const [, cp1, ct1, fov] = camAt(t), [, cp0, ct0, fov0] = camAt(t - 1 / 30);
       cam.position.set(...cp1); cam.lookAt(...ct1); cam.fov = fov;
