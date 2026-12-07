@@ -105,16 +105,16 @@ const CK = [
   [26.4, [-8.75, 1.0, 1.35], [-7.2, 0.6, -1.3], 38],
   [27.6, [-8.45, 1.15, 1.0], [-7.2, 0.8, -1.3], 36],
   [28.5, [-8.35, 1.25, 0.85], [-7.2, 0.95, -1.3], 36],
-  [28.85, [-1.3, 1.1, 5.2], [-1.2, 0.0, -0.4], 44, 'whip'],
-  [29.75, [-0.3, 1.0, 5.0], [-0.2, -0.05, -0.4], 44],
-  [30.8, [-0.35, 1.25, 5.4], [-0.25, 0.4, -0.2], 44],
-  [32.2, [-0.4, 1.25, 5.2], [-0.25, 0.4, -0.2], 44],
+  [28.85, [-1.95, 1.1, 5.3], [-1.6, 0.0, -0.4], 44, 'whip'],
+  [29.75, [-0.8, 1.05, 5.4], [-0.6, 0.0, -0.4], 44],
+  [30.8, [-0.6, 1.25, 5.9], [-0.45, 0.4, -0.2], 44],
+  [32.2, [-0.6, 1.25, 5.6], [-0.45, 0.4, -0.2], 44],
   [32.6, [1.0, 0.9, 1.75], [0.75, 0.3, ZC], 38],
   [33.7, [1.05, 0.85, 1.6], [0.75, 0.3, ZC], 36],
   [34.0, [3.7, 0.6, 0.4], [0.9, 0.35, ZC], 30, 'whip'],
   [35.75, [3.6, 0.58, 0.35], [0.9, 0.35, ZC], 28],
-  [36.1, [-0.7, 0.75, 3.8], [-0.7, -0.05, -0.4], 44, 'whip'],
-  [37.9, [-0.6, 0.7, 3.4], [-0.5, -0.1, -0.4], 44],
+  [36.1, [-2.0, 0.8, 4.1], [-1.85, -0.05, -0.4], 44, 'whip'],
+  [37.9, [-0.5, 0.7, 3.5], [-0.4, -0.1, -0.4], 44],
   [38.25, [-0.6, 1.05, 3.0], [-0.3, 0.12, ZC], 42, 'whip'],
   [41.9, [-0.55, 1.0, 2.6], [-0.3, 0.12, ZC], 40],
   [42.2, [0.35, 0.4, 3.6], [0.25, -0.1, ZC], 42],
@@ -125,13 +125,13 @@ const CK = [
   [46.88, [1.9, 0.85, 2.1], [0.4, 0.3, ZC], 40],
   [47.1, [1.8, 0.85, 2.0], [0.4, 0.35, ZC], 40],
   // hero POV (T_HPOV..48.55)
-  [48.58, [2.2, 0.35, 0.9], [1.3, 0.0, -0.25], 34],
-  [48.85, [2.15, 0.36, 0.85], [1.3, 0.0, -0.25], 34],
+  [48.58, [2.2, 0.55, 0.9], [1.3, 0.05, -0.25], 34],
+  [48.85, [2.15, 0.56, 0.85], [1.3, 0.05, -0.25], 34],
   // bullet cam special-cased (48.85..49.3)
   [49.32, [18.3, 2.4, 1.3], [21.0, 1.6, -1.5], 40],
   [49.85, [18.1, 2.45, 1.5], [21.1, 1.6, -1.5], 42],
-  [50.15, [-1.3, 1.05, 3.6], [-0.9, 0.75, ZC], 42, 'whip'],
-  [51.6, [-1.25, 1.1, 3.3], [-0.85, 0.8, ZC], 42],
+  [50.15, [-1.35, 1.15, 4.6], [-0.95, 0.85, ZC], 42, 'whip'],
+  [51.6, [-1.3, 1.15, 4.4], [-0.9, 0.98, ZC], 42],
   [54.0, [-0.6, 2.4, 6.6], [-0.4, 0.6, ZC], 46],
 ];
 const lerp3 = (a, b, k) => a.map((v, j) => lerp(v, b[j], k));
@@ -517,7 +517,7 @@ export async function init(renderer, W, Hh, Q) {
       // ---- bullet ----
       { const B = [[T_FIRE1 + 0.12, T_HIT1, MUZ_E, () => worldOf(hRifle.userData.lens, 0, 0, 0), 1.5], [T_FIRE2, T_HIT2, V3(E2.x + 1.5, 0.95, E2.z), () => V3(HR.x - 0.1, 0.75, HR.z), 1.5], [T_FIRE3 + 0.1, T_HIT3, MUZ_E, () => V3(0.55, 0.45, ZC), 1.5], [48.85, T_HIT4, B4A, () => B4B, 3]];
         bullet.visible = false; for (const [a, b, from, to, sc] of B) if (ts > a && ts < b) { const u = seg(ts, a, b); const T2 = to(); bullet.position.copy(from).lerp(T2, u); bullet.quaternion.setFromUnitVectors(V3(0, 1, 0), T2.clone().sub(from).normalize()); bullet.visible = true; bullet.scale.setScalar(sc);
-          bullet.userData.trail.scale.set(1, Math.min(u * from.distanceTo(T2), sc > 2 ? 2.2 : 3.5) / sc, 1); bullet.userData.rings.forEach((r, i) => { const q = ((t * 3 + i / 3) % 1); r.position.y = -q * 0.4; r.scale.setScalar(1 + q * 3); r.material.opacity = 0.5 * (1 - q); r.visible = sc > 2; }); } }
+          bullet.userData.trail.scale.set(1, Math.min(u * from.distanceTo(T2), sc > 2 ? 2.2 : 3.5) / sc, 1); bullet.userData.rings.forEach((r, i) => { const q = ((t * 3 + i / 3) % 1); r.position.y = -q * 0.4; r.scale.setScalar(1 + q * 1.5); r.material.opacity = 0.3 * (1 - q); r.visible = sc > 2; }); } }
       // ---- muzzle flashes ----
       flashes.forEach((f) => (f.visible = false)); flashL.intensity = 0;
       const muzzleFlash = (i, pos, t0, sz = 0.9) => { const u = seg(ts, t0, t0 + 0.12); if (ts < t0 || u >= 1) return; const f = flashes[i]; f.visible = true; f.position.copy(pos); f.scale.setScalar(sz * (1 - u * 0.4)); f.material.opacity = 1 - u; f.material.rotation = t0 * 7; flashL.position.copy(pos); flashL.intensity = 6 * (1 - u); };
@@ -525,7 +525,7 @@ export async function init(renderer, W, Hh, Q) {
       for (const s of [...T_SH, T_FIRE1, T_FIRE3]) muzzleFlash(0, eMz(), s, inW(t, EPOV) ? 0.0 : 0.9);
       muzzleFlash(0, eMz(), T_FIRE2, 0.9);
       if (ts > T_FIRE3 && ts < 48.5) { const u = seg(ts, T_FIRE3, T_FIRE3 + 0.14); if (inW(t, HPOV) && ts < T_HPOV + 0.5) { const f = flashes[0]; f.visible = true; f.position.copy(eMz()); f.scale.setScalar(1.6 * (1 - seg(ts, T_HPOV, T_HPOV + 0.5))); f.material.opacity = 1 - seg(ts, T_HPOV, T_HPOV + 0.5); } }
-      muzzleFlash(1, worldOf(hRifle.userData.muzzle, 0, 0.06, 0), T_FIRE4, 1.0);
+      muzzleFlash(1, worldOf(hRifle.userData.muzzle, 0, 0.06, 0), T_FIRE4, 0.55);
       // ---- puffs ----
       { let n = 0; const put = (pos, sc, col, op) => { if (n >= puffs.length) return; const s = puffs[n++]; s.visible = true; s.position.copy(pos); s.scale.setScalar(sc); s.material.color.setHex(col); s.material.opacity = op; };
         // ghillie pop
@@ -579,7 +579,7 @@ export async function init(renderer, W, Hh, Q) {
       if (ts > T_SAD && ts < T_IDEA) { const k = smooth(seg(ts, T_SAD, T_SAD + 0.4)); grade.uniforms.sat.value = 1.1 - 0.45 * k; grade.uniforms.tint.value.set(1 - 0.08 * k, 1 - 0.04 * k, 1 + 0.06 * k); }
       if (ts > T_TRICK - 0.05 && ts < T_YAWN && QS.get('sepia') !== '0') { }
       const fl = (tt, w = 0.1, a = 0.4) => Math.max(0, 1 - Math.abs(ts - tt) / w) * a;
-      grade.uniforms.flash.value = fl(T_GLINT, 0.12, 0.45) + fl(T_FIRE1, 0.08, 0.6) + fl(T_HIT1, 0.08, 0.35) + fl(T_FIRE2, 0.06, 0.3) + fl(T_HIT2, 0.06, 0.35) + fl(T_BULB + 0.45, 0.12, 0.3) + fl(T_BGL, 0.12, 0.35) + fl(T_FIRE3, 0.08, 0.6) + fl(T_HIT3, 0.06, 0.35) + fl(T_FIRE4, 0.06, 0.45) + fl(T_HIT4, 0.08, 0.5) + fl(T_REVEAL, 0.1, 0.4) + T_SH.reduce((a, s) => a + fl(s, 0.05, 0.25), 0);
+      grade.uniforms.flash.value = fl(T_GLINT, 0.12, 0.45) + fl(T_FIRE1, 0.08, 0.6) + fl(T_HIT1, 0.08, 0.35) + fl(T_FIRE2, 0.06, 0.3) + fl(T_HIT2, 0.06, 0.35) + fl(T_BULB + 0.45, 0.12, 0.3) + fl(T_BGL, 0.12, 0.35) + fl(T_FIRE3, 0.08, 0.6) + fl(T_HIT3, 0.06, 0.35) + fl(T_FIRE4, 0.06, 0.25) + fl(T_HIT4, 0.08, 0.5) + fl(T_REVEAL, 0.1, 0.4) + T_SH.reduce((a, s) => a + fl(s, 0.05, 0.25), 0);
       bloom.strength = scopeOn ? 0.22 : 0.3;
       // ---- camera ----
       const [, cp1, ct1, fov] = camAt(t), [, cp0, ct0, fov0] = camAt(t - 1 / 30);
