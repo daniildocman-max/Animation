@@ -251,3 +251,20 @@ rim-alpha через `onBeforeCompile`, морковка-трубочка, уг�
 python3 sfx_snowman.py audio/snowman_voice.mp3 frames/snowman_mix.wav
 node render.js video --story stories/snowman --to 40 --w 1080 --h 1920 --q final --workers 3 --audio frames/snowman_mix.wav --out renders/snowman_1080x1920.mp4
 ```
+
+## Ролик «Зимнее убежище»
+
+`src/stories/dugout.js` (сцена, тайминги по озвучке, камера, взрывы, дым), `dugout_models.js` (лягушка Квакс на базе `Char3D` —
+своя голова-груша с UV-декалью рта/румянца и 3D-глазами с веками; деревянный люк с шейдерной «покраской в снег» `paintX`,
+железный люк со штурвалом, полутрубы дымового канала с `build(k)`, сугроб с сечением и прорезью под вентиляцию),
+`dugout_hud.js` (субтитры, плашки, термометр −35°→+18°, температуры дыма по каналу, полоса «ВОЗДУХ», штампы),
+`sfx_dugout.py` (звук: свист снарядов и взрывы, лопата, порывы ветра, удар железного люка, костёр, вентиляция).
+Приёмы: цепляющее начало — обстрел тундры с первого кадра (6 взрывов, снежные кольца, обломки) + титр «УБЕЖИЩЕ ПОД СНЕГОМ?!»;
+режимы «снаружи» / «разрез» (`extMode(t)`: в разрезе передняя земля скрыта, люки и сугроб режутся `clippingPlanes`);
+слои купола — полосы `BANDS` с округлением y (иначе щели float дают тёмные плёнки). Отладка — `--extra "st=30"`, `cam=...`.
+Пасхалка «ПОДПИШИСЬ» — ящик на складе расширенной базы.
+
+```bash
+python3 sfx_dugout.py audio/dugout_voice.mp3 frames/dugout_mix.wav
+node render.js video --story stories/dugout --to 40.5 --w 1080 --h 1920 --q final --workers 4 --audio frames/dugout_mix.wav --out renders/dugout_1080x1920.mp4
+```
