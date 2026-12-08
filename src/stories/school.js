@@ -219,7 +219,7 @@ export async function init(renderer, W, Hh, Q) {
     if (x === DESK.x && z === DESK.z) { scene.add(d); scene.add(c); heroDesk.push(d, c); } else { B.add(d); B.add(c); } });
   const heroChair = heroDesk[1];
   { const td = SM.makeTeacherDesk(); td.position.set(-3.5, 0, -4.1); td.rotation.y = 0.15; B.add(td);
-    const bp = SM.makeBackpack(0xe8502a); bp.position.set(DESK.x + 0.7, 0, DESK.z + 0.3); bp.rotation.y = 0.6; B.add(bp); const bp2 = SM.makeBackpack(0x3ab86a); bp2.position.set(-1.05 + 0.25, 0, -1.2); B.add(bp2);
+    const bp = SM.makeBackpack(0xe8502a); bp.position.set(DESK.x + 0.15, 0, DESK.z - 0.62); bp.rotation.y = 0.6; B.add(bp); const bp2 = SM.makeBackpack(0x3ab86a); bp2.position.set(-1.05 + 0.25, 0, -1.2); B.add(bp2);
     const pl = SM.makePlant(3, 0.55); pl.position.set(-0.9, 0.0, BZ + 0.3); B.add(pl);
     const flag = SM.makePoster(SM.makePosterTex('ФОРМУЛЫ', (c, Wd, Ht) => { c.font = '800 44px Mont'; c.fillStyle = '#2a4ad8'; c.textAlign = 'center'; ['a²+b²=c²', 'S = πr²', 'E = mc²', 'V = abc'].forEach((s, i) => c.fillText(s, Wd / 2, 150 + i * 92)); })); flag.position.set(1.6, 2.1, BZ + 0.02); B.add(flag); }
   // biology room
@@ -238,7 +238,7 @@ export async function init(renderer, W, Hh, Q) {
   const pcs = []; { const d1 = SM.makeLongDesk(2.6); d1.position.set(9.0, 0, PCZ); B.add(d1); const d2 = SM.makeLongDesk(3.6); d2.position.set(9.6, 0, -3.9); B.add(d2);
     PCX.forEach((x, i) => { const p = SM.makePC(scrT[i]); p.position.set(x, 0.62, PCZ + 0.05); scene.add(p); pcs.push(p); });
     [8.1, 9.2, 10.3, 11.4].forEach((x, i) => { const p = SM.makePC(scrT2[i]); p.position.set(x, 0.62, -3.85); B.add(p); });
-    for (const x of [8.2, 9.0, 9.8]) { const c = SM.makeOfficeChair(); c.position.set(x, 0, PCZ + 0.55); c.rotation.y = Math.PI + (hash(x) - 0.5) * 0.4; B.add(c); }
+    for (const x of [8.4, 10.3, 11.6]) { const c = SM.makeOfficeChair(); c.position.set(x, 0, -3.15); c.rotation.y = Math.PI + (hash(x) - 0.5) * 0.4; B.add(c); }
     const itc = SM.makeOfficeChair(0x3a5a8a); itc.position.set(10.55, 0, -0.95); itc.rotation.y = -0.3; B.add(itc);
     const pt3 = SM.makePosterTex('ИНФОРМАТИКА', (c, Wd) => { c.font = '800 40px Mont'; c.fillStyle = '#2a8a3a'; c.textAlign = 'left'; ['10110', 'if (скучно)', '  копать();', 'print("ПОДПИШИСЬ")'].forEach((s, i) => c.fillText(s, 30, 150 + i * 80)); }, '#e8f0f8');
     const p3 = SM.makePoster(pt3, 0.7, 0.9); p3.position.set(7.4, 1.9, BZ + 0.02); B.add(p3); }
@@ -279,24 +279,25 @@ export async function init(renderer, W, Hh, Q) {
     cr(H.P.x[0], H.SH.x[0], -H.P.zd, 0, T_ROOF); cr(H.SH.x[1], H.P.x[1], -H.P.zd, 0, T_ROOF + 0.08); cr(H.SH.x[0], H.SH.x[1], -H.P.zd, H.SH.z[0], T_ROOF + 0.12); cr(H.SH.x[0], H.SH.x[1], H.SH.z[1], 0, T_ROOF + 0.14); }
   // posts + ceiling beams + braces
   const beams = [];
-  for (const [x, z, i] of [[H.P.x[0] + 0.08, -0.12, 0], [H.P.x[1] - 0.08, -0.12, 1], [H.P.x[0] + 0.08, -H.P.zd + 0.1, 2], [H.P.x[1] - 0.08, -H.P.zd + 0.1, 3], [-0.0, -H.P.zd + 0.1, 4], [1.95, -H.P.zd + 0.1, 5]]) {
-    const b = SM.makeBeam(PH - 0.02, 'y', 0.13, woodM); b.position.set(x, PFL + PH / 2, z); pop(b, 9.38 + i * 0.07); beams.push(b); }
-  for (const [x, i] of [[H.P.x[0] + 0.08, 0], [0.5, 1], [1.55, 2], [H.P.x[1] - 0.08, 3]]) { const b = SM.makeBeam(H.P.zd, 'z', 0.14, woodM2); b.position.set(x, H.P.y[1] - 0.09, -H.P.zd / 2); pop(b, T_ROOF + 0.1 + i * 0.07); }
-  for (const [z, i] of [[-0.12, 0], [-H.P.zd + 0.1, 1]]) { const b = SM.makeBeam(PW, 'x', 0.13, woodM2); b.position.set(PX, H.P.y[1] - 0.24, z); pop(b, T_BEAM + i * 0.08); }
-  for (const [x, s, i] of [[H.P.x[0] + 0.35, 1, 0], [H.P.x[1] - 0.35, -1, 1]]) { const b = SM.makeBeam(0.75, 'y', 0.1, woodM2); b.rotation.z = s * 0.75; b.position.set(x, H.P.y[1] - 0.45, -H.P.zd + 0.1); pop(b, T_BEAM + 0.12 + i * 0.06); }
+  const JY = H.P.y[1] - 0.075, XBY = JY - 0.075 - 0.07, POSTH = XBY - 0.07 - PFL; // joists (0.15 high) on cross-beams (0.14) on posts
+  for (const [x, z, i] of [[H.P.x[0] + 0.1, -0.15, 0], [H.P.x[1] - 0.1, -0.15, 1], [H.P.x[0] + 0.1, -H.P.zd + 0.12, 2], [H.P.x[1] - 0.1, -H.P.zd + 0.12, 3], [1.05, -H.P.zd + 0.12, 4]]) {
+    const b = SM.makeBeam(POSTH, 'y', 0.13, woodM); b.position.set(x, PFL + POSTH / 2, z); pop(b, 9.38 + i * 0.07); beams.push(b); }
+  for (const [x, i] of [[-0.05, 0], [0.5, 1], [1.55, 2], [2.15, 3]]) { const b = SM.makeBeam(H.P.zd - 0.06, 'z', 0.12, woodM2); b.scale.y = 1.25; b.position.set(x, JY, -H.P.zd / 2 - 0.01); pop(b, T_ROOF + 0.1 + i * 0.07); }
+  for (const [z, i] of [[-0.15, 0], [-H.P.zd + 0.12, 1]]) { const b = SM.makeBeam(PW - 0.05, 'x', 0.14, woodM2); b.position.set(PX, XBY, z); pop(b, T_BEAM + i * 0.08); }
+  for (const [x, s, i] of [[H.P.x[0] + 0.33, 1, 0], [H.P.x[1] - 0.33, -1, 1]]) { const b = SM.makeBeam(0.62, 'y', 0.09, woodM2); b.rotation.z = s * 0.78; b.position.set(x, XBY - 0.27, -H.P.zd + 0.12); pop(b, T_BEAM + 0.12 + i * 0.06); }
   const ladder = SM.makeLadder(3.15); ladder.position.set(LADX, PFL, LADZ); pop(ladder, T_BEAM + 0.2);
   const ladderU = SM.makeLadder(3.2); ladderU.position.set((H.U.x[0] + H.U.x[1]) / 2, PFL, -0.6); ladderU.rotation.y = Math.PI / 2; pop(ladderU, 30.1);
   // cozy stuff (secret room)
   const rug = pop(SM.makeRug(0.75), 12.98); rug.position.set(0.85, PFL + 0.012, -1.05); rug.scale.set(1.2, 1, 1);
-  const beanbag = pop(SM.makeBeanbag(0x3a8ad8), 13.18); beanbag.position.set(0.0, PFL, -1.0); beanbag.rotation.y = 0.4;
-  const shelf = pop(SM.makeShelf(), 13.4); shelf.position.set(-0.12, PFL, -2.22);
+  const beanbag = pop(SM.makeBeanbag(0x3a8ad8), 13.18); beanbag.position.set(0.12, PFL, -0.62); beanbag.rotation.y = 0.4;
+  const shelf = pop(SM.makeShelf(), 13.4); shelf.position.set(-0.335, PFL, -1.45); shelf.rotation.y = Math.PI / 2;
   const lamp = pop(SM.makeFloorLamp(), 13.66); lamp.position.set(2.32, PFL, -0.55);
   const poster = pop(SM.makePoster(SM.makePosterTex('ПОДПИШИСЬ', (c, Wd, Ht) => { c.fillStyle = '#e8302a'; c.beginPath(); c.roundRect(80, 150, 240, 170, 40); c.fill(); c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(170, 190); c.lineTo(250, 235); c.lineTo(170, 280); c.fill(); c.fillStyle = '#1a1a1a'; c.font = '800 40px Mont'; c.textAlign = 'center'; c.fillText('и ставь ★', Wd / 2, 420); }, '#ffe9a8'), 0.55, 0.72), 13.85);
   poster.position.set(1.45, -1.45, -H.P.zd + 0.02);
   const garl = pop(new THREE.Group(), 14.0); { const pts = []; for (let i = 0; i <= 20; i++) { const u = i / 20; pts.push(V3(H.P.x[0] + 0.15 + (PW - 0.3) * u, H.P.y[1] - 0.32 - Math.sin(u * Math.PI * 3) ** 2 * 0.12, -H.P.zd + 0.05)); } garl.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.006, 4), sm(0x2a3a2a)));
     garl.userData.bulbs = []; for (let i = 0; i < 14; i++) { const u = (i + 0.5) / 14; const c = [0xff4a4a, 0xffd24a, 0x4ad8ff, 0x7aff6a][i % 4]; const m = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0 }); const b = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 6), m); b.position.set(H.P.x[0] + 0.15 + (PW - 0.3) * u, H.P.y[1] - 0.35 - Math.sin(u * Math.PI * 3) ** 2 * 0.12, -H.P.zd + 0.06); garl.add(b); garl.userData.bulbs.push(m); } }
   // stolen PCs pile + gaming room
-  const pileT = PCX.map(() => SM.screenCanvas()); const pile = pop(new THREE.Group(), T_CALL - 0.1, scene, T_GAME + 0.05); PCX.forEach((x, i) => { const p = SM.makePC(pileT[i]); p.position.set(i * 0.05, i * 0.42, 0); p.rotation.y = (i - 1) * 0.25; pile.add(p); }); pile.position.set(1.85, PFL, -0.55); pile.rotation.y = -0.3;
+  const pileT = PCX.map(() => SM.screenCanvas()); const pile = pop(new THREE.Group(), T_CALL - 0.1, scene, T_GAME + 0.05); PCX.forEach((x, i) => { const p = SM.makePC(pileT[i]); p.position.set(i * 0.05, i * 0.42, 0); p.rotation.y = (i - 1) * 0.25; pile.add(p); }); pile.position.set(2.1, PFL, -1.95); pile.rotation.y = -0.2;
   const gDesk = pop(SM.makeLongDesk(2.25, 0x2a2a30), T_GAME); gDesk.position.set(1.425, PFL, -H.P.zd + 0.38);
   const gT = GCH.map(() => SM.screenCanvas(320, 200)); const gpcs = GCH.map((x, i) => { const p = pop(SM.makePC(gT[i], 0x2a2a30), T_GAME + 0.1 + i * 0.1); p.position.set(x, PFL + 0.62, -H.P.zd + 0.35); p.userData.tower.position.x = i === 0 ? 0.36 : -0.36; return p; });
   const gch = GCH.map((x, i) => { const c = pop(SM.makeGamingChair([0xe8302a, 0x3ad84a, 0x2a8ad8][i]), 35.0 + i * 0.08); c.position.set(x, PFL, GCZ); c.rotation.y = Math.PI; return c; });
@@ -332,7 +333,9 @@ export async function init(renderer, W, Hh, Q) {
     const cut = new THREE.Mesh(new THREE.CircleGeometry(0.17, 24), sm(0xb84a4a)); cut.position.set(0, 0.3, 0.125); cut.scale.set(0.9, 1.5, 1); organs.add(cut); }
   const manPlastic = new THREE.Color(0xeadcc4);
   const teacher = new Char3D({ smooth: true, coat: '#8a4aa8', pants: '#e8b48a', skirt: '#3a3a5a', shoes: '#2a1a1a', sole: '#141010', coatLen: 0, hair: '#7a3a1a', skin: '#f0c09a', buttons: '#ffd21f' }); scene.add(teacher.group); teacher.group.scale.setScalar(TSC);
-  { const hm = sm(0x7a3a1a); const bun = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 12), hm); bun.position.set(0, 0.58, -0.2); teacher.head.add(bun); teacher.hair.scale.set(1.0, 0.8, 1.0);
+  { const hm = sm(0x7a3a1a); const bun = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 12), hm); bun.position.set(0, 0.6, -0.22); teacher.head.add(bun); teacher.hair.visible = false;
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.33, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.56), hm); dome.position.set(0, 0.31, -0.015); dome.rotation.x = -0.42; dome.scale.set(1.05, 1.1, 1.03); teacher.head.add(dome);
+    for (const sd of [-1, 1]) { const lock = new THREE.Mesh(new THREE.SphereGeometry(0.1, 14, 10), hm); lock.position.set(sd * 0.27, 0.36, 0.02); lock.scale.set(0.55, 1.1, 0.9); teacher.head.add(lock); }
     const gm = metal(0x1a1a1a, 0.3); for (const s of [-1, 1]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.012, 8, 20), gm); r.position.set(s * 0.12, 0.3, 0.31); teacher.head.add(r); } box(teacher.head, 0.08, 0.012, 0.012, gm, 0, 0.32, 0.32); }
   const pointer = new THREE.Group(); cyl(pointer, 0.008, 0.012, 0.6, sm(0xc89a5a), 0, -0.3, 0, 6); teacher.hands[0].add(pointer); pointer.rotation.x = Math.PI / 2; pointer.position.set(0, -0.045, -0.02);
   const chalk = box(teacher.hands[1], 0.02, 0.07, 0.02, sm(0xffffff), 0, -0.08, 0.03);
@@ -413,8 +416,8 @@ export async function init(renderer, W, Hh, Q) {
     } else if (ts < T_NOTICE) { // proud → flop on the beanbag
       pitStand(1.6, -1.0, 0); p = { armR: [0.5, 0.8, 0], elbowR: 1.4, armL: [0.5, 0.8, 0], elbowL: 1.4, head: [0, Math.sin(ts * 1.5) * 0.4, 0] }; f = { eyes: 'happy', mouth: 'grin' };
       if (ts > T_YAMA && ts < 12.98) { p = { armR: [1.2, 0.2, 0], elbowR: 0.2, armL: [0.2, 0.1, 0], head: [0, 0.4, 0] }; f = { eyes: 'open', mouth: 'frown', brow: 'flat' }; }
-      if (ts > 14.1) { const k = smooth(seg(ts, 14.1, 14.4)); place(hero, lerp(1.6, 0.02, k), PFL + 0.1 * k + Math.sin(k * Math.PI) * 0.2, lerp(-1.0, -0.85, k), 0.3 * k); p = k < 1 ? { ...LOUNGE, spine: [-0.45 * k, 0, 0], hipY: -0.62 * k } : LOUNGE; f = { eyes: 'happy', mouth: 'smile' }; }
-    } else if (ts < T_BIO) { place(hero, 0.02, PFL + 0.1, -0.85, 0.3); p = LOUNGE; f = { eyes: 'closed', mouth: 'smile' }; phonesHd.visible = true; blinkOK = false; }
+      if (ts > 14.1) { const k = smooth(seg(ts, 14.1, 14.4)); place(hero, lerp(1.6, 0.12, k), PFL + 0.1 * k + Math.sin(k * Math.PI) * 0.2, lerp(-1.0, -0.55, k), 0.3 * k); p = k < 1 ? { ...LOUNGE, spine: [-0.45 * k, 0, 0], hipY: -0.62 * k } : LOUNGE; f = { eyes: 'happy', mouth: 'smile' }; }
+    } else if (ts < T_BIO) { place(hero, 0.12, PFL + 0.1, -0.55, 0.3); p = LOUNGE; f = { eyes: 'closed', mouth: 'smile' }; phonesHd.visible = true; blinkOK = false; }
     else if (ts < T_DRESS) { // biology: sneak, grab, run
       const a = V3(-6.4, 0, -5.0), b = V3(-7.45, 0, -1.55);
       if (ts < 19.3) { const u = smooth(seg(ts, 17.55, 19.25)); const pp = a.clone().lerp(b, u); place(hero, pp.x, 0, pp.z, Math.atan2(b.x - a.x, b.z - a.z) * (1 - smooth(seg(ts, 18.9, 19.3))) + (-Math.PI / 2) * smooth(seg(ts, 18.9, 19.3))); p = TIPTOE(ts); f = { eyes: 'half', mouth: 'grin', brow: 'angry' }; }
@@ -424,10 +427,10 @@ export async function init(renderer, W, Hh, Q) {
       const P0 = V3(1.82, 0, -0.18); place(hero, P0.x, 0, P0.z, -2.4); const w = Math.sin(ts * 9);
       p = { armR: [1.4 + w * 0.2, 0.0, 0], elbowR: 0.7, armL: [1.3 - w * 0.2, 0.0, 0], elbowL: 0.8, spine: [0.15, 0, 0] }; f = { eyes: 'open', mouth: 'grin', brow: 'angry' };
       if (ts > T_SELF - 0.1) { const k = smooth(seg(ts, T_SELF - 0.1, T_SELF + 0.15)); hero.group.rotation.y = lerp(-2.4, -0.55, k); p = { armR: [0.3, 0.1, 0], armL: [1.3, 0.35, 0], elbowL: 1.4, spine: [0, 0, -0.08], head: [0, 0, -0.12] }; f = { eyes: 'open', mouth: 'smile' }; blinkOK = false; }
-    } else if (ts < T_WARN) { place(hero, 0.02, PFL + 0.1, -0.85, 0.3); p = LOUNGE; f = { eyes: 'happy', mouth: 'grin' }; phonesHd.visible = true; }
+    } else if (ts < T_WARN) { place(hero, 0.12, PFL + 0.1, -0.55, 0.3); p = LOUNGE; f = { eyes: 'happy', mouth: 'grin' }; phonesHd.visible = true; }
     else if (ts < T_BORE2) { // «не повторяйте!» finger wag
       pitStand(1.75, -0.9, 0); const wg = Math.sin(ts * 14) * 0.35; p = { armR: [1.95, 0.0, 0], elbowR: 1.3, armL: [0.25, 0.1, 0], spine: [0.08, 0, 0], head: [0.05, wg * 0.3, 0] }; hero.arms[0].rotation.y += wg; f = { eyes: 'open', mouth: talk(ts), brow: 'angry' };
-    } else if (ts < 27.72) { place(hero, 0.02, PFL + 0.1, -0.85, 0.3); p = { ...LOUNGE, armR: [0.4, 0.4, 0], elbowR: 0.4, armL: [0.4, 0.4, 0], elbowL: 0.4, head: [0.1, Math.sin(ts * 0.8) * 0.3, 0] }; f = { eyes: 'half', mouth: 'flat', brow: 'flat' }; blinkOK = false; }
+    } else if (ts < 27.72) { place(hero, 0.12, PFL + 0.1, -0.55, 0.3); p = { ...LOUNGE, armR: [0.4, 0.4, 0], elbowR: 0.4, armL: [0.4, 0.4, 0], elbowL: 0.4, head: [0.1, Math.sin(ts * 0.8) * 0.3, 0] }; f = { eyes: 'half', mouth: 'flat', brow: 'flat' }; blinkOK = false; }
     else if (ts < T_SNEAK) { // tunnel → up shaft
       shovel.visible = true; const hx = heroTunX(ts);
       if (ts < T_TUN) { const k = smooth(seg(ts, 27.72, T_TUN)); place(hero, lerp(0.6, 2.3, k), PFL, -0.6, Math.PI / 2); p = walkPose(ts * 9, 0.4); f = { eyes: 'open', mouth: 'grin', brow: 'angry' }; }
@@ -445,7 +448,7 @@ export async function init(renderer, W, Hh, Q) {
       else { pos = HOLE.clone(); pos.y = lerp(0, -1.3, easeIn(ph(0.85, 1))); p = { armR: [1.35, 0.25, 0], elbowR: 0.9, armL: [1.35, 0.25, 0], elbowL: 0.9 }; f = { eyes: 'squeeze', mouth: 'grin' }; carryPC.visible = true; }
       place(hero, pos.x, pos.y, pos.z, ry); if (ts > 32.55) hero.group.visible = false;
     } else if (ts < T_GAME + 0.3) { // calling friends
-      pitStand(1.55, -0.6, 0.2); phone.visible = ts < T_FR + 0.2; p = { armR: [1.2, 0.2, 0], elbowR: 1.9, armL: [0.3, 0.1, 0], head: [0.25, 0, 0] }; f = { eyes: 'open', mouth: talk(ts), brow: null };
+      pitStand(1.5, -0.4, 0.2); phone.visible = ts < T_FR + 0.2; p = { armR: [1.2, 0.2, 0], elbowR: 1.9, armL: [0.3, 0.1, 0], head: [0.25, 0, 0] }; f = { eyes: 'open', mouth: talk(ts), brow: null };
       if (ts > T_FR + 0.2) { p = { armR: [2.6, 0.4, 0], elbowR: 0.5 + Math.sin(ts * 14) * 0.4, armL: [0.3, 0.1, 0], head: [0, 0.6, 0] }; f = { eyes: 'happy', mouth: 'grin' }; hero.group.rotation.y = 0.9; }
     } else { // gaming
       const x = GCH[1]; const sw = smooth(seg(ts, T_GROOM - 0.05, T_GROOM + 0.3)); const ry = lerp(Math.PI, 0, sw); place(hero, x, PFL + 0.05 + 0.03, GCZ, ry); gch[1].rotation.y = ry;
@@ -503,9 +506,9 @@ export async function init(renderer, W, Hh, Q) {
     place(k2, -1.05, SEATY, -2.4, -Math.PI / 2); { const sl = Math.sin(ts * 1.6) * 0.04; k2.pose({ ...SIT, armR: [1.3, 0.35, 0], elbowR: 2.0, armL: [1.3, 0.35, 0], elbowL: 2.0, spine: [0.65 + sl, 0, 0], head: [0.5, 0.3, 0] }); k2.setFace({ eyes: 'closed', mouth: Math.sin(ts * 1.6) > 0 ? 'o' : 'flat' }); }
     // friends
     for (const [c, i] of [[f1, 0], [f2, 1]]) { c.group.visible = ts > T_FR - 0.05; if (!c.group.visible) continue; let p = {}, f = { eyes: 'open', mouth: 'grin' };
-      const t0 = T_FR + i * 0.25, arr = 34.3 + i * 0.25; const spot = i ? V3(0.25, PFL, -0.45) : V3(2.05, PFL, -0.45);
-      if (ts < arr) { const x = lerp(6.8, spot.x + (i ? 1.8 : 0), smooth(seg(ts, t0, arr))); place(c, x, PFL, -0.6, -Math.PI / 2); p = { ...walkPose(ts * 12 + i, 0.4), spine: [0.6, 0, 0], kneeR: 0.9, kneeL: 0.9, hipY: -0.22, head: [-0.5, 0, 0] }; f = { eyes: 'happy', mouth: 'grin' };
-        if (i === 1 && ts > 34.1) { const k = smooth(seg(ts, 34.1, arr)); place(c, lerp(spot.x + 1.8, spot.x, k), PFL, -0.6, -Math.PI / 2); p = walkPose(ts * 12, 0.45); } }
+      const t0 = T_FR + i * 0.25, arr = 34.3 + i * 0.25; const spot = i ? V3(0.7, PFL, -1.15) : V3(2.15, PFL, -1.0);
+      if (ts < arr) { const x = lerp(6.8, spot.x + (i ? 1.8 : 0), smooth(seg(ts, t0, arr))); place(c, x, PFL, -1.0, -Math.PI / 2); p = { ...walkPose(ts * 12 + i, 0.4), spine: [0.6, 0, 0], kneeR: 0.9, kneeL: 0.9, hipY: -0.22, head: [-0.5, 0, 0] }; f = { eyes: 'happy', mouth: 'grin' };
+        if (i === 1 && ts > 34.1) { const k = smooth(seg(ts, 34.1, arr)); place(c, lerp(spot.x + 1.8, spot.x, k), PFL, lerp(-1.0, spot.z, k), -Math.PI / 2); p = walkPose(ts * 12, 0.45); } }
       else if (ts < 35.0) { place(c, spot.x, PFL, spot.z, 0); p = { armR: [2.7, 0.4, 0], elbowR: 0.3, armL: [2.7, 0.4, 0], elbowL: 0.3 }; f = { eyes: 'happy', mouth: 'grin' }; }
       else { const ci = i ? 0 : 2; const sw = smooth(seg(ts, T_GROOM - 0.05 + i * 0.06, T_GROOM + 0.3 + i * 0.06)); const ry = lerp(Math.PI, 0, sw); place(c, GCH[ci], PFL + 0.08, GCZ, ry); gch[ci].rotation.y = ry;
         pads[i + 1].visible = true; const tap = Math.sin(ts * 23 + i) * 0.06; p = { ...SIT, hipY: -0.33, armR: [1.1, 0.1, 0], elbowR: 1.4 + tap, armL: [1.1, 0.1, 0], elbowL: 1.4 - tap, spine: [0.15, 0, 0] }; f = { eyes: 'open', mouth: 'grin', brow: 'angry' };
