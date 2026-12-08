@@ -251,3 +251,19 @@ rim-alpha через `onBeforeCompile`, морковка-трубочка, уг�
 python3 sfx_snowman.py audio/snowman_voice.mp3 frames/snowman_mix.wav
 node render.js video --story stories/snowman --to 40 --w 1080 --h 1920 --q final --workers 3 --audio frames/snowman_mix.wav --out renders/snowman_1080x1920.mp4
 ```
+
+## Ролик «Бункер в лесу»
+
+`src/stories/forest.js` (сцена-разрез: хижина, погреб, фальшивый подвал с обрушаемым потолком, лаз за каменной стеной,
+настоящий бункер, медная труба до дупла дальнего дерева; тайминги по озвучке, камера), `forest_models.js` (лягушонок в жёлтом
+худи — `frogify()` поверх Char3D: широкая голова, 3D-глаза с веками, рот на текстуре; воины в шлемах с рогами, плащи, факелы,
+копья, ищейки с позами, бочки, рычаг, таран, дубовая дверь, хижина из брёвен, каменная стена на InstancedMesh, дерево с дуплом),
+`forest_hud.js` (субтитры, плашки, полоски «ШАНС»/«НЮХ», штампы, чек-лист в финале),
+`sfx_forest.py` (звук: стрелы, хлопок двери, стук по полу, лай, уксус, «апчхи», таран, обвал, огонь, кашель, дыхание через трубу).
+Приёмы: цепляющее начало — погоня, стрелы втыкаются в дерево и дверь, захлопнутая дверь, whip-переход в разрез, прыжок в люк,
+титр «СПРЯТАЛСЯ В ПОГРЕБЕ?!». Пасхалка «ПОДПИШИСЬ» — ящик в бункере. Отладка состояния — `--extra "st=30"`.
+
+```bash
+python3 sfx_forest.py audio/forest_voice.mp3 frames/forest_mix.wav
+node render.js video --story stories/forest --to 51.5 --w 1080 --h 1920 --q final --workers 4 --audio frames/forest_mix.wav --out renders/forest_1080x1920.mp4
+```

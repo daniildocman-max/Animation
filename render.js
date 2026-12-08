@@ -56,7 +56,7 @@ async function grab(page, t, fmt = 'jpeg') {
     const out = opt('out', path.join(ROOT, 'out.mp4'));
     const from = +opt('from', 0), to = +opt('to', 63.5);
     const workers = +opt('workers', 2);
-    const dir = path.join(ROOT, 'frames', 'seq'); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
+    const dir = path.join(ROOT, 'frames', opt('seq', 'seq')); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
     const n0 = Math.round(from * FPS), n1 = Math.round(to * FPS);
     let next = n0; const t0 = Date.now(); let done = 0;
     await Promise.all(Array.from({ length: workers }, async () => {
