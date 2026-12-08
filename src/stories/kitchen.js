@@ -263,7 +263,7 @@ export async function init(renderer, W, Hh, Q) {
     for (const x of [0.75, 2.2, 3.6, 4.85]) { box(BUNK, 0.12, 2.1, 0.12, sm(0x8a5a32), x, -2.35, -2.85); box(BUNK, 0.12, 0.12, 2.95, sm(0x8a5a32), x, -1.36, -1.47); } }
   const pops = []; const pop = (obj, t0, t1 = 99, parent = scene) => { parent.add(obj); pops.push({ obj, t0, t1, s: obj.scale.clone() }); return obj; };
   const tvC = document.createElement('canvas'); tvC.width = 256; tvC.height = 160; const tvT = new THREE.CanvasTexture(tvC); tvT.colorSpace = THREE.SRGBColorSpace;
-  const bean = pop(makeBeanbag(0xff7a2a), 3.62, 29.2); bean.position.set(2.5, FLB, -1.3);
+  const beanM = makeBeanbag(0xff7a2a); beanM.scale.set(0.82, 0.78, 0.82); const bean = pop(beanM, 3.62, 29.2); bean.position.set(2.5, FLB, -1.3);
   const crTV = pop(makeCrate(0.6, 0.42, 0.45, null), 3.68, 29.1); crTV.position.set(3.55, FLB, -2.4); crTV.rotation.y = -0.35;
   const tv = pop(makeTV(tvT), 3.75, 29.05); tv.position.set(3.55, FLB + 0.42, -2.4); tv.rotation.y = -0.45;
   const brug = pop(makeRug(), 3.6, 29.3); brug.position.set(2.6, FLB + 0.045, -1.2);
@@ -342,7 +342,8 @@ export async function init(renderer, W, Hh, Q) {
   const place = (ch, x, y, z, ry) => { ch.group.position.set(x, y, z); ch.group.rotation.set(0, ry, 0); };
   const blink = (t, ph = 0) => ((t + ph) % 3.1) < 0.11;
   const SIT = { legR: [1.4, 0.12], legL: [1.4, 0.16], kneeR: 1.45, kneeL: 1.45, hipY: -0.4 };
-  const SLUMP = { legR: [1.25, 0.25], legL: [1.25, 0.3], kneeR: 0.9, kneeL: 0.9, hipY: -0.52, spine: [-0.35, 0, 0], head: [0.25, 0, 0] };
+  const SLUMP = { legR: [1.4, 0.22], legL: [1.4, 0.3], kneeR: 1.15, kneeL: 1.1, footR: -0.3, footL: -0.3, hipY: -0.4, spine: [-0.4, 0, 0], head: [0.3, 0, 0] };
+  const SEAT = FLB + 0.09, SZ = -1.38; // root height / z while sunk into the beanbag
   const DIG = (ts, fwd = 0) => { const sw = Math.sin(ts * 13); return { spine: [0.4 + sw * 0.12, 0, 0], armR: [0.95 + sw * 0.4, 0.15, 0], elbowR: 0.5, armL: [0.75 + sw * 0.4, -0.05, 0], elbowL: 0.7, kneeR: 0.5, kneeL: 0.5, hipY: -0.1, legR: [0.35 + fwd, 0.08], legL: [0.45, 0.08], head: [0.1, 0, 0] }; };
   const shY = (ts) => lerp(-0.75, FLB, smooth(seg(ts, T_SH0 + 0.05, T_SH1)));
   const tunX = (ts) => lerp(-3.3, 0.45, smooth(seg(ts, T_SH1 + 0.05, T_TU1)));
@@ -377,7 +378,7 @@ export async function init(renderer, W, Hh, Q) {
       if (ts > T_BU1) { const k = seg(ts, T_BU1, T_FLOP); place(hero, lerp(1.55, 2.4, k), Math.sin(k * Math.PI) * 0.08, lerp(-0.9, -1.05, k), 1.0); hero.group.position.y = FLB + Math.sin(k * Math.PI) * 0.08; p = walkPose(ts * 14, 0.6, 0.5); f = { eyes: 'happy', mouth: 'grin' }; }
     } else if (ts < T_STUFFY) {
       if (ts < 5.1 || ts > 14.3) { // chill on the beanbag
-        const k = smooth(seg(ts, T_FLOP, 4.25)); place(hero, 2.5, FLB + lerp(0.1, 0.62, k) + Math.sin(k * Math.PI) * 0.25, -1.15, lerp(1.0, 0.25, k)); p = { ...SLUMP, armR: [0.9, 0.25, 0], elbowR: 1.2, armL: [0.9, 0.25, 0], elbowL: 1.2 }; pad.visible = ts > 4.25; f = { eyes: 'happy', mouth: 'grin' };
+        const k = smooth(seg(ts, T_FLOP, 4.25)); place(hero, 2.5, lerp(FLB + 0.1, SEAT, k) + Math.sin(k * Math.PI) * 0.4, lerp(-1.15, SZ, k), lerp(1.0, 0.25, k)); p = { ...SLUMP, armR: [0.9, 0.25, 0], elbowR: 1.2, armL: [0.9, 0.25, 0], elbowL: 1.2 }; pad.visible = ts > 4.25; f = { eyes: 'happy', mouth: 'grin' };
         if (ts > 4.5) { const bt = Math.sin(ts * 24) * 0.05; p.armR = [0.95 + bt, 0.25, 0]; p.armL = [0.95 - bt, 0.25, 0]; f = { eyes: 'open', mouth: Math.sin(ts * 3) > 0.4 ? 'grin' : 'smile', brow: 'angry' }; hero.look = [0.35, 0]; }
       } else if (ts > T_OUT - 0.05 && ts < 13.4) { // back upstairs: climb out, stuff pillows, motor
         if (ts < 8.95) { const u = seg(ts, T_OUT - 0.05, 8.7); const v = seg(ts, 8.6, 8.95); place(hero, lerp(HOLE.x, -2.4, smooth(v)), lerp(-1.3, 0, easeOut(u)), lerp(HOLE.z, -1.1, smooth(v)), lerp(0, 0.6, v)); p = { armR: [2.6, 0.3, 0], armL: [2.6, 0.3, 0], elbowR: 0.5, elbowL: 0.5, kneeR: 0.6 * (1 - v), kneeL: 0.6 * (1 - v) }; f = { eyes: 'open', mouth: 'smile', brow: 'angry' }; hero.look = [0.4, 0]; }
@@ -389,23 +390,23 @@ export async function init(renderer, W, Hh, Q) {
           if (ts > 12.85) { const u = seg(ts, 12.85, 13.35); hero.group.position.set(lerp(-2.3, HOLE.x, smooth(u)), (u < 0.5 ? Math.sin(u * Math.PI) * 0.3 : lerp(0.3, -1.6, (u - 0.5) * 2)), lerp(-1.4, HOLE.z, smooth(u))); hero.group.rotation.set(0, lerp(0.2, -2.3, u), 0); p = { armR: [2.8, 0.2, 0], armL: [2.8, 0.2, 0], legR: [0.3, 0.05], legL: [0.3, 0.05], kneeR: 0.5, kneeL: 0.5 }; } }
       } else hero.group.visible = false;
     } else if (ts < T_HUNGRY - 0.3) { // stuffy → vent
-      if (ts < 15.8) { place(hero, 2.5, FLB + 0.62, -1.15, 0.25); const fan = Math.sin(ts * 18); p = { ...SLUMP, armR: [0.7, 1.0, 0.0], elbowR: 1.3 + fan * 0.35, armL: [0.3, 0.6, 0], elbowL: 0.3 }; mag.visible = true; f = { eyes: 'half', mouth: 'open', brow: 'worried' }; if (ts > 15.2) f.mouth = Math.sin(ts * 9) > 0 ? 'open' : 'wavy'; blinkOK = false; }
-      else if (ts < 16.2) { const u = seg(ts, 15.8, 16.2); place(hero, lerp(2.5, 4.55, smooth(u)), FLB + lerp(0.62, 0, smooth(seg(ts, 15.8, 15.95))), lerp(-1.15, -2.25, u), 1.2); p = walkPose(ts * 14, 0.55, 0.4); f = { eyes: 'open', mouth: 'grin', brow: 'angry' }; }
+      if (ts < 15.8) { place(hero, 2.5, SEAT, SZ, 0.25); const fan = Math.sin(ts * 18); p = { ...SLUMP, armR: [0.7, 1.0, 0.0], elbowR: 1.3 + fan * 0.35, armL: [0.3, 0.6, 0], elbowL: 0.3 }; mag.visible = true; f = { eyes: 'half', mouth: 'open', brow: 'worried' }; if (ts > 15.2) f.mouth = Math.sin(ts * 9) > 0 ? 'open' : 'wavy'; blinkOK = false; }
+      else if (ts < 16.2) { const u = seg(ts, 15.8, 16.2); place(hero, lerp(2.5, 4.55, smooth(u)), lerp(SEAT + 0.05, FLB, smooth(seg(ts, 15.8, 15.95))), lerp(SZ, -2.25, u), 1.2); p = walkPose(ts * 14, 0.55, 0.4); f = { eyes: 'open', mouth: 'grin', brow: 'angry' }; }
       else if (ts < 17.4) { place(hero, 4.55, FLB, -2.25, 0.5); grinder.visible = ts < 17.0; const jit = Math.sin(ts * 60) * 0.03; p = { armR: [2.7 + jit, 0.35, 0], elbowR: 0.6, armL: [2.6, 0.2, 0], elbowL: 0.4, spine: [-0.15, 0, 0], head: [-0.4, 0, 0] }; f = { eyes: 'squeeze', mouth: 'grin', brow: 'angry' }; hero.look = [0, 0.5]; }
       else { const u = seg(ts, 17.4, 17.8); place(hero, lerp(4.55, 3.6, smooth(u)), FLB, lerp(-2.25, -1.3, smooth(u)), 0.0); p = ts < 17.8 ? walkPose(ts * 12, 0.45) : { armR: [0.4, 1.1, 0], elbowR: 0.4, armL: [0.4, 1.1, 0], elbowL: 0.4, spine: [-0.12 + Math.sin(ts * 3) * 0.04, 0, 0], head: [-0.25, 0, 0] }; f = ts < 17.8 ? { eyes: 'open', mouth: 'smile' } : { eyes: 'closed', mouth: 'o' }; blinkOK = false; if (ts > 18.4) f = { eyes: 'happy', mouth: 'grin' }; }
     } else if (ts < T_DRILL) { // hungry, slumped
-      place(hero, 2.5, FLB + 0.58, -1.15, 0.25); const gr = Math.sin(ts * 30) * 0.02 * (Math.sin(ts * 2.2) > 0.3 ? 1 : 0); p = { ...SLUMP, spine: [-0.45, 0, gr], head: [0.35, 0, 0.25], armR: [0.25, 0.7, 0], elbowR: 0.2, armL: [0.6, 0.05, 0], elbowL: 1.8 }; f = { eyes: 'half', mouth: 'wavy', brow: 'worried' }; blinkOK = false;
+      place(hero, 2.5, SEAT - 0.02, SZ, 0.25); const gr = Math.sin(ts * 30) * 0.02 * (Math.sin(ts * 2.2) > 0.3 ? 1 : 0); p = { ...SLUMP, spine: [-0.45, 0, gr], head: [0.35, 0, 0.25], armR: [0.25, 0.7, 0], elbowR: 0.2, armL: [0.6, 0.05, 0], elbowL: 1.8 }; f = { eyes: 'half', mouth: 'wavy', brow: 'worried' }; blinkOK = false;
     } else if (ts < T_LIFT) { // drill up into the fridge
-      const u = seg(ts, T_DRILL, 21.1); place(hero, lerp(2.5, 1.65, smooth(u)), FLB + lerp(0.58, 0, smooth(u)), lerp(-1.15, -2.2, smooth(u)), 0.3); if (ts < 21.1) { p = walkPose(ts * 14, 0.5, 0.4); f = { eyes: 'open', mouth: 'grin', brow: 'angry' }; }
+      const u = seg(ts, T_DRILL, 21.1); place(hero, lerp(2.5, 1.65, smooth(u)), lerp(SEAT, FLB, smooth(u)), lerp(SZ, -2.2, smooth(u)), 0.3); if (ts < 21.1) { p = walkPose(ts * 14, 0.5, 0.4); f = { eyes: 'open', mouth: 'grin', brow: 'angry' }; }
       else { drill.visible = true; const jit = Math.sin(ts * 70) * 0.025; p = { armR: [2.9 + jit, 0.1, 0], elbowR: 0.2, armL: [2.7, 0.05, 0], elbowL: 0.4, spine: [-0.18, 0, jit], head: [-0.45, 0, 0] }; f = { eyes: 'squeeze', mouth: 'grin', brow: 'angry' }; hero.look = [0, 0.5]; }
     } else if (ts < 24.4) { // pull the rope
       place(hero, 1.78, FLB, -2.22, 0.25); const pull = ts > T_ROPE - 0.1 && ts < 23.3 || ts > 23.85 && ts < 24.35; const ph = Math.sin(ts * 9) * (pull ? 1 : 0);
       p = { armR: [2.5 + ph * 0.35, 0.05, 0], elbowR: 0.6 - ph * 0.3, armL: [2.5 - ph * 0.35, 0.05, 0], elbowL: 0.6 + ph * 0.3, spine: [-0.1, 0, ph * 0.05], kneeR: 0.15, kneeL: 0.15, legR: [0.1, 0.08], legL: [-0.05, 0.08] }; f = { eyes: pull ? 'squeeze' : 'wide', mouth: pull ? 'grin' : 'o', brow: pull ? 'angry' : 'up' }; hero.look = [0, 0.4];
       if (ts > 24.1) { place(hero, 1.9, FLB, -1.9, 0.3); hCake.visible = true; p = { armR: [0.6, 0.2, 0], elbowR: 1.3, armL: [1.3, 0.2, 0], elbowL: 1.5 }; f = { eyes: 'happy', mouth: 'grin' }; }
     } else if (ts < T_PUN0 + 0.4) { // eat on the beanbag → mom lands → caught
-      place(hero, 2.5, FLB + 0.6, -1.15, 0.0); hCake.visible = ts < T_LAND + 0.15; const ch = Math.sin(ts * 14); p = { ...SLUMP, armL: [1.5 + ch * 0.12, 0.25, 0], elbowL: 1.9, armR: [0.5, 0.3, 0], elbowR: 1.4 }; f = { eyes: 'happy', mouth: ch > 0 ? 'chew' : 'smile' };
+      place(hero, 2.5, SEAT, SZ, 0.0); hCake.visible = ts < T_LAND + 0.15; const ch = Math.sin(ts * 14); p = { ...SLUMP, armL: [1.5 + ch * 0.12, 0.25, 0], elbowL: 1.9, armR: [0.5, 0.3, 0], elbowR: 1.4 }; f = { eyes: 'happy', mouth: ch > 0 ? 'chew' : 'smile' };
       if (ts > 26.4) { f = { eyes: 'open', mouth: 'chew', brow: 'up' }; hero.look = [-0.4, 0.35]; }
-      if (ts > T_LAND - 0.05) { const k = smooth(seg(ts, T_LAND - 0.05, T_LAND + 0.15)); hero.group.position.y = FLB + 0.6 + Math.sin(k * Math.PI) * 0.25; p = { ...SLUMP, armR: [1.8, 0.8, 0], elbowR: 1.6, armL: [1.8, 0.8, 0], elbowL: 1.6, spine: [-0.5, 0, 0], head: [-0.15, 0, 0] }; f = { eyes: 'wide', mouth: 'scream', brow: 'worried' }; blinkOK = false; hero.look = [-0.5, 0]; }
+      if (ts > T_LAND - 0.05) { const k = smooth(seg(ts, T_LAND - 0.05, T_LAND + 0.15)); hero.group.position.y = SEAT + Math.sin(k * Math.PI) * 0.25; p = { ...SLUMP, armR: [1.8, 0.8, 0], elbowR: 1.6, armL: [1.8, 0.8, 0], elbowL: 1.6, spine: [-0.5, 0, 0], head: [-0.15, 0, 0] }; f = { eyes: 'wide', mouth: 'scream', brow: 'worried' }; blinkOK = false; hero.look = [-0.5, 0]; }
       if (ts > T_CONG) { p = { ...SLUMP, armR: [0.6, 0.9, 0], elbowR: 2.2, armL: [0.6, 0.9, 0], elbowL: 2.2, spine: [-0.4, 0, Math.sin(ts * 40) * 0.03], head: [0.1, 0, 0] }; f = { eyes: 'wide', mouth: 'wavy', brow: 'worried' }; }
     } else { // punishment: homework at the desk
       place(hero, 2.75, FLB + 0.04, -1.85, 0); pencil.visible = true; const w = Math.sin(ts * 11); p = { ...SIT, armR: [1.25 + w * 0.05, 0.05, 0.1], elbowR: 0.75, armL: [1.0, 0.15, 0], elbowL: 1.3, spine: [0.25, 0, 0], head: [0.25, 0, 0] }; f = { eyes: 'half', mouth: 'frown', brow: 'worried' }; hero.look = [0, -0.35];
