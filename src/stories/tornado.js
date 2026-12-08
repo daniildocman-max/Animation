@@ -40,7 +40,9 @@ const T_HUGE = 0.8, T_STILL = 1.3, T_TOR = 1.76, T_RUN = 2.32, T_REW = 2.95, T_R
   T_DOWN = 24.4, T_SLIDE = 24.62, T_BOTTOM = 25.85, T_DEEP = 25.34, T_PLACE = 26.3, T_FAR = 27.98,
   T_STEP3 = 28.72, T_SIT = 29.44, T_POSE = 30.08, T_PHONE = 30.52, T_SUB = 31.34, T_TAP = 31.8,
   T_ABOVE = 32.72, T_RAGE = 33.3, T_TREES = 34.4, T_BLDG = 35.38, T_BELOW = 36.92, T_SAFE = 38.0,
-  T_20 = 38.84, T_BUZZ = 40.16, T_NOTE = 40.8, T_OUT = 42.76, T_STREET = 43.6, T_CONG = 44.32;
+  T_20 = 38.84, T_BUZZ = 40.16, T_NOTE = 40.8, T_OUT = 42.76, T_STREET = 44.3, T_CONG = 44.32;
+// leaving the station: stand up → run along the platform → step on escalator B → ride up (fast-forward) → step off
+const E0 = 41.45, E1 = 41.75, E2 = 42.8, E3 = 43.0, E4 = 44.15, T_CEL = 44.9;
 
 const stateT = (t) => (DBT ? DBT : t);
 const streetMode = (t) => t < 24.55 || t >= T_STREET;
@@ -130,8 +132,6 @@ const CK = [
   [39.25, [24.7, -10.55, 3.7], [24.45, -11.0, -2.75], 42],
   [40.3, [24.65, -10.6, 3.2], [24.45, -11.0, -2.75], 42],
   [41.0, [24.45, -10.75, 2.5], [24.5, -10.9, -2.75], 40],
-  [42.7, [24.45, -10.75, 2.35], [24.5, -10.9, -2.75], 40],
-  [43.85, [-5.6, 1.35, HZ + 5.6], [-5.4, 1.0, -1.0], 44, 'whip'],
   [44.35, [-5.8, 1.35, HZ + 5.1], [-5.6, 1.05, -0.4], 44],
   [45.4, [-6.9, 1.6, HZ + 7.6], [-6.0, 2.1, -2], 50],
   [48.0, [-7.9, 2.4, HZ + 11], [-6.2, 3.6, -4], 52],
@@ -148,13 +148,18 @@ function gagCam(t) {
   const up = [t, [tx + 1.5, 6.5, 14], [tx + 0.5, 7.5, -3], 52];
   return mixCam(run, up, smoother(seg(t, T_LIFT - 0.1, T_LIFT + 0.9)));
 }
-function escCam(t) {
-  const u = seg(t, T_OUT, T_STREET); const x = lerp(-0.4, -5.3, u), y = Math.max(escY(x) + ESC.off, 0);
-  return [t, [x + 1.7, y + 2.3, 4.6], [x - 0.2, y + 0.95, ESC.zB], 42];
+function exitPos(t) { // hero position while leaving the station
+  const zr = -1.05, zb = ESC.zA + 0.05;
+  if (t < E1) return [HB, FLOOR, BZ + 0.33, 0];
+  if (t < E2) { const u = seg(t, E1, E2); const x = lerp(HB, 9.8, smooth(u)); const z = x > 22.5 ? lerp(BZ + 0.33, zr, seg(HB - x, 0, 2)) : x > 11 ? zr : lerp(zb, zr, seg(x, 9.8, 11)); return [x, FLOOR, z, -Math.PI / 2 + 0.35]; }
+  if (t < E3) { const u = seg(t, E2, E3); const x = lerp(9.8, 9.0, u); return [x, Math.max(escY(x) + ESC.off * u, FLOOR), zb, lerp(-Math.PI / 2 + 0.35, -0.7, u)]; }
+  if (t < E4) { const u = smooth(seg(t, E3, E4)); const x = lerp(9.0, -5.3, u); return [x, escY(x) + ESC.off, zb, -0.7]; }
+  const u = seg(t, E4, T_STREET); const x = lerp(-5.3, -6.3, u); return [x, Math.max(escY(x) + ESC.off * (1 - u), 0), lerp(zb, -1.2, u), lerp(-0.7, -1.2, u)];
 }
+function exitCam(t) { const [x, y] = exitPos(t); const r = smooth(seg(t, E2, E3 + 0.2)) * (1 - smooth(seg(t, E4 - 0.3, E4 + 0.1))); const q = smooth(seg(t, E4 - 0.3, T_STREET)); return [t, [x + 0.5 - q * 1.4, y + 1.7 + r * 0.5, 5.2], [x - 0.1, y + 0.95, -2.5], 46]; }
 function camAt(t) {
-  if (t > 42.7 && t < 43.85) { const a = CK.find((k) => k[0] === 42.7), b = CK.find((k) => k[0] === 43.85);
-    if (t < 43.0) return mixCam(a, escCam(t), whipE(seg(t, 42.7, 43.0))); if (t < 43.55) return escCam(t); return mixCam(escCam(t), b, whipE(seg(t, 43.55, 43.85))); }
+  if (t > 41.3 && t < 44.35) { const a = CK.find((k) => k[0] === 41.0), b = CK.find((k) => k[0] === 44.35);
+    if (t < 41.85) return mixCam(a, exitCam(t), smoother(seg(t, 41.3, 41.85))); if (t < 44.05) return exitCam(t); return mixCam(exitCam(t), b, smoother(seg(t, 44.05, 44.35))); }
   if (t < T_REW) return hookCam(Math.min(t, 2.4));
   if (t < T_REW1) return CK[0];
   if (gagMode(t)) { if (t < T_TRY + 0.3) { const a = CK.find((k) => k[0] === 19.25), b = gagCam(T_TRY + 0.3); return mixCam(a, b, whipE(seg(t, 19.25, T_TRY + 0.3))); } return gagCam(t); }
@@ -456,7 +461,7 @@ export async function init(renderer, W, Hh, Q) {
       if (t < 28.2) { const u = seg(t, T_BOTTOM + 0.3, 28.2); const x = lerp(9.9, 23.3, smooth(u)); place(H, x, Math.abs(Math.sin(t * 14)) * 0.07, zp, Math.PI / 2 - 0.35); H.group.position.y += FLOOR; p = { ...walkPose(t * 14, 0.75, 1), head: [-0.1, -0.5, 0] }; f = { eyes: 'open', mouth: 'grin', brow: 'angry' }; blinkOK = false; }
       else if (t < 28.95) { place(H, 23.3, FLOOR, zp, 0.2); const k = seg(t, 28.2, 28.95); p = { spine: [0.35, 0, 0], armR: [0.4, 0.1, 0], elbowR: 0.4, armL: [0.4, 0.1, 0], elbowL: 0.4, kneeR: 0.3, kneeL: 0.3, hipY: -0.05, head: [-0.3, 0, 0] }; f = { eyes: 'closed', mouth: Math.sin(t * 16) > 0 ? 'open' : 'o' }; blinkOK = false; }
       else { const u = seg(t, 28.95, T_SIT - 0.1); const x = lerp(23.3, HB, u), z = lerp(zp, BZ + 0.35, u); place(H, x, FLOOR, z, lerp(2.4, Math.PI, u)); p = walkPose(t * 9, 0.4); if (u >= 1) { place(H, HB, SITY, BZ + 0.33, 0); p = SIT; } f = { eyes: 'open', mouth: 'smile' }; }
-    } else if (t < T_OUT) { // bench: pose, phone, subscribe, tornado above, sleep, notification
+    } else if (t < E1) { // bench: pose, phone, subscribe, tornado above, sleep, notification
       capHome.visible = false; place(H, HB, SITY, BZ + 0.33, 0); const k = smooth(seg(t, T_SIT, T_SIT + 0.25));
       p = { ...SIT, spine: [-0.08, 0, 0], armR: [0.3, 0.2, 0], armL: [0.3, 0.2, 0], hipY: lerp(-0.1, -0.4, k) }; f = { eyes: 'happy', mouth: 'smile' };
       if (t > 29.7) { const k2 = smooth(seg(t, 29.7, T_POSE)); p = { ...SIT, legR: [1.4, 0.05], legL: [1.75, -0.2], kneeL: 1.05, armR: [lerp(0.3, -0.35, k2), lerp(0.2, 1.2, k2), 0], elbowR: 0.35 * k2, armL: [lerp(0.3, -0.35, k2), lerp(0.2, 1.2, k2), 0], elbowL: 0.35 * k2, spine: [-0.16, 0, 0], head: [-0.1, 0, 0.14] }; f = { eyes: 'happy', mouth: 'grin' }; }
@@ -469,12 +474,16 @@ export async function init(renderer, W, Hh, Q) {
         phone.visible = true; const nod = Math.sin(t * 1.8) * 0.05; p = { ...SIT, spine: [-0.18, 0, 0.12], armR: [0.55, 0.12, 0.25], elbowR: 1.0, armL: [0.4, 0.3, 0.3], elbowL: 1.0, head: [0.25 + nod, 0.1, 0.35] }; f = { eyes: 'closed', mouth: Math.sin(t * 2.5) > 0 ? 'o' : 'blow' }; blinkOK = false;
         if (t > T_BUZZ + 0.15) { const k4 = smooth(seg(t, T_BUZZ + 0.15, T_BUZZ + 0.5)); p = { ...SIT, armR: [lerp(0.55, 1.05, k4), 0.12, 0.25], elbowR: lerp(1.0, 1.55, k4), armL: [0.75, 0.3, 0.3], elbowL: 1.4, spine: [0.04, 0, 0], head: [0.28, 0, 0] }; f = { eyes: t < 40.5 ? 'wide' : 'open', mouth: 'o', brow: 'up' }; }
         if (t > 41.4) { p.armL = [1.3, 0.5, 0]; p.elbowL = 1.4; p.head = [0.05, 0, 0.1]; f = { eyes: 'happy', mouth: 'grin' }; }
-        if (t > 42.2) { const k5 = smooth(seg(t, 42.2, T_OUT)); p = { ...SIT, hipY: lerp(-0.4, -0.1, k5), legR: [1.4 * (1 - k5), 0.1], legL: [1.4 * (1 - k5), 0.1], kneeR: 1.45 * (1 - k5), kneeL: 1.45 * (1 - k5), armR: [0.5, 0.2, 0], armL: [0.5, 0.2, 0] }; H.group.position.y = lerp(SITY, FLOOR, k5); f = { eyes: 'open', mouth: 'smile' }; } }
-    } else if (t < T_STREET) { // ride up the escalator (B), cautious
-      capHome.visible = false; const u = seg(t, T_OUT, T_STREET); const x = lerp(-0.4, -5.3, u); place(H, x, Math.max(escY(x) + ESC.off, 0), ESC.zB + 0.05, -0.7); p = { armR: [0.5, 0.3, 0], elbowR: 1.2, armL: [0.5, 0.3, 0], elbowL: 1.2, spine: [0.15, 0, 0], head: [-0.1, Math.sin(t * 3) * 0.4, 0], kneeR: 0.15, kneeL: 0.15, hipY: -0.03 }; f = { eyes: 'half', mouth: 'flat', brow: 'worried' };
+        if (t > E0) { const k5 = smooth(seg(t, E0, E1)); p = { ...SIT, hipY: lerp(-0.4, -0.1, k5), legR: [1.4 * (1 - k5), 0.1], legL: [1.4 * (1 - k5), 0.1], kneeR: 1.45 * (1 - k5), kneeL: 1.45 * (1 - k5), armR: [0.5, 0.2, 0], armL: [0.5, 0.2, 0] }; H.group.position.y = lerp(SITY, FLOOR, k5); f = { eyes: 'open', mouth: 'smile' }; } }
+    } else if (t < T_STREET) { // run to the escalator, ride up (fast-forward), step off
+      capHome.visible = false; phone.visible = false; const [x, y, z, ry] = exitPos(t); place(H, x, y, z, ry);
+      if (t < E2) { p = { ...walkPose(t * 11, 0.6, 1), head: [-0.05, 0.3, 0] }; H.group.position.y += Math.abs(Math.sin(t * 11)) * 0.05; f = { eyes: 'open', mouth: 'grin', brow: 'up' }; blinkOK = false; }
+      else if (t < E3) { p = walkPose(t * 7, 0.35); f = { eyes: 'open', mouth: 'smile' }; }
+      else if (t < E4) { p = { armR: [0.5, 0.3, 0], elbowR: 1.2, armL: [0.5, 0.3, 0], elbowL: 1.2, spine: [0.15, 0, 0], head: [-0.1, Math.sin(t * 3) * 0.4, 0], kneeR: 0.15, kneeL: 0.15, hipY: -0.03 }; f = { eyes: 'half', mouth: 'flat', brow: 'worried' }; }
+      else { p = { ...walkPose(t * 6, 0.3), spine: [0.2, 0, 0] }; f = { eyes: 'open', mouth: 'o', brow: 'up' }; }
     } else { // outside: tiptoe out, then celebrate
-      capHome.visible = false; const u = seg(t, T_STREET, T_CONG); const x = lerp(-5.0, -5.6, u), z = lerp(-1.6, 0.9, u); place(H, x, 0, z, lerp(-0.4, 0.1, u)); p = { ...walkPose(t * 6, 0.3), spine: [0.2, 0, 0], head: [-0.05, Math.sin(t * 4) * 0.7, 0] }; f = { eyes: 'open', mouth: 'o', brow: 'up' };
-      if (t > T_CONG) { const j = Math.abs(Math.sin((t - T_CONG) * 4.2)); const on = t < 46.3; place(H, -5.6, on ? j * 0.45 : 0, 0.9, 0); p = { armR: [2.8, 0.55, 0], elbowR: 0.2 + j * 0.3, armL: [2.8, 0.55, 0], elbowL: 0.2 + j * 0.3, legR: [0.3 * j, 0.15], legL: [0.3 * j, 0.15], kneeR: 0.5 * j, kneeL: 0.5 * j, head: [-0.15, 0, 0] }; f = { eyes: 'happy', mouth: 'grin' }; blinkOK = false;
+      capHome.visible = false; const u = seg(t, T_STREET, T_CEL); const x = lerp(-6.3, -5.6, u), z = lerp(-1.2, 0.9, u); place(H, x, 0, z, lerp(-0.4, 0.1, u)); p = { ...walkPose(t * 6, 0.3), spine: [0.2, 0, 0], head: [-0.05, Math.sin(t * 4) * 0.7, 0] }; f = { eyes: 'open', mouth: 'o', brow: 'up' };
+      if (t > T_CEL) { const j = Math.abs(Math.sin((t - T_CEL) * 4.2)); const on = t < 46.3; place(H, -5.6, on ? j * 0.45 : 0, 0.9, 0); p = { armR: [2.8, 0.55, 0], elbowR: 0.2 + j * 0.3, armL: [2.8, 0.55, 0], elbowL: 0.2 + j * 0.3, legR: [0.3 * j, 0.15], legL: [0.3 * j, 0.15], kneeR: 0.5 * j, kneeL: 0.5 * j, head: [-0.15, 0, 0] }; f = { eyes: 'happy', mouth: 'grin' }; blinkOK = false;
         if (!on) { p = { armR: [1.35, 0.35, 0], elbowR: 1.45, armL: [2.7, 0.5, 0], elbowL: 0.25, head: [0, 0, 0.12], spine: [0, 0, 0.05] }; f = { eyes: 'open', mouth: 'grin', brow: 'angry' }; blinkOK = true; } }
     }
     hero.hair.children.forEach((c, i) => (c.visible = !capHome.visible || (i > 0 && i < hero.hair.children.length - 4))); hero.hair.scale.set(1, capHome.visible ? 0.8 : 1, 1);
@@ -537,7 +546,7 @@ export async function init(renderer, W, Hh, Q) {
       // phone screen
       if (phone.visible) drawPhone(ts);
       // escalators
-      escA.userData.update(t * 0.7); escB.userData.update(-t * 0.7 + (ts > T_OUT && ts < T_STREET ? -(ts - T_OUT) * 4 : 0));
+      escA.userData.update(t * 0.7 + (ts > E3 && ts < T_STREET ? (exitPos(ts)[0] - 9.0) / 0.781 : 0)); escB.userData.update(-t * 0.7);
       torches.forEach((l) => (l.userData.glow.material.emissiveIntensity = stOn * 1.4)); hangs.forEach((l, i) => { l.userData.glow.material.emissiveIntensity = stOn * 1.6; l.rotation.z = ts > T_RAGE && ts < 38.5 ? Math.sin(t * 5 + i) * 0.06 : 0; });
       { const m = Math.floor(lerp(0, 20, smooth(seg(ts, T_20 + 0.2, 40.1)))); clock.userData.draw(ts < T_20 ? '12:' + String(5 + Math.floor((ts - 24) / 4) % 50).padStart(2, '0') : '12:' + String(9 + m).padStart(2, '0')); }
       // ---- particles: dust puffs (street wind + tornado base + ceiling dust) ----
@@ -558,7 +567,7 @@ export async function init(renderer, W, Hh, Q) {
       grade.uniforms.time.value = t;
       const warm = underground ? 0.12 : 0; grade.uniforms.tint.value.set(1 - st * 0.08 + warm * 0.6, 1 + st * 0.01 + warm * 0.1, 1 - st * 0.04 - warm * 0.4);
       grade.uniforms.sat.value = street ? lerp(1.12, 0.9, st) : 1.08; grade.uniforms.contrast.value = lerp(1.06, 1.12, st);
-      grade.uniforms.vhs.value = (t > T_REW - 0.02 && t < T_REW1) || (t > T_GREW && t < T_STEP2) ? 1 : 0;
+      grade.uniforms.vhs.value = (t > T_REW - 0.02 && t < T_REW1) || (t > T_GREW && t < T_STEP2) ? 1 : t > E3 + 0.05 && t < E4 - 0.05 ? 0.45 : 0;
       const flp = (tt, w = 0.1, a = 0.4) => Math.max(0, 1 - Math.abs(ts - tt) / w) * a;
       grade.uniforms.flash.value = fl + flp(T_STEP1, 0.08, 0.25) + flp(T_STEP2, 0.08, 0.25) + flp(T_STEP3, 0.08, 0.25) + flp(T_TAP, 0.08, 0.2) + flp(T_CONG, 0.1, 0.3);
       grade.uniforms.flashCol.value.set(1, 1, 1);

@@ -111,6 +111,7 @@ export class TornadoHUD extends HUDBase {
     { const k = win(0.05, 2.45); if (k > 0) { const sc = easeOutBack(clamp(k * 2.5), 2); this.text('НЕПОДВИЖНЫЙ', W / 2, Hh * 0.085, 88 * s, '#ffffff', { scale: sc, stroke: 0.17 }); this.text('ТОРНАДО?!', W / 2, Hh * 0.085 + 96 * s, 104 * s, '#ffd21f', { scale: easeOutBack(clamp(k * 2.5 - 0.3), 2), stroke: 0.17, rot: -0.03 }); } }
     if (t > 1.45 && t < 2.35) { const [x, y] = Hd(c.hero, 0.45); this.exclaim(x, y, seg(t, 1.45, 1.8), 0.9); }
     { const k = win(2.38, 2.98, 0.05); if (k > 0) { this.stamp('БЕГИТЕ!', k, '#e8302a', 0.27, 150, -0.1); this.speedLines(t, k); } }
+    if (t > 43.05 && t < 44.1) this.text('▶▶ ×20', W * 0.78, Hh * 0.06, 64 * s, '#ffffff', { alpha: Math.sin(t * 30) > -0.3 ? 1 : 0.4 });
     if ((t > 2.95 && t < 3.3) || (t > 23.45 && t < 23.78)) this.text('◀◀ ПЕРЕМОТКА', W / 2, Hh * 0.47, 80 * s, '#ffffff', { alpha: Math.sin(t * 30) > -0.3 ? 1 : 0.4 });
     // ---- signs: sky, wind, dust, trash ----
     { const k = win(3.4, 7.9); if (k > 0) this.text('ПРИЗНАКИ', W / 2, Hh * 0.07, 70 * s, '#ffffff', { scale: easeOutBack(clamp(k * 3), 2) }); }
@@ -155,8 +156,8 @@ export class TornadoHUD extends HUDBase {
     { const k = win(38.9, 40.25); if (k > 0) this.clockFace(W * 0.76, Hh * 0.33, k, 39.0, t); }
     { const k = win(39.0, 40.2); if (k > 0) { const [x, y] = Hd(c.hero, 0.1); this.zzz(x + 50 * s, y, t, k); } }
     if (t > 40.16 && t < 40.7) { const [x, y] = Hd(c.hero, -0.75); this.ringWaves(x, y, t, seg(t, 40.16, 40.3)); }
-    { const k = win(40.75, 42.7); this.notice(t, k); }
-    { const k = win(42.9, 43.6); if (k > 0) this.callout('МЕДЛЕННО', W * 0.5, Hh * 0.45, W * 0.42, Hh * 0.2, k, { size: 48, dot: false }); }
+    { const k = win(40.75, 41.8); this.notice(t, k); }
+    { const k = win(42.9, 43.9); if (k > 0) this.callout('МЕДЛЕННО', W * 0.5, Hh * 0.45, W * 0.42, Hh * 0.2, k, { size: 48, dot: false }); }
     // ---- outro ----
     { const k = win(T(44.32), 48.2); if (k > 0) { this.title('ВЫ ПЕРЕЖИЛИ', Hh * 0.08, k, 82, '#ffffff'); this.title('ТОРНАДО!', Hh * 0.08 + 96 * s, seg(t, 44.5, 44.8), 112, '#ffd21f'); this.confetti(t, 44.4, k); } }
     { const k = win(45.5, 48.2); if (k > 0) this.stamp('ВЫЖИЛ!', k, '#2a9a3a', 0.27, 120, -0.12); }
