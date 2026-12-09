@@ -76,15 +76,15 @@ export class GrenadeHUD extends HUDBase {
     if (c.sep > 0.5) this.tag('ВТОРАЯ МИРОВАЯ', c.sep * (t > 7.4 ? 1 : 0), '#f4e2b0', '#6a4a2a', 1700, 60);
     // ---- crafting ----
     { const k = win(8.9, 9.95); if (k > 0) { const [x, y] = sgP(); this.callout('РУЧНАЯ ГРАНАТА', x, y, x - 120 * s, y - 330 * s, k, { size: 44 }); } }
-    { const k = win(10.22, 11.95); if (k > 0) { const [x, y] = t < 10.7 ? P(V(0.64, -0.3, -1.17)) : sgP(); this.callout('ПЛАСТИЧНАЯ ВЗРЫВЧАТКА', x, y, W * 0.5, Hh * 0.2, k, { size: 42, color: '#ffe8a8' }); } }
-    if (t > 11.0 && t < 11.9) { const [x, y] = sgP(); this.text('ЛЕПИМ!', x + 150 * s, y - 120 * s, 54 * s, '#ffffff', { scale: easeOutBack(seg(t, 11.0, 11.2), 2), rot: Math.sin(t * 9) * 0.08, alpha: 1 - seg(t, 11.7, 11.9) }); }
-    for (const [t0, dx] of [[12.6, -1], [13.3, 1]]) if (t > t0 && t < t0 + 0.9) { const [x, y] = sgP(); this.dmg('+1', x + dx * 110 * s, y - 40 * s, seg(t, t0, t0 + 0.9), '#7ed957', 80); }
-    { const k = win(13.35, 14.2); if (k > 0) { const [x, y] = sgP(); this.text('×3', x, y - 200 * s, 120 * s, '#ffd21f', { scale: easeOutBack(clamp(k * 3), 2.5), rot: -0.08 }); } }
+    { const k = win(10.22, 11.95); if (k > 0) { const [x, y] = t < 10.7 ? P(V(0.62, -0.3, -1.17)) : P(c.ballW); this.callout('ПЛАСТИЧНАЯ ВЗРЫВЧАТКА', x, y, W * 0.5, Hh * 0.2, k, { size: 42, color: '#ffe8a8' }); } }
+    if (t > 11.0 && t < 11.9) { const [x, y] = P(c.ballW); this.text('ЛЕПИМ!', x + 150 * s, y - 120 * s, 54 * s, '#ffffff', { scale: easeOutBack(seg(t, 11.0, 11.2), 2), rot: Math.sin(t * 9) * 0.08, alpha: 1 - seg(t, 11.7, 11.9) }); }
+    for (const [t0, dx] of [[12.5, -1], [12.9, 0], [13.3, 1]]) if (t > t0 && t < t0 + 0.9) { const [x, y] = P(c.ballW); this.dmg('+1', x + dx * 110 * s, y - 40 * s, seg(t, t0, t0 + 0.9), '#7ed957', 80); }
+    { const k = win(13.35, 14.2); if (k > 0) { const [x, y] = P(c.ballW); this.text('×3', x, y - 200 * s, 120 * s, '#ffd21f', { scale: easeOutBack(clamp(k * 3), 2.5), rot: -0.08 }); } }
     { const k = win(14.84, 16.35); if (k > 0) { const v = lerp(0.33, 1, easeOut(seg(t, 14.9, 15.6))); this.bar(W / 2, Hh * 0.13, k, v, 'МОЩНОСТЬ', v > 0.9 ? '#ff3a2a' : '#ffd21f'); } }
     { const k = win(15.48, 16.4); if (k > 0) this.title('СУПЕРГРАНАТА!', Hh * 0.24, k, 96, '#ffd21f'); }
-    if (t > 14.8 && t < 16.35) { const [x, y] = sgP(); for (let i = 0; i < 5; i++) { const a = t * 2.2 + i * 1.256; const kk = Math.sin(((t * 1.3 + i * 0.2) % 1) * Math.PI); this.star(x + Math.cos(a) * 150 * s, y + Math.sin(a) * 90 * s, 26 * s * kk, '#ffd21f'); } }
+    if (t > 14.8 && t < 16.35) { const [x, y] = P(c.ballW); for (let i = 0; i < 5; i++) { const a = t * 2.2 + i * 1.256; const kk = Math.sin(((t * 1.3 + i * 0.2) % 1) * Math.PI); this.star(x + Math.cos(a) * 150 * s, y + Math.sin(a) * 90 * s, 26 * s * kk, '#ffd21f'); } }
     // ---- pin, throw, stick, boom ----
-    { const k = win(16.95, 17.65); if (k > 0) { const [x, y] = sgP(); this.callout('ЧЕКА', x - 30 * s, y - 40 * s, x - 260 * s, y - 220 * s, k, { size: 44 }); } }
+    { const k = win(16.95, 17.65); if (k > 0) { const [x, y] = P(c.pullW); this.callout('ЧЕКА', x, y, x - 260 * s, y - 220 * s, k, { size: 44 }); } }
     if (t > 17.25 && t < 17.8) { const [x, y] = sgP(); this.text('ДЗИНЬ', x - 180 * s, y - 60 * s, 46 * s, '#ffffff', { alpha: 1 - seg(t, 17.6, 17.8), rot: -0.15, scale: easeOutBack(seg(t, 17.25, 17.4), 2) }); }
     { const k = win(19.0, 19.42, 0.05); if (k > 0) { const [x, y] = sgP(); this.callout('ПРИЛИПЛА!', x, y, x - 160 * s, y - 260 * s, k, { size: 44, color: '#ffe8a8' }); } }
     if (t > 19.4 && t < 20.3) { const [x, y] = P(V(1.1, 1.8, -9.6)); this.burst(x, y, 260 * s, seg(t, 19.4, 20.25), '#ffd21f', 'БА-БАХ!'); }

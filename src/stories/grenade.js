@@ -12,7 +12,7 @@ import { clamp, lerp, seg, smooth, smoother, easeIn, easeOut, easeOutBack, wobbl
 import { Char3D, walkPose, mixPose } from '../char3d.js';
 import * as TX from '../tex.js';
 import { GrenadeHUD } from './grenade_hud.js';
-import { V3, sm, metal, box, cyl, shadowAll, makeStar, makeTank, tankUpdate, makeGrenade, makePutty, makePuttyBlock, makeCrate, makeSandbag, makeCannon, makeTree } from './grenade_models.js';
+import { V3, sm, metal, box, cyl, shadowAll, makeStar, makeTank, tankUpdate, makeGrenade, makePutty, makePuttyBlock, makeCrate, makeSandbag, makeCannon, makeTree, makeStick, makePull, STICK } from './grenade_models.js';
 
 export const DURATION = 31.0;
 const QS = new URLSearchParams(location.search);
@@ -23,13 +23,18 @@ const DBT = +QS.get('st') || 0;
 const TFL = -1.2, TRX = 3.5, TBZ = -1.5; // trench floor, half length, back wall
 const FY = TFL + 0.05;                   // feet height in the trench
 const CT = TFL + 0.85;                   // top of the crate stack
-const W0 = V3(0.78, CT + 0.085, -0.98);  // supergrenade work spot on the crate
-const G2R = V3(1.03, CT + 0.06, -0.88), G3R = V3(1.05, CT + 0.06, -1.13), PBR = V3(0.64, CT + 0.04, -1.17);
+const SGS = 1.3; // supergrenade scale
+const W0 = V3(0.78, CT + (STICK.half + 0.03) * SGS, -0.98); // stick grenade standing on the crate (handle centre)
+const LY = V3(0.76, CT + 0.032 * SGS, -0.98);                // stick grenade lying on the crate at the start
+const B0 = W0.clone().add(V3(0, STICK.ballY * SGS, 0));      // putty ball centre
+const G2R = V3(1.03, CT + 0.06, -0.88), G3R = V3(1.05, CT + 0.06, -1.13), G4R = V3(0.64, CT + 0.06, -0.85), PBR = V3(0.62, CT + 0.04, -1.17);
+// grenades around the putty ball (SG local): left, front, right
+const ATT = [-1.15, 0, 1.15].map((a) => ({ p: V3(Math.sin(a) * 0.128, STICK.ballY - 0.01, Math.cos(a) * 0.128), ry: a - Math.PI / 2 }));
 const T1X = 0.6, T2P = V3(5.4, 0, -18.5);
 
 // ---------- key times (voice) ----------
 const T_REL0 = 1.38, T_HIT0 = 2.38, T_LAND0 = 2.9, T_EXP0 = 3.1, T_DUCK = 4.45, T_THINK = 4.92, T_SEP0 = 5.68, T_SEP1 = 8.42,
-  T_PICK = 8.55, T_PUTTY = 10.15, T_KNEAD = 10.7, T_MORE = 12.12, T_G2 = 12.6, T_G3 = 13.3, T_SUPER = 13.98, T_LIFT = 14.3, T_TURN = 16.35,
+  T_PICK = 8.55, T_PUTTY = 10.15, T_KNEAD = 10.7, T_MORE = 12.12, T_G2 = 12.5, T_G4 = 12.9, T_G3 = 13.3, T_SUPER = 13.98, T_LIFT = 14.3, T_TURN = 16.35,
   T_PIN = 16.84, T_PINOUT = 17.2, T_WIND = 17.4, T_REL = 17.95, T_STICK = 19.0, T_BOOM = 19.4, T_HEAVY = 20.92, T_REL2 = 21.1, T_STICK2 = 22.1, T_BOOM2 = 22.32,
   T_CMP = 23.36, T_CANNON = 24.0, T_EQ = 25.24, T_FIRE = 25.8, T_SUB = 27.86;
 const stateT = (t) => (DBT ? DBT : t);
@@ -65,10 +70,10 @@ const CK = [
   [5.6, [0.55, -0.2, 3.1], [-0.3, -0.55, -1.0], 46],
   [8.3, [0.45, -0.25, 3.3], [-0.45, -0.5, -1.0], 46],
   [8.75, [0.75, 0.3, 2.5], [0.45, -0.08, -1.0], 40, 'whip'],
-  [11.9, [0.9, 0.28, 2.3], [0.5, -0.1, -1.0], 39],
-  [13.9, [0.85, 0.3, 2.35], [0.5, -0.08, -1.0], 39],
-  [14.45, [0.55, 0.1, 2.9], [0.15, 0.05, -1.0], 44],
-  [16.3, [0.5, 0.15, 2.6], [0.15, 0.15, -1.0], 43],
+  [11.9, [0.9, 0.36, 2.4], [0.5, 0.0, -1.0], 40],
+  [13.9, [0.85, 0.38, 2.45], [0.5, 0.02, -1.0], 40],
+  [14.45, [0.55, 0.4, 3.3], [0.15, 0.35, -1.0], 46],
+  [16.3, [0.5, 0.45, 3.0], [0.15, 0.45, -1.0], 45],
   [16.8, [1.3, 1.25, -3.5], [0.1, 0.35, -1.0], 40, 'whip'],
   [17.85, [1.45, 1.3, -3.8], [0.1, 0.4, -1.0], 40],
   [18.35, [1.9, 1.3, -3.4], [0.7, 1.2, -8.0], 44],
@@ -181,14 +186,13 @@ export async function init(renderer, W, Hh, Q) {
   // grenades
   const g0 = makeGrenade(); scene.add(g0);
   const SG = new THREE.Group(); scene.add(SG);
-  const c1 = makeGrenade(); SG.add(c1); const putty = makePutty(); putty.position.set(0, -0.005, 0); SG.add(putty);
-  const c2 = makeGrenade(); c2.position.set(-0.125, 0.0, 0.015); c2.rotation.z = 0.85; SG.add(c2);
-  const c3 = makeGrenade(); c3.position.set(0.125, 0.0, -0.01); c3.rotation.z = -0.85; SG.add(c3);
-  c2.userData.ring.visible = false; c3.userData.ring.visible = false;
-  const g2 = makeGrenade(), g3 = makeGrenade(); scene.add(g2); scene.add(g3); g2.userData.ring.visible = false; g3.userData.ring.visible = false;
+  const stick = makeStick(); SG.add(stick); const putty = makePutty(0xeeeae0); putty.position.set(0, STICK.ballY, 0); SG.add(putty);
+  const pull = makePull(); pull.position.set(0, -STICK.half - 0.03, 0); SG.add(pull);
+  const [c2, c4, c3] = ATT.map((a) => { const g = makeGrenade(); g.position.copy(a.p); g.rotation.set(0, a.ry, 0); SG.add(g); return g; });
+  const g2 = makeGrenade(), g3 = makeGrenade(), g4 = makeGrenade(); for (const g of [g2, g3, g4]) { g.scale.setScalar(SGS); scene.add(g); }
   const pblock = makePuttyBlock(); scene.add(pblock);
-  const ringFree = c1.userData.ring.clone(); scene.add(ringFree);
-  const SG2 = SG.clone(); scene.add(SG2);
+  const ringFree = makePull(); scene.add(ringFree);
+  const SG2 = SG.clone(); SG2.scale.setScalar(SGS); scene.add(SG2);
   const spareG = [0, 1].map((i) => { const g = makeGrenade(); g.position.set(0.68 + i * 0.12, CT + 0.06, -0.86 - i * 0.02); g.rotation.set(0, 0.3 + i, Math.PI / 2); scene.add(g); return g; });
 
   // ---------- characters ----------
@@ -283,22 +287,23 @@ export async function init(renderer, W, Hh, Q) {
       const PR = V3(0, -1, 0), PRo = V3(0.2, -1, 0.6);
       const SHOW = () => Lc(-0.12, 1.42, 0.42);
       if (ts < 10.2) { // pick the grenade, show it, put it back
-        if (ts < 8.8) { iks.push([0, W0.clone().add(V3(0, 0.03, 0)), PRo, smooth(seg(ts, T_PICK, 8.8))]); }
-        else if (ts < 9.95) { const k = smooth(seg(ts, 8.8, 9.15)); const tg = W0.clone().add(V3(0, 0.03, 0)).lerp(SHOW(), k); iks.push([0, tg, PRo, 1]); H.sg = true; f = { eyes: 'happy', mouth: 'grin', brow: null }; p.spine = [lerp(0.32, 0.05, k), 0, 0]; p.head = [lerp(0.25, 0.1, k), 0, 0]; }
-        else { const k = smooth(seg(ts, 9.95, T_PUTTY)); iks.push([0, SHOW().lerp(W0.clone().add(V3(0, 0.03, 0)), k), PRo, 1]); H.sg = ts < T_PUTTY - 0.02; p.spine = [lerp(0.05, 0.32, k), 0, 0]; }
+        if (ts < 8.8) { iks.push([0, LY.clone(), PRo, smooth(seg(ts, T_PICK, 8.8))]); }
+        else if (ts < 9.95) { const k = smooth(seg(ts, 8.8, 9.15)); const tg = LY.clone().lerp(SHOW(), k); iks.push([0, tg, PRo, 1]); H.sg = true; f = { eyes: 'happy', mouth: 'grin', brow: null }; p.spine = [lerp(0.32, 0.05, k), 0, 0]; p.head = [lerp(0.25, 0.1, k), 0, 0]; }
+        else { const k = smooth(seg(ts, 9.95, T_PUTTY)); iks.push([0, SHOW().lerp(W0.clone(), k), PRo, 1]); H.sg = ts < T_PUTTY - 0.02; p.spine = [lerp(0.05, 0.32, k), 0, 0]; }
         if (ts > 9.6) f = { eyes: 'open', mouth: 'grin', brow: 'angry' };
       } else if (ts < T_KNEAD) { // fetch the putty
-        const k1 = smooth(seg(ts, T_PUTTY, 10.4)), k2 = smooth(seg(ts, 10.4, T_KNEAD - 0.02)); const a = W0.clone().add(V3(0, 0.03, 0)), b = PBR.clone().add(V3(0, 0.03, 0)), c = W0.clone().add(V3(0.0, 0.13, 0.02));
+        const k1 = smooth(seg(ts, T_PUTTY, 10.4)), k2 = smooth(seg(ts, 10.4, T_KNEAD - 0.02)); const a = W0.clone(), b = PBR.clone().add(V3(0, 0.03, 0)), c = B0.clone().add(V3(0.0, 0.08, 0.03));
         iks.push([0, k2 > 0 ? b.clone().lerp(c, k2) : a.clone().lerp(b, k1), PRo, 1]); H.pb = ts > 10.4;
       } else if (ts < T_MORE) { // knead the putty around the grenade
-        const ph = Math.sin((ts - T_KNEAD) * 11); const top = W0.clone().add(V3(0, 0.12, 0));
+        const ph = Math.sin((ts - T_KNEAD) * 11); const top = B0.clone().add(V3(0, 0.1, 0));
         iks.push([0, top.clone().add(V3(-0.02, Math.max(0, ph) * 0.05, 0.08)), PRo, 1]); iks.push([1, top.clone().add(V3(0.04, Math.max(0, -ph) * 0.05, -0.07)), V3(0.3, -1, -0.5), smooth(seg(ts, T_KNEAD, T_KNEAD + 0.2))]);
         f = { eyes: 'half', mouth: 'grin', brow: 'angry' }; if (ts > 11.5) f = { eyes: 'happy', mouth: 'grin', brow: null };
       } else if (ts < T_SUPER) { // two more grenades
-        const top = W0.clone().add(V3(0, 0.12, 0)); const A2 = W0.clone().add(V3(-0.15, 0.02, 0.06)), A3 = W0.clone().add(V3(0.15, 0.02, 0.06));
-        let tg;
-        if (ts < T_G2) { const k1 = smooth(seg(ts, T_MORE, 12.35)), k2 = smooth(seg(ts, 12.35, T_G2)); tg = k2 > 0 ? G2R.clone().add(V3(0, 0.03, 0)).lerp(A2, k2) : top.clone().lerp(G2R.clone().add(V3(0, 0.03, 0)), k1); H.g2 = ts > 12.35; }
-        else if (ts < T_G3) { const k1 = smooth(seg(ts, T_G2 + 0.05, 12.95)), k2 = smooth(seg(ts, 12.95, T_G3)); tg = k2 > 0 ? G3R.clone().add(V3(0, 0.03, 0)).lerp(A3, k2) : A2.clone().lerp(G3R.clone().add(V3(0, 0.03, 0)), k1); H.g3 = ts > 12.95; }
+        const top = B0.clone().add(V3(0, 0.1, 0)); const [A2, A4, A3] = ATT.map((a) => W0.clone().add(a.p.clone().multiplyScalar(SGS)).add(V3(0, 0.02, 0)));
+        let tg; const pickPlace = (t0, t1, t2, from, R0, A) => { const k1 = smooth(seg(ts, t0, t1)), k2 = smooth(seg(ts, t1, t2)); return k2 > 0 ? R0.clone().add(V3(0, 0.03, 0)).lerp(A, k2) : from.clone().lerp(R0.clone().add(V3(0, 0.03, 0)), k1); };
+        if (ts < T_G2) { tg = pickPlace(T_MORE, 12.3, T_G2, top, G2R, A2); H.g2 = ts > 12.3; }
+        else if (ts < T_G4) { tg = pickPlace(T_G2 + 0.02, 12.7, T_G4, A2, G4R, A4); H.g4 = ts > 12.7; }
+        else if (ts < T_G3) { tg = pickPlace(T_G4 + 0.02, 13.1, T_G3, A4, G3R, A3); H.g3 = ts > 13.1; }
         else { const ph = Math.sin((ts - T_G3) * 12); tg = top.clone().add(V3(0, Math.max(0, ph) * 0.04, 0.08)); iks.push([1, top.clone().add(V3(0.04, Math.max(0, -ph) * 0.04, -0.08)), V3(0.3, -1, -0.5), smooth(seg(ts, T_G3, T_G3 + 0.2))]); }
         iks.push([0, tg, PRo, 1]); f = { eyes: 'half', mouth: 'grin', brow: 'angry' };
       } else { // lift the supergrenade over the head
@@ -309,7 +314,7 @@ export async function init(renderer, W, Hh, Q) {
     } else if (ts < T_STICK + 0.6) { // pin + throw
       const kt = smooth(seg(ts, T_TURN, 16.75)); ry = lerp(0.35, RY_T, kt); pos = V3(0.1, FY, -0.85).lerp(HOOK, kt); f = { eyes: 'open', mouth: 'grin', brow: 'angry' };
       if (ts < T_WIND) { H.sg = true; p = { ...STAND, armL: [0.4, 0.3, 0], elbowL: 0.8 }; const kh = smooth(seg(ts, T_TURN, 16.75)); iks.push([0, Lc(-0.25, 2.1, 0.2).lerp(Lc(-0.3, 1.75, 0.32), kh), V3(0.3, -1, -0.3), 1]); if (kh < 1) iks.push([1, Lc(0.25, 2.1, 0.2), V3(-0.3, -1, -0.3), 1 - kh]);
-        if (ts > T_PIN - 0.15 && ts < T_PINOUT + 0.1) { const kr = smooth(seg(ts, T_PIN - 0.15, T_PIN)); const ringW = Lc(-0.22, 1.92, 0.32); const pull = smooth(seg(ts, T_PIN + 0.02, T_PINOUT)); iks.push([1, ringW.clone().lerp(Lc(0.3, 1.6, 0.5), pull), V3(-0.3, -1, -0.3), kr * (1 - smooth(seg(ts, T_PINOUT, T_PINOUT + 0.15)))]); H.ring = ts > T_PIN; f = { eyes: 'squeeze', mouth: 'grin', brow: 'angry' }; }
+        if (ts > T_PIN - 0.15 && ts < T_PINOUT + 0.1) { const kr = smooth(seg(ts, T_PIN - 0.15, T_PIN)); const ringW = Lc(-0.3, 1.75 - 0.42, 0.32); const pull = smooth(seg(ts, T_PIN + 0.02, T_PINOUT)); iks.push([1, ringW.clone().lerp(Lc(0.3, 1.6, 0.5), pull), V3(-0.3, -1, -0.3), kr * (1 - smooth(seg(ts, T_PINOUT, T_PINOUT + 0.15)))]); H.ring = ts > T_PIN; f = { eyes: 'squeeze', mouth: 'grin', brow: 'angry' }; }
         if (ts > T_PINOUT) f = { eyes: 'open', mouth: 'grin', brow: 'angry' };
       } else { H.sg = ts < T_REL; const kw = smooth(seg(ts, T_WIND, 17.8)), kr = easeOut(seg(ts, 17.82, T_REL + 0.03)), kf = smooth(seg(ts, T_REL + 0.03, 18.35));
         const WIND = { armR: [2.95, 0.3, 0], elbowR: 2.0, armL: [1.4, 0.3, 0], elbowL: 0.3, spine: [-0.2, 0, 0.06], head: [0.1, 0, 0] }, REL = { armR: [1.5, 0.2, 0], elbowR: 0.15, armL: [0.3, 0.35, 0], elbowL: 0.6, spine: [0.35, 0, -0.06] }, FOL = { armR: [0.75, 0.15, 0], elbowR: 0.4, armL: [0.4, 0.3, 0], elbowL: 0.7, spine: [0.2, 0, 0] };
@@ -341,9 +346,10 @@ export async function init(renderer, W, Hh, Q) {
 
   // supergrenade assembly state
   function sgParts(ts) {
-    const pk = easeOutBack(seg(ts, T_KNEAD, T_KNEAD + 0.6), 1.6); putty.visible = ts > T_KNEAD; putty.scale.set(1.0, 0.8, 0.9).multiplyScalar(lerp(0.35, 1, pk) * (1 + (ts > T_KNEAD && ts < 12.0 ? Math.sin(ts * 22) * 0.03 : 0)));
-    c2.visible = ts > T_G2 || ts > T_CMP - 0.1; c3.visible = ts > T_G3 || ts > T_CMP - 0.1; putty.visible = putty.visible || ts > T_CMP - 0.1;
-    c1.userData.ring.visible = ts < T_PIN + 0.05 || ts > T_CMP - 0.1;
+    const pk = easeOutBack(seg(ts, T_KNEAD, T_KNEAD + 0.6), 1.6); const full = ts > T_CMP - 0.1; putty.visible = ts > T_KNEAD || full;
+    putty.scale.set(1.0, 0.95, 1.0).multiplyScalar(full ? 1 : lerp(0.4, 1, pk) * (1 + (ts > T_KNEAD && ts < 12.0 ? Math.sin(ts * 22) * 0.03 : 0)));
+    c2.visible = ts > T_G2 || full; c4.visible = ts > T_G4 || full; c3.visible = ts > T_G3 || full;
+    pull.visible = ts < T_PIN + 0.05 || full;
   }
 
   const ret = {
@@ -361,34 +367,35 @@ export async function init(renderer, W, Hh, Q) {
       // ---- characters ----
       const { H, iks } = heroUpdate(ts); comradeUpdate(ts);
       // supergrenade world transform (before IK targets that read it)
-      sgParts(ts); SG.visible = true; SG.rotation.set(0, 0, 0); SG.scale.setScalar(1);
-      if (ts < T_PICK + 0.25 || (ts > T_PUTTY - 0.02 && ts < T_SUPER)) SG.position.copy(W0);
+      sgParts(ts); SG.visible = true; SG.rotation.set(0, 0, 0); SG.scale.setScalar(SGS);
+      if (ts < T_PICK + 0.25) { SG.position.copy(LY); SG.rotation.set(0, 0.15, Math.PI / 2); } else if (ts > T_PUTTY - 0.02 && ts < T_SUPER) SG.position.copy(W0);
       if (H.sgFree) { // lifted with both hands
-        const k = smooth(seg(ts, T_SUPER + 0.15, 14.75)); const top = local(hero, 0, 2.35, 0.25); SG.position.copy(W0).lerp(top, k); SG.position.y += k > 0.99 ? Math.sin(ts * 5) * 0.025 : 0; SG.rotation.y = ts * 1.2 * k;
-        const side = V3(Math.cos(hero.group.rotation.y), 0, -Math.sin(hero.group.rotation.y)); for (const [i, s] of [[0, -1], [1, 1]]) { const it = iks.find((q) => q[0] === i); it[1] = SG.position.clone().addScaledVector(side, s * 0.2).add(V3(0, -0.02, 0)); }
+        const k = smooth(seg(ts, T_SUPER + 0.15, 14.75)); const top = local(hero, 0, 2.12, 0.25); SG.position.copy(W0).lerp(top, k); SG.position.y += k > 0.99 ? Math.sin(ts * 5) * 0.025 : 0; SG.rotation.y = ts * 1.2 * k;
+        const side = V3(Math.cos(hero.group.rotation.y), 0, -Math.sin(hero.group.rotation.y)); for (const [i, s] of [[0, -1], [1, 1]]) { const it = iks.find((q) => q[0] === i); it[1] = SG.position.clone().addScaledVector(side, s * 0.03).add(V3(0, s < 0 ? -0.07 : 0.05, 0)); }
       }
       for (const [i, tg, pole, k] of iks) ik(hero, i, tg, pole, k);
       const gR = grip(hero, 0), gL = grip(hero, 1);
-      if (H.sg) { SG.position.copy(gR).add(V3(0, 0.02, 0)); if (ts > T_TURN) SG.rotation.set(0, hero.group.rotation.y, 0); }
+      if (H.sg) { SG.position.copy(gR); if (ts > T_TURN) SG.rotation.set(0, hero.group.rotation.y, 0); else if (ts < T_PUTTY) SG.rotation.set(0, 0.15 * (1 - smooth(seg(ts, 8.8, 9.2))), Math.PI / 2 * (1 - smooth(seg(ts, 8.8, 9.2)))); }
       // thrown supergrenade
       if (!H.sg && ts >= T_REL && ts < T_BOOM + 0.02) {
         if (!ret.fl) { const P0 = ret.relPos || gR.clone(); ret.fl = ballistic(P0, V3(1.18, 1.42, -9.25), T_STICK - T_REL); }
-        if (ts < T_STICK) { SG.position.copy(ret.fl(ts - T_REL)); SG.rotation.set(ts * 9, ts * 4, 0); } else { SG.position.set(1.18, 1.42 + 0.0, -9.25); SG.rotation.set(0.3, 0.6, 0.15); SG.scale.set(1.05, 0.9, 1.05); } }
+        if (ts < T_STICK) { SG.position.copy(ret.fl(ts - T_REL)); SG.rotation.set(ts * 9, ts * 4, 0); } else { SG.position.set(1.18, 1.46, -9.25); SG.rotation.set(0, 0.6, 1.42); } }
       if ((ts >= T_BOOM && ts < T_CMP - 0.1) || ts > T_SUB) SG.visible = false;
       // second supergrenade (heavy tank)
-      { const P1b = V3(T2P.x - 0.1, 1.85, z2 + 1.35); SG2.visible = ts > T_REL2 && ts < T_BOOM2; if (SG2.visible) { const fl = ballistic(V3(-3.5, 2.2, -10.5), P1b, T_STICK2 - T_REL2); if (ts < T_STICK2) { SG2.position.copy(fl(ts - T_REL2)); SG2.rotation.set(ts * 8, ts * 3, 0); } else { SG2.position.copy(P1b); SG2.rotation.set(0.2, 0.4, 0.1); } } ret.P1b = P1b; }
+      { const P1b = V3(T2P.x - 0.1, 1.85, z2 + 1.35); SG2.visible = ts > T_REL2 && ts < T_BOOM2; if (SG2.visible) { const fl = ballistic(V3(-3.5, 2.2, -10.5), P1b, T_STICK2 - T_REL2); if (ts < T_STICK2) { SG2.position.copy(fl(ts - T_REL2)); SG2.rotation.set(ts * 8, ts * 3, 0); } else { SG2.position.copy(P1b); SG2.rotation.set(0, 0.4, 1.42); } } ret.P1b = P1b; }
       // free objects: hook grenade, spare grenades, putty block, ring
       g0.visible = ts < T_EXP0 + 0.02;
       if (H.g0) { g0.position.copy(gR); g0.rotation.set(0, 0, 0); }
       else { const P0 = ret.rel0 || gR.clone(); const PH = V3(T1X + 0.05, 1.0, tank1Z(T_HIT0) + 2.12); if (ts < T_HIT0) { g0.position.copy(ballistic(P0, PH, T_HIT0 - T_REL0)(ts - T_REL0)); g0.rotation.set(ts * 10, 0, ts * 6); }
         else if (ts < T_LAND0) { g0.position.copy(ballistic(PH, V3(T1X + 0.45, 0.08, PH.z + 1.3), T_LAND0 - T_HIT0)(ts - T_HIT0)); g0.rotation.set(-ts * 14, 0, ts * 5); }
         else { const u = seg(ts, T_LAND0, T_EXP0); g0.position.set(T1X + 0.45 + u * 0.12, 0.08, PH.z + 1.3 + u * 0.15); g0.rotation.set(-u * 3, 0, Math.PI / 2); } }
-      g2.visible = ts < T_G2; g3.visible = ts < T_G3;
-      if (H.g2) { g2.position.copy(gR); g2.rotation.set(0, 0, 0.85); } else { g2.position.copy(G2R); g2.rotation.set(0.0, 0.4, Math.PI / 2); }
-      if (H.g3) { g3.position.copy(gR); g3.rotation.set(0, 0, -0.85); } else { g3.position.copy(G3R); g3.rotation.set(0.0, -0.3, Math.PI / 2); }
+      g2.visible = ts < T_G2; g3.visible = ts < T_G3; g4.visible = ts < T_G4;
+      if (H.g4) { g4.position.copy(gR); g4.rotation.set(0, ATT[1].ry, 0); } else { g4.position.copy(G4R); g4.rotation.set(0.0, 1.2, Math.PI / 2); }
+      if (H.g2) { g2.position.copy(gR); g2.rotation.set(0, ATT[0].ry, 0); } else { g2.position.copy(G2R); g2.rotation.set(0.0, 0.4, Math.PI / 2); }
+      if (H.g3) { g3.position.copy(gR); g3.rotation.set(0, ATT[2].ry, 0); } else { g3.position.copy(G3R); g3.rotation.set(0.0, -0.3, Math.PI / 2); }
       pblock.visible = ts < T_KNEAD; if (H.pb) { pblock.position.copy(gR).add(V3(0, -0.01, 0)); pblock.rotation.set(0, hero.group.rotation.y, 0.3); } else { pblock.position.copy(PBR); pblock.rotation.set(0, 0.5, 0); }
       ringFree.visible = ts > T_PIN + 0.05 && ts < T_CMP - 0.1;
-      if (ringFree.visible) { if (ts < T_PINOUT + 0.1) { ringFree.position.copy(gL); ringFree.rotation.set(0, hero.group.rotation.y, 0); } else { const fl = ballistic(ret.ring0, V3(-0.4, TFL + 0.03, -0.45), 0.55); const tau = ts - T_PINOUT - 0.1; ringFree.position.copy(tau < 0.55 ? fl(tau) : V3(-0.4, TFL + 0.03, -0.45)); ringFree.rotation.set(Math.min(tau, 0.55) * 14, 0, tau < 0.55 ? tau * 9 : Math.PI / 2); } }
+      if (ringFree.visible) { if (ts < T_PINOUT + 0.1) { ringFree.position.copy(gL).add(V3(0, 0.045, 0)); ringFree.rotation.set(0, hero.group.rotation.y, 0); } else { const fl = ballistic(ret.ring0, V3(-0.4, TFL + 0.03, -0.45), 0.55); const tau = ts - T_PINOUT - 0.1; ringFree.position.copy(tau < 0.55 ? fl(tau) : V3(-0.4, TFL + 0.03, -0.45)); ringFree.rotation.set(Math.min(tau, 0.55) * 14, 0, tau < 0.55 ? tau * 9 : Math.PI / 2); } }
       spareG.forEach((g) => (g.visible = false));
 
       // ---- particles ----
@@ -420,7 +427,7 @@ export async function init(renderer, W, Hh, Q) {
         debris.count = n; debris.instanceMatrix.needsUpdate = true; debris.visible = n > 0; }
       // sparks: bounce + fuse
       { let n = 0; if (ts > T_HIT0 && ts < T_HIT0 + 0.35) { const u = seg(ts, T_HIT0, T_HIT0 + 0.35); const c = V3(T1X + 0.05, 1.0, tank1Z(T_HIT0) + 2.15); for (let i = 0; i < 24; i++) { const a = i * 2.39; m4.compose(c.clone().add(V3(Math.cos(a) * u * 0.8, Math.sin(a) * u * 0.6 + 0.2 * u, Math.abs(Math.sin(a * 1.3)) * u * 0.6)), qq.identity(), V3(1, 1, 1).multiplyScalar(1.4 * (1 - u))); sparks.setMatrixAt(n++, m4); } }
-        if (ts > T_STICK - 0.4 && ts < T_BOOM) { SG.updateMatrixWorld(true); const c = SG.localToWorld(V3(0, 0.13, 0)); for (let i = 0; i < 16; i++) { const u = ((ts * 3 + hash(i)) % 1); m4.compose(c.clone().add(V3((hash(i) - 0.5) * u * 0.4, u * 0.25, (hash(i + 4) - 0.5) * u * 0.4)), qq.identity(), V3(1, 1, 1).multiplyScalar(1.2 * (1 - u))); if (n < 40) sparks.setMatrixAt(n++, m4); } }
+        if (ts > T_STICK - 0.4 && ts < T_BOOM) { SG.updateMatrixWorld(true); const c = SG.localToWorld(V3(0, -STICK.half - 0.03, 0)); for (let i = 0; i < 16; i++) { const u = ((ts * 3 + hash(i)) % 1); m4.compose(c.clone().add(V3((hash(i) - 0.5) * u * 0.4, u * 0.25, (hash(i + 4) - 0.5) * u * 0.4)), qq.identity(), V3(1, 1, 1).multiplyScalar(1.2 * (1 - u))); if (n < 40) sparks.setMatrixAt(n++, m4); } }
         sparks.count = n; sparks.instanceMatrix.needsUpdate = true; sparks.visible = n > 0; }
       // shock ring + scorch + boom light
       { const sh = (c, t0, R) => { const u = seg(ts, t0, t0 + 0.5); if (u <= 0 || u >= 1) return false; shock.position.set(c.x, 0.05, c.z); shock.scale.setScalar(0.3 + u * R); shock.material.opacity = 0.7 * (1 - u); return true; };
@@ -455,7 +462,8 @@ export async function init(renderer, W, Hh, Q) {
       blur.enabled = !DBG && ve > 0.0015; blur.uniforms.vel.value.copy(vel).multiplyScalar(-1.2);
       if (QS.get('noshadow')) sun.castShadow = false; if (QS.get('nobloom')) bloom.enabled = false;
       composer.render();
-      hud.draw(t, cam, { ts, hero, comrade, tank1, tank2, SG, cannon, z2, sep, P1b: ret.P1b });
+      SG.updateMatrixWorld(true); const ballW = SG.localToWorld(V3(0, STICK.ballY, 0)), pullW = SG.localToWorld(V3(0, -STICK.half - 0.07, 0));
+      hud.draw(t, cam, { ballW, pullW, ts, hero, comrade, tank1, tank2, SG, cannon, z2, sep, P1b: ret.P1b });
     },
   };
   // release points (pose the hero at the release frames once)
