@@ -119,7 +119,7 @@ export class OilHUD extends HUDBase {
       for (const [str, v, t0, dy] of L) { const k = win(t0, 37.6); if (k > 0) { const [x, y] = P(v); if (x > -100 * s && x < W + 100 * s) this.callout(str, x, y, x, y + dy * s, k, { size: 40, dot: false }); } } }
     { const k = win(36.22, 41.6); if (k > 0) { const sc = easeOutBack(clamp(k * 2.5), 2); this.text('ПОДПОЛЬНАЯ', W / 2, Hh * 0.09, 86 * s, '#ffffff', { scale: sc, stroke: 0.17 }); this.text('НЕФТЯНАЯ', W / 2, Hh * 0.09 + 92 * s, 86 * s, '#ffd21f', { scale: easeOutBack(clamp(k * 2.5 - 0.25), 2), stroke: 0.17 }); this.text('ИМПЕРИЯ', W / 2, Hh * 0.09 + 184 * s, 104 * s, '#ffd21f', { scale: easeOutBack(clamp(k * 2.5 - 0.5), 2), stroke: 0.17 }); } }
     if (t > 37.9 && t < 38.8) { const [x, y] = Hd(c.hero, 0.1); this.star(x + 90 * s, y + 40 * s, 34 * s * Math.sin(seg(t, 37.9, 38.8) * Math.PI), '#ffffff'); }
-    for (const [str, a, b, sz] of [['🤑', 3.8, 4.62, 66], ['😱', 6.3, 7.3, 70], ['💡', 7.45, 8.15, 66], ['😩', 14.9, 15.42, 64], ['💡', 15.95, 16.55, 60], ['😎', 19.35, 20.2, 60], ['🤢', 21.85, 23.1, 60], ['💡', 23.3, 23.95, 60], ['😋', 25.9, 26.9, 62], ['🤫', 33.0, 33.62, 62], ['😎', 37.0, 37.85, 62]]) {
+    for (const [str, a, b, sz] of [['🤑', 3.8, 4.62, 66], ['😱', 6.3, 7.3, 70], ['💡', 7.45, 8.15, 66], ['😩', 14.9, 15.42, 64], ['💡', 15.95, 16.55, 60], ['😎', 19.35, 20.2, 60], ['🤢', 21.85, 23.1, 60], ['💡', 23.3, 23.95, 60], ['😋', 25.9, 26.9, 62], ['🤫', 33.0, 33.62, 62]]) {
       const k = win(a, b, 0.15); if (k > 0) { const [x, y] = Hd(c.hero, 0.5); this.emoji(str, x + 70 * s, y, k, sz); } }
     this.subtitles(t); this.end();
   }

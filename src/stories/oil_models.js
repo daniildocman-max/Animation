@@ -226,7 +226,7 @@ export function makeHollowTree(h = 4.6) {
   for (let k = 0; k < 9; k++) { const s = 0.7 + r() * 0.5; const b = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 2), sm(leaf[k % 3], { flatShading: true })); b.position.set((r() - 0.5) * 2.0, r() * 1.4, (r() - 0.5) * 1.4); crown.add(b); }
   // hollow: dark hole + bark lip, facing +z, at y ≈ 1.35
   const HY = 1.35; const hole = new THREE.Mesh(new THREE.CircleGeometry(0.2, 24), new THREE.MeshBasicMaterial({ color: 0x120a06 })); hole.position.set(0, HY, 0.405); hole.scale.y = 1.35; g.add(hole);
-  const lip = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.055, 8, 28), bm); lip.position.set(0, HY, 0.4); lip.scale.y = 1.35; g.add(lip);
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.055, 12, 32), sm(0x6a4428, { roughness: 0.8 })); lip.position.set(0, HY, 0.4); lip.scale.y = 1.35; g.add(lip);
   shadowAll(g); g.userData = { HY, crown, holePos: V3(0, HY, 0.42) }; return g;
 }
 

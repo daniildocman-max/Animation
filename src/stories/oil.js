@@ -85,8 +85,8 @@ const CK = [
   [27.3, [9.7, 1.55, 4.1], [7.9, 0.9, -0.4], 42],
   [27.7, [11.8, 2.6, 5.6], [10.1, 0.7, -6.0], 48, 'whip'],
   [30.5, [11.6, 2.5, 5.0], [10.1, 0.7, -6.0], 48],
-  [30.9, [2.6, -0.9, 8.6], [2.2, -1.9, -0.5], 50, 'whip'],
-  [32.3, [-4.2, -0.7, 8.4], [-4.6, -1.8, -0.5], 50],
+  [30.9, [2.6, 0.6, 9.4], [2.2, -1.1, -0.8], 50, 'whip'],
+  [32.3, [-4.2, 0.7, 9.2], [-4.6, -1.0, -0.8], 50],
   [32.6, [-6.9, 1.7, 3.6], [-5.1, 1.1, -0.6], 44, 'whip'],
   [34.55, [-6.95, 1.75, 3.85], [-5.1, 1.1, -0.6], 44],
   [34.95, [7.2, 1.0, 10.4], [6.2, -0.4, -0.8], 46, 'whip'],
@@ -481,7 +481,8 @@ export async function init(renderer, W, Hh, Q) {
       const vel = new THREE.Vector2((b.x - a.x) * 0.5, (b.y - a.y) * 0.5); if (vel.length() > 0.08) vel.setLength(0.08);
       const jump = Math.hypot(cp1[0] - cp0[0], cp1[1] - cp0[1], cp1[2] - cp0[2]); if (jump > 3) vel.set(0, 0);
       const vl = vel.length(), DZ = 0.012, ve = Math.max(0, vl - DZ); if (vl > 0) vel.multiplyScalar(ve / vl);
-      blur.enabled = !DBG && ve > 0.0015; blur.uniforms.vel.value.copy(vel).multiplyScalar(-1.2);
+      { const seg_ = CK.findIndex((k) => k[0] >= t); if (seg_ > 0 && CK[seg_][4] !== 'whip') vel.multiplyScalar(0.25); }
+      blur.enabled = !DBG && vel.length() > 0.0015; blur.uniforms.vel.value.copy(vel).multiplyScalar(-1.2);
       if (QS.get('noshadow')) sun.castShadow = false;
       composer.render();
       hud.draw(t, cam, { ts, hero, off, still, SP, pump, tree, mangal, queue, treeCar, oilPipe, chimB, hose, nozzle, cyc, carQ });
