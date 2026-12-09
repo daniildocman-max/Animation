@@ -39,6 +39,7 @@ export class HUDBase {
     const k = easeOutBack(seg(t, p.t, p.t + 0.13), 2.2); const sc = 0.35 + 0.65 * k;
     const S = 84 * this.s; const g = this.g; g.font = `800 ${S}px Mont`;
     const parts = p.words.map((w) => ({ w, wd: g.measureText(w).width })); const sp = S * 0.28; const tot = parts.reduce((a, b) => a + b.wd, 0) + sp * (parts.length - 1);
+    if (this.comic) { this.comicWord(p.words.join(' ').replace(/[.,!]+$/, '').toUpperCase(), this.W / 2, this.H * this.subY, S * 0.85, p.words.some((w) => this.KEY.has(w)) ? '#ffd21f' : '#ffffff', sc); return; }
     let x = this.W / 2 - tot / 2 * sc; const y = this.H * this.subY;
     for (const q of parts) { this.text(q.w, x + q.wd / 2 * sc, y, S, this.KEY.has(q.w) ? '#ffd21f' : '#ffffff', { scale: sc }); x += (q.wd + sp) * sc; }
   }
@@ -113,7 +114,20 @@ export class HUDBase {
   }
 
   begin() { this.g.clearRect(0, 0, this.W, this.H); }
+  // ---------- «Стиль 2» — комикс (см. src/comic.js) ----------
+  // enableComic(): все шрифты HUD становятся наклонными, субтитры — заглавные в белых/жёлтых плашках с тенью,
+  // в end() рисуется рамка-панель. sfxWord('БАХ!', x, y, k, ...) — звуковое слово во взрыве-облаке.
+  enableComic() { this.comic = true; const d = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'font');
+    Object.defineProperty(this.g, 'font', { get() { return d.get.call(this); }, set(v) { d.set.call(this, v.startsWith('italic') ? v : 'italic ' + v); } }); }
+  comicWord(str, x, y, S, col, sc) { const g = this.g, s = this.s; g.save(); g.translate(x, y); g.rotate(-0.025); g.scale(sc, sc); g.font = `800 ${S}px Mont`; const w = g.measureText(str).width + S * 0.7, h = S * 1.35;
+    g.fillStyle = '#111'; g.fillRect(-w / 2 + 8 * s, -h / 2 + 8 * s, w, h); g.fillStyle = col === '#ffffff' ? '#ffffff' : '#ffe14a'; g.fillRect(-w / 2, -h / 2, w, h); g.lineWidth = 6 * s; g.strokeStyle = '#111'; g.strokeRect(-w / 2, -h / 2, w, h);
+    g.fillStyle = '#111'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(str, 0, S * 0.05); g.restore(); }
+  sfxWord(str, x, y, k, col = '#ffe14a', bg = '#e8302a', size = 100, rot = -0.12) { if (k <= 0) return; const g = this.g, s = this.s; const sc = easeOutBack(clamp(k * 3), 2.6); g.save(); g.translate(x, y); g.rotate(rot); g.scale(sc, sc);
+    g.font = `800 ${size * s}px Mont`; const w = g.measureText(str).width * 0.62 + 90 * s, hh = size * 1.05 * s; g.beginPath(); for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, r = i % 2 ? 0.72 : 1.0; g.lineTo(Math.cos(a) * w * r, Math.sin(a) * hh * r); } g.closePath();
+    g.fillStyle = bg; g.fill(); g.lineWidth = 8 * s; g.strokeStyle = '#111'; g.stroke(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 18 * s; g.strokeText(str, 0, 6 * s); g.fillStyle = col; g.fillText(str, 0, 6 * s); g.restore(); }
+  comicFrame() { const g = this.g, s = this.s, W = this.W, H = this.H, m = 26 * s; g.save(); g.fillStyle = '#f7f1e3'; g.fillRect(0, 0, W, m); g.fillRect(0, H - m, W, m); g.fillRect(0, 0, m, H); g.fillRect(W - m, 0, m, H); g.lineWidth = 9 * s; g.strokeStyle = '#111'; g.strokeRect(m, m, W - 2 * m, H - 2 * m); g.restore(); }
   end() {
+    if (this.comic) this.comicFrame();
     this.tex.needsUpdate = true;
     const ac = this.r.autoClear; this.r.autoClear = false; this.r.render(this.scene, this.cam); this.r.autoClear = ac;
   }
