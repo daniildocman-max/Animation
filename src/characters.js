@@ -1,0 +1,87 @@
+// Готовые 3D-персонажи со скелетом и анимациями (src/assets/characters/*.glb).
+// Источник: Quaternius «Ultimate Animated Character Pack», лицензия CC0 (можно использовать где угодно, без указания автора).
+// У всех 50 людей один и тот же скелет и 11 анимаций:
+//   Idle, Walk, Walk_Carry, Run (ускоренная Walk), Punch, PickUp, RecieveHit, Defeat, Victory, SitDown, StandUp, Shoot_OneHanded
+//
+//   import { loadCharacter } from '../characters.js';
+//   const bob = await loadCharacter('Casual_Male', { height: 1.78, skin: 'medium' });
+//   scene.add(bob);
+//   // в render(t): поза полностью задаётся временем t (детерминированно, подходит для покадрового рендера)
+//   bob.anim('Walk', t);                        // одна анимация, зациклена
+//   bob.anim('Idle', t, { mix: 'Walk', k: 0.3 });  // смесь двух: 70% Idle + 30% Walk
+//   bob.anim('Victory', t - 2, { loop: false });   // один раз, начиная с t = 2 c
+//   bob.recolor({ Shirt: '#c0392b', Pants: '#2c3e50', Hair: '#3b2412' }); // перекрасить одежду (имена материалов — в userData.materials)
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+
+const DIR = './assets/characters/';
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const cache = new Map();
+
+export const SKIN = { light: '#f1c7a5', fair: '#e0ac86', medium: '#c68a62', tan: '#a86b45', brown: '#7a4a2c', dark: '#4e2f1c' };
+
+// Люди (без животных/монстров) с короткой подписью — для выбора в сценах
+export const CHARACTERS = {
+  Casual_Male: 'парень, футболка + джинсы', Casual_Female: 'девушка, повседневная', Casual2_Male: 'парень, худи', Casual2_Female: 'девушка, худи',
+  Casual3_Male: 'парень, куртка', Casual3_Female: 'девушка, куртка', Casual_Bald: 'лысый мужчина', BaseCharacter: 'базовый (без одежды-деталей)',
+  Suit_Male: 'мужчина в костюме', Suit_Female: 'женщина в костюме', Worker_Male: 'рабочий в каске', Worker_Female: 'рабочая в каске',
+  Doctor_Male_Young: 'врач, молодой', Doctor_Female_Young: 'врач, молодая', Doctor_Male_Old: 'врач, пожилой', Doctor_Female_Old: 'врач, пожилая',
+  OldClassy_Male: 'дедушка', OldClassy_Female: 'бабушка', Chef_Male: 'повар', Chef_Female: 'повар (ж)', Chef_Hat: 'повар в колпаке',
+  Soldier_Male: 'солдат', Soldier_Female: 'солдат (ж)', BlueSoldier_Male: 'спецназ', BlueSoldier_Female: 'спецназ (ж)',
+  Cowboy_Male: 'ковбой', Cowboy_Female: 'ковбойша', Cowboy_Hair: 'ковбой без шляпы', Pirate_Male: 'пират', Pirate_Female: 'пиратка',
+  Ninja_Male: 'ниндзя', Ninja_Female: 'ниндзя (ж)', Ninja_Male_Hair: 'ниндзя с волосами', Ninja_Sand: 'ниндзя песочный', Ninja_Sand_Female: 'ниндзя песочная',
+  Kimono_Male: 'кимоно', Kimono_Female: 'кимоно (ж)', Viking_Male: 'викинг', Viking_Female: 'викинг (ж)', VikingHelmet: 'викинг в шлеме',
+  Knight_Male: 'рыцарь', Knight_Golden_Male: 'золотой рыцарь', Knight_Golden_Female: 'золотой рыцарь (ж)', Wizard: 'волшебник', Witch: 'ведьма',
+  Elf: 'эльф', Goblin_Male: 'гоблин', Goblin_Female: 'гоблин (ж)', Zombie_Male: 'зомби', Zombie_Female: 'зомби (ж)', Cow: 'корова-костюм', Pug: 'мопс-костюм',
+};
+const NONHUMAN_SKIN = new Set(['Goblin_Male', 'Goblin_Female', 'Zombie_Male', 'Zombie_Female', 'Cow', 'Pug']);
+
+// opts: height (м, по умолчанию 1.75), skin ('light'|'fair'|'medium'|'tan'|'brown'|'dark'|'#hex'|null = оставить),
+//       eyes (цвет глаз, '#1d1612'), colors {Материал: цвет}, shadows (true), runSpeed (1.7 — множитель Walk для Run)
+export async function loadCharacter(id, o = {}) {
+  if (!cache.has(id)) cache.set(id, loader.loadAsync(DIR + id + '.glb'));
+  const gltf = await cache.get(id);
+  const inner = SkeletonUtils.clone(gltf.scene);
+  const mats = {};
+  inner.traverse((m) => {
+    if (!m.isMesh) return;
+    m.castShadow = o.shadows ?? true; m.receiveShadow = true; m.frustumCulled = false;
+    const arr = Array.isArray(m.material) ? m.material : [m.material];
+    const cl = arr.map((mt) => { const c = mt.clone(); c.roughness = 0.85; c.metalness = 0; (mats[c.name] ||= []).push(c); return c; });
+    m.material = Array.isArray(m.material) ? cl : cl[0];
+  });
+  const g = new THREE.Group(); g.name = id; g.add(inner);
+  const mixer = new THREE.AnimationMixer(inner);
+  const clips = {}; for (const c of gltf.animations) clips[c.name.split('|').pop()] = c;
+  // рост: измеряем в позе Idle (первый кадр) по реальным (скиннинговым) вершинам
+  if (clips.Idle) { const a0 = mixer.clipAction(clips.Idle); a0.play(); mixer.update(0); a0.stop(); }
+  inner.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(inner, true); const size = box.getSize(new THREE.Vector3());
+  const k = (o.height ?? 1.75) / size.y;
+  inner.scale.multiplyScalar(k); inner.position.y -= box.min.y * k;
+  const actions = {}; const act = (n) => {
+    if (n === 'Run') n = 'Walk';
+    if (!actions[n]) { if (!clips[n]) throw new Error(`${id}: нет анимации ${n}. Есть: ${Object.keys(clips).join(', ')}`); actions[n] = mixer.clipAction(clips[n]); actions[n].play(); actions[n].setEffectiveWeight(0); }
+    return actions[n];
+  };
+  const runK = o.runSpeed ?? 1.7;
+  g.userData = { id, size: size.clone().multiplyScalar(k), materials: mats, clips: Object.keys(clips).concat('Run'), mixer };
+  // поза из времени: name/time + опциональная смесь со второй анимацией
+  g.anim = (name, t, { loop = true, mix = null, k: wk = 0, mixT = t, speed = 1 } = {}) => {
+    for (const a of Object.values(actions)) a.setEffectiveWeight(0);
+    const set = (n, tt, w) => { const a = act(n); const d = a.getClip().duration; let s = tt * speed * (n === 'Run' ? runK : 1); s = loop ? ((s % d) + d) % d : THREE.MathUtils.clamp(s, 0, d - 1e-4); a.time = s; a.setEffectiveWeight(w); };
+    set(name, t, mix ? 1 - wk : 1); if (mix && wk > 0) set(mix, mixT, wk);
+    mixer.update(0);
+    return g;
+  };
+  g.duration = (name) => act(name).getClip().duration / (name === 'Run' ? runK : 1);
+  g.recolor = (map) => { for (const [n, c] of Object.entries(map)) for (const mt of mats[n] || []) mt.color.set(c); return g; };
+  const skin = o.skin === undefined ? (NONHUMAN_SKIN.has(id) ? null : 'fair') : o.skin;
+  if (skin) g.recolor({ Skin: SKIN[skin] || skin, Face: o.eyes ?? '#1d1612' }); // в оригинале кожа чёрная, а глаза белые — на светлой коже глаза делаем тёмными
+  if (o.colors) g.recolor(o.colors);
+  g.anim('Idle', 0);
+  return g;
+}
+export const charactersReady = () => Promise.all([...cache.values()]);
