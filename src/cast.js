@@ -7,7 +7,8 @@
 import { loadCharacter } from './characters.js';
 
 export const CAST = {
-  hero:     { model: 'Casual_Male',       height: 1.78, skin: 'fair' },    // главный герой (по умолчанию)
+  hero:     { model: 'Remy',              height: 1.78, skin: null },      // главный герой: Mixamo Remy (Idle, Walk, Run, Terrified, Stab)
+  heroLowpoly: { model: 'Casual_Male',    height: 1.78, skin: 'fair' },    // прежний герой (Quaternius)
   heroine:  { model: 'Casual_Female',     height: 1.66, skin: 'light' },   // главная героиня
   friend:   { model: 'Casual2_Male',      height: 1.76, skin: 'medium' },
   girl:     { model: 'Casual3_Female',    height: 1.64, skin: 'fair' },

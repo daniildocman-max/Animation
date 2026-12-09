@@ -55,19 +55,27 @@ export async function loadCharacter(id, o = {}) {
   const g = new THREE.Group(); g.name = id; g.add(inner);
   const mixer = new THREE.AnimationMixer(inner);
   const clips = {}; for (const c of gltf.animations) clips[c.name.split('|').pop()] = c;
+  // Mixamo-клипы без «In Place»: убираем движение корня (Hips) по x/z, запоминаем скорость клипа (м/с) — героя двигает история
+  const rootDrift = {}; for (const [n, c] of Object.entries(clips)) { const tr = c.tracks.find((q) => /Hips\.position$/.test(q.name)); if (!tr) continue; const v = tr.values, L = v.length;
+    const dx = v[L - 3] - v[0], dz = v[L - 1] - v[2]; if (Math.hypot(dx, dz) < 1e-3 || o.rootMotion) continue; const T = tr.times, d = T[T.length - 1] - T[0] || 1;
+    if (!cache.has(id + '#inplace:' + n)) { for (let i = 0; i < T.length; i++) { const u = (T[i] - T[0]) / d; v[i * 3] -= dx * u; v[i * 3 + 2] -= dz * u; } cache.set(id + '#inplace:' + n, true); }
+    rootDrift[n] = [dx / d, dz / d]; }
   // рост: измеряем в позе Idle (первый кадр) по реальным (скиннинговым) вершинам
   if (clips.Idle) { const a0 = mixer.clipAction(clips.Idle); a0.play(); mixer.update(0); a0.stop(); }
   inner.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(inner, true); const size = box.getSize(new THREE.Vector3());
   const k = (o.height ?? 1.75) / size.y;
   inner.scale.multiplyScalar(k); inner.position.y -= box.min.y * k;
+  const hipsBone = inner.getObjectByName('mixamorigHips') || null; const ws = new THREE.Vector3(); if (hipsBone) { inner.updateMatrixWorld(true); hipsBone.parent.getWorldScale(ws); }
+  const speed = {}; for (const [n, [vx, vz]] of Object.entries(rootDrift)) speed[n] = Math.hypot(vx, vz) * (ws.x || 1);
+  const runAlias = !clips.Run;
   const actions = {}; const act = (n) => {
-    if (n === 'Run') n = 'Walk';
+    if (n === 'Run' && runAlias) n = 'Walk';
     if (!actions[n]) { if (!clips[n]) throw new Error(`${id}: нет анимации ${n}. Есть: ${Object.keys(clips).join(', ')}`); actions[n] = mixer.clipAction(clips[n]); actions[n].play(); actions[n].setEffectiveWeight(0); }
     return actions[n];
   };
-  const runK = o.runSpeed ?? 1.7;
-  g.userData = { id, size: size.clone().multiplyScalar(k), materials: mats, clips: Object.keys(clips).concat('Run'), mixer };
+  const runK = runAlias ? (o.runSpeed ?? 1.7) : 1;
+  g.userData = { id, size: size.clone().multiplyScalar(k), materials: mats, clips: [...new Set(Object.keys(clips).concat('Run'))], mixer, speed };
   // поза из времени: name/time + опциональная смесь со второй анимацией
   g.anim = (name, t, { loop = true, mix = null, k: wk = 0, mixT = t, speed = 1 } = {}) => {
     for (const a of Object.values(actions)) a.setEffectiveWeight(0);
@@ -77,6 +85,8 @@ export async function loadCharacter(id, o = {}) {
     return g;
   };
   g.duration = (name) => act(name).getClip().duration / (name === 'Run' ? runK : 1);
+  // скорость хода клипа в м/с (для клипов с движением корня): hero.position.z += hero.speed('Walk') * dt — ноги не скользят
+  g.speed = (name) => (speed[name] ?? (name === 'Run' && runAlias ? (speed.Walk ?? 0) * runK : 0));
   g.recolor = (map) => { for (const [n, c] of Object.entries(map)) for (const mt of mats[n] || []) mt.color.set(c); return g; };
   const skin = o.skin === undefined ? (NONHUMAN_SKIN.has(id) ? null : 'fair') : o.skin;
   if (skin) g.recolor({ Skin: SKIN[skin] || skin, Face: o.eyes ?? '#1d1612' }); // в оригинале кожа чёрная, а глаза белые — на светлой коже глаза делаем тёмными
