@@ -6,6 +6,7 @@
 //   makeRealTree(h, seed)          — дерево: ствол и ветви с корой + тысячи листьев-карточек (userData: crown, roots, h — как makeTree)
 //   realHouse(house, wallCol)      — переодеть дом из makeHouse: штукатурка, черепица, стекло
 //   RealGrade                      — шейдер цветокоррекции «как с камеры»
+//   WhipShader                     — свип-переход (направленный blur + пересвет) и белая вспышка-облако
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
@@ -16,7 +17,9 @@ export const REAL_STYLE = () => { const q = new URLSearchParams(location.search)
 const A = './assets/real/';
 
 // ---------------- environment ----------------
-export async function realEnv(renderer, scene, { hdr = 'sky_partly_cloudy.hdr', intensity = 1.0, exposure = 1.0 } = {}) {
+// bg: HDR-файл для видимого неба (scene.background), напр. 'sky_partly_cloudy_2k.hdr' — мир «до горизонта»
+export async function realEnv(renderer, scene, { hdr = 'sky_partly_cloudy.hdr', intensity = 1.0, exposure = 1.0, bg = null, bgIntensity = 1.0 } = {}) {
+  if (bg) { const b = await new RGBELoader().loadAsync(A + bg); b.mapping = THREE.EquirectangularReflectionMapping; scene.background = b; scene.backgroundIntensity = bgIntensity; }
   const tex = await new RGBELoader().loadAsync(A + hdr); tex.mapping = THREE.EquirectangularReflectionMapping;
   const pm = new THREE.PMREMGenerator(renderer); const env = pm.fromEquirectangular(tex).texture; tex.dispose(); pm.dispose();
   scene.environment = env; scene.environmentIntensity = intensity;
@@ -64,6 +67,23 @@ export const RealGrade = {
       c *= mix(1.0 - vignette, 1.0, smoothstep(0.9, 0.3, length(d * vec2(0.85, 1.0))));
       float g = h(vUv * res) - 0.5; c += g * (grain + vhs * 0.08) * (1.0 - l * 0.6);
       c = mix(c, flashCol, flash); c = mix(c, vec3(0.0), fade); gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0); }`,
+};
+
+// ---------------- whip / cloud transitions (docs/reference_style3_5_videos.md §2) ----------------
+// vel — направленный motion-blur (доля кадра), white — пересвет к белому, cloud 0..1 — белая «облачная» вспышка
+export const WhipShader = {
+  uniforms: { tDiffuse: { value: null }, vel: { value: new THREE.Vector2() }, white: { value: 0 }, cloud: { value: 0 }, time: { value: 0 }, aspect: { value: 0.5625 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 vel; uniform float white, cloud, time, aspect; varying vec2 vUv;
+    float hs(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
+    float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(hs(i), hs(i+vec2(1,0)), f.x), mix(hs(i+vec2(0,1)), hs(i+vec2(1,1)), f.x), f.y); }
+    float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++) { s += a * vn(p); p *= 2.03; a *= 0.5; } return s; }
+    void main(){ vec4 c = vec4(0.0);
+      if (length(vel) > 0.0005) { for (int i = 0; i < 16; i++) { float k = float(i) / 15.0 - 0.5; c += texture2D(tDiffuse, vUv + vel * k); } c /= 16.0; } else c = texture2D(tDiffuse, vUv);
+      c.rgb = mix(c.rgb, vec3(1.6), white);
+      if (cloud > 0.0) { vec2 q = vec2(vUv.x, vUv.y / aspect) * 2.2; float n = fbm(q + vec2(time * 0.15, time * 0.05)); float r = length((vUv - 0.5) * vec2(1.0, 0.7));
+        float m = smoothstep(n - 0.25, n + 0.05, cloud * 1.35 - r * 0.35); c.rgb = mix(c.rgb, vec3(1.45, 1.42, 1.38), m); }
+      gl_FragColor = c; }`,
 };
 
 // ---------------- realistic tree ----------------
