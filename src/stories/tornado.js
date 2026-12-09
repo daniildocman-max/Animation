@@ -13,6 +13,8 @@ import { Char3D, walkPose } from '../char3d.js';
 import * as TX from '../tex.js';
 import { TornadoHUD } from './tornado_hud.js';
 import { applyComic } from '../comic.js';
+import { realEnv, pbr, realReady, loadRealHero, makeRealTree, realHouse, makeRealCap, RealGrade } from '../real.js';
+import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import { makeNewspaper } from './fridge_models.js';
 import { V3, sm, metal, box, cyl, shadowAll, TOR, torRadius, makeTornado, makeTree, makeHouse, makeBlock, makeCar, makeLamp, makeBin, makeBench, makeKiosk, makeBusStop, makeHydrant, makePavilion, makeParkSign, makeRail,
   makeEscalator, makeTorchLamp, makeHangLamp, makeClock, makeStationSign, makePoster, makePhone, makeIceCream, makeCap, makeCan, makeRainbow } from './tornado_models.js';
@@ -21,6 +23,7 @@ export const DURATION = 48.0;
 const QS = new URLSearchParams(location.search);
 const DBG = QS.get('cam')?.split(',').map(Number);
 const COMIC = QS.get('look') === 'comic' || QS.get('style') === '2';
+const REAL = !COMIC && (QS.get('look') === 'real' || QS.get('style') === '3'); // «Стиль 3» — кинореализм (src/real.js)
 const DBT = +QS.get('st') || 0; // debug: override story time for the world state
 
 // ---------- layout (section plane z = 0, ground y = 0, slab z ∈ [-D, 0]) ----------
@@ -172,7 +175,7 @@ function camAt(t) {
 const BEATS = [T_TOR, T_RUN, T_SKY, T_WIND, T_PAPER, T_STATIC, T_ATYOU, T_STEP1, T_METRO, T_PARK, T_STUPID, T_LIFT, T_STEP2, T_DEEP, T_STEP3, T_SUB, T_TAP, T_TREES, T_BLDG, T_SAFE, T_NOTE, T_CONG];
 
 export async function init(renderer, W, Hh, Q) {
-  for (const f of ['nunito-cyrillic-900-normal', 'nunito-latin-900-normal']) { const ff = new FontFace('Mont', `url(./fonts/${f}.woff2)`, { weight: '800' }); await ff.load(); document.fonts.add(ff); }
+  if (!REAL) for (const f of ['nunito-cyrillic-900-normal', 'nunito-latin-900-normal']) { const ff = new FontFace('Mont', `url(./fonts/${f}.woff2)`, { weight: '800' }); await ff.load(); document.fonts.add(ff); }
   const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0xcfdde8, 90, 520);
   const cam = new THREE.PerspectiveCamera(44, W / Hh, 0.05, 2500); const camPrev = cam.clone(); scene.add(cam);
 
@@ -196,6 +199,7 @@ export async function init(renderer, W, Hh, Q) {
   scene.add(new THREE.Mesh(new THREE.SphereGeometry(1400, 32, 16), skyMat));
   const hemi = new THREE.HemisphereLight(0xe6f0ff, 0x8a9a80, 1.0); scene.add(hemi);
   { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.3; }
+  if (REAL) await realEnv(renderer, scene);
   const sun = new THREE.DirectionalLight(0xfff0dc, 2.5); scene.add(sun.target);
   sun.castShadow = true; sun.shadow.mapSize.set(Q === 'final' ? 4096 : 2048, Q === 'final' ? 4096 : 2048);
   Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 120 }); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04; scene.add(sun);
@@ -232,6 +236,8 @@ export async function init(renderer, W, Hh, Q) {
   const asphT = canvasTex(512, 512, (c, w, h) => { c.fillStyle = '#4a4a4c'; c.fillRect(0, 0, w, h); const r = rng(3); for (let i = 0; i < 9000; i++) { c.fillStyle = `rgba(${r() > 0.5 ? '255,255,255' : '0,0,0'},${r() * 0.12})`; c.fillRect(r() * w, r() * h, 2, 2); } }, [1, 1]);
   const asphM = new THREE.MeshStandardMaterial({ map: asphT, roughness: 0.9 });
   const grassT = TX.grass(8); const grassM = new THREE.MeshStandardMaterial({ map: grassT.map, roughness: 0.95 });
+  if (REAL) for (const [m, p] of [[sidewalkM, pbr('rectangular_paving')], [asphM, pbr('asphalt_02')], [grassM, pbr('leafy_grass', [1, 1], { normalScale: 1.5 })]]) { m.map = p.map; m.normalMap = p.normalMap; m.roughnessMap = p.roughnessMap; m.roughness = 1; m.color.set(0xffffff); m.needsUpdate = true; }
+  const mkTree = REAL ? (h, seed) => makeRealTree(h, seed) : makeTree;
   const uvWorld = (g, sx, sy, mode = 'xz') => { const p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, (mode === 'xz' ? p.getX(i) : p.getX(i)) / sx, (mode === 'xz' ? p.getZ(i) : p.getY(i)) / sy); return g; };
   const groundPlane = (x0, x1, z0, z1, mat, s = 3, y = 0) => { const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0); g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, y, (z0 + z1) / 2); uvWorld(g, s, s); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; return m; };
 
@@ -294,11 +300,11 @@ export async function init(renderer, W, Hh, Q) {
   // ---------- street props (behind the section plane) ----------
   const STREET = new THREE.Group(); scene.add(STREET);
   const houses = [[-42, 0xe8d8b8, 0x8a3a2a], [-31, 0xc8d8e8, 0x4a4a5a], [-20, 0xf2c8a0, 0x7a3a2a], [-9, 0xd8e8c8, 0x5a4a3a], [2, 0xe8c8c8, 0x3a4a6a], [13, 0xf0e6c0, 0x8a4a2a], [24, 0xc8e0e8, 0x5a3a3a], [35, 0xe8dcc8, 0x4a5a4a], [-53, 0xd8c8e8, 0x6a3a2a], [46, 0xf2d0b0, 0x3a3a4a]];
-  houses.forEach(([x, wc, rc], i) => { const fl = i % 3 === 1 ? 2 : 1; const h = makeHouse(8 + (i % 2) * 1.5, 6.5, fl === 2 ? 5.6 : 3.4, '#' + new THREE.Color(wc).getHexString(), '#' + new THREE.Color(rc).getHexString(), i + 1, fl); h.position.set(x, 0, -19.5); STREET.add(h); });
+  houses.forEach(([x, wc, rc], i) => { const fl = i % 3 === 1 ? 2 : 1; const h = makeHouse(8 + (i % 2) * 1.5, 6.5, fl === 2 ? 5.6 : 3.4, '#' + new THREE.Color(wc).getHexString(), '#' + new THREE.Color(rc).getHexString(), i + 1, fl); h.position.set(x, 0, -19.5); if (REAL) realHouse(h, wc); STREET.add(h); });
   for (let i = 0; i < 26; i++) { const b = makeBlock(10 + hash(i) * 14, 14 + hash(i + 3) * 30, 10, ['#b8b0a8', '#c8c0b0', '#a8b0b8', '#d0c8c0'][i % 4], i + 5); b.position.set(-180 + i * 15 + hash(i + 7) * 6, 0, -300 - hash(i + 9) * 60); STREET.add(b); }
   const streetTrees = []; // [tree, x, z]
   for (const [x, z, h] of [[-37, -12.4, 5.2], [-26, -12.3, 5.6], [-19.2, -12.5, 5.0], [-2.5, -12.3, 5.4], [7, -12.4, 5.2], [18.5, -12.2, 5.4], [31, -12.4, 5.0], [42, -12.3, 5.4], [-33, -2.4, 4.4], [-21.8, -2.5, 4.6], [-9.2, -2.4, 4.4], [2.5, -2.4, 4.5], [13.5, -2.4, 4.6], [25.5, -2.6, 4.4], [29.5, -2.3, 4.0], [-47, -2.4, 4.6], [-60, -12.4, 5.0], [-70, -2.4, 4.6], [-82, -12.4, 5.2], [-90, -2.4, 4.4], [-55, 8, 5.0], [-66, 10, 5.4], [-78, 7.5, 5.0]]) {
-    const tr = makeTree(h, Math.round(x * 7 + z), [0x4f9a3a, 0x5aa83a, 0x3f8a3a][Math.abs(Math.round(x)) % 3]); tr.position.set(x, 0, z); tr.rotation.y = hash(x) * 6; STREET.add(tr); streetTrees.push({ tr, x, z, h, ph: hash(x + z) * 6 }); }
+    const tr = mkTree(h, Math.round(x * 7 + z), [0x4f9a3a, 0x5aa83a, 0x3f8a3a][Math.abs(Math.round(x)) % 3]); tr.position.set(x, 0, z); tr.rotation.y = hash(x) * 6; STREET.add(tr); streetTrees.push({ tr, x, z, h, ph: hash(x + z) * 6 }); }
   const lamps = []; for (const x of [-44, -30, -14, -2, 12, 26, 40, -58, -72, -86]) { const l = makeLamp(); l.position.set(x + 3, 0, -3.0); l.rotation.y = Math.PI; STREET.add(l); lamps.push(l); }
   const pav = makePavilion(-7.2, -1.2, -D, 0); STREET.add(pav);
   const pSign = makeParkSign(); pSign.position.set(-24.3, 0, -0.5); STREET.add(pSign);
@@ -320,15 +326,15 @@ export async function init(renderer, W, Hh, Q) {
   { const r = rng(77); const pm = [sm(0x8a5a32), sm(0x6a6a6a), sm(0xc8b8a0), sm(0x5a3a2a)];
     for (let i = 0; i < 70; i++) { const x = -16 + r() * 24, z = 0.6 + r() * 9; if (Math.abs(x + 6) < 1.6 && z < 3) continue; const b = new THREE.Mesh(new THREE.BoxGeometry(0.3 + r() * 1.1, 0.05 + r() * 0.08, 0.1 + r() * 0.25), pm[i % 4]); b.position.set(x, 0.04, z); b.rotation.set(0, r() * 6, (r() - 0.5) * 0.2); b.castShadow = true; AFTER.add(b); }
     for (let i = 0; i < 40; i++) { const x = -18 + r() * 30, z = -D + r() * (D - 0.2); if (x > -7.4 && x < -1) continue; const b = new THREE.Mesh(new THREE.BoxGeometry(0.3 + r() * 0.8, 0.06, 0.12 + r() * 0.2), pm[i % 4]); b.position.set(x, 0.04, z); b.rotation.y = r() * 6; b.castShadow = true; AFTER.add(b); }
-    const ft = makeTree(4.6, 991); ft.rotation.set(0, 0.3, Math.PI / 2 - 0.08); ft.position.set(-11.5, 0.35, -7.2); ft.userData.roots.visible = true; AFTER.add(ft);
-    const ft2 = makeTree(5.0, 992); ft2.rotation.set(-Math.PI / 2 + 0.1, 0, 0.2); ft2.position.set(-2.0, 0.4, -12.4); ft2.userData.roots.visible = true; AFTER.add(ft2);
+    const ft = mkTree(4.6, 991); ft.rotation.set(0, 0.3, Math.PI / 2 - 0.08); ft.position.set(-11.5, 0.35, -7.2); ft.userData.roots.visible = true; AFTER.add(ft);
+    const ft2 = mkTree(5.0, 992); ft2.rotation.set(-Math.PI / 2 + 0.1, 0, 0.2); ft2.position.set(-2.0, 0.4, -12.4); ft2.userData.roots.visible = true; AFTER.add(ft2);
     const fc = makeCar(0xd83a2a); fc.rotation.set(0, 0.4, Math.PI); fc.position.set(-17.0, 1.5, -6.4); AFTER.add(fc); }
   AFTER.visible = false;
   // front ground (street shots only): sidewalk + park + trees
   const FRONT = new THREE.Group(); scene.add(FRONT);
   { FRONT.add(groundPlane(-160, 160, 0, 4.2, sidewalkM, 2.5)); FRONT.add(groundPlane(-160, 160, 4.4, 90, grassM, 4)); const c = new THREE.Mesh(new THREE.BoxGeometry(320, 0.14, 0.22), sm(0xbab4a8)); c.position.set(0, 0.05, 4.3); FRONT.add(c);
     const wall = new THREE.Mesh(new THREE.PlaneGeometry(320, 40), new THREE.MeshBasicMaterial({ color: 0x2a2018, side: THREE.DoubleSide })); wall.position.set(0, -20.01, 0.002); FRONT.add(wall);
-    const r = rng(5); for (let i = 0; i < 22; i++) { const x = -60 + i * 6.5 + r() * 3, z = 9 + r() * 14; const tr = makeTree(4.5 + r() * 1.5, 300 + i, 0x4f9a3a); tr.position.set(x, 0, z); FRONT.add(tr); streetTrees.push({ tr, x, z, h: 5, ph: r() * 6 }); }
+    const r = rng(5); for (let i = 0; i < 22; i++) { const x = -60 + i * 6.5 + r() * 3, z = 9 + r() * 14; const tr = mkTree(4.5 + r() * 1.5, 300 + i, 0x4f9a3a); tr.position.set(x, 0, z); FRONT.add(tr); streetTrees.push({ tr, x, z, h: 5, ph: r() * 6 }); }
     for (const x of [-25, 3]) { const b = makeBench(); b.position.set(x, 0, 3.9); b.rotation.y = Math.PI; FRONT.add(b); } }
   // ---------- metro interior ----------
   const METRO = new THREE.Group(); scene.add(METRO);
@@ -347,7 +353,7 @@ export async function init(renderer, W, Hh, Q) {
   shadowAll(METRO); escA.userData.steps.castShadow = true;
   // ---------- NPCs in the station ----------
   const people = [];
-  const hero = new Char3D({ smooth: true, coat: '#ffb21f', pants: '#2f4f8f', shoes: '#f2f2f2', sole: '#d8302a', coatLen: 0, hair: '#6a3a1a', skin: '#f2c49b', cuff: '#ffb21f', shoeStripe: '#d8302a' }); scene.add(hero.group); hero.group.scale.setScalar(0.74); people.push(hero);
+  const hero = REAL ? await loadRealHero({ height: 1.62 }) : new Char3D({ smooth: true, coat: '#ffb21f', pants: '#2f4f8f', shoes: '#f2f2f2', sole: '#d8302a', coatLen: 0, hair: '#6a3a1a', skin: '#f2c49b', cuff: '#ffb21f', shoeStripe: '#d8302a' }); scene.add(hero.group); if (!REAL) hero.group.scale.setScalar(0.74); people.push(hero);
   const gran = new Char3D({ smooth: true, coat: '#8a4a8a', pants: '#5a3a5a', skirt: '#6a3a6a', hat: 'bonnet', hatColor: '#d8a0c8', hair: '#d8d8d8', skin: '#f0c8a8', shoes: '#3a2a2a', coatLen: 0 }); scene.add(gran.group); gran.group.scale.setScalar(0.7); people.push(gran);
   const man = new Char3D({ smooth: true, coat: '#3a4a5a', pants: '#2a2a30', hat: 'flatcap', hatColor: '#5a4a3a', mustache: '#4a3a2a', hair: '#4a3a2a', coatLen: 0.3, buttons: '#c8a040', skin: '#e8b48a' }); scene.add(man.group); man.group.scale.setScalar(0.76); people.push(man);
   { const clayBump = canvasTex(1024, 1024, (g, w, h) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); const r = rng(42);
@@ -357,17 +363,17 @@ export async function init(renderer, W, Hh, Q) {
       for (let i = 0; i < 40; i++) { g.strokeStyle = 'rgba(50,50,50,0.35)'; g.lineWidth = 2 + r() * 2; g.beginPath(); const x = r() * w, y = r() * h; g.moveTo(x, y); g.quadraticCurveTo(x + (r() - 0.5) * 80, y + (r() - 0.5) * 80, x + (r() - 0.5) * 140, y + (r() - 0.5) * 140); g.stroke(); } }, [1.5, 1.5], false);
     const clayTone = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#f4f4f4'; g.fillRect(0, 0, w, h); const r = rng(7); for (let i = 0; i < 60; i++) { const x = r() * w, y = r() * h, rad = 30 + r() * 70; const gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, `rgba(${r() > 0.5 ? '255,255,255' : '190,190,190'},0.35)`); gr.addColorStop(1, 'rgba(240,240,240,0)'); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); } }, [1.5, 1.5]);
     // hero's cap is part of the clay look
-    const done = new Set(); for (const p of people) p.group.traverse((o) => { if (!o.isMesh || o === p.faceMesh || done.has(o.material) || o.material.transparent || o.material.isMeshPhysicalMaterial) return; const m = o.material; done.add(m); if (!m.map) m.map = clayTone; m.bumpMap = clayBump; m.bumpScale = 6.0; m.roughness = 0.5; m.metalness = 0; m.needsUpdate = true; });
+    const done = new Set(); for (const p of people) if (!(REAL && p === hero)) p.group.traverse((o) => { if (!o.isMesh || o === p.faceMesh || done.has(o.material) || o.material.transparent || o.material.isMeshPhysicalMaterial) return; const m = o.material; done.add(m); if (!m.map) m.map = clayTone; m.bumpMap = clayBump; m.bumpScale = 6.0; m.roughness = 0.5; m.metalness = 0; m.needsUpdate = true; });
     for (const p of people) p.group.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     hero.clayBump = clayBump; hero.clayTone = clayTone; }
-  const capHome = makeCap(0xe8302a); { capHome.traverse((o) => { if (o.isMesh) { o.material.bumpMap = hero.clayBump; o.material.bumpScale = 6; o.material.map = hero.clayTone; } }); } capHome.position.set(0, 0.45, 0.0); capHome.rotation.x = -0.1; capHome.scale.set(1.07, 1.0, 1.07); hero.head.add(capHome);
-  const capFly = makeCap(0xe8302a); capFly.traverse((o) => { if (o.isMesh) { o.material.bumpMap = hero.clayBump; o.material.bumpScale = 6; o.material.map = hero.clayTone; } }); capFly.scale.setScalar(0.74); capFly.visible = false; scene.add(capFly);
+  const capHome = REAL ? makeRealCap(0xc8282a) : makeCap(0xe8302a); if (REAL) { capHome.position.set(0, 0.33, -0.01); capHome.rotation.x = -0.14; hero.head.add(capHome); } else { capHome.traverse((o) => { if (o.isMesh) { o.material.bumpMap = hero.clayBump; o.material.bumpScale = 6; o.material.map = hero.clayTone; } }); capHome.position.set(0, 0.45, 0.0); capHome.rotation.x = -0.1; capHome.scale.set(1.07, 1.0, 1.07); hero.head.add(capHome); }
+  const capFly = REAL ? makeRealCap(0xc8282a) : makeCap(0xe8302a); if (REAL) capFly.scale.setScalar(hero.headK); else { capFly.traverse((o) => { if (o.isMesh) { o.material.bumpMap = hero.clayBump; o.material.bumpScale = 6; o.material.map = hero.clayTone; } }); capFly.scale.setScalar(0.74); } capFly.visible = false; scene.add(capFly);
   const holdIn = (obj, ch, i, rx = -Math.PI / 2) => { ch.hands[i].add(obj); obj.rotation.set(rx, 0, 0); obj.position.set(0, -0.06, 0.02); };
-  const ice = makeIceCream(); holdIn(ice, hero, 0, Math.PI); ice.scale.setScalar(1.3);
-  const iceFall = makeIceCream(); iceFall.scale.setScalar(0.96); iceFall.visible = false; scene.add(iceFall);
-  const scoopFly = ice.userData.scoop.clone(); scoopFly.scale.setScalar(0.96); scoopFly.visible = false; scene.add(scoopFly);
+  const ice = makeIceCream(); holdIn(ice, hero, 0, Math.PI); ice.scale.setScalar(REAL ? 0.8 : 1.3);
+  const iceFall = makeIceCream(); iceFall.scale.setScalar(REAL ? 0.6 : 0.96); iceFall.visible = false; scene.add(iceFall);
+  const scoopFly = ice.userData.scoop.clone(); scoopFly.scale.setScalar(REAL ? 0.6 : 0.96); scoopFly.visible = false; scene.add(scoopFly);
   const phoneTex = (() => { const c = document.createElement('canvas'); c.width = 150; c.height = 300; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.userData.c = c; return t; })();
-  const phone = makePhone(phoneTex); holdIn(phone, hero, 0, 0); phone.scale.setScalar(1.35);
+  const phone = makePhone(phoneTex); holdIn(phone, hero, 0, 0); phone.scale.setScalar(REAL ? 1.0 : 1.35);
   const paper = makeNewspaper(); paper.scale.setScalar(1.1); scene.add(paper); paper.visible = false;
   const npcPaper = makeNewspaper(); npcPaper.scale.setScalar(0.9); scene.add(npcPaper);
   // ---------- tornado ----------
@@ -392,9 +398,10 @@ export async function init(renderer, W, Hh, Q) {
   composer.addPass(new RenderPass(scene, cam));
   if (!QS.get('noao')) { const ao = new GTAOPass(scene, cam, W, Hh); ao.updateGtaoMaterial({ radius: 0.35, distanceExponent: 1.5, thickness: 1.5, scale: 1.0, samples: 8 }); ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 8 }); ao.blendIntensity = 0.75; composer.addPass(ao);
     const aoRender = ao.render.bind(ao); const hid = []; ao.render = (...args) => { scene.traverse((o) => { if (!o.visible || o === scene) return; const m = o.material; if (o.isSprite || o.isPoints || (m && (m.transparent || m.side === THREE.BackSide || m.depthWrite === false))) { o.visible = false; hid.push(o); } }); aoRender(...args); for (const o of hid) o.visible = true; hid.length = 0; }; }
-  const bloom = new UnrealBloomPass(new THREE.Vector2(W, Hh), 0.3, 0.5, 0.88); composer.addPass(bloom);
+  const bokeh = REAL && !QS.get('nodof') ? new BokehPass(scene, cam, { focus: 3, aperture: 0.00035, maxblur: 0.008 }) : null; if (bokeh) composer.addPass(bokeh);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(W, Hh), REAL ? 0.18 : 0.3, 0.5, REAL ? 0.92 : 0.88); composer.addPass(bloom);
   const blur = new ShaderPass(BlurShader); composer.addPass(blur); composer.addPass(new OutputPass());
-  const grade = new ShaderPass(GradeShader); grade.uniforms.res.value.set(W, Hh); composer.addPass(grade);
+  const grade = new ShaderPass(REAL ? RealGrade : GradeShader); grade.uniforms.res.value.set(W, Hh); composer.addPass(grade);
   const hud = new TornadoHUD(renderer, W, Hh, COMIC);
   const tmp = new THREE.Vector3(), m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), eu = new THREE.Euler();
 
@@ -403,7 +410,7 @@ export async function init(renderer, W, Hh, Q) {
   const blink = (t, ph = 0) => ((t + ph) % 3.3) < 0.11;
   const SIT = { legR: [1.4, 0.12], legL: [1.4, 0.16], kneeR: 1.45, kneeL: 1.45, hipY: -0.4 };
   const SITY = FLOOR + 0.17; // hips on the bench seat
-  const LICK = (t) => ({ armR: [0.75, 0.25, 0.2], elbowR: 2.05 + Math.sin(t * 6) * 0.08, armL: [0.1, 0.1, 0], head: [0.06 + Math.sin(t * 6) * 0.05, 0.15, 0.1] });
+  const LICK = (t) => REAL ? { armR: [0.45, 0.32, 0.25], elbowR: 2.25 + Math.sin(t * 6) * 0.06, armL: [0.1, 0.1, 0], head: [0.1 + Math.sin(t * 6) * 0.04, 0.15, 0.08] } : ({ armR: [0.75, 0.25, 0.2], elbowR: 2.05 + Math.sin(t * 6) * 0.08, armL: [0.1, 0.1, 0], head: [0.06 + Math.sin(t * 6) * 0.05, 0.15, 0.1] });
   const torCtr = (t) => { const p = torAt(t); return V3(p.x, 0, p.z); };
   // ripped-up objects: [obj, t0, start pos]
   const ripTrees = streetTrees.filter((s) => s.x > 11 && s.x < 33 && s.z > -13);
@@ -509,6 +516,7 @@ export async function init(renderer, W, Hh, Q) {
   }
 
   if (COMIC) applyComic({ scene, people, renderer, composer, bloom, W, H: Hh, skip: [hero.clayTone] });
+  if (REAL) await realReady();
 
   return {
     render(t) {
@@ -519,7 +527,7 @@ export async function init(renderer, W, Hh, Q) {
       // ---- sky + lights ----
       const calm = new THREE.Color(0x5aa0e8), dark = new THREE.Color(0x2a3430); skyMat.uniforms.top.value.copy(calm).lerp(dark, st); skyMat.uniforms.hor.value.setHex(0xdcecf8).lerp(new THREE.Color(0x7a8a80), st);
       scene.fog.color.setHex(0xcfdde8).lerp(new THREE.Color(0x6a7470), st); scene.fog.near = lerp(90, 40, st); scene.fog.far = lerp(520, 330, st);
-      sun.color.setHex(0xfff0dc).lerp(new THREE.Color(0xb8c8c0), st); sun.intensity = lerp(2.5, 0.75, st); hemi.intensity = lerp(1.0, 0.75, st); hemi.color.setHex(0xe6f0ff).lerp(new THREE.Color(0x9aa8a0), st);
+      sun.color.setHex(0xfff0dc).lerp(new THREE.Color(0xb8c8c0), st); sun.intensity = lerp(2.5, 0.75, st); hemi.intensity = lerp(1.0, 0.75, st); hemi.color.setHex(0xe6f0ff).lerp(new THREE.Color(0x9aa8a0), st); if (REAL) { hemi.intensity *= 0.25; scene.environmentIntensity = lerp(1.0, 0.5, st); }
       { const tg = V3(ctgt[0], Math.max(ctgt[1], -14), ctgt[2]); if (tg.distanceTo(V3(...cpos)) > 60) tg.copy(V3(...cpos)).lerp(tg, 60 / tg.distanceTo(V3(...cpos))); sun.target.position.copy(tg); sun.position.copy(tg).add(V3(-14, 26, 20)); }
       frontFill.intensity = underground ? 0.55 : 0.1;
       const stOn = ts > 24.3 && ts < T_STREET ? 1 : 0; stL.forEach((l, i) => (l.intensity = stOn * (2.6 + Math.sin(t * 9 + i) * 0.05 * (ts > T_RAGE && ts < 38 ? 3 : 0)))); escL.forEach((l) => (l.intensity = stOn * 1.8));
@@ -570,7 +578,7 @@ export async function init(renderer, W, Hh, Q) {
       // ---- grade ----
       grade.uniforms.time.value = t;
       const warm = underground ? 0.12 : 0; grade.uniforms.tint.value.set(1 - st * 0.08 + warm * 0.6, 1 + st * 0.01 + warm * 0.1, 1 - st * 0.04 - warm * 0.4);
-      grade.uniforms.sat.value = street ? lerp(1.12, 0.9, st) : 1.08; grade.uniforms.contrast.value = lerp(1.06, 1.12, st);
+      grade.uniforms.sat.value = street ? lerp(1.12, 0.9, st) : 1.08; grade.uniforms.contrast.value = lerp(1.06, 1.12, st); if (REAL) { grade.uniforms.sat.value *= 0.9; grade.uniforms.contrast.value = lerp(1.03, 1.08, st); }
       grade.uniforms.vhs.value = (t > T_REW - 0.02 && t < T_REW1) || (t > T_GREW && t < T_STEP2) ? 1 : t > E3 + 0.05 && t < E4 - 0.05 ? 0.45 : 0;
       const flp = (tt, w = 0.1, a = 0.4) => Math.max(0, 1 - Math.abs(ts - tt) / w) * a;
       grade.uniforms.flash.value = fl + flp(T_STEP1, 0.08, 0.25) + flp(T_STEP2, 0.08, 0.25) + flp(T_STEP3, 0.08, 0.25) + flp(T_TAP, 0.08, 0.2) + flp(T_CONG, 0.1, 0.3);
@@ -593,6 +601,7 @@ export async function init(renderer, W, Hh, Q) {
       const vl = vel.length(), DZ = 0.012, ve = Math.max(0, vl - DZ); if (vl > 0) vel.multiplyScalar(ve / vl);
       blur.enabled = !DBG && ve > 0.0015; blur.uniforms.vel.value.copy(vel).multiplyScalar(-0.9);
       if (QS.get('noshadow')) sun.castShadow = false; if (QS.get('nobloom')) bloom.enabled = false;
+      if (bokeh) { hero.group.updateMatrixWorld(true); const hp = new THREE.Vector3(0, 0.3, 0); hero.head.localToWorld(hp); bokeh.uniforms.focus.value = cam.position.distanceTo(hp); }
       const PT1 = performance.now(); composer.render(); const PT2 = performance.now();
       hud.draw(t, cam, { ts, hero, tor: torAt(ts), street, escY, FLOOR, HX, HZ, ST, cars, houses, pav, pSign });
       if (QS.get('prof')) console.error('prof', t, (PT1 - PT0).toFixed(0), (PT2 - PT1).toFixed(0), renderer.info.render.calls, renderer.info.render.triangles);
