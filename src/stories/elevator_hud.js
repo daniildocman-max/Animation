@@ -22,7 +22,7 @@ export class ElevatorHUD extends HUD3 {
     this.begin(); const W = this.W, H = this.H, s = this.s; const P = (x, y, z) => this.proj(new THREE.Vector3(x, y, z), cam);
     // кинополосы + хлопушка (кадр «как в кино»)
     const lb = smooth(seg(t, 2.86, 3.0)) * (1 - smooth(seg(t, 4.5, 4.62))); this.letterbox(lb);
-    if (t > 3.95 && t < 4.62) this.clapper(W * 0.73, H * 0.46, seg(t, 3.95, 4.1), smooth(seg(t, 4.14, 4.26)), 1.05);
+    if (t > 3.95 && t < 4.62) this.clapper(W * 0.76, H * 0.62, seg(t, 3.95, 4.1), smooth(seg(t, 4.14, 4.26)), 1.05);
     this.term('ТОЛЬКО В КИНО', t, 3.74, 4.62, 0.17);
     // красный крестик над готовым к прыжку героем
     if (t > 2.18 && t < 2.86) { S.hero.group.updateMatrixWorld(true); const v = new THREE.Vector3(0, 0.5, 0); S.hero.spine.localToWorld(v); const [x, y] = this.proj(v, cam); this.cross(x, y - 40 * s, seg(t, 2.18, 2.5), 85); }

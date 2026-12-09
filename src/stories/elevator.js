@@ -44,19 +44,19 @@ const CK = [
   [1.22, [0.22, 1.5, 2.25], [-0.02, 1.32, -1.0], 43, null, true],
   [1.48, [7.6, 3.6, 13.8], [0, 0.9, -1.0], 46, 'whip', true],
   [1.68, [7.3, 3.1, 13.0], [0, 1.0, -1.0], 46, null, true],
-  [1.92, [-0.1, 1.2, 1.45], [-0.42, 0.95, -1.0], 42, 'whip', true],
-  [2.82, [-0.05, 1.12, 1.2], [-0.42, 0.9, -1.0], 40, null, true],
-  [2.98, [0.75, 0.45, 2.0], [-0.4, 1.45, -1.0], 50, 'whip', true],
-  [4.35, [-0.5, 0.5, 1.9], [-0.42, 1.25, -1.0], 48, null, true],
-  [4.62, [-0.55, 0.52, 1.85], [-0.42, 1.2, -1.0], 48, null, true],
+  [1.92, [-0.05, 1.35, 2.3], [-0.42, 1.2, -1.0], 46, 'whip', true],
+  [2.82, [0.0, 1.3, 2.05], [-0.42, 1.15, -1.0], 44, null, true],
+  [2.98, [0.75, 0.7, 2.9], [-0.4, 1.6, -1.0], 56, 'whip', true],
+  [4.35, [-0.55, 0.72, 2.8], [-0.42, 1.4, -1.0], 54, null, true],
+  [4.62, [-0.6, 0.74, 2.75], [-0.42, 1.3, -1.0], 54, null, true],
   [4.86, [0.05, 1.35, 3.35], [0, 1.28, -1.0], 46, 'whip', true],
   [5.9, [0.05, 1.42, 3.0], [0, 1.4, -1.0], 46, null, true],
   [6.16, [-5.6, 7.6, 10.6], [0, -1.6, -1.0], 48, 'whip', true],
   [7.5, [-5.2, 6.9, 9.9], [0, -1.3, -1.0], 48, null, true],
   [7.74, [0.35, 1.3, 2.55], [-0.4, 2.05, -1.0], 44, 'whip', true],
   [8.12, [0.32, 1.32, 2.45], [-0.4, 2.1, -1.0], 44, null, true],
-  [8.24, [-0.22, 2.1, 0.55], [-0.42, 2.25, -1.05], 34, 'whip', true],
-  [8.6, [-0.24, 2.08, 0.6], [-0.42, 2.25, -1.05], 35, null, true],
+  [8.24, [-0.2, 1.95, 1.15], [-0.42, 2.1, -1.05], 42, 'whip', true],
+  [8.6, [-0.22, 1.95, 1.2], [-0.42, 2.1, -1.05], 42, null, true],
   [8.8, [0.35, 1.7, 3.0], [-0.15, 1.35, -1.0], 46, 'whip', true],
   [9.45, [0.3, 1.72, 2.75], [-0.15, 1.3, -1.0], 46, null, true],
   [10.32, [0.15, 2.15, 1.25], [-0.4, 0.45, -1.4], 50, null, true],
@@ -69,7 +69,7 @@ const CK = [
   [14.82, [0.25, 1.5, 3.2], [0, 1.15, -1.4], 46, 'whip', true],
   [16.0, [0.15, 1.45, 2.8], [0, 1.1, -1.5], 44, null, true],
 ];
-const camAt = camRig(CK, cabY);
+const camAt = camRig(CK, cabY), camLocal = camRig(CK);
 const BEATS = [T_JOLT, T_FALL, T_JUMPW, T_KINO, T_JUMP, T_HIT, T_CEIL, T_SAFE, T_ROPES, T_NEVER];
 const NOBLUR = [T_HIT];
 
@@ -290,7 +290,7 @@ export async function init(renderer, W, H, Q) {
   }
   const NIDLE = (t) => ({ armR: [0.55, 0.18, -0.15], elbowR: 1.75, armL: [0.05, 0.1, 0], elbowL: 0.15, head: [0.04, -0.15 + Math.sin(t * 0.6) * 0.06, 0], spine: [0, -0.05, 0] });
   const NSIP = { armR: [0.95, 0.22, -0.25], elbowR: 2.35, head: [-0.12, 0, 0] };
-  const NPANIC = (t) => ({ armR: [0.3, 1.0, 0], elbowR: 0.6, armL: [0.25, 1.15, 0], elbowL: 0.2, legR: [0.15, 0.15], legL: [0.15, 0.15], kneeR: 0.3, kneeL: 0.3, hipY: -0.05, spine: [-0.05, 0, 0], head: [-0.05 + Math.sin(t * 25) * 0.015, 0, 0] });
+  const NPANIC = (t) => ({ armR: [1.15, 0.45, 0.2], elbowR: 1.9, armL: [1.15, 0.45, 0.2], elbowL: 1.9, legR: [0.15, 0.15], legL: [0.15, 0.15], kneeR: 0.3, kneeL: 0.3, hipY: -0.05, spine: [-0.05, 0, 0], head: [-0.05 + Math.sin(t * 25) * 0.015, 0, 0] });
   function npcUpdate(t) {
     let p = NIDLE(t), f = { eyes: blink(t, 1.2) ? 'closed' : 'open', mouth: 'flat', brow: null, look: 0 }, x = 0.48, z = -1.35, ry = -0.35;
     if (t < T_JOLT) { const s = smooth(seg(t, 0.25, 0.5)) * (1 - smooth(seg(t, 0.85, 1.05))); p = mixPose(NIDLE(t), { ...NIDLE(t), ...NSIP }, s); if (s > 0.6) f.mouth = 'sip'; }
@@ -342,7 +342,7 @@ export async function init(renderer, W, H, Q) {
       const shake = jolt * 0.035 + (fall ? 0.006 : 0) + (t > T_HIT && t < T_HIT + 0.35 ? 0.05 * (1 - (t - T_HIT) / 0.35) : 0) + brake * 0.02;
       let vel;
       if (DBG) { cam.position.set(DBG[0], DBG[1] + cy, DBG[2]); cam.lookAt(DBG[3], DBG[4] + cy, DBG[5]); cam.fov = DBG[6] || 44; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); vel = new THREE.Vector2(); }
-      else vel = applyCam3(cam, camPrev, camAt, t, { shake, punch: pk, noBlurAt: NOBLUR });
+      else vel = applyCam3(cam, camPrev, camAt, t, { shake, punch: pk, noBlurAt: NOBLUR, blurCamAt: camLocal });
       post.blur.enabled = vel.length() > 0.0012; post.blur.uniforms.vel.value.copy(vel).multiplyScalar(-1.0);
       SKY.follow(V3(cam.position.x * 0.3, Math.max(0, cam.position.y - 4), cam.position.z * 0.3 - 2));
       // DOF on close-ups inside the cabin

@@ -102,18 +102,21 @@ export function camRig(keys, relFn = () => 0) {
     return abs(keys[keys.length - 1], t);
   };
 }
-const _a = new THREE.Vector3(), _b = new THREE.Vector3();
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _camL = new THREE.PerspectiveCamera();
 // sets cam & returns motion-blur velocity (screen units) for the blur pass
-export function applyCam3(cam, camPrev, camAt, t, { shake = 0, punch = 0, handheld = 1, noBlurAt = [] } = {}) {
-  const [p1, t1, f1] = camAt(t), [p0, t0, f0] = camAt(t - 1 / 30);
-  cam.position.set(...p1); cam.lookAt(...t1); cam.fov = f1 * (1 - 0.08 * punch);
+// blurCamAt: камера в системе движущегося объекта (кабина и т.п.) — блюр считается относительно него, а не мира
+export function applyCam3(cam, camPrev, camAt, t, { shake = 0, punch = 0, handheld = 1, noBlurAt = [], blurCamAt = null } = {}) {
+  const [P1, T1, F1] = camAt(t);
+  cam.position.set(...P1); cam.lookAt(...T1); cam.fov = F1 * (1 - 0.08 * punch);
+  const bc = blurCamAt || camAt; const [p1, t1, f1] = bc(t), [p0, t0, f0] = bc(t - 1 / 30);
   const d = Math.min(25, Math.hypot(p1[0] - t1[0], p1[1] - t1[1], p1[2] - t1[2])); const amp = 0.0025 * d * handheld;
   cam.position.x += (Math.sin(t * 1.3) * 0.6 + Math.sin(t * 2.9 + 1) * 0.4) * amp + Math.sin(t * 53) * shake * 0.6;
   cam.position.y += (Math.sin(t * 1.7 + 2) * 0.6 + Math.sin(t * 3.3) * 0.4) * amp + Math.sin(t * 61 + 1) * shake;
   cam.rotateZ(Math.sin(t * 0.9) * 0.006 * handheld + Math.sin(t * 47) * shake * 0.15);
   cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   camPrev.position.set(...p0); camPrev.lookAt(...t0); camPrev.fov = f0; camPrev.aspect = cam.aspect; camPrev.updateProjectionMatrix(); camPrev.updateMatrixWorld();
-  _a.set(...t1).project(cam); _b.set(...t1).project(camPrev);
+  let cc = cam; if (blurCamAt) { cc = _camL; cc.position.set(...p1); cc.lookAt(...t1); cc.fov = f1; cc.aspect = cam.aspect; cc.updateProjectionMatrix(); cc.updateMatrixWorld(); }
+  _a.set(...t1).project(cc); _b.set(...t1).project(camPrev);
   const vel = new THREE.Vector2((_b.x - _a.x) * 0.5, (_b.y - _a.y) * 0.5);
   // pure zoom/dolly gives no focus-point motion: add radial term from fov / distance change
   const dz = Math.abs(f1 - f0) / f1 + Math.abs(Math.hypot(p1[0] - t1[0], p1[1] - t1[1], p1[2] - t1[2]) - Math.hypot(p0[0] - t0[0], p0[1] - t0[1], p0[2] - t0[2])) / Math.max(1, d);
