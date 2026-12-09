@@ -22,7 +22,7 @@ const DBT = +QS.get('st') || 0;
 // ---------- layout (section plane z = 0, ground y = 0) ----------
 const TFL = -1.2, TRX = 3.5, TBZ = -1.5; // trench floor, half length, back wall
 const FY = TFL + 0.05;                   // feet height in the trench
-const CT = TFL + 0.85;                   // top of the crate stack
+const CT = TFL + 0.45;                   // top of the crate
 const SGS = 1.3; // supergrenade scale
 const W0 = V3(0.78, CT + (STICK.half + 0.03) * SGS, -0.98); // stick grenade standing on the crate (handle centre)
 const LY = V3(0.76, CT + 0.032 * SGS, -0.98);                // stick grenade lying on the crate at the start
@@ -69,9 +69,9 @@ const CK = [
   [4.65, [0.75, -0.1, 3.0], [0.0, -0.5, -1.0], 44, 'whip'],
   [5.6, [0.55, -0.2, 3.1], [-0.3, -0.55, -1.0], 46],
   [8.3, [0.45, -0.25, 3.3], [-0.45, -0.5, -1.0], 46],
-  [8.75, [0.75, 0.3, 2.5], [0.45, -0.08, -1.0], 40, 'whip'],
-  [11.9, [0.9, 0.36, 2.4], [0.5, 0.0, -1.0], 40],
-  [13.9, [0.85, 0.38, 2.45], [0.5, 0.02, -1.0], 40],
+  [8.75, [0.75, 0.15, 2.5], [0.45, -0.25, -1.0], 40, 'whip'],
+  [11.9, [0.9, 0.2, 2.4], [0.5, -0.2, -1.0], 40],
+  [13.9, [0.85, 0.22, 2.45], [0.5, -0.18, -1.0], 40],
   [14.45, [0.55, 0.4, 3.3], [0.15, 0.35, -1.0], 46],
   [16.3, [0.5, 0.45, 3.0], [0.15, 0.45, -1.0], 45],
   [16.8, [1.3, 1.25, -3.5], [0.1, 0.35, -1.0], 40, 'whip'],
@@ -177,7 +177,6 @@ export async function init(renderer, W, Hh, Q) {
 
   // ---------- props ----------
   const crateLo = makeCrate(0.72, 0.45, 0.46, 'ПОДПИШИСЬ', 1); crateLo.position.set(0.85, TFL, -1.05); scene.add(crateLo);
-  const crateHi = makeCrate(0.62, 0.4, 0.42, 'ГРАНАТЫ', 2); crateHi.position.set(0.86, TFL + 0.45, -1.05); crateHi.rotation.y = 0.04; scene.add(crateHi);
   { const c = makeCrate(0.6, 0.42, 0.42, 'ГРАНАТЫ', 3); c.position.set(-2.7, TFL, -1.1); c.rotation.y = 0.12; scene.add(c); const c2 = makeCrate(0.6, 0.42, 0.42, null, 4); c2.position.set(-2.65, TFL + 0.42, -1.1); c2.rotation.y = -0.1; scene.add(c2);
     const sh = new THREE.Group(); box(sh, 0.04, 1.0, 0.04, sm(0x7a5230), 0, 0.5, 0); box(sh, 0.2, 0.26, 0.03, metal(0x6a6e70, 0.5), 0, 1.08, 0, 0.02); sh.position.set(-1.8, TFL, -1.38); sh.rotation.x = -0.25; shadowAll(sh); scene.add(sh); }
   const tank1 = makeTank({ seed: 1 }); tank1.rotation.y = -Math.PI / 2; scene.add(tank1); const TU = tank1.userData;
@@ -283,7 +282,7 @@ export async function init(renderer, W, Hh, Q) {
         p = mixPose(mixPose({ ...SQUAT, armR: [1.9, 0.25, 0], elbowR: 2.45, armL: [0.9, 0.35, 0], elbowL: 1.5 }, STAND, ku), SALUTE, ks); f = { eyes: 'open', mouth: 'smile', brow: 'flat' }; }
       if (ts > 8.2) { const k = smooth(seg(ts, 8.2, T_PICK)); ry = lerp(0.25, RY_C, k); pos = V3(-0.15, FY, -0.9).lerp(CRAFT, k); }
     } else if (ts < T_TURN) { // crafting at the crate
-      pos = CRAFT; ry = RY_C; p = { ...STAND, spine: [0.32, 0, 0], head: [0.25, 0, 0], legR: [0.05, 0.05], legL: [-0.05, 0.05], armL: [0.35, 0.15, 0], elbowL: 0.5 }; f = { eyes: 'half', mouth: 'flat', brow: 'angry' };
+      pos = CRAFT; ry = RY_C; p = { ...STAND, spine: [0.45, 0, 0], head: [0.2, 0, 0], legR: [0.05, 0.05], legL: [-0.05, 0.05], armL: [0.35, 0.15, 0], elbowL: 0.5 }; f = { eyes: 'half', mouth: 'flat', brow: 'angry' };
       const PR = V3(0, -1, 0), PRo = V3(0.2, -1, 0.6);
       const SHOW = () => Lc(-0.12, 1.42, 0.42);
       if (ts < 10.2) { // pick the grenade, show it, put it back
@@ -370,7 +369,7 @@ export async function init(renderer, W, Hh, Q) {
       sgParts(ts); SG.visible = true; SG.rotation.set(0, 0, 0); SG.scale.setScalar(SGS);
       if (ts < T_PICK + 0.25) { SG.position.copy(LY); SG.rotation.set(0, 0.15, Math.PI / 2); } else if (ts > T_PUTTY - 0.02 && ts < T_SUPER) SG.position.copy(W0);
       if (H.sgFree) { // lifted with both hands
-        const k = smooth(seg(ts, T_SUPER + 0.15, 14.75)); const top = local(hero, 0, 2.12, 0.25); SG.position.copy(W0).lerp(top, k); SG.position.y += k > 0.99 ? Math.sin(ts * 5) * 0.025 : 0; SG.rotation.y = ts * 1.2 * k;
+        const k = smooth(seg(ts, T_SUPER + 0.15, 14.75)); const top = local(hero, 0, 1.95, 0.25); SG.position.copy(W0).lerp(top, k); SG.position.y += k > 0.99 ? Math.sin(ts * 5) * 0.025 : 0; SG.rotation.y = ts * 1.2 * k;
         const side = V3(Math.cos(hero.group.rotation.y), 0, -Math.sin(hero.group.rotation.y)); for (const [i, s] of [[0, -1], [1, 1]]) { const it = iks.find((q) => q[0] === i); it[1] = SG.position.clone().addScaledVector(side, s * 0.03).add(V3(0, s < 0 ? -0.07 : 0.05, 0)); }
       }
       for (const [i, tg, pole, k] of iks) ik(hero, i, tg, pole, k);

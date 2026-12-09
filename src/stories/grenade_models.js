@@ -165,13 +165,20 @@ export function makeTree(h, seed) { const g = new THREE.Group(); const r = rng(s
   shadowAll(g); return g; }
 
 // ---------- STICK GRENADE (wooden handle, metal collar on top, screw cap at the bottom) — origin = middle of the handle ----------
-export const STICK = { half: 0.17, ballY: 0.262, ballR: 0.1 };
+export const STICK = { half: 0.17, head: 0.1, ballY: 0.355, ballR: 0.1 };
 export function makeStick() {
   const g = new THREE.Group();
-  const wood = canvasTex(64, 256, (c, w, h) => { c.fillStyle = '#9a6a3c'; c.fillRect(0, 0, w, h); const r = rng(5); for (let i = 0; i < 40; i++) { c.strokeStyle = r() > 0.5 ? 'rgba(90,50,20,0.35)' : 'rgba(200,150,90,0.25)'; c.lineWidth = 1 + r() * 2; c.beginPath(); const x = r() * w; c.moveTo(x, 0); c.bezierCurveTo(x + 6, h * 0.3, x - 6, h * 0.6, x + 3, h); c.stroke(); } c.fillStyle = 'rgba(40,20,10,0.5)'; c.font = '800 20px Mont'; c.save(); c.translate(w / 2, h / 2); c.rotate(Math.PI / 2); c.textAlign = 'center'; c.fillText('1943', 0, 6); c.restore(); });
+  const wood = canvasTex(64, 256, (c, w, h) => { c.fillStyle = '#c8873e'; c.fillRect(0, 0, w, h); const r = rng(5); for (let i = 0; i < 40; i++) { c.strokeStyle = r() > 0.5 ? 'rgba(90,50,20,0.35)' : 'rgba(200,150,90,0.25)'; c.lineWidth = 1 + r() * 2; c.beginPath(); const x = r() * w; c.moveTo(x, 0); c.bezierCurveTo(x + 6, h * 0.3, x - 6, h * 0.6, x + 3, h); c.stroke(); } c.fillStyle = 'rgba(40,20,10,0.5)'; c.font = '800 20px Mont'; c.save(); c.translate(w / 2, h / 2); c.rotate(Math.PI / 2); c.textAlign = 'center'; c.fillText('1943', 0, 6); c.restore(); });
   const wM = new THREE.MeshStandardMaterial({ map: wood, roughness: 0.75 }); const mM = metal(0x55585a, 0.45), dM = metal(0x3a3c3e, 0.5);
   cyl(g, 0.024, 0.026, STICK.half * 2, wM, 0, 0, 0, 20);
-  cyl(g, 0.032, 0.032, 0.03, dM, 0, STICK.half + 0.005, 0, 20); cyl(g, 0.026, 0.03, 0.02, dM, 0, STICK.half - 0.015, 0, 20);
+  cyl(g, 0.026, 0.03, 0.02, dM, 0, STICK.half - 0.008, 0, 20);
+  // metal head (field-grey can with stencil text), slightly rounded rims
+  const headT = canvasTex(256, 128, (c, w, h) => { c.fillStyle = '#5e6658'; c.fillRect(0, 0, w, h); const r = rng(9); for (let i = 0; i < 300; i++) { c.fillStyle = r() > 0.5 ? 'rgba(0,0,0,0.1)' : 'rgba(255,255,255,0.06)'; c.fillRect(r() * w, r() * h, 2, 2); }
+    c.fillStyle = 'rgba(235,230,215,0.85)'; c.font = '800 17px Mont'; c.textAlign = 'center'; ['ВНИМАНИЕ!', 'ЗАРЯД', '1943'].forEach((l, i) => c.fillText(l, w * 0.3, 40 + i * 26)); });
+  const hM = new THREE.MeshStandardMaterial({ map: headT, roughness: 0.55, metalness: 0.35 });
+  const hd = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, STICK.head - 0.016, 28), hM); hd.position.y = STICK.half + STICK.head / 2; g.add(hd);
+  for (const y of [STICK.half + 0.008, STICK.half + STICK.head - 0.008]) { const rim = new THREE.Mesh(new THREE.TorusGeometry(0.037, 0.008, 8, 28), hM); rim.rotation.x = Math.PI / 2; rim.position.y = y; g.add(rim); const cap = cyl(g, 0.038, 0.038, 0.016, hM, 0, y, 0, 28); }
+  cyl(g, 0.03, 0.03, 0.012, dM, 0, STICK.half + 0.002, 0, 20);
   cyl(g, 0.029, 0.029, 0.04, mM, 0, -STICK.half - 0.01, 0, 20); for (let i = 0; i < 3; i++) cyl(g, 0.031, 0.031, 0.005, dM, 0, -STICK.half - 0.022 + i * 0.012, 0, 20);
   const clip = box(g, 0.006, 0.09, 0.018, dM, 0.027, STICK.half - 0.07, 0, 0.002); // belt clip
   box(g, 0.012, 0.012, 0.018, dM, 0.022, STICK.half - 0.025, 0, 0.002);
