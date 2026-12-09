@@ -16,7 +16,7 @@ function limbGeo(r0, r1, len, seg = 6) { const g = new THREE.CylinderGeometry(r0
 // ---------- face texture ----------
 const faceCache = new Map();
 function faceTex(f, opt) {
-  const key = JSON.stringify([f, opt.stubble, opt.mustache, opt.beard, opt.skinDirt]);
+  const key = JSON.stringify([f, opt.stubble, opt.mustache, opt.beard, opt.skinDirt, opt.frogFace]);
   if (faceCache.has(key)) return faceCache.get(key);
   const S = 512; const c = document.createElement('canvas'); c.width = S * 2; c.height = S;
   const g = c.getContext('2d');
@@ -29,7 +29,7 @@ function faceTex(f, opt) {
   const ex = 128, ey = cy - 12; // eye offsets
   const eyeH = f.eyes === 'wide' ? 118 : 100, eyeW = f.eyes === 'wide' ? 56 : 46;
   g.fillStyle = '#141010'; g.strokeStyle = '#141010';
-  for (const s of [-1, 1]) {
+  if (!opt.frogFace) for (const s of [-1, 1]) {
     const x = cx + s * ex;
     switch (f.eyes) {
       case 'closed': g.lineWidth = 17; g.beginPath(); g.moveTo(x - 44, ey + 10); g.quadraticCurveTo(x, ey + 34, x + 44, ey + 10); g.stroke(); break;
@@ -45,7 +45,7 @@ function faceTex(f, opt) {
   // brows
   g.lineWidth = 15;
   const bw = (x0, y0, x1, y1) => { g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
-  for (const s of [-1, 1]) {
+  if (!opt.frogFace) for (const s of [-1, 1]) {
     const x = cx + s * ex; const by = ey - eyeH * 0.5 - 34; g.lineWidth = 18;
     if (f.brow === 'angry') bw(x - s * 40, by - 14, x + s * 30, by + 18);
     else if (f.brow === 'worried') bw(x - s * 40, by + 14, x + s * 34, by - 12);
@@ -53,8 +53,11 @@ function faceTex(f, opt) {
     else if (f.brow === 'flat') bw(x - 36, by + 4, x + 36, by + 4);
   }
   if (opt.mustache) { g.fillStyle = opt.mustache; g.beginPath(); g.ellipse(cx - 46, cy + 92, 58, 22, 0.25, 0, 7); g.ellipse(cx + 46, cy + 92, 58, 22, -0.25, 0, 7); g.fill(); }
+  // frog face (option frogFace): eyes are 3D bulbs on top of the head; draw nostrils + blush cheeks
+  if (opt.frogFace) { g.fillStyle = '#1a2a12'; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(cx + s * 26, cy + 40, 9, 7, 0, 0, 7); g.fill(); }
+    g.fillStyle = 'rgba(255,120,140,0.75)'; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(cx + s * 200, cy + 112, 46, 20, 0, 0, 7); g.fill(); } }
   // mouth
-  const my = cy + 132; const MS = 1.35; g.save(); g.translate(cx, my); g.scale(MS, MS); g.translate(-cx, -my); g.fillStyle = '#141010'; g.lineWidth = 12;
+  const my = cy + (opt.frogFace ? 100 : 132); const MS = opt.frogFace ? 2.2 : 1.35; g.save(); g.translate(cx, my); g.scale(MS, MS); g.translate(-cx, -my); g.fillStyle = '#141010'; g.lineWidth = 12;
   const openMouth = (w, h, tongue = true) => {
     g.fillStyle = '#5a1414'; g.beginPath(); g.ellipse(cx, my, w, h, 0, 0, Math.PI * 2); g.fill();
     if (tongue) { g.save(); g.clip(); g.fillStyle = '#e0605a'; g.beginPath(); g.ellipse(cx, my + h * 0.8, w * 0.7, h * 0.55, 0, 0, Math.PI * 2); g.fill(); g.restore(); }
