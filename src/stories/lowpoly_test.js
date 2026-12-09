@@ -9,9 +9,9 @@ export const DURATION = 9;
 const QS = new URLSearchParams(location.search);
 export async function init(renderer, W, H) {
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x7a7a7a);
-  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.55;
-  const key = new THREE.DirectionalLight(0xffffff, 2.0); key.position.set(2, 4, 4); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0005; Object.assign(key.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3 }); scene.add(key);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x555555, 0.6));
+  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.8;
+  const key = new THREE.DirectionalLight(0xffffff, 1.5); key.position.set(1.5, 4, 4); const back = new THREE.DirectionalLight(0xffffff, 0.9); back.position.set(-2, 3, -4); scene.add(back); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0005; Object.assign(key.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3 }); scene.add(key);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x777777, 0.9));
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.25 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
   const man = new LowPolyMan(); scene.add(man.group);
   window.exportGLB = async () => { const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js'); man.pose({ armR: [0, 0.75, 0], armL: [0, 0.75, 0] }); man.group.rotation.y = 0;

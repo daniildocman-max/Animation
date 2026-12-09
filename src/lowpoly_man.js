@@ -41,8 +41,8 @@ function tankTex(skin, top) {
     // the top (everything below neckline / armholes)
     g.save(); g.beginPath(); g.rect(0, 0, w, h);
     const hole = (cx, cy, rx, ry) => { g.moveTo(cx + rx, cy); g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2, true); };
-    hole(0, 0, w * 0.075, h * 0.2); hole(w, 0, w * 0.075, h * 0.2); hole(w * 0.5, 0, w * 0.09, h * 0.14); // front neckline (wraps), back neckline
-    hole(w * 0.25, 0, w * 0.075, h * 0.4); hole(w * 0.75, 0, w * 0.075, h * 0.4); // armholes
+    hole(0, 0, w * 0.07, h * 0.15); hole(w, 0, w * 0.07, h * 0.15); hole(w * 0.5, 0, w * 0.09, h * 0.14); // front neckline (wraps), back neckline
+    hole(w * 0.25, 0, w * 0.095, h * 0.5); hole(w * 0.75, 0, w * 0.095, h * 0.5); // armholes (deep, show the shoulders)
     g.clip('evenodd');
     g.fillStyle = top; g.fillRect(0, 0, w, h);
     const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, 'rgba(255,255,255,0.0)'); gr.addColorStop(0.22, 'rgba(70,60,50,0.25)'); gr.addColorStop(0.5, 'rgba(70,60,50,0.18)'); gr.addColorStop(0.78, 'rgba(70,60,50,0.25)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
@@ -50,10 +50,11 @@ function tankTex(skin, top) {
     const r = rng(7); g.strokeStyle = 'rgba(60,55,50,0.10)'; g.lineWidth = 2; for (let x = 0; x < w; x += 6) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
     for (let i = 0; i < 26; i++) { g.strokeStyle = `rgba(60,50,40,${0.06 + r() * 0.1})`; g.lineWidth = 6 + r() * 10; const x = r() * w, y = h * (0.45 + r() * 0.5); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 30, y - 20, x + 60 + r() * 60, y + (r() - 0.5) * 30); g.stroke(); }
     noise(g, w, h, 4000, ['#000', '#8a7a60'], 0.02, 0.07, 1, 4, 3);
+    { const r2 = rng(19); for (let i = 0; i < 40; i++) { const x = r2() * w, y = h * (0.2 + r2() * 0.75), rr = 20 + r2() * 60; const gr2 = g.createRadialGradient(x, y, 0, x, y, rr); gr2.addColorStop(0, `rgba(110,100,85,${0.06 + r2() * 0.1})`); gr2.addColorStop(1, 'rgba(110,100,85,0)'); g.fillStyle = gr2; g.fillRect(x - rr, y - rr, 2 * rr, 2 * rr); } }
     // hem bands around holes
-    g.strokeStyle = shade(top, 0.82); g.lineWidth = 10; for (const [cx, cy, rx, ry] of [[0, 0, w * 0.075, h * 0.2], [w, 0, w * 0.075, h * 0.2], [w * 0.5, 0, w * 0.09, h * 0.14], [w * 0.25, 0, w * 0.075, h * 0.4], [w * 0.75, 0, w * 0.075, h * 0.4]]) { g.beginPath(); g.ellipse(cx, cy, rx + 3, ry + 3, 0, 0, 7); g.stroke(); }
+    g.strokeStyle = shade(top, 0.82); g.lineWidth = 10; for (const [cx, cy, rx, ry] of [[0, 0, w * 0.07, h * 0.15], [w, 0, w * 0.07, h * 0.15], [w * 0.5, 0, w * 0.09, h * 0.14], [w * 0.25, 0, w * 0.095, h * 0.5], [w * 0.75, 0, w * 0.095, h * 0.5]]) { g.beginPath(); g.ellipse(cx, cy, rx + 3, ry + 3, 0, 0, 7); g.stroke(); }
     // tucked bottom: grey waistband of underwear peeking out
-    g.fillStyle = '#9a9a98'; g.fillRect(0, h * 0.93, w, h * 0.07); g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(0, h * 0.93, w, 3);
+    g.fillStyle = '#a4a29e'; g.fillRect(0, h * 0.86, w, h * 0.14); g.strokeStyle = 'rgba(0,0,0,0.12)'; g.lineWidth = 2; for (let x = 0; x < w; x += 5) { g.beginPath(); g.moveTo(x, h * 0.86); g.lineTo(x, h); g.stroke(); } g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(0, h * 0.86, w, 4); g.fillStyle = 'rgba(255,255,255,0.25)'; g.fillRect(0, h * 0.875, w, 3);
     g.restore();
     // collarbone / chest shading on skin
     g.fillStyle = 'rgba(40,20,10,0.15)'; g.fillRect(0, 0, w, 6);
@@ -66,8 +67,10 @@ function denimTex(base, { belt = false, pockets = false, seed = 1, hem = false }
     g.strokeStyle = 'rgba(255,255,255,0.05)'; g.lineWidth = 2; for (let x = -h; x < w; x += 5) { g.beginPath(); g.moveTo(x, h); g.lineTo(x + h, 0); g.stroke(); }
     noise(g, w, h, 5000, ['#fff', '#000', '#9ab8d8'], 0.03, 0.1, 1, 3, seed);
     // fades (front of thighs / knees) and darker back
-    const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, 'rgba(200,220,240,0.22)'); gr.addColorStop(0.2, 'rgba(0,0,0,0.05)'); gr.addColorStop(0.5, 'rgba(0,0,10,0.25)'); gr.addColorStop(0.8, 'rgba(0,0,0,0.05)'); gr.addColorStop(1, 'rgba(200,220,240,0.22)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, 'rgba(200,220,240,0.1)'); gr.addColorStop(0.2, 'rgba(0,0,0,0.0)'); gr.addColorStop(0.5, 'rgba(0,0,10,0.08)'); gr.addColorStop(0.8, 'rgba(0,0,0,0.0)'); gr.addColorStop(1, 'rgba(200,220,240,0.1)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
     const r = rng(seed + 5); for (let i = 0; i < 18; i++) { g.strokeStyle = `rgba(10,20,40,${0.12 + r() * 0.12})`; g.lineWidth = 3 + r() * 5; const x = (r() < 0.5 ? r() * 0.2 : 0.8 + r() * 0.2) * w, y = r() * h; g.beginPath(); g.moveTo(x - 30, y); g.quadraticCurveTo(x, y - 10 - r() * 10, x + 30, y + (r() - 0.5) * 8); g.stroke(); }
+    { const r3 = rng(seed + 9); for (let i = 0; i < 70; i++) { const x = r3() * w, y = r3() * h; g.fillStyle = `rgba(190,215,240,${0.04 + r3() * 0.08})`; g.fillRect(x, y, 2 + r3() * 4, 20 + r3() * 80); }
+      for (let i = 0; i < 10; i++) { const x = (r3() < 0.5 ? 0.02 + r3() * 0.14 : 0.84 + r3() * 0.14) * w, y = h * (0.05 + r3() * 0.3); g.strokeStyle = 'rgba(200,225,250,0.28)'; g.lineWidth = 4; g.beginPath(); g.moveTo(x - 36, y + 10); g.quadraticCurveTo(x, y - 6, x + 36, y + 14); g.stroke(); } }
     // side seams (orange stitch)
     for (const u of [0.25, 0.75]) { g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(u * w - 3, 0, 6, h); g.strokeStyle = '#c88a3a'; g.setLineDash([6, 5]); g.lineWidth = 2; g.beginPath(); g.moveTo(u * w + 5, 0); g.lineTo(u * w + 5, h); g.stroke(); g.setLineDash([]); }
     if (hem) { g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(0, h - 22, w, 22); g.fillStyle = 'rgba(200,220,240,0.25)'; g.fillRect(0, h - 26, w, 4); }
@@ -85,7 +88,7 @@ function denimTex(base, { belt = false, pockets = false, seed = 1, hem = false }
 }
 function shoeTex(main, stripe, sole) {
   return canvas(256, 256, (g, w, h) => { g.fillStyle = main; g.fillRect(0, 0, w, h); noise(g, w, h, 600, ['#000', '#fff'], 0.03, 0.08, 1, 3, 4);
-    g.fillStyle = stripe; for (let i = 0; i < 3; i++) { g.save(); g.translate(w * (0.32 + i * 0.12), h * 0.55); g.rotate(-0.5); g.fillRect(-7, -h * 0.35, 14, h * 0.62); g.restore(); }
+    g.fillStyle = stripe; for (let i = 0; i < 2; i++) { g.save(); g.translate(w * (0.38 + i * 0.14), h * 0.55); g.rotate(-0.5); g.fillRect(-7, -h * 0.35, 14, h * 0.62); g.restore(); }
     g.fillStyle = sole; g.fillRect(0, h * 0.84, w, h * 0.16); g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(0, h * 0.84, w, 3); });
 }
 function laceTex(main) { return canvas(128, 256, (g, w, h) => { g.fillStyle = main; g.fillRect(0, 0, w, h); g.strokeStyle = '#e8e4dc'; g.lineWidth = 9; for (let y = 30; y < h - 20; y += 34) { g.beginPath(); g.moveTo(14, y); g.lineTo(w - 14, y + 16); g.moveTo(w - 14, y); g.lineTo(14, y + 16); g.stroke(); } }); }
@@ -93,7 +96,7 @@ function laceTex(main) { return canvas(128, 256, (g, w, h) => { g.fillStyle = ma
 // face texture on the head sphere (u = 0.25 is the face centre, v top -> bottom)
 function faceTex(o, f) {
   return canvas(1024, 512, (g, w, h) => {
-    const cx = w * 0.25; g.fillStyle = o.skin; g.fillRect(0, 0, w, h);
+    const cx = w * 0.25; g.fillStyle = shade(o.skin, 1.12); g.fillRect(0, 0, w, h);
     noise(g, w, h, 5000, ['#000', '#fff'], 0.02, 0.05, 1, 3, 12);
     // cheek / temple / jaw shading
     const rad = (x, y, r, col) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); };
@@ -144,24 +147,24 @@ function faceTex(o, f) {
 // ---------- character ----------
 export class LowPolyMan {
   constructor(o = {}) {
-    this.o = o = { skin: '#a8714c', hair: '#1c1512', stubble: '#2a1e18', iris: '#4a2e1a', lips: '#7a4a3a', top: '#ecebe6', denim: '#2f4f7e', shoe: '#e8e6e0', stripe: '#c8302a', sole: '#f4f2ee', height: 1.8, ...o };
+    this.o = o = { skin: '#6e4329', hair: '#141010', stubble: '#1e1410', iris: '#3a2214', lips: '#4e2a20', top: '#e4e0d8', denim: '#3d6296', shoe: '#1e1c1c', stripe: '#8e8e8a', sole: '#e6e2da', height: 1.8, ...o };
     const M = (map, extra = {}) => new THREE.MeshStandardMaterial({ map, roughness: 0.85, flatShading: true, ...extra });
     const skinM = M(skinTex(o.skin, 2)), armM = M(skinTex(o.skin, 3, true));
     const torsoM = M(tankTex(o.skin, o.top)), pelvisM = M(denimTex(o.denim, { belt: true, pockets: true, seed: 4 })), legM = M(denimTex(o.denim, { seed: 5, hem: true }));
     const shoeM = M(shoeTex(o.shoe, o.stripe, o.sole), { roughness: 0.7 }), laceM = M(laceTex(o.shoe)), soleM = new THREE.MeshStandardMaterial({ color: o.sole, roughness: 0.8, flatShading: true });
-    this.faceState = { eyes: 'open', mouth: 'flat', brow: null }; this.headM = M(faceTex(o, this.faceState), { roughness: 0.75 });
+    this.faceState = { eyes: 'open', mouth: 'flat', brow: null }; this.headM = M(faceTex(o, this.faceState), { roughness: 0.75, flatShading: false });
     const add = (geo, mat, parent, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; parent.add(m); return m; };
 
     const root = this.group = new THREE.Group(); const body = this.body = new THREE.Group(); body.scale.setScalar(o.height / 1.91); root.add(body);
     this.hips = new THREE.Group(); this.hips.position.y = HIP_Y; body.add(this.hips);
     // pelvis (jeans + belt), slightly baggy
-    add(loft([{ y: -0.13, rx: 0.17, rz: 0.115 }, { y: 0.0, rx: 0.175, rz: 0.12 }, { y: 0.1, rx: 0.165, rz: 0.11 }], 8), pelvisM, this.hips);
+    add(loft([{ y: -0.2, rx: 0.19, rz: 0.125 }, { y: -0.06, rx: 0.188, rz: 0.13, z: -0.008 }, { y: 0.06, rx: 0.17, rz: 0.118 }, { y: 0.1, rx: 0.165, rz: 0.113 }], 10), pelvisM, this.hips);
     // torso: waist -> chest -> shoulders (tank top + skin above)
     this.spine = new THREE.Group(); this.spine.position.y = 0.08; this.hips.add(this.spine);
-    add(loft([{ y: 0.0, rx: 0.155, rz: 0.105 }, { y: 0.14, rx: 0.16, rz: 0.11 }, { y: 0.32, rx: 0.19, rz: 0.125, z: 0.01 }, { y: 0.44, rx: 0.2, rz: 0.115 }, { y: 0.52, rx: 0.16, rz: 0.09 }, { y: 0.56, rx: 0.075, rz: 0.065 }], 8), torsoM, this.spine);
+    add(loft([{ y: -0.02, rx: 0.158, rz: 0.11 }, { y: 0.14, rx: 0.162, rz: 0.112 }, { y: 0.3, rx: 0.198, rz: 0.13, z: 0.012 }, { y: 0.42, rx: 0.214, rz: 0.122, z: 0.004 }, { y: 0.5, rx: 0.19, rz: 0.1 }, { y: 0.56, rx: 0.085, rz: 0.07 }], 10), torsoM, this.spine);
     // trapezius slope (skin) so the shoulders read
-    for (const s of [-1, 1]) { const tr = add(new THREE.BoxGeometry(0.12, 0.035, 0.09), skinM, this.spine, s * 0.11, 0.51, -0.01); tr.rotation.z = -s * 0.45; }
-    add(loft([{ y: 0.5, rx: 0.068, rz: 0.066 }, { y: 0.6, rx: 0.06, rz: 0.062, z: 0.008 }], 7), skinM, this.spine);
+    for (const s of [-1, 1]) { const tr = add(new THREE.BoxGeometry(0.13, 0.04, 0.1), skinM, this.spine, s * 0.115, 0.505, -0.012); tr.rotation.z = -s * 0.4; }
+    add(loft([{ y: 0.5, rx: 0.074, rz: 0.07 }, { y: 0.6, rx: 0.064, rz: 0.064, z: 0.008 }], 8), skinM, this.spine);
     // head
     this.head = new THREE.Group(); this.head.position.y = 0.555; this.spine.add(this.head);
     const hg = new THREE.SphereGeometry(1, 12, 9); { const p = hg.attributes.position; for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
@@ -173,20 +176,21 @@ export class LowPolyMan {
         p.setXYZ(i, x, y, z); } hg.computeVertexNormals(); }
     this.skull = add(hg, this.headM, this.head, 0, 0.12, 0.012);
     // short hair volume on top (low-poly shell)
-    const hc = new THREE.SphereGeometry(1, 12, 5, 0, Math.PI * 2, 0, Math.PI * 0.36); hc.scale(0.087, 0.124, 0.108); const hair = add(hc, M(canvas(128, 128, (g, w, h) => { g.fillStyle = o.hair; g.fillRect(0, 0, w, h); noise(g, w, h, 1500, ['#000', '#4a3a30'], 0.2, 0.6, 1, 2, 8); }), { roughness: 0.95 }), this.head, 0, 0.125, 0.005); hair.rotation.x = -0.28; this.hair = hair;
+    const hc = new THREE.SphereGeometry(1, 12, 5, 0, Math.PI * 2, 0, Math.PI * 0.33); hc.scale(0.0865, 0.127, 0.107); const hair = add(hc, M(canvas(128, 128, (g, w, h) => { g.fillStyle = o.hair; g.fillRect(0, 0, w, h); noise(g, w, h, 1500, ['#000', '#4a3a30'], 0.2, 0.6, 1, 2, 8); }), { roughness: 0.95 }), this.head, 0, 0.125, 0.005); hair.rotation.x = -0.12; this.hair = hair;
     for (const s of [-1, 1]) { const e = add(new THREE.BoxGeometry(0.012, 0.048, 0.03), skinM, this.head, s * 0.079, 0.115, -0.005); e.rotation.set(0, s * 0.35, s * 0.08); }
     // arms
     this.arms = []; this.elbows = []; this.hands = [];
     for (const s of [-1, 1]) {
-      const sh = new THREE.Group(); sh.position.set(s * 0.205, 0.475, 0); this.spine.add(sh);
-      add(new THREE.IcosahedronGeometry(0.066, 0), armM, sh); // deltoid
-      add(limb(0.29, 0.064, 0.046, 6, 0.058, 0.044, [0.35, 0.064, 0.06]), armM, sh);
-      const el = new THREE.Group(); el.position.y = -0.285; sh.add(el); add(new THREE.IcosahedronGeometry(0.043, 0), armM, el);
-      add(limb(0.255, 0.047, 0.033, 6, 0.045, 0.03, [0.3, 0.05, 0.045]), armM, el);
-      const hd = new THREE.Group(); hd.position.y = -0.255; el.add(hd);
+      const sh = new THREE.Group(); sh.position.set(s * 0.222, 0.462, 0); this.spine.add(sh);
+      add(new THREE.IcosahedronGeometry(0.068, 1), armM, sh, s * 0.004, 0.0, 0).scale.set(1, 0.95, 0.95); // deltoid
+      add(loft([{ y: -0.3, rx: 0.045, rz: 0.044 }, { y: -0.22, rx: 0.054, rz: 0.058, z: 0.006 }, { y: -0.12, rx: 0.064, rz: 0.07, z: 0.01 }, { y: -0.03, rx: 0.07, rz: 0.066 }, { y: 0.02, rx: 0.06, rz: 0.06 }], 7), armM, sh);
+      const el = new THREE.Group(); el.position.y = -0.295; sh.add(el); add(new THREE.IcosahedronGeometry(0.045, 0), armM, el);
+      add(loft([{ y: -0.265, rx: 0.031, rz: 0.026 }, { y: -0.14, rx: 0.041, rz: 0.036 }, { y: -0.06, rx: 0.052, rz: 0.047 }, { y: 0.0, rx: 0.046, rz: 0.044 }], 7), armM, el);
+      const hd = new THREE.Group(); hd.position.y = -0.265; el.add(hd);
       // hand: palm block + finger block + thumb (mitten style)
       const palm = add(loft([{ y: -0.085, rx: 0.04, rz: 0.014 }, { y: 0, rx: 0.03, rz: 0.02 }], 6), skinM, hd);
-      const fing = add(loft([{ y: -0.07, rx: 0.032, rz: 0.011 }, { y: 0, rx: 0.039, rz: 0.013 }], 6), skinM, hd, 0, -0.08, 0.002); fing.rotation.x = 0.25; this.fingers = this.fingers || []; this.fingers.push(fing);
+      const fing = new THREE.Group(); fing.position.set(0, -0.08, 0.002); hd.add(fing); this.fingers = this.fingers || []; this.fingers.push(fing);
+      for (let k = 0; k < 4; k++) { const L = [0.07, 0.078, 0.074, 0.06][k]; const f1 = add(loft([{ y: -L, rx: 0.0075, rz: 0.008 }, { y: 0, rx: 0.0095, rz: 0.01 }], 5), skinM, fing, s * (-0.026 + k * 0.0175) * -1, 0, 0); f1.rotation.z = s * (k - 1.5) * 0.06; }
       const th = add(loft([{ y: -0.06, rx: 0.011, rz: 0.011 }, { y: 0, rx: 0.016, rz: 0.015 }], 5), skinM, hd, -s * 0.03, -0.025, 0.012); th.rotation.set(0.35, 0, s * 0.45);
       palm.rotation.y = 0; this.arms.push(sh); this.elbows.push(el); this.hands.push(hd);
     }
@@ -194,14 +198,14 @@ export class LowPolyMan {
     this.legs = []; this.knees = []; this.feet = [];
     for (const s of [-1, 1]) {
       const th = new THREE.Group(); th.position.set(s * 0.095, -0.05, 0); this.hips.add(th);
-      add(limb(0.44, 0.098, 0.078, 8, 0.098, 0.08), legM, th);
-      const kn = new THREE.Group(); kn.position.y = -0.43; th.add(kn); add(new THREE.IcosahedronGeometry(0.078, 0), legM, kn);
-      add(limb(0.43, 0.077, 0.082, 8, 0.08, 0.086), legM, kn);
+      add(loft([{ y: -0.44, rx: 0.09, rz: 0.095 }, { y: -0.25, rx: 0.1, rz: 0.104 }, { y: -0.05, rx: 0.112, rz: 0.114 }, { y: 0.04, rx: 0.112, rz: 0.114 }], 10), legM, th);
+      const kn = new THREE.Group(); kn.position.y = -0.43; th.add(kn); add(new THREE.IcosahedronGeometry(0.093, 1), legM, kn).scale.set(1, 1, 1.05);
+      add(loft([{ y: -0.43, rx: 0.106, rz: 0.115, z: 0.012 }, { y: -0.39, rx: 0.1, rz: 0.104, z: 0.006 }, { y: -0.35, rx: 0.104, rz: 0.108 }, { y: -0.3, rx: 0.097, rz: 0.1 }, { y: -0.1, rx: 0.094, rz: 0.097 }, { y: 0.0, rx: 0.092, rz: 0.095 }], 10), legM, kn);
       const ft = new THREE.Group(); ft.position.y = -0.42; kn.add(ft);
       // sneaker: tapered block with rounded toe, laces on top, thick sole
-      const shoe = add(loft([{ y: -0.075, rx: 0.056, rz: 0.055 }, { y: 0.06, rx: 0.055, rz: 0.05 }, { y: 0.16, rx: 0.048, rz: 0.035 }, { y: 0.2, rx: 0.028, rz: 0.022 }], 8), shoeM, ft, 0, -0.045, 0.06); shoe.rotation.x = Math.PI / 2; shoe.scale.set(1, 1, 1);
+      const shoe = add(loft([{ y: -0.085, rx: 0.058, rz: 0.06 }, { y: 0.05, rx: 0.058, rz: 0.058 }, { y: 0.15, rx: 0.052, rz: 0.04 }, { y: 0.2, rx: 0.034, rz: 0.026 }], 8), shoeM, ft, 0, -0.035, 0.05); shoe.rotation.x = Math.PI / 2; shoe.scale.set(1, 1, 1);
       const lace = add(new THREE.BoxGeometry(0.05, 0.004, 0.12), laceM, ft, 0, -0.002, 0.075); lace.rotation.x = 0.28;
-      const sl = add(new THREE.BoxGeometry(0.115, 0.03, 0.29), soleM, ft, 0, -0.085, 0.065); sl.geometry.translate(0, 0, 0);
+      const sl = add(new THREE.BoxGeometry(0.12, 0.028, 0.3), soleM, ft, 0, -0.086, 0.058); sl.geometry.translate(0, 0, 0);
       this.legs.push(th); this.knees.push(kn); this.feet.push(ft);
     }
     this.pose({});
