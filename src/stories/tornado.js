@@ -19,6 +19,7 @@ import { V3, sm, metal, box, cyl, shadowAll, TOR, torRadius, makeTornado, makeTr
 export const DURATION = 48.0;
 const QS = new URLSearchParams(location.search);
 const DBG = QS.get('cam')?.split(',').map(Number);
+const COMIC = QS.get('look') === 'comic';
 const DBT = +QS.get('st') || 0; // debug: override story time for the world state
 
 // ---------- layout (section plane z = 0, ground y = 0, slab z ∈ [-D, 0]) ----------
@@ -393,7 +394,7 @@ export async function init(renderer, W, Hh, Q) {
   const bloom = new UnrealBloomPass(new THREE.Vector2(W, Hh), 0.3, 0.5, 0.88); composer.addPass(bloom);
   const blur = new ShaderPass(BlurShader); composer.addPass(blur); composer.addPass(new OutputPass());
   const grade = new ShaderPass(GradeShader); grade.uniforms.res.value.set(W, Hh); composer.addPass(grade);
-  const hud = new TornadoHUD(renderer, W, Hh);
+  const hud = new TornadoHUD(renderer, W, Hh, COMIC);
   const tmp = new THREE.Vector3(), m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), eu = new THREE.Euler();
 
   // ---------- helpers ----------
@@ -505,6 +506,24 @@ export async function init(renderer, W, Hh, Q) {
     g.font = '800 22px Mont'; g.fillText('ДОКМАН', W / 2, 135); const sub = t > T_TAP; g.fillStyle = sub ? '#bdbdbd' : '#e8302a'; g.beginPath(); g.roundRect(18, 160, W - 36, 36, 18); g.fill(); g.fillStyle = '#fff'; g.font = '800 14px Mont'; g.fillText(sub ? 'ВЫ ПОДПИСАНЫ' : 'ПОДПИСАТЬСЯ', W / 2, 179);
     for (let i = 0; i < 2; i++) { g.fillStyle = '#d8d8d8'; g.fillRect(14, 210 + i * 44, W - 28, 36); } phoneTex.needsUpdate = true;
   }
+
+  if (COMIC) { // comic look: toon materials (3 bands) + ink outlines + halftone/paper post
+    const grad = new THREE.DataTexture(new Uint8Array([80, 80, 80, 255, 175, 175, 175, 255, 255, 255, 255, 255]), 3, 1); grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;
+    const ink = new THREE.MeshBasicMaterial({ color: 0x141414, side: THREE.BackSide, fog: false });
+    ink.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', 'vec4 mvPosition = modelViewMatrix * vec4(transformed, 1.0); vec3 nrm = normalize(normalMatrix * normal); mvPosition.xyz += nrm * (0.0045 * -mvPosition.z); gl_Position = projectionMatrix * mvPosition;'); };
+    const defOBC = THREE.Material.prototype.onBeforeCompile; const cache = new Map(); const faces = new Set(people.map((p) => p.faceMesh)); const hulls = [];
+    scene.traverse((o) => { if (!o.isMesh || faces.has(o)) return; const m = o.material; if (Array.isArray(m) || !m || m.isShaderMaterial || m.onBeforeCompile !== defOBC || !(m.isMeshStandardMaterial || m.isMeshPhongMaterial || m.isMeshLambertMaterial)) return;
+      let n = cache.get(m); if (!n) { const c = m.color.clone(); const hsl = {}; c.getHSL(hsl); c.setHSL(hsl.h, Math.min(1, hsl.s * 1.3), hsl.l);
+        n = new THREE.MeshToonMaterial({ color: c, map: m.map === hero.clayTone ? null : m.map, gradientMap: grad, transparent: m.transparent, opacity: m.opacity, side: m.side, vertexColors: m.vertexColors, emissive: m.emissive, emissiveMap: m.emissiveMap, emissiveIntensity: m.emissiveIntensity, alphaTest: m.alphaTest, depthWrite: m.depthWrite, alphaMap: m.alphaMap }); cache.set(m, n); }
+      o.material = n; const t = o.geometry.type; if (!o.isInstancedMesh && !m.transparent && t !== 'PlaneGeometry' && t !== 'ShapeGeometry' && o.geometry.attributes.normal) hulls.push(o); });
+    for (const o of hulls) { const h = new THREE.Mesh(o.geometry, ink); h.castShadow = false; h.receiveShadow = false; o.add(h); }
+    bloom.enabled = false; renderer.toneMapping = THREE.NoToneMapping;
+    const half = new ShaderPass({ uniforms: { tDiffuse: { value: null }, res: { value: new THREE.Vector2(W, Hh) } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+      fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 res; varying vec2 vUv; float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
+        void main(){ vec3 c = texture2D(tDiffuse, vUv).rgb; float l = dot(c, vec3(0.299,0.587,0.114)); vec2 p = vUv * res; mat2 r = mat2(0.707,-0.707,0.707,0.707); vec2 q = r * p / (9.0 * res.x / 1080.0); vec2 f = fract(q) - 0.5;
+          float dr = clamp((0.6 - l) * 1.3, 0.0, 0.75); float d = smoothstep(dr, dr - 0.08, length(f)); c = mix(c, c * 0.35, d * step(0.02, dr));
+          c = floor(c * 6.0 + 0.5) / 6.0 * 0.5 + c * 0.5; c = mix(vec3(dot(c, vec3(0.333))), c, 1.35); c = c * 1.1 + 0.015; c *= mix(0.94, 1.0, h(floor(p / 2.0))); c *= vec3(1.02, 1.0, 0.93); gl_FragColor = vec4(c, 1.0); }` });
+    composer.addPass(half); }
 
   return {
     render(t) {

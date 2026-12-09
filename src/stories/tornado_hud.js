@@ -15,11 +15,24 @@ const KEY = new Set(['огромный', 'неподвижный', 'торнад
   'глупая', 'идея,', 'быстрее', 'второй.', 'Спуститесь', 'глубже', 'далеко', 'входов.', 'третий.', 'удобную', 'позу,', 'телефон', 'подпишитесь', 'канал.', 'сверху', 'бушевать', 'деревья', 'сооружения,', 'снизу', 'безопасности.', '20', 'минут', 'уведомление', 'медленно', 'наружу.', 'пережили', 'торнадо.']);
 
 export class TornadoHUD extends HUDBase {
-  constructor(renderer, W, H) { super(renderer, W, H, { words: WORDS, keys: KEY, group: new Set(), end: 46.6, subY: 0.79 }); }
+  constructor(renderer, W, H, comic = false) { super(renderer, W, H, { words: WORDS, keys: KEY, group: new Set(), end: 46.6, subY: 0.79 }); this.comic = comic;
+    if (comic) { // comic lettering: every HUD font becomes italic
+      const d = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'font');
+      Object.defineProperty(this.g, 'font', { get() { return d.get.call(this); }, set(v) { d.set.call(this, v.startsWith('italic') ? v : 'italic ' + v); } }); } }
+  // comic: subtitle word in a white caption box with ink border
+  comicWord(str, x, y, S, col, sc) { const g = this.g, s = this.s; g.save(); g.translate(x, y); g.rotate(-0.025); g.scale(sc, sc); g.font = `800 ${S}px Mont`; const w = g.measureText(str).width + S * 0.7, h = S * 1.35;
+    g.fillStyle = '#111'; g.fillRect(-w / 2 + 8 * s, -h / 2 + 8 * s, w, h); g.fillStyle = col === '#ffffff' ? '#ffffff' : '#ffe14a'; g.fillRect(-w / 2, -h / 2, w, h); g.lineWidth = 6 * s; g.strokeStyle = '#111'; g.strokeRect(-w / 2, -h / 2, w, h);
+    g.fillStyle = '#111'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(str, 0, S * 0.05); g.restore(); }
+  // comic sound-effect burst
+  sfxWord(str, x, y, k, col = '#ffe14a', bg = '#e8302a', size = 100, rot = -0.12) { if (k <= 0) return; const g = this.g, s = this.s; const sc = easeOutBack(clamp(k * 3), 2.6); g.save(); g.translate(x, y); g.rotate(rot); g.scale(sc, sc);
+    g.font = `800 ${size * s}px Mont`; const w = g.measureText(str).width * 0.62 + 90 * s, hh = size * 1.05 * s; g.beginPath(); for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, r = i % 2 ? 0.72 : 1.0; g.lineTo(Math.cos(a) * w * r, Math.sin(a) * hh * r); } g.closePath();
+    g.fillStyle = bg; g.fill(); g.lineWidth = 8 * s; g.strokeStyle = '#111'; g.stroke(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 18 * s; g.strokeText(str, 0, 6 * s); g.fillStyle = col; g.fillText(str, 0, 6 * s); g.restore(); }
+  comicFrame() { const g = this.g, s = this.s, W = this.W, H = this.H, m = 26 * s; g.save(); g.fillStyle = '#f7f1e3'; g.fillRect(0, 0, W, m); g.fillRect(0, H - m, W, m); g.fillRect(0, 0, m, H); g.fillRect(W - m, 0, m, H); g.lineWidth = 9 * s; g.strokeStyle = '#111'; g.strokeRect(m, m, W - 2 * m, H - 2 * m); g.restore(); }
   subtitles(t) {
     const p = this.PH.find((q) => t >= q.t && t < q.end); if (!p || !p.words[0]) return;
     if (t > 31.15 && t < 32.75) return; // phone UI covers the subtitle zone
     const k = easeOutBack(seg(t, p.t, p.t + 0.13), 2.2); const sc = 0.35 + 0.65 * k; const S = 84 * this.s; const w = p.words[0]; const disp = w.replace(/[.,!]+$/, '');
+    if (this.comic) { this.comicWord(disp.toUpperCase(), this.W / 2, this.H * this.subY, S * 0.85, this.KEY.has(w) ? '#ffd21f' : '#ffffff', sc); return; }
     this.text(disp, this.W / 2, this.H * this.subY, S, this.KEY.has(w) ? '#ffd21f' : '#ffffff', { scale: sc });
   }
   stamp(str, k, col = '#e8302a', y = 0.3, size = 120, rot = -0.14) {
@@ -161,7 +174,13 @@ export class TornadoHUD extends HUDBase {
     // ---- outro ----
     { const k = win(T(44.32), 48.2); if (k > 0) { this.title('ВЫ ПЕРЕЖИЛИ', Hh * 0.08, k, 82, '#ffffff'); this.title('ТОРНАДО!', Hh * 0.08 + 96 * s, seg(t, 44.5, 44.8), 112, '#ffd21f'); this.confetti(t, 44.4, k); } }
     { const k = win(45.5, 48.2); if (k > 0) this.stamp('ВЫЖИЛ!', k, '#2a9a3a', 0.27, 120, -0.12); }
-    this.subtitles(t); this.end();
+    if (this.comic) { // onomatopoeia
+      const sw = (a, b) => (t > a && t < b ? seg(t, a, a + 0.3) : 0);
+      this.sfxWord('ВУУУХ!', W * 0.70, Hh * 0.30, sw(1.76, 2.35), '#ffe14a', '#3a8ad8', 96, 0.1);
+      this.sfxWord('ФЬЮЮ!', W * 0.30, Hh * 0.33, sw(5.84, 6.7), '#ffffff', '#3aa86a', 90, -0.15);
+      this.sfxWord('ШЛЁП!', W * 0.66, Hh * 0.52, sw(7.45, 8.1), '#ffe14a', '#e8302a', 104, 0.12);
+      this.sfxWord('БА-БАХ!', W * 0.62, Hh * 0.24, sw(9.05, 9.8), '#ffe14a', '#6a3ad8', 100, -0.1); }
+    this.subtitles(t); if (this.comic) this.comicFrame(); this.end();
     function T(x) { return x; }
   }
 }
