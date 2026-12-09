@@ -136,8 +136,8 @@ const CK = [
   [34.4, [0.95, 1.0, -0.35], [0.62, 0.8, -2.25], 44],
   [34.75, [2.0, 1.7, 9.6], [1.8, 0.8, -1.5], 50, 'whip'],
   [36.8, [2.4, 1.7, 9.4], [2.4, 0.8, -1.5], 50],
-  [37.6, [2.0, 1.4, 6.4], [1.3, 0.5, -1.3], 46],
-  [39.2, [2.2, 1.4, 6.0], [1.6, 0.6, -1.3], 46],
+  [37.6, [3.9, 1.5, 5.6], [1.3, 0.45, -1.3], 46],
+  [39.2, [4.0, 1.5, 5.4], [1.6, 0.6, -1.3], 46],
   [40.4, [3.1, 1.4, 5.6], [3.1, 1.0, -1.5], 46],
   [43.5, [3.2, 1.6, 6.6], [3.2, 1.1, -1.5], 48],
 ];
@@ -231,7 +231,7 @@ export async function init(renderer, W, Hh, Q) {
   // ---------- helpers ----------
   const place = (ch, x, y, z, ry) => { ch.group.position.set(x, y, z); ch.group.rotation.set(0, ry, 0); };
   const blink = (t, ph = 0) => ((t + ph) % 3.3) < 0.11;
-  const SIP = (t) => ({ armR: [1.05, 0.25, 0.15], elbowR: 2.0 + Math.sin(t * 2) * 0.05, armL: [0.1, 0.12, 0], head: [0.02, 0.1, 0.05] });
+  const SIP = (t) => ({ armR: [0.75, 0.25, 0.15], elbowR: 1.55 + Math.sin(t * 2) * 0.05, armL: [0.1, 0.12, 0], head: [0.02, 0.1, 0.05] });
   const box3 = (ch) => { ch.group.updateMatrixWorld(true); bb.makeEmpty(); ch.group.traverse((o) => { if (o.isMesh && o.visible && o !== ch.faceMesh) { o.geometry.boundingBox || o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld); bb.union(b); } }); return bb; };
   const boxPrecise = (ch, objs) => { ch.group.updateMatrixWorld(true); bb.makeEmpty(); for (const o of objs) bb.expandByObject(o, true); return bb; };
   // collect body meshes (excluding hat/face) for precise fits

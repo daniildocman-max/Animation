@@ -143,7 +143,7 @@ export class LiftHUD extends HUDBase {
     { const k = win(24.2, 26.6); if (k > 0) { const [x, y] = Hd(c.hero, -0.3); this.ringDashed(x, y, 120 * s, 100 * s, t, k, '#ffd21f'); this.callout('ЗАТЫЛОК', x, y - 100 * s, W * 0.66, Hh * 0.3, seg(t, 25.6, 25.9) * (1 - seg(t, 26.4, 26.6)), { size: 52 }); this.check(x - 150 * s, y - 110 * s, seg(t, 25.0, 25.3) * (1 - seg(t, 26.4, 26.6)), 46); } }
     // ---- step 2 ----
     this.step(2, 'НЕ ВСТАВАЙТЕ СРАЗУ', t, T(26.7), 30.72);
-    { const k = win(26.9, 27.8, 0.05); if (k > 0) { const fl = Math.max(1, Math.round(yc / L.FH) + 1); this.text('ЭТАЖ ' + fl, W * 0.5, Hh * 0.27, 84 * s, '#ff5a4a', { scale: 1 + 0.05 * Math.sin(t * 30) }); } }
+    { const k = win(26.9, 27.8, 0.05); if (k > 0) { const fl = Math.max(1, Math.round(yc / L.FH) + 1); this.text('ЭТАЖ ' + fl, W * 0.5, Hh * 0.36, 84 * s, '#ff5a4a', { scale: 1 + 0.05 * Math.sin(t * 30) }); } }
     { const k = seg(t, T(27.82), T(27.82) + 0.8); this.boom('БА-БАХ!', W * 0.5, Hh * 0.42, k, 260); }
     { const k = win(28.38, 29.5, 0.1); if (k > 0) this.stamp('ВЫЖИЛИ!', k, '#2a9a3a', 0.25, 110, -0.08); }
     { const k = win(29.64, 30.72, 0.1); if (k > 0) { const [x, y] = Hd(c.hero, -0.2); this.cross(x, y, seg(t, 29.64, 29.9), 80); } }
