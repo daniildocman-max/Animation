@@ -125,9 +125,9 @@ const CK = [
   [34.4, [-10.1, 1.4, 1.75], [-10.45, 1.32, -0.3], 40],
   [35.3, [-2.8, 1.0, 30], [-2.8, -2.6, -1], 50, 'whip'],
   [37.3, [-2.4, 1.6, 27], [-2.4, -2.2, -1], 50],
-  [38.2, [WX + 1.0, 2.4, 6.8], [WX + 0.8, 1.9, -1.0], 46, 'whip'],
-  [39.3, [WX + 1.3, 1.6, 5.6], [WX + 1.2, 1.4, -0.8], 46],
-  [41.5, [WX + 1.2, 2.0, 7.6], [WX + 0.9, 1.9, -1.0], 48],
+  [38.2, [WX + 1.0, 2.9, 8.6], [WX + 0.8, 2.6, -1.0], 48, 'whip'],
+  [39.3, [WX + 1.2, 2.7, 8.0], [WX + 1.0, 2.5, -0.8], 48],
+  [41.5, [WX + 1.0, 2.9, 9.0], [WX + 0.7, 2.7, -1.0], 50],
 ];
 const whipE = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
 const mixCam = (a, b, k) => [a[0], a[1].map((v, j) => lerp(v, b[1][j], k)), a[2].map((v, j) => lerp(v, b[2][j], k)), lerp(a[3], b[3], k)];
@@ -416,7 +416,7 @@ export async function init(renderer, W, Hh, Q) {
       Fg.shades.visible = true; Fg.chain.visible = true; Fg.medal.visible = true; const y = GH.h + 0.75 + 0.03; const jump = smooth(seg(t, T_CONG, T_CONG + 0.4));
       place(H, WX, y, GH.z, 0); p = { armR: [1.25, 0.25, 0.7], elbowR: 1.9, armL: [1.25, 0.25, -0.7], elbowL: 1.9, head: [-0.08, 0, 0] }; f = { eyes: 'open', mouth: 'grin' };
       if (t > T_BUILT) { const w = Math.sin(t * 8); p = { armR: [2.6, 0.5 + w * 0.1, 0], elbowR: 0.3, armL: [2.6, 0.5 - w * 0.1, 0], elbowL: 0.3, spine: [0, 0, w * 0.06], head: [-0.1, 0, w * 0.1], kneeR: 0.1, kneeL: 0.1 }; f = { eyes: 'happy', mouth: 'grin' }; }
-      if (t > T_SUB - 0.15) { p = { armR: [0.6, 1.0, 0], elbowR: 0.2, armL: [0.2, 0.1, 0], spine: [0.05, -0.3, -0.1], head: [0.3, -0.5, 0] }; f = { eyes: 'open', mouth: 'grin', brow: 'up' }; H.look(0.6, -0.8); }
+      if (t > T_SUB - 0.15) { p = { armL: [0.6, 1.0, 0], elbowL: 0.2, armR: [0.2, 0.1, 0], spine: [0.05, 0.3, 0.1], head: [0.3, 0.5, 0] }; f = { eyes: 'open', mouth: 'grin', brow: 'up' }; H.look(0.8, -0.8); }
       if (t > 39.6) { const w = Math.sin(t * 10); p = { armR: [0.2, 0.1, 0], armL: [2.7, 0.6, 0], elbowL: 0.6 + w * 0.4, head: [0, 0, 0.1] }; f = { eyes: 'happy', mouth: 'grin' }; }
     }
     if (blinkOK && blink(t) && f.eyes === 'open') f = { ...f, eyes: 'closed' };
