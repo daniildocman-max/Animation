@@ -39,16 +39,18 @@ export function makeFrog() {
   const h = new Char3D({ smooth: true, skin: SK, coat: '#f2b02c', pants: '#18a39a', shoes: '#f4efe2', sole: '#e8382a', coatLen: 0, cuff: '#e8a020', hair: SK });
   // head: wide frog ellipsoid, no hair / ears
   h.head.children.forEach((o) => { if (o !== h.skull && o !== h.faceMesh) o.visible = false; });
-  const HS = [1.62, 0.98, 1.12]; h.skull.scale.set(...HS); h.faceMesh.scale.set(HS[0] * 1.004, HS[1] * 1.004, HS[2] * 1.004); h.skull.position.y = h.faceMesh.position.y = 0.27;
-  const skinM = h.M.skin; const white = sm(0xfbfbf6, { roughness: 0.35 }); const black = new THREE.MeshPhysicalMaterial({ color: 0x0a0a0a, roughness: 0.1, clearcoat: 1 });
-  const eyes = []; for (const s of [-1, 1]) { const e = new THREE.Group(); e.position.set(s * 0.235, 0.52, 0.1); h.head.add(e);
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.15, 28, 20), skinM); bulb.position.set(0, -0.02, -0.03); e.add(bulb);
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.128, 28, 20), white); ball.position.set(0, 0.02, 0.05); e.add(ball);
+  const HS = [1.6, 0.96, 1.1]; h.skull.scale.set(...HS); h.faceMesh.scale.set(HS[0] * 1.004, HS[1] * 1.004, HS[2] * 1.004); h.skull.position.y = h.faceMesh.position.y = 0.27;
+  // big white eyeballs sitting ON TOP of the head (like the reference): green socket behind, white ball, black pupil + highlight
+  const skinM = h.M.skin; const white = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.28 }); const black = new THREE.MeshPhysicalMaterial({ color: 0x080808, roughness: 0.15, clearcoat: 1 });
+  const eyes = []; for (const s of [-1, 1]) { const e = new THREE.Group(); e.position.set(s * 0.215, 0.575, 0.075); e.rotation.y = s * 0.14; h.head.add(e);
+    const sock = new THREE.Mesh(new THREE.SphereGeometry(0.152, 32, 24), skinM); sock.position.set(0, -0.03, -0.05); sock.scale.set(1.0, 0.96, 0.92); e.add(sock);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.142, 32, 24), white); ball.position.set(0, 0, 0.012); e.add(ball);
     const pup = new THREE.Group(); pup.position.copy(ball.position); e.add(pup);
-    const p = new THREE.Mesh(new THREE.SphereGeometry(0.062, 20, 14), black); p.position.set(0, 0, 0.088); p.scale.z = 0.6; pup.add(p);
-    const hl = new THREE.Mesh(new THREE.SphereGeometry(0.017, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff })); hl.position.set(-0.022, 0.026, 0.135); pup.add(hl);
+    const p = new THREE.Mesh(new THREE.SphereGeometry(0.07, 24, 18), black); p.position.set(0, -0.004, 0.112); p.scale.z = 0.55; pup.add(p);
+    const hl = new THREE.Mesh(new THREE.SphereGeometry(0.019, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff })); hl.position.set(-0.026, 0.026, 0.146); pup.add(hl);
+    const hl2 = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff })); hl2.position.set(0.022, -0.028, 0.146); pup.add(hl2);
     const lp = new THREE.Group(); lp.position.copy(ball.position); e.add(lp);
-    const lid = new THREE.Mesh(new THREE.SphereGeometry(0.135, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2), skinM); lp.add(lid);
+    const lid = new THREE.Mesh(new THREE.SphereGeometry(0.15, 32, 14, 0, Math.PI * 2, 0, Math.PI / 2), skinM); lp.add(lid);
     eyes.push({ e, pup, lp, lid, s }); }
   // hoodie: hood roll around the neck, drawstrings, hem band
   const coat = h.M.coat; const hood = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.085, 16, 32), coat); hood.rotation.x = Math.PI / 2 + 0.25; hood.position.set(0, 0.63, -0.03); hood.scale.set(1.15, 1, 0.85); h.spine.add(hood);
@@ -58,10 +60,11 @@ export function makeFrog() {
   h.frogEyes = eyes; h.face = { eyes: 'open', mouth: 'smile' };
   h.setFace = function (f) {
     Object.assign(this.face, f); const F = this.face; this.faceMat.map = frogFaceTex(F); this.faceMat.needsUpdate = true;
-    const lidA = { open: -1.35, wide: -1.6, half: 0.25, closed: 1.62, happy: 1.62, squeeze: 1.62, x: 1.62, dizzy: 0.6 }[F.eyes] ?? -1.35;
-    const slant = F.brow === 'angry' ? 0.45 : F.brow === 'worried' ? -0.4 : 0;
-    for (const E of eyes) { E.lp.rotation.set(0, 0, 0); E.lp.rotateZ(-E.s * slant); E.lid.rotation.x = slant && lidA < 0 ? Math.max(lidA, -0.15) : lidA; if (F.brow && lidA < 0) E.lid.rotation.x = -0.25;
-      const ps = F.eyes === 'wide' ? 0.75 : 1; E.pup.scale.setScalar(ps); E.pup.rotation.set(-(F.look?.[1] ?? 0) * 0.5, (F.look?.[0] ?? 0) * 0.6, 0); }
+    // lid angle: hidden when the eye is open; 0 = upper half covered; PI/2 = fully closed
+    let lidA = { half: 0.15, dizzy: 0.15, closed: 1.57, happy: 1.57, squeeze: 1.57, x: 1.57 }[F.eyes]; const slant = F.brow === 'angry' ? 0.5 : F.brow === 'worried' ? -0.45 : 0;
+    if (lidA === undefined && slant) lidA = -0.45;
+    for (const E of eyes) { E.lp.rotation.set(0, 0, 0); E.lid.visible = lidA !== undefined; if (E.lid.visible) { E.lp.rotateZ(-E.s * slant); E.lid.rotation.x = lidA; }
+      const ps = F.eyes === 'wide' ? 0.78 : 1; E.pup.scale.setScalar(ps); E.pup.rotation.set(-(F.look?.[1] ?? 0) * 0.45, (F.look?.[0] ?? 0) * 0.55, 0); }
   };
   h.setFace({}); shadowAll(h.group); return h;
 }
@@ -129,12 +132,12 @@ export function makeGreenhouse(W = 2.7, Hh = 2.1, L = 3.1) {
   const skin = new THREE.Mesh(sk, pM); skin.renderOrder = 3; g.add(skin);
   const sh = new THREE.Shape(); sh.moveTo(rx, 0); for (let i = 1; i <= 24; i++) { const a = i / 24 * Math.PI; sh.lineTo(Math.cos(a) * rx, Math.sin(a) * Hh); } sh.closePath();
   const back = new THREE.Mesh(new THREE.ShapeGeometry(sh), pM); back.position.z = -L; back.renderOrder = 3; g.add(back);
-  const frontM = pM.clone(); frontM.opacity = 0.1; const front = new THREE.Mesh(new THREE.ShapeGeometry(sh), frontM); front.renderOrder = 4; g.add(front);
+  const front = new THREE.Group();
   // door frame on the front
   for (const s of [-1, 1]) cyl(g, 0.025, 0.025, 1.75, fr, s * 0.45, 0.875, 0.01, 8); cyl(g, 0.025, 0.025, 0.9, fr, 0, 1.75, 0.01, 8).rotation.z = Math.PI / 2;
   // wooden base frame
   const wd = sm(0x9a6a3a); for (const s of [-1, 1]) box(g, 0.1, 0.14, L, wd, s * (rx - 0.02), 0.07, -L / 2); box(g, W, 0.14, 0.1, wd, 0, 0.07, -L);
-  shadowAll(g); skin.castShadow = false; back.castShadow = false; front.castShadow = false; front.receiveShadow = false; skin.receiveShadow = false;
+  shadowAll(g); skin.castShadow = false; back.castShadow = false; skin.receiveShadow = false;
   g.userData = { skin, front, back }; return g;
 }
 export function makeTomato(h = 1.1, seed = 1) {
@@ -215,8 +218,8 @@ export function makeCar(col = 0xe8302a, seed = 1) {
 // ================= TREE WITH A HOLLOW =================
 export function makeHollowTree(h = 4.6) {
   const g = new THREE.Group(); const bark = canvasTex(256, 512, (c, W, H) => { c.fillStyle = '#6a4a2e'; c.fillRect(0, 0, W, H); const r = rng(9); for (let i = 0; i < 70; i++) { c.strokeStyle = r() > 0.5 ? 'rgba(40,25,12,0.6)' : 'rgba(140,100,60,0.4)'; c.lineWidth = 3 + r() * 5; c.beginPath(); const x = r() * W; c.moveTo(x, r() * H); c.lineTo(x + (r() - 0.5) * 12, r() * H); c.stroke(); } }, [2, 1]);
-  const bm = new THREE.MeshStandardMaterial({ map: bark, roughness: 0.9 });
-  const tr = cyl(g, 0.34, 0.5, h * 0.62, bm, 0, h * 0.31, 0, 20); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 + 0.3; const rt = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.7, 8), bm); rt.position.set(Math.cos(a) * 0.45, 0.12, Math.sin(a) * 0.45); rt.rotation.set(Math.sin(a) * 1.2, 0, -Math.cos(a) * 1.2); g.add(rt); }
+  const bm = new THREE.MeshStandardMaterial({ color: 0x7a5234, roughness: 0.85, flatShading: true });
+  const tr = cyl(g, 0.34, 0.5, h * 0.62, bm, 0, h * 0.31, 0, 10); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 + 0.3; const rt = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.7, 8), bm); rt.position.set(Math.cos(a) * 0.45, 0.12, Math.sin(a) * 0.45); rt.rotation.set(Math.sin(a) * 1.2, 0, -Math.cos(a) * 1.2); g.add(rt); }
   // branches + crown
   for (const [x, y, rz] of [[0.35, h * 0.55, -0.8], [-0.35, h * 0.5, 0.9]]) { const b = cyl(g, 0.07, 0.12, 1.0, bm, x, y, 0, 8); b.rotation.z = rz; }
   const r = rng(4); const leaf = [0x4f8a3a, 0x5a9a3e, 0x46803a]; const crown = new THREE.Group(); crown.position.y = h * 0.62; g.add(crown);
@@ -247,3 +250,53 @@ export function billTex() {
   return canvasTex(256, 128, (c, W, H) => { c.fillStyle = '#7ab85a'; c.fillRect(0, 0, W, H); c.strokeStyle = '#3a6a2a'; c.lineWidth = 8; c.strokeRect(8, 8, W - 16, H - 16); c.fillStyle = '#4a8a3a'; c.beginPath(); c.arc(W / 2, H / 2, 34, 0, 7); c.fill();
     c.fillStyle = '#eaf6da'; c.font = '800 46px Mont'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('₽', W / 2, H / 2 + 2); c.font = '800 26px Mont'; c.fillStyle = '#2a5a1a'; c.fillText('5000', 46, 32); c.fillText('5000', W - 46, H - 30); });
 }
+
+// ================= DOLL-HOUSE (style 2: cutaway house, no front wall) =================
+// x0..x1 across, floor at y = 0, open front at z = 0, back wall at z = -D. Two rooms: living room (left) + «studio» with neon (right).
+export function makeDollHouse(x0 = 2.8, x1 = 6.4, D = 2.4, H = 2.3, opts = {}) {
+  const g = new THREE.Group(); const T = 0.12, W = x1 - x0, xm = opts.split ?? (x0 + x1) / 2 + 0.15;
+  const ext = sm(0x8ec3ea, { roughness: 0.7 }), cut = sm(0xf6f2ea, { roughness: 0.8 }), floorM = sm(0xc8925a, { roughness: 0.6 });
+  const wallL = sm(0xf4d79a, { roughness: 0.85 }), wallR = sm(0x2c3a78, { roughness: 0.85 }), roofM = sm(0xd8503a, { roughness: 0.7 }), trim = sm(0xffffff, { roughness: 0.6 });
+  // floor + cut face of the floor
+  box(g, W, 0.08, D, floorM, (x0 + x1) / 2, 0.04, -D / 2); box(g, W, 0.08, 0.02, cut, (x0 + x1) / 2, 0.04, -0.01);
+  // plank lines (clean, not noisy)
+  for (let i = 1; i < 10; i++) box(g, 0.012, 0.004, D - 0.02, sm(0xa8743e), x0 + i * W / 10, 0.082, -D / 2);
+  // back wall: exterior shell + interior faces per room
+  box(g, W + T * 2, H, T, ext, (x0 + x1) / 2, H / 2, -D - T / 2);
+  box(g, xm - x0, H, 0.02, wallL, (x0 + xm) / 2, H / 2, -D + 0.01); box(g, x1 - xm, H, 0.02, wallR, (xm + x1) / 2, H / 2, -D + 0.01);
+  // side walls (exterior blue, interior coloured, white cut face at the front)
+  for (const [x, s, wm] of [[x0, -1, wallL], [x1, 1, wallR]]) { box(g, T, H, D, ext, x + s * T / 2, H / 2, -D / 2); box(g, 0.02, H, D, wm, x - s * 0.01, H / 2, -D / 2); box(g, T + 0.02, H, 0.02, cut, x + s * T / 2, H / 2, -0.005); }
+  // partition with a doorway
+  box(g, 0.1, H, D - 1.2, cut, xm, H / 2, -D + (D - 1.2) / 2); box(g, 0.1, 0.45, 1.2, cut, xm, H - 0.225, -0.6);
+  // ceiling slab + cut face
+  box(g, W + T * 2, 0.1, D + T, cut, (x0 + x1) / 2, H + 0.05, -D / 2 - T / 2);
+  // gable roof: two slabs + back gable (attic visible in the cut)
+  const rz = -D / 2, rh = 1.05, ov = 0.25; const sl = Math.hypot(D / 2 + ov, rh);
+  for (const s of [-1, 1]) { const r = box(g, W + T * 2 + 0.4, 0.12, sl, roofM, (x0 + x1) / 2, H + 0.1 + rh / 2, rz + s * (D / 4 + ov / 2)); r.rotation.x = s * Math.atan2(rh, D / 2 + ov); }
+  { const sh = new THREE.Shape(); sh.moveTo(-D / 2, 0); sh.lineTo(0, rh); sh.lineTo(D / 2, 0); sh.closePath(); const gg = new THREE.ExtrudeGeometry(sh, { depth: W, bevelEnabled: false }); gg.rotateY(Math.PI / 2); gg.translate(x0, H + 0.1, rz);
+    const att = new THREE.Mesh(gg, sm(0x6a4a3a, { roughness: 0.9, side: THREE.BackSide })); g.add(att); }
+  box(g, 0.32, 0.75, 0.32, sm(0x9a5a44), x0 + W * 0.22, H + 0.75, rz - 0.4);
+  // windows on the back wall (light sky)
+  const glass = new THREE.MeshStandardMaterial({ color: 0xbfe4ff, emissive: 0x9ad0ff, emissiveIntensity: 0.55, roughness: 0.1 });
+  for (const x of [(x0 + xm) / 2 + 0.25, (xm + x1) / 2]) { box(g, 0.86, 0.86, 0.03, trim, x, 1.35, -D + 0.03); box(g, 0.72, 0.72, 0.03, glass, x, 1.35, -D + 0.045); box(g, 0.04, 0.72, 0.035, trim, x, 1.35, -D + 0.05); box(g, 0.72, 0.04, 0.035, trim, x, 1.35, -D + 0.05); box(g, 0.95, 0.05, 0.12, trim, x, 0.9, -D + 0.07); }
+  // ---- living room (left): sofa, rug, lamp, TV, plant ----
+  const L = new THREE.Group(); g.add(L); const lx = (x0 + xm) / 2;
+  const rug = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.01, 32), sm(0xe86a5a, { roughness: 0.9 })); rug.scale.z = 0.7; rug.position.set(lx + 0.2, 0.09, -1.2); L.add(rug);
+  const sofaM = sm(0xd8463a, { roughness: 0.75 }); box(L, 1.1, 0.28, 0.5, sofaM, lx + 0.35, 0.28, -D + 0.32, 0.06); box(L, 1.1, 0.45, 0.16, sofaM, lx + 0.35, 0.5, -D + 0.1, 0.06); for (const s of [-1, 1]) box(L, 0.14, 0.38, 0.5, sofaM, lx + 0.35 + s * 0.55, 0.34, -D + 0.32, 0.05);
+  for (const s of [-1, 1]) box(L, 0.26, 0.24, 0.08, sm(0xffd24a), lx + 0.35 + s * 0.28, 0.52, -D + 0.24, 0.04);
+  const tv = new THREE.Group(); box(tv, 0.5, 0.28, 0.32, sm(0x8a5a32), 0, 0.14, 0); box(tv, 0.62, 0.38, 0.04, sm(0x1a1a1a, { roughness: 0.3 }), 0, 0.5, 0); box(tv, 0.56, 0.32, 0.01, new THREE.MeshStandardMaterial({ color: 0x3a8ad8, emissive: 0x3a8ad8, emissiveIntensity: 0.5 }), 0, 0.5, 0.022);
+  tv.position.set(x0 + 0.3, 0.08, -1.2); tv.rotation.y = Math.PI / 2; L.add(tv);
+  const plant = new THREE.Group(); cyl(plant, 0.1, 0.08, 0.2, sm(0xe8e0d0), 0, 0.1, 0, 14); for (let i = 0; i < 6; i++) { const l = new THREE.Mesh(new THREE.IcosahedronGeometry(0.11, 0), sm(0x3aa04a, { flatShading: true })); l.position.set(Math.cos(i) * 0.08, 0.3 + (i % 3) * 0.08, Math.sin(i) * 0.08); plant.add(l); } plant.position.set(xm - 0.3, 0.08, -D + 0.3); L.add(plant);
+  // ---- studio (right): neon «ПОДПИШИСЬ», bean bags, bookshelf, garland ----
+  const R = new THREE.Group(); g.add(R); const rx = (xm + x1) / 2;
+  const neonT = canvasTex(1024, 256, (c, w, h) => { c.clearRect(0, 0, w, h); c.font = '800 150px Mont'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.shadowColor = '#ff4ad8'; c.shadowBlur = 40; c.strokeStyle = '#ff8ae8'; c.lineWidth = 14; c.strokeText('ПОДПИШИСЬ', w / 2, h / 2); c.shadowBlur = 0; c.strokeStyle = '#ffe4fa'; c.lineWidth = 5; c.strokeText('ПОДПИШИСЬ', w / 2, h / 2); });
+  const neon = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 0.31), new THREE.MeshBasicMaterial({ map: neonT, transparent: true, toneMapped: false, depthWrite: false })); neon.position.set(rx, 1.95, -D + 0.04); R.add(neon);
+  for (const [dx, c] of [[-0.35, 0xe8302a], [0.35, 0xffb02a]]) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.26, 20, 14), sm(c, { roughness: 0.8 })); b.scale.set(1, 0.7, 1); b.position.set(rx + dx, 0.24, -1.0); R.add(b); }
+  const sh = new THREE.Group(); const wd = sm(0xa87040); for (const x of [-0.3, 0.3]) box(sh, 0.04, 1.2, 0.26, wd, x, 0.6, 0); for (const y of [0.05, 0.45, 0.85, 1.2]) box(sh, 0.62, 0.03, 0.26, wd, 0, y, 0); const bc = [0xe8302a, 0x3a8ad8, 0xffc81f, 0x2a9a5a, 0x8a3ad8];
+  for (const y of [0.07, 0.47, 0.87]) for (let i = 0; i < 7; i++) box(sh, 0.06, 0.26 + (i % 3) * 0.04, 0.2, sm(bc[(i + y * 10 | 0) % 5]), -0.23 + i * 0.075, y + 0.15, 0); sh.position.set(x1 - 0.16, 0.08, -1.3); sh.rotation.y = -Math.PI / 2; R.add(sh);
+  const bulbs = []; for (let i = 0; i <= 12; i++) { const u = i / 12; const b = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), new THREE.MeshStandardMaterial({ color: [0xffd24a, 0xff6a5a, 0x6ad0ff][i % 3], emissive: [0xffd24a, 0xff6a5a, 0x6ad0ff][i % 3], emissiveIntensity: 1.6 })); b.position.set(xm + 0.12 + u * (x1 - xm - 0.24), H - 0.12 - Math.sin(u * Math.PI) * 0.18, -D + 0.08); R.add(b); bulbs.push(b); }
+  // ceiling lamps
+  for (const x of [lx, rx]) { cyl(g, 0.006, 0.006, 0.3, sm(0x222222), x, H - 0.15, -1.2, 4); const sh2 = new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), sm(0xffffff, { side: THREE.DoubleSide })); sh2.position.set(x, H - 0.3, -1.2); g.add(sh2); const lb = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), new THREE.MeshStandardMaterial({ color: 0xfff0c0, emissive: 0xffd890, emissiveIntensity: 2 })); lb.position.set(x, H - 0.32, -1.2); g.add(lb); }
+  shadowAll(g); neon.castShadow = false; g.userData = { neon, bulbs, xm, D, H }; return g;
+}
+export function makeBush(r = 0.35, seed = 1, col = 0x4f9a3a) { const g = new THREE.Group(); const q = rng(seed); for (let k = 0; k < 4; k++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(r * (0.6 + q() * 0.4), 0), sm(new THREE.Color(col).offsetHSL(0, 0, (q() - 0.5) * 0.08), { flatShading: true })); b.position.set((q() - 0.5) * r * 1.4, r * 0.5 + q() * r * 0.3, (q() - 0.5) * r * 0.8); g.add(b); } shadowAll(g); return g; }

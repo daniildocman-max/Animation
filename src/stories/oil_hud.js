@@ -53,6 +53,13 @@ export class OilHUD extends HUDBase {
     if (night) { g.fillStyle = '#ffe27a'; g.beginPath(); g.arc(0, 0, 46, 0.6, 5.7); g.arc(20, -8, 36, 5.4, 0.9, true); g.closePath(); g.fill(); g.stroke(); }
     else { g.fillStyle = '#ffd21f'; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.save(); g.rotate(a); g.beginPath(); g.roundRect(48, -7, 24, 14, 7); g.fill(); g.stroke(); g.restore(); } g.beginPath(); g.arc(0, 0, 40, 0, 7); g.fill(); g.stroke(); } g.restore(); }
 
+  emoji(str, x, y, k, size = 70) { if (k <= 0) return; const g = this.g, s = this.s, S = size * s * 1.55; const sc = easeOutBack(clamp(k * 3), 2.6) * (1 + Math.sin(k * 20) * 0.02); g.save(); g.translate(x, y - S * 0.9); g.scale(sc, sc);
+    g.fillStyle = '#ffffff'; g.strokeStyle = '#111'; g.lineWidth = 6 * s; g.beginPath(); g.arc(0, 0, S * 0.78, 0, 7); g.moveTo(-S * 0.22, S * 0.7); g.lineTo(-S * 0.05, S * 1.12); g.lineTo(S * 0.22, S * 0.7); g.fill(); g.stroke();
+    g.fillStyle = '#ffffff'; g.beginPath(); g.arc(0, 0, S * 0.72, 0, 7); g.fill(); g.font = `${S}px "Noto Color Emoji"`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(str, 0, S * 0.06); g.restore(); }
+  spin(x, y, r, t, k, col = '#ffffff') { if (k <= 0) return; const g = this.g, s = this.s; g.save(); g.globalAlpha = clamp(k * 3); g.lineCap = 'round'; g.lineJoin = 'round'; const a0 = t * 5;
+    for (const off of [0, Math.PI]) { const A = a0 + off, B = A + 1.9; for (const [w, c] of [[14 * s, '#111'], [7 * s, col]]) { g.strokeStyle = c; g.fillStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(x, y, r, r * 0.55, 0, A, B); g.stroke();
+      const hx = x + Math.cos(B) * r, hy = y + Math.sin(B) * r * 0.55, tx = -Math.sin(B) * r, ty = Math.cos(B) * r * 0.55, L = Math.hypot(tx, ty); const ux = tx / L, uy = ty / L, hs = (w > 10 * s ? 26 : 19) * s;
+      g.beginPath(); g.moveTo(hx + ux * hs, hy + uy * hs); g.lineTo(hx - uy * hs * 0.7, hy + ux * hs * 0.7); g.lineTo(hx + uy * hs * 0.7, hy - ux * hs * 0.7); g.closePath(); g.fill(); } } g.restore(); }
   draw(t, cam, c) {
     this.begin(); const s = this.s; const W = this.W, Hh = this.H; const V = (x, y, z) => new THREE.Vector3(x, y, z); const P = (v) => this.proj(v, cam); const ts = c.ts;
     const Hd = (ch, up = 0.3) => { ch.group.updateMatrixWorld(true); const v = ch.head.getWorldPosition(V(0, 0, 0)); v.y += (0.3 + up) * ch.group.scale.y; return P(v); };
@@ -66,17 +73,18 @@ export class OilHUD extends HUDBase {
     if (t > 2.62 && t < 3.4) { const [x, y] = P(V(0.6, 2.2, -0.3)); this.burst(x + 120 * s, y, 200 * s, seg(t, 2.62, 3.35), '#ffd21f', 'ФОНТАН!'); }
     { const k = win(3.5, 4.65); if (k > 0) { this.title('+1 000 000 ₽', Hh * 0.13, k, 104, '#7ed957'); const [x, y] = Hd(c.hero, 0.55); this.money(x, y, t, k); } }
     // ---- authorities ----
-    if (t > 5.0 && t < 5.48) { const [x, y] = Hd(c.off, 0.5); this.question(x, y, seg(t, 5.0, 5.48), 0.7); }
+    if (t > 5.0 && t < 5.5) { const [x, y] = Hd(c.off, 0.45); this.emoji('🧐', x, y, seg(t, 5.0, 5.5), 58); }
     if (t > 5.48 && t < 6.3) { const [x, y] = Hd(c.off, 0.5); this.exclaim(x, y, seg(t, 5.48, 5.8), 0.6); const [hx, hy] = Hd(c.hero, 0.2); this.sweat(hx, hy, t * 2, 1); }
     { const k = win(5.6, 6.3); if (k > 0) { const [x, y] = Hd(c.off, 0.25); this.callout('ВЛАСТИ', x, y, x - 120 * s, y - 170 * s, k, { size: 44, color: '#ff6a4a', textCol: '#ffffff' }); } }
     { const k = win(6.7, 7.35); if (k > 0) this.stamp('ОТБЕРУТ!', k, '#e8302a', 0.16, 120, -0.1); }
     // ---- greenhouse + pump ----
     { const k = win(8.6, 9.75); if (k > 0) { const [x, y] = P(V(0.0, 0.05, -0.3)); this.callout('СКВАЖИНА', x, y, x - 140 * s, y + 160 * s, k, { size: 42 }); } }
     { const k = win(9.08, 9.75); if (k > 0) { const [x, y] = P(V(-0.6, 1.9, -1.2)); this.callout('ТЕПЛИЦА', x, y, x - 60 * s, y - 190 * s, k, { size: 46, color: '#7ed957' }); } }
+    { const k = win(10.0, 11.25); if (k > 0) { c.pump.updateMatrixWorld(true); const [x, y] = P(c.pump.localToWorld(V(-0.35, 0.92, 0))); this.spin(x, y, 120 * s, t, k); } }
     { const k = win(10.88, 11.6); if (k > 0) this.shh(W * 0.82, Hh * 0.16, k); }
     { const k = win(11.28, 12.5); if (k > 0) { c.pump.updateMatrixWorld(true); const [x, y] = P(c.pump.localToWorld(V(0, 0.65, 0))); this.callout('РУЧНОЙ НАСОС', x, y, x + 40 * s, y - 230 * s, k, { size: 42 }); } }
     { const k = win(11.4, 12.55); if (k > 0) { const pts = []; for (let i = 0; i <= 14; i++) pts.push(tubeAt(c.oilPipe, i / 14)); this.arrowDashed(pts, t * 2.4, k, '#ffd21f'); } }
-    { const k = win(12.78, 13.7); if (k > 0) { this.title('МАСКИРОВКА', Hh * 0.12, k, 96, '#7ed957'); if (t > 13.2) { const [x, y] = Hd(c.off, 0.3); this.star(x + 50 * s, y, 30 * s * Math.sin(seg(t, 13.2, 13.7) * Math.PI), '#ffffff'); } } }
+    { const k = win(12.78, 13.7); if (k > 0) { this.title('МАСКИРОВКА', Hh * 0.12, k, 96, '#7ed957'); if (t > 13.0) { const [x, y] = Hd(c.off, 0.4); this.emoji('😊', x, y, seg(t, 13.0, 13.7), 56); } } }
     // ---- crude ----
     { const k = win(13.96, 15.4); if (k > 0) { c.hero.group.updateMatrixWorld(true); const [x, y] = P(c.hero.hands[1].localToWorld(V(0, -0.1, 0))); this.callout('СЫРАЯ НЕФТЬ', x, y, x - 120 * s, y - 330 * s, k, { size: 42 }); } }
     { const k = win(14.86, 15.42); if (k > 0) this.stamp('НЕ ПРОДАШЬ!', k, '#e8302a', 0.14, 100, -0.08); }
@@ -87,7 +95,7 @@ export class OilHUD extends HUDBase {
     { const k = win(18.54, 19.3); if (k > 0) { c.still.updateMatrixWorld(true); const [x, y] = P(c.still.localToWorld(V(1.56, 0.4, 0.1))); this.callout('БЕНЗИН', x, y, x + 20 * s, y - 300 * s, k, { size: 46, color: '#ffd21f' }); } }
     { const k = win(19.6, 20.9); if (k > 0) { this.title('МИНИ-НПЗ', Hh * 0.12, k, 110, '#ffd21f'); this.checklist(['НЕФТЬ В КУБ', 'ПАР В ЗМЕЕВИК', 'БЕНЗИН!'], [19.75, 20.0, 20.25], t, W * 0.5 - 180 * s, Hh * 0.2, 360); } }
     // ---- smoke & stink ----
-    { const k = win(21.78, 23.15); if (k > 0) { const [x, y] = P(V(4.2, 2.6, -0.6)); this.callout('ЧЁРНЫЙ ДЫМ', x, y, x - 200 * s, y - 150 * s, k, { size: 44, color: '#d0d0d0' }); } }
+    { const k = win(21.78, 23.15); if (k > 0) { const [x, y] = P(V(3.9, 1.6, -0.8)); this.callout('ЧЁРНЫЙ ДЫМ', x, y, x - 120 * s, y - 300 * s, k, { size: 44, color: '#d0d0d0' }); } }
     { const k = win(22.82, 23.9); if (k > 0) { const [x, y] = P(V(5.0, 1.0, -0.4)); for (let i = 0; i < 5; i++) this.wavy(x - 200 * s + i * 100 * s, y + 40 * s, x - 230 * s + i * 110 * s, y - 220 * s, t + i, seg(t, 22.82 + i * 0.06, 23.3)); this.text('ВОНЬ!', x, y - 280 * s, 90 * s, '#8ad83a', { scale: easeOutBack(clamp(k * 3), 2), rot: 0.06 }); } }
     { const k = win(24.0, 24.95); if (k > 0) { const pts = []; for (let i = 0; i <= 16; i++) pts.push(tubeAt(c.chimB, Math.min(i / 16, seg(t, 23.96, 24.9)))); this.arrowDashed(pts, t * 2.4, k, '#ffffff'); this.tag('ТРУБА', k, '#111', '#ffd21f', 220, 60); } }
     // ---- mangal 24/7 ----
@@ -99,7 +107,7 @@ export class OilHUD extends HUDBase {
     if (t > 28.2 && t < 30.55) c.queue.forEach((car, i) => { const [z, vis, moving] = c.carQ(i, ts); if (!vis) return; car.updateMatrixWorld(true); const [px, py] = P(car.localToWorld(V(0, 1.55, 0))); const ph = (t * 1.3 + hash(i) * 3) % 2.2; if (ph < 0.6 && t > 28.6 + i * 0.2) this.bubble('БИП!', px, py, ph / 0.6 * 1.2, '#ffffff', 38, (hash(i) - 0.5) * 0.3); });
     { const k = win(29.0, 30.55); if (k > 0) { const n = c.queue.filter((car, i) => c.carQ(i, ts)[1] && !c.carQ(i, ts)[2]).length; this.text('×' + Math.max(n, 1), W * 0.5, Hh * 0.17, 150 * s, '#ffd21f', { scale: easeOutBack(clamp(k * 3), 2.5), rot: -0.08 }); } }
     { const k = win(29.52, 30.55); if (k > 0) this.stamp('СЛИШКОМ МНОГО!', k, '#e8302a', 0.27, 76, -0.06); }
-    if (t > 29.0 && t < 30.6) { const [x, y] = Hd(c.off, 0.45); this.question(x, y, seg(t, 29.0, 30.5), 0.6); const [hx, hy] = Hd(c.hero, 0.2); this.sweat(hx, hy, t * 2, 1); }
+    if (t > 29.0 && t < 30.6) { const [x, y] = Hd(c.off, 0.4); this.emoji('🤨', x, y, seg(t, 29.0, 30.5), 56); const [hx, hy] = Hd(c.hero, 0.45); this.emoji('😱', hx, hy, seg(t, 29.1, 30.5), 64); }
     // ---- hose to the forest ----
     { const k = win(31.2, 32.4); if (k > 0) { const u = seg(t, 30.9, 32.25); const [x, y] = tubeAt(c.hose, u); this.callout('ШЛАНГ', x, y, x + 20 * s, y - 220 * s, k, { size: 44, color: '#ff9a3a' }); } }
     { const k = win(32.08, 32.5); if (k > 0) this.tag('В ЛЕС', k, '#ffffff', '#3a8a3a', 220, 60); }
@@ -111,6 +119,8 @@ export class OilHUD extends HUDBase {
       for (const [str, v, t0, dy] of L) { const k = win(t0, 37.6); if (k > 0) { const [x, y] = P(v); if (x > -100 * s && x < W + 100 * s) this.callout(str, x, y, x, y + dy * s, k, { size: 40, dot: false }); } } }
     { const k = win(36.22, 41.6); if (k > 0) { const sc = easeOutBack(clamp(k * 2.5), 2); this.text('ПОДПОЛЬНАЯ', W / 2, Hh * 0.09, 86 * s, '#ffffff', { scale: sc, stroke: 0.17 }); this.text('НЕФТЯНАЯ', W / 2, Hh * 0.09 + 92 * s, 86 * s, '#ffd21f', { scale: easeOutBack(clamp(k * 2.5 - 0.25), 2), stroke: 0.17 }); this.text('ИМПЕРИЯ', W / 2, Hh * 0.09 + 184 * s, 104 * s, '#ffd21f', { scale: easeOutBack(clamp(k * 2.5 - 0.5), 2), stroke: 0.17 }); } }
     if (t > 37.9 && t < 38.8) { const [x, y] = Hd(c.hero, 0.1); this.star(x + 90 * s, y + 40 * s, 34 * s * Math.sin(seg(t, 37.9, 38.8) * Math.PI), '#ffffff'); }
+    for (const [str, a, b, sz] of [['🤑', 3.8, 4.62, 66], ['😱', 6.3, 7.3, 70], ['💡', 7.45, 8.15, 66], ['😩', 14.9, 15.42, 64], ['💡', 15.95, 16.55, 60], ['😎', 19.35, 20.2, 60], ['🤢', 21.85, 23.1, 60], ['💡', 23.3, 23.95, 60], ['😋', 25.9, 26.9, 62], ['🤫', 33.0, 33.62, 62], ['😎', 37.0, 37.85, 62]]) {
+      const k = win(a, b, 0.15); if (k > 0) { const [x, y] = Hd(c.hero, 0.5); this.emoji(str, x + 70 * s, y, k, sz); } }
     this.subtitles(t); this.end();
   }
 }
