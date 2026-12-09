@@ -11,7 +11,7 @@ const HIP_Y = 1.0;
 
 // ---------- geometry helpers ----------
 // loft: rings [{y, rx, rz, x?, z?}] bottom->top; u = angle/2π (u=0 front +z, 0.25 = +x), v = 0 bottom .. 1 top
-function loft(rings, sides = 8, cap = true) {
+export function loft(rings, sides = 8, cap = true) {
   const pos = [], uv = [], idx = []; const n = rings.length; const y0 = rings[0].y, y1 = rings[n - 1].y;
   for (let j = 0; j < n; j++) { const r = rings[j]; for (let i = 0; i <= sides; i++) { const a = i / sides * Math.PI * 2;
       pos.push((r.x || 0) + Math.sin(a) * r.rx, r.y, (r.z || 0) + Math.cos(a) * r.rz); uv.push(i / sides, (r.y - y0) / (y1 - y0)); } }
@@ -21,21 +21,21 @@ function loft(rings, sides = 8, cap = true) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
   g.computeVertexNormals(); return g;
 }
-const limb = (len, r0, r1, sides = 6, rz0 = r0, rz1 = r1, mid = null) => loft([{ y: -len, rx: r1, rz: rz1 }, ...(mid ? [{ y: -len * mid[0], rx: mid[1], rz: mid[2] }] : []), { y: 0, rx: r0, rz: rz0 }], sides);
-function canvas(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); draw(g, w, h);
+export const limb = (len, r0, r1, sides = 6, rz0 = r0, rz1 = r1, mid = null) => loft([{ y: -len, rx: r1, rz: rz1 }, ...(mid ? [{ y: -len * mid[0], rx: mid[1], rz: mid[2] }] : []), { y: 0, rx: r0, rz: rz0 }], sides);
+export function canvas(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); draw(g, w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.wrapS = THREE.RepeatWrapping; return t; }
-const noise = (g, w, h, n, cols, a0, a1, s0, s1, seed) => { const r = rng(seed); for (let i = 0; i < n; i++) { g.fillStyle = cols[i % cols.length]; g.globalAlpha = a0 + r() * (a1 - a0); const s = s0 + r() * (s1 - s0); g.fillRect(r() * w, r() * h, s, s * (0.5 + r())); } g.globalAlpha = 1; };
-const shade = (c, k) => { const o = new THREE.Color(c); o.multiplyScalar(k); return '#' + o.getHexString(); };
+export const noise = (g, w, h, n, cols, a0, a1, s0, s1, seed) => { const r = rng(seed); for (let i = 0; i < n; i++) { g.fillStyle = cols[i % cols.length]; g.globalAlpha = a0 + r() * (a1 - a0); const s = s0 + r() * (s1 - s0); g.fillRect(r() * w, r() * h, s, s * (0.5 + r())); } g.globalAlpha = 1; };
+export const shade = (c, k) => { const o = new THREE.Color(c); o.multiplyScalar(k); return '#' + o.getHexString(); };
 
 // ---------- textures ----------
-function skinTex(skin, seed, muscle = false) {
+export function skinTex(skin, seed, muscle = false) {
   return canvas(256, 256, (g, w, h) => { g.fillStyle = skin; g.fillRect(0, 0, w, h);
     // baked shading: darker at the back (u=0.5) and toward the bottom
     const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, 'rgba(255,230,200,0.10)'); gr.addColorStop(0.5, 'rgba(40,20,10,0.22)'); gr.addColorStop(1, 'rgba(255,230,200,0.10)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
     if (muscle) { g.fillStyle = 'rgba(255,235,210,0.12)'; g.beginPath(); g.ellipse(w * 0.06, h * 0.35, w * 0.1, h * 0.3, 0, 0, 7); g.ellipse(w * 0.96, h * 0.35, w * 0.1, h * 0.3, 0, 0, 7); g.fill(); }
     noise(g, w, h, 900, ['#000', '#fff'], 0.02, 0.06, 1, 3, seed); });
 }
-function tankTex(skin, top) {
+export function tankTex(skin, top) {
   return canvas(1024, 512, (g, w, h) => {
     g.fillStyle = skin; g.fillRect(0, 0, w, h);
     // the top (everything below neckline / armholes)
@@ -60,7 +60,7 @@ function tankTex(skin, top) {
     g.fillStyle = 'rgba(40,20,10,0.15)'; g.fillRect(0, 0, w, 6);
   });
 }
-function denimTex(base, { belt = false, pockets = false, seed = 1, hem = false } = {}) {
+export function denimTex(base, { belt = false, pockets = false, seed = 1, hem = false } = {}) {
   return canvas(512, 512, (g, w, h) => {
     g.fillStyle = base; g.fillRect(0, 0, w, h);
     // twill diagonal
@@ -86,15 +86,15 @@ function denimTex(base, { belt = false, pockets = false, seed = 1, hem = false }
       for (const u of [0.12, 0.3, 0.5, 0.7, 0.88]) { g.fillStyle = shade(base, 0.85); g.fillRect(u * w - 6, by - 2, 12, bh + 10); } }
   });
 }
-function shoeTex(main, stripe, sole) {
+export function shoeTex(main, stripe, sole) {
   return canvas(256, 256, (g, w, h) => { g.fillStyle = main; g.fillRect(0, 0, w, h); noise(g, w, h, 600, ['#000', '#fff'], 0.03, 0.08, 1, 3, 4);
     g.fillStyle = stripe; for (let i = 0; i < 2; i++) { g.save(); g.translate(w * (0.38 + i * 0.14), h * 0.55); g.rotate(-0.5); g.fillRect(-7, -h * 0.35, 14, h * 0.62); g.restore(); }
     g.fillStyle = sole; g.fillRect(0, h * 0.84, w, h * 0.16); g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(0, h * 0.84, w, 3); });
 }
-function laceTex(main) { return canvas(128, 256, (g, w, h) => { g.fillStyle = main; g.fillRect(0, 0, w, h); g.strokeStyle = '#e8e4dc'; g.lineWidth = 9; for (let y = 30; y < h - 20; y += 34) { g.beginPath(); g.moveTo(14, y); g.lineTo(w - 14, y + 16); g.moveTo(w - 14, y); g.lineTo(14, y + 16); g.stroke(); } }); }
+export function laceTex(main) { return canvas(128, 256, (g, w, h) => { g.fillStyle = main; g.fillRect(0, 0, w, h); g.strokeStyle = '#e8e4dc'; g.lineWidth = 9; for (let y = 30; y < h - 20; y += 34) { g.beginPath(); g.moveTo(14, y); g.lineTo(w - 14, y + 16); g.moveTo(w - 14, y); g.lineTo(14, y + 16); g.stroke(); } }); }
 
 // face texture on the head sphere (u = 0.25 is the face centre, v top -> bottom)
-function faceTex(o, f) {
+export function faceTex(o, f) {
   return canvas(1024, 512, (g, w, h) => {
     const cx = w * 0.25; g.fillStyle = shade(o.skin, 1.12); g.fillRect(0, 0, w, h);
     noise(g, w, h, 5000, ['#000', '#fff'], 0.02, 0.05, 1, 3, 12);
@@ -119,8 +119,10 @@ function faceTex(o, f) {
       g.strokeStyle = '#1a0e08'; g.lineWidth = 3.5; g.beginPath(); g.moveTo(x - 20, ey + 1); g.quadraticCurveTo(x, ey - oh * 1.55, x + 20, ey + 1); g.stroke();
       g.strokeStyle = 'rgba(30,10,0,0.4)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 17, ey - oh * 1.5 - 4); g.quadraticCurveTo(x, ey - oh * 2.3 - 4, x + 17, ey - oh * 1.5 - 4); g.stroke(); }
     // brows
-    const by = h * 0.405; g.fillStyle = o.hair;
-    for (const s of [-1, 1]) { const x = cx + s * ex; const tilt = f.brow === 'angry' ? 7 : f.brow === 'up' ? -8 : 0; g.beginPath(); g.moveTo(x - s * 24, by + 3 + tilt * 0.6 - (f.brow === 'up' ? 6 : 0)); g.lineTo(x + s * 26, by - 3 - (f.brow === 'up' ? 6 : 0)); g.lineTo(x + s * 25, by + 4 - (f.brow === 'up' ? 6 : 0)); g.lineTo(x - s * 22, by + 11 + tilt - (f.brow === 'up' ? 6 : 0)); g.closePath(); g.fill(); }
+    const by = h * 0.405; g.fillStyle = o.brow || o.hair; if (o.fem) g.globalAlpha = 0.75;
+    for (const s of [-1, 1]) { const x = cx + s * ex; const tilt = f.brow === 'angry' ? 7 : f.brow === 'up' ? -8 : 0; g.beginPath(); g.moveTo(x - s * 24, by + 3 + tilt * 0.6 - (f.brow === 'up' ? 6 : 0)); g.lineTo(x + s * 26, by - 3 - (f.brow === 'up' ? 6 : 0)); g.lineTo(x + s * 25, by + 4 - (f.brow === 'up' ? 6 : 0)); g.lineTo(x - s * 22, by + (o.fem ? 7 : 11) + tilt - (f.brow === 'up' ? 6 : 0)); g.closePath(); g.fill(); } g.globalAlpha = 1;
+    if (o.fem) for (const s of [-1, 1]) { const x = cx + s * ex; g.strokeStyle = '#120806'; g.lineWidth = 5; g.beginPath(); g.moveTo(x - 21, ey + 1); g.quadraticCurveTo(x, ey - 13, x + 21, ey + 1); g.lineTo(x + s * 27, ey - 6); g.stroke(); }
+    if (o.old) { g.strokeStyle = 'rgba(30,10,0,0.3)'; g.lineWidth = 2.5; for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(cx - 60, h * (0.33 + k * 0.025)); g.quadraticCurveTo(cx, h * (0.32 + k * 0.025), cx + 60, h * (0.33 + k * 0.025)); g.stroke(); } for (const s of [-1, 1]) { g.beginPath(); g.moveTo(cx + s * 24, h * 0.57); g.quadraticCurveTo(cx + s * 40, h * 0.64, cx + s * 36, h * 0.7); g.stroke(); } }
     // nose: bridge highlight, nostrils, shadow under
     rad(cx, h * 0.52, 16, 'rgba(255,220,190,0.18)'); rad(cx, h * 0.6, 22, 'rgba(30,10,0,0.25)'); g.fillStyle = 'rgba(30,10,0,0.55)'; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(cx + s * 12, h * 0.585, 6.5, 4, s * 0.3, 0, 7); g.fill(); }
     g.strokeStyle = 'rgba(30,10,0,0.3)'; g.lineWidth = 3; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(cx + s * 8, h * 0.47); g.quadraticCurveTo(cx + s * 13, h * 0.54, cx + s * 19, h * 0.575); g.stroke(); }
@@ -138,7 +140,7 @@ function faceTex(o, f) {
     g.quadraticCurveTo(w * 0.75, h * 0.62, w * 0.55, h * 0.48); g.lineTo(w * 0.42, h * 0.4);
     g.lineTo(cx + 130, h * 0.36); g.quadraticCurveTo(cx + 95, h * 0.27, cx + 60, h * 0.3); g.quadraticCurveTo(cx, h * 0.25, cx - 60, h * 0.3); g.quadraticCurveTo(cx - 95, h * 0.27, cx - 130, h * 0.36);
     g.lineTo(w * 0.08, h * 0.4); g.quadraticCurveTo(0, h * 0.5, 0, h * 0.5); g.closePath(); g.clip();
-    g.fillStyle = o.hair; g.globalAlpha = 0.92; g.fillRect(0, 0, w, h); g.globalAlpha = 1;
+    g.fillStyle = o.hair; g.globalAlpha = o.bald ? 0.12 : 0.92; g.fillRect(0, 0, w, h); g.globalAlpha = 1;
     const fade = g.createLinearGradient(0, h * 0.18, 0, h * 0.6); fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(1, o.skin); g.fillStyle = fade; g.globalAlpha = 0.55; g.fillRect(0, h * 0.25, w, h); g.globalAlpha = 1;
     noise(g, w, h, 9000, ['#000', '#5a4a40'], 0.15, 0.45, 1, 3, 31); g.restore();
   });

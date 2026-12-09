@@ -374,3 +374,19 @@ const tree = await loadModel('island_tree_01', { height: 6 }); // или width /
 - **Улица, стройка, транспорт** (25): `Barrel_01`, `barrel_03`, `cardboard_box_01`, `concrete_road_barrier`, `covered_car`, `exterior_aircon_unit`, `fire_hydrant`, `hand_truck`, `lifebuoy`, `metal_trash_can`, `modular_chainlink_fence`, `modular_electricity_poles`, `modular_wooden_pier`, `old_tyre`, `portable_generator`, `propane_tank`, `rollershutter_door`, `security_camera_01`, `ship_pinnace`, `stone_fire_pit`, `street_lamp_01`, `street_lamp_02`, `utility_box_01`, `water_manhole_cover`, `WetFloorSign_01`
 - **Мебель и интерьер** (35): `ArmChair_01`, `bar_chair_round_01`, `boombox`, `ceiling_fan`, `ClassicNightstand_01`, `CoffeeTable_01`, `desk_lamp_arm_01`, `dining_chair_02`, `dining_table`, `drawer_cabinet`, `electric_stove`, `Lantern_01`, `lightbulb_01`, `metal_office_desk`, `modern_arm_chair_01`, `modern_ceiling_lamp_01`, `modular_street_seating`, `old_bed_frame`, `outdoor_table_chair_set_01`, `painted_wooden_bench`, `plastic_monobloc_chair_01`, `round_wooden_table_01`, `SchoolChair_01`, `SchoolDesk_01`, `Shelf_01`, `side_table_01`, `Sofa_01`, `sofa_02`, `vintage_electric_kettle`, `vintage_microwave`, `wall_clock`, `wooden_bookshelf_worn`, `wooden_picnic_table`, `WoodenChair_01`, `WoodenTable_01`
 - **Реквизит** (28): `alarm_clock_01`, `baseball_bat`, `Camera_01`, `cement_bag`, `classic_laptop`, `football`, `gamepad`, `garden_gnome`, `korean_public_payphone_01`, `life_jacket`, `medical_box`, `metal_jerrycan`, `plastic_bottle_gallon`, `plastic_crate_01`, `rubber_boots`, `rubber_duck_toy`, `standing_chalkboard_01`, `Television_01`, `television_02`, `throw_pillows_01`, `trashbag`, `treasure_chest`, `vintage_suitcase`, `wheelchair_01`, `wooden_axe`, `wooden_bucket_01`, `wooden_crate_01`, `wooden_crate_02`
+
+## Набор людей в стиле мобильных инди-игр (`src/people.js`)
+
+12 готовых персонажей-пресетов (генерируются кодом, без внешних файлов): `guy` (парень), `girl` (девушка), `businessman`,
+`grandma`, `grandpa`, `worker` (каска, жилет), `schoolboy`, `schoolgirl`, `athlete` (спортсменка), `police`, `hipster`
+(парень в шапке), `woman`. Превью: `docs/models_preview/people.png`, ролик `renders/people_test.mp4`.
+Та же иерархия и `pose()`/`setFace()`, что у Char3D → работают `walkPose`, `mixPose` и все позы историй.
+```js
+import { makePerson, Person } from '../people.js';
+const p = makePerson('girl'); scene.add(p.group); p.pose(walkPose(ph)); p.setFace({ mouth: 'smile' });
+const x = new Person({ sex: 'f', hairStyle: 'curly', top: { kind: 'hoodie', color: '#3a7ad8' }, bottom: { kind: 'skirt', color: '#222' }, hat: 'beanie' });
+```
+Опции: `sex` m/f, `child`, `old`, `height`, `build`, `skin`, `hair`, `hairStyle` (short/fade/bald/long/ponytail/bun/curly),
+`stubble`, `glasses`, `hat` (cap/beanie/hardhat/police, `hatColor`, `capBack`), `top.kind` (tank/tee/polo/shirt/hoodie/jacket;
+`print`, `tie`, `badge`, `stripes`, `inner`, `short`), `bottom.kind` (jeans/trousers/shorts/skirt; `sock`), `shoes {color, stripe, sole}`.
+Отдельный герой в майке и джинсах — `src/lowpoly_man.js` (`LowPolyMan`).
