@@ -353,3 +353,24 @@ node render.js video --story stories/tornado --to 48 --w 1080 --h 1920 --q final
 **Лицензии:** текстуры и HDRI — Poly Haven (CC0). Модель героя — аватар Ready Player Me из примеров three.js; перед
 коммерческим использованием проверить условия Ready Player Me или заменить на свою модель (любой glTF со скелетом Mixamo-имён).
 
+## Библиотека готовых 3D-моделей (стиль 3)
+
+134 фотореалистичные модели Poly Haven (лицензия **CC0** — свободно, в т. ч. коммерчески, без указания автора), сжатые
+(meshopt + WebP-текстуры 1024): `src/assets/models/*.glb`, размеры в метрах и категории — `src/assets/models/catalog.json`.
+Превью: `docs/models_preview/models_1..3.jpg`, страница-каталог: `node render.js stills --story stories/models_preview --extra "page=0"` (по 12 шт.).
+
+```js
+import { loadModel } from '../models.js';
+const chair = await loadModel('WoodenChair_01');            // реальный размер, стоит на y=0, тени включены
+const tree = await loadModel('island_tree_01', { height: 6 }); // или width / depth / scale
+```
+Некоторые файлы — наборы из нескольких вариантов (бочки, гидранты, трава, кусты, кружки): при необходимости брать нужный
+`children` из `model.children[0]`. Деревья `pine_tree_01`/`fir_tree_01` исключены (160 МБ, слишком тяжёлые). Новые модели:
+`https://polyhaven.com/models` → скрипт-конвейер (скачать glTF 1k → `gltf-transform optimize --compress meshopt --texture-compress webp --texture-size 1024`).
+
+- **Еда и посуда** (14): `bananas`, `brass_pan_01`, `carrot_cake`, `croissant`, `food_apple_01`, `hamburger_buns`, `jug_01`, `lemon`, `pot_enamel_01`, `russian_food_cans_01`, `strawberry_chocolate_cake`, `tea_set_01`, `wine_bottles_01`, `wooden_bowl_01`
+- **Природа** (20): `boulder_01`, `dandelion_01`, `dead_tree_trunk`, `fern_02`, `grass_medium_01`, `grass_medium_02`, `island_tree_01`, `jacaranda_tree`, `moss_01`, `nettle_plant`, `potted_plant_01`, `potted_plant_02`, `rock_07`, `rock_09`, `shrub_01`, `shrub_02`, `shrub_04`, `stone_01`, `tree_small_02`, `tree_stump_01`
+- **Инструменты** (12): `binoculars`, `crowbar_01`, `Drill_01`, `hatchet`, `ladder_sectioned_01`, `magnifying_glass_01`, `Megaphone_01`, `metal_toolbox`, `rusted_spade_01`, `sledgehammer_01`, `watering_can_metal_01`, `wooden_ladder`
+- **Улица, стройка, транспорт** (25): `Barrel_01`, `barrel_03`, `cardboard_box_01`, `concrete_road_barrier`, `covered_car`, `exterior_aircon_unit`, `fire_hydrant`, `hand_truck`, `lifebuoy`, `metal_trash_can`, `modular_chainlink_fence`, `modular_electricity_poles`, `modular_wooden_pier`, `old_tyre`, `portable_generator`, `propane_tank`, `rollershutter_door`, `security_camera_01`, `ship_pinnace`, `stone_fire_pit`, `street_lamp_01`, `street_lamp_02`, `utility_box_01`, `water_manhole_cover`, `WetFloorSign_01`
+- **Мебель и интерьер** (35): `ArmChair_01`, `bar_chair_round_01`, `boombox`, `ceiling_fan`, `ClassicNightstand_01`, `CoffeeTable_01`, `desk_lamp_arm_01`, `dining_chair_02`, `dining_table`, `drawer_cabinet`, `electric_stove`, `Lantern_01`, `lightbulb_01`, `metal_office_desk`, `modern_arm_chair_01`, `modern_ceiling_lamp_01`, `modular_street_seating`, `old_bed_frame`, `outdoor_table_chair_set_01`, `painted_wooden_bench`, `plastic_monobloc_chair_01`, `round_wooden_table_01`, `SchoolChair_01`, `SchoolDesk_01`, `Shelf_01`, `side_table_01`, `Sofa_01`, `sofa_02`, `vintage_electric_kettle`, `vintage_microwave`, `wall_clock`, `wooden_bookshelf_worn`, `wooden_picnic_table`, `WoodenChair_01`, `WoodenTable_01`
+- **Реквизит** (28): `alarm_clock_01`, `baseball_bat`, `Camera_01`, `cement_bag`, `classic_laptop`, `football`, `gamepad`, `garden_gnome`, `korean_public_payphone_01`, `life_jacket`, `medical_box`, `metal_jerrycan`, `plastic_bottle_gallon`, `plastic_crate_01`, `rubber_boots`, `rubber_duck_toy`, `standing_chalkboard_01`, `Television_01`, `television_02`, `throw_pillows_01`, `trashbag`, `treasure_chest`, `vintage_suitcase`, `wheelchair_01`, `wooden_axe`, `wooden_bucket_01`, `wooden_crate_01`, `wooden_crate_02`
