@@ -294,6 +294,25 @@ node render.js video --story stories/tornado --to 48 --w 1080 --h 1920 --q final
 
 ---
 
+## Ролик «Торнадо Тест» (стиль 3)
+
+`src/stories/tornado3.js` — кинореализм: прерия до горизонта (дорога, столбы с проводами, ферма, лесополосы), грозовая туча-«палуба»
+с вращением (шейдер), торнадо из `tornado_models.js` в масштабе клина с опусканием воронки (`cutH`), молнии, пыль и мусор по ветру,
+коробки/пакет/бутылка/шина из `src/assets/models`. Герой — Mixamo **Remy** (`src/assets/characters/Remy.glb`, роль `hero` в `cast.js`).
+Начало-тизер: первый кадр — dolly-zoom на огромный торнадо, «БЕГИТЕ!», белая вспышка → «ЗА 10 МИНУТ ДО...». Звук — `sfx_tornado3.py`.
+
+**Свои Mixamo-персонажи:** скачать FBX (персонаж + анимации), затем
+`node tools/mixamo_to_glb.js out.glb Idle.fbx Walk.fbx Run.fbx ...` (меш из первого файла, клип = имя файла) и
+`npx @gltf-transform/cli optimize out.glb src/assets/characters/<Имя>.glb --compress meshopt --texture-compress webp --texture-size 1024`.
+Анимации без «In Place» — не страшно: `loadCharacter` убирает ход корня, скорость шага — `hero.speed('Walk')` (м/с).
+
+```bash
+python3 sfx_tornado3.py audio/tornado3_voice.mp3 frames/tornado3_mix.wav
+node render.js video --story stories/tornado3 --from 0 --to 12 --w 1080 --h 1920 --q final --workers 4 --audio frames/tornado3_mix.wav --out renders/tornado3_1080x1920.mp4
+```
+
+---
+
 ## ★ СТИЛЬ 2 — КОМИКС (для Claude) — только если в промте «Стиль: 2»
 
 Образец: `renders/tornado_comic_test_web.mp4` (первые 10 с «Торнадо»; включение — `--extra "style=2"` у `tornado.js`).
