@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { clamp, lerp, seg, smooth, easeOut, easeOutBack, hash } from '../lib.js';
 import { HUDBase } from '../hud2d.js';
+import { SPY_LUMP, SPY_ROWS, SPY_X1 } from './spy_models.js';
 
 const WORDS = [[0.0, "Когда"], [0.34, "этот"], [0.54, "немецкий"], [0.94, "солдат"], [1.24, "намазывал"], [1.66, "масло"], [1.96, "на"], [2.1, "хлеб,"], [2.46, "его"], [2.52, "товарищи"], [2.98, "с"], [3.08, "подозрением"], [3.68, "наблюдали"], [4.18, "за"], [4.34, "ним,"],
   [4.6, "и"], [4.66, "он"], [4.78, "не"], [4.96, "мог"], [5.06, "понять,"], [5.36, "в"], [5.56, "чём"], [5.72, "же"], [5.86, "тут"], [6.02, "дело."], [6.42, "И"], [6.52, "тогда"], [6.72, "товарищи"], [7.12, "протянули"], [7.48, "ему"], [7.64, "ещё"], [7.96, "один"], [8.14, "ломтик"], [8.48, "хлеба,"],
@@ -66,7 +67,7 @@ export class SpyHUD extends HUDBase {
       const [x, y] = Hd(c.spy, 0.0); this.burst(x + 170 * s, y + 150 * s, 130 * s, 0.35 + 0.3 * seg(t, 0, 1.3), '#ffffff', 'ХВАТЬ!'); } }
     if (t > 1.28 && t < 1.62) this.rewind(t, 1);
     // ---- insert 1 ----
-    { const k = win(1.66, 2.44, 0.05); if (k > 0) { const [x, y] = SP(c.sL, c.spyPath(0.06)); this.callout('МАСЛО', x, y, x - 120 * s, y - 300 * s, k, { size: 46 }); }
+    { const k = win(1.66, 2.44, 0.05); if (k > 0) { const [x, y] = SP(c.sL, SPY_LUMP); this.callout('МАСЛО', x, y, x - 120 * s, y - 300 * s, k, { size: 46 }); }
       const k2 = win(2.1, 2.44, 0.05); if (k2 > 0) { const [x, y] = SP(c.sL, [0.25, -0.35]); this.callout('ХЛЕБ', x, y, x + 120 * s, y + 230 * s, k2, { size: 46 }); } }
     // ---- suspicion: sight lines + meter ----
     const lines = (a, b, tgt) => { const k = win(a, b); if (k <= 0) return; for (const [ch, d] of [[c.A, 0], [c.B, 0.12], [c.C, 0.24]]) { const e = eye(ch), q = P(tgt); const kk = seg(t, a + d, a + d + 0.4); if (kk <= 0) continue; const m = [lerp(e[0], q[0], kk * 0.85), lerp(e[1], q[1], kk * 0.85)]; this.dashed([e, m], t * 2, k, '#ff4a3a', 8); } };
@@ -91,9 +92,9 @@ export class SpyHUD extends HUDBase {
     // ---- explanation: the spy (edges → centre) ----
     if (c.ins && t > 16.44 && t < 20.34) {
       this.tag('ШПИОН', win(16.5, 20.34, 0.05), '#ffffff', '#e8302a', 230, 60);
-      const k = win(17.4, 20.34, 0.05); if (k > 0) { const pts = []; for (let i = 0; i <= 60; i++) pts.push(SP(c.sL, c.spyPath(i / 60), 0.01)); this.dashed(pts, t * 1.5, k * 0.95, '#ff4a3a', 7); }
-      { const k2 = win(18.88, 20.34, 0.05); if (k2 > 0) { const [x, y] = SP(c.sL, c.spyPath(0.03)); this.callout('С КРАЁВ', x, y, x - 40 * s, y - 300 * s, k2, { size: 48 }); } }
-      { const k3 = win(19.98, 20.34, 0.02); if (k3 > 0) { const [x, y] = SP(c.sL, c.CEN); this.callout('К ЦЕНТРУ', x, y, x + 20 * s, y + 330 * s, k3, { size: 48 }); } }
+      { const k = win(17.4, 20.34, 0.05); if (k > 0) SPY_ROWS.forEach((yy, i) => { const kk = seg(t, 17.4 + i * 0.12, 17.8 + i * 0.12); if (kk <= 0) return; const pts = []; for (let j = 0; j <= 12; j++) { const g = j / 12 * kk; pts.push(SP(c.sL, [lerp(SPY_LUMP[0] + 0.03, SPY_X1, g), lerp(SPY_LUMP[1], yy, Math.min(1, g * 4))], 0.012)); } this.dashed(pts, t * 1.5, k * 0.95, '#ff4a3a', 6); }); }
+      { const k2 = win(18.88, 20.34, 0.05); if (k2 > 0) { const [x, y] = SP(c.sL, SPY_LUMP, 0.01); this.callout('С КРАЯ', x, y, x + 20 * s, y - 330 * s, k2, { size: 48 }); } }
+      { const k3 = win(19.78, 20.34, 0.02); if (k3 > 0) { const [x, y] = SP(c.sL, [SPY_X1 - 0.04, -0.1], 0.01); this.callout('ЧЕРЕЗ ВЕСЬ ХЛЕБ', x, y, x - 60 * s, y + 330 * s, k3, { size: 46 }); } }
     }
     // ---- all Germans (sync) ----
     { const k = win(20.4, 21.84, 0.05); if (k > 0) { this.title('ВСЕ НЕМЦЫ', Hh * 0.12, k, 96, '#ffffff'); for (const ch of [c.A, c.B, c.C]) { const [x, y] = Hd(ch, 0.45); this.mark(x, y, 34 * s, seg(t, 21.0 + (ch === c.B) * 0.1 + (ch === c.C) * 0.2, 21.4), true); } } }
@@ -110,7 +111,7 @@ export class SpyHUD extends HUDBase {
       this.text('ШПИОН', lx, ly + 70 * s, 54 * s, '#ff6a5a', { scale: easeOutBack(clamp(k * 3), 2) }); this.text('НЕМЦЫ', rx, ry + 70 * s, 54 * s, '#7ed957', { scale: easeOutBack(clamp(k * 3), 2) });
       const [lt, lty] = SP(c.sL, [0, 0.55]), [rt, rty] = SP(c.sR, [0, 0.55]); this.mark(lt, lty - 40 * s, 48 * s, seg(t, 25.7, 26.1) * k, false); this.mark(rt, rty - 40 * s, 48 * s, seg(t, 25.55, 25.95) * k, true);
       { const kk = win(26.06, 27.8, 0.03); if (kk > 0) { const [x, y] = SP(c.sR, [0.2, 0.05]); this.callout('ЭКОНОМИЯ', x, y, x, Hh * 0.27, kk, { size: 46, color: '#7ed957' }); } }
-      { const kk = win(27.0, 27.8, 0.03); if (kk > 0) { const [x, y] = SP(c.sL, c.CEN, 0.02); this.callout('ИЗЛИШКИ', x, y, x, Hh * 0.68, kk, { size: 46, color: '#ff8a7a' }); } }
+      { const kk = win(27.0, 27.8, 0.03); if (kk > 0) { const [x, y] = SP(c.sL, SPY_LUMP, 0.02); this.callout('ИЗЛИШКИ', x, y, x, Hh * 0.68, kk, { size: 46, color: '#ff8a7a' }); } }
     }
     // ---- clueless spy ----
     { const k = win(27.9, 29.62, 0.05); if (k > 0) { const [x, y] = Hd(c.spy, 0.35); this.question(x, y, seg(t, 28.0, 29.6), 1.2); this.question(x + 130 * s, y + 50 * s, seg(t, 28.3, 29.6), 0.8); this.sweat(x - 20 * s, y + 140 * s, t * 2, -1); } }

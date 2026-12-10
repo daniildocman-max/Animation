@@ -12,7 +12,7 @@ import { Char3D, walkPose } from '../char3d.js';
 import * as TX from '../tex.js';
 import { SpyHUD } from './spy_hud.js';
 import { V3, sm, metal, box, cyl, sph, shadowAll, woodM, makeTable, makeStool, makeChair, makeSliceTex, drawSliceTex, makeSlice, slicePoint, spyPath, germanTip, DOLLOP_END, CEN,
-  makeLoaf, makeBoard, makeButter, makeKnife, makeHandProp, makeLantern, makeStove, makeCrate, makeMap, makePhone, makeMug, makeSandbag, makeMagnifier, makeRope, fieldCap, steelHelmet } from './spy_models.js';
+  makeLoaf, makeBoard, makeButter, makeKnife, makeHandProp, makeLantern, makeStove, makeCrate, makeMap, makePhone, makeMug, makeSandbag, makeMagnifier, makeRope, fieldCap, steelHelmet, makeHair } from './spy_models.js';
 
 export const DURATION = 31.8;
 const QS = new URLSearchParams(location.search);
@@ -134,11 +134,11 @@ export async function init(renderer, W, Hh, Q) {
       if (ay > 0.5) uv.setXY(i, x / scale, z / scale); else if (ax > 0.5) uv.setXY(i, z / scale, y / scale); else uv.setXY(i, x / scale, y / scale);
       const c = depthCol(y).multiplyScalar(z < -0.01 && ay < 0.5 ? 0.82 : 1); cols.set([c.r, c.g, c.b], i * 3); }
     g.setAttribute('color', new THREE.BufferAttribute(cols, 3)); return g; }
-  { const ZB = -30; const gs = [boxGeo(-40, -RX, -7, SURF, ZB, 0), boxGeo(RX, 40, -7, SURF, ZB, 0), boxGeo(-RX, RX, -7, 0, ZB, 0), boxGeo(-RX, RX, RH, SURF, ZB, 0), boxGeo(-RX, RX, 0, RH, ZB, RZ)];
+  { const ZB = -30; const gs = [boxGeo(-40, -RX, -7, SURF, ZB, 0), boxGeo(RX, 40, -7, SURF, ZB, 0), boxGeo(-RX, RX, -7, -0.04, ZB, 0), boxGeo(-RX, RX, RH, SURF, ZB, 0), boxGeo(-RX, RX, 0, RH, ZB, RZ)];
     const m = new THREE.Mesh(mergeGeometries(gs), soilM); m.receiveShadow = true; m.castShadow = true; G.add(m); }
   // grass surface + blades
   const tGr = TX.grass(8); const grassM = new THREE.MeshStandardMaterial({ map: tGr.map, color: 0x9ad070, roughness: 0.95 }); tGr.map.repeat.set(30, 30);
-  { const g = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), grassM); g.rotation.x = -Math.PI / 2; g.position.set(0, SURF + 0.002, -100); g.receiveShadow = true; G.add(g); }
+  { const g = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), grassM); g.rotation.x = -Math.PI / 2; g.position.set(0, SURF + 0.012, -100); g.receiveShadow = true; G.add(g); }
   { const r = rng(3); const bladeG = new THREE.ConeGeometry(0.018, 0.16, 3); bladeG.translate(0, 0.08, 0); const NB = 5000; const im = new THREE.InstancedMesh(bladeG, sm(0x6aa83a, { roughness: 0.9 }), NB); const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color();
     for (let i = 0; i < NB; i++) { const x = -11 + r() * 22, z = -0.02 - Math.pow(r(), 1.6) * 10; q.setFromEuler(new THREE.Euler((r() - 0.5) * 0.5, r() * 6, (r() - 0.5) * 0.5)); const s = 0.6 + r() * 0.9; m4.compose(V3(x, SURF, z), q, V3(s, s * (0.8 + r() * 0.6), s)); im.setMatrixAt(i, m4); im.setColorAt(i, c.setHSL(0.24 + r() * 0.06, 0.55, 0.32 + r() * 0.18)); }
     im.receiveShadow = true; G.add(im); }
@@ -158,7 +158,7 @@ export async function init(renderer, W, Hh, Q) {
     logs.forEach(([x, y, z, L, ax], i) => { q.setFromEuler(ax === 'x' ? new THREE.Euler(0, 0, Math.PI / 2) : new THREE.Euler(Math.PI / 2, 0, 0)); m4.compose(V3(x, y, z), q, V3(1 + (r() - 0.5) * 0.12, L, 1 + (r() - 0.5) * 0.12)); im.setMatrixAt(i, m4); im.setColorAt(i, c.setScalar(0.85 + r() * 0.25)); });
     im.castShadow = true; im.receiveShadow = true; G.add(im);
     // vertical posts
-    for (const x of [-1.9, 1.9]) { const p = cyl(G, 0.11, 0.11, RH - 0.26, mats[0], x, (RH - 0.26) / 2, RZ + 0.32, 12); p.castShadow = true; } }
+    for (const x of [-1.9, 1.9]) { const p = cyl(G, 0.11, 0.11, RH - 0.26, mats[0], x, (RH - 0.26) / 2, RZ + 0.4, 12); p.castShadow = true; } }
   // floor planks
   { const pl = TX.planks(4); const m = new THREE.MeshStandardMaterial({ map: pl.map, roughness: 0.85, color: 0xd0b8a0 }); pl.map.repeat.set(3, 1.6); const f = new THREE.Mesh(new THREE.BoxGeometry(2 * RX, 0.04, -RZ), m); f.position.set(0, -0.02, RZ / 2); f.receiveShadow = true; G.add(f); }
   // sandbags + parapet on the surface, trees, hills
@@ -177,9 +177,9 @@ export async function init(renderer, W, Hh, Q) {
   const stoolA = makeStool(0.42); stoolA.position.copy(SEAT_A).add(V3(-0.05, 0, 0)); stoolA.rotation.y = Math.PI / 2; R.add(stoolA);
   const stoolB = makeStool(0.42); stoolB.position.copy(SEAT_B).add(V3(0.05, 0, 0)); stoolB.rotation.y = Math.PI / 2; R.add(stoolB);
   const chair = makeChair(); chair.position.copy(CHAIR); chair.rotation.y = 0.45; R.add(chair);
-  const board = makeBoard(0.58, 0.34); board.position.copy(BD); R.add(board);
-  const boardA = makeBoard(0.34, 0.3); boardA.position.set(-0.82, TOPY, -1.48); R.add(boardA);
-  const boardB = makeBoard(0.34, 0.3); boardB.position.set(0.82, TOPY, -1.48); R.add(boardB);
+  const board = makeBoard(0.58, 0.34); board.position.copy(BD).add(V3(0, 0.002, 0)); R.add(board);
+  const boardA = makeBoard(0.34, 0.3); boardA.position.set(-0.82, TOPY + 0.002, -1.48); R.add(boardA);
+  const boardB = makeBoard(0.34, 0.3); boardB.position.set(0.82, TOPY + 0.002, -1.48); R.add(boardB);
   const loaf = makeLoaf(); loaf.position.set(0.55, TOPY, -1.2); loaf.rotation.y = -0.2; R.add(loaf);
   const butter = makeButter(); butter.position.set(-0.42, TOPY, -1.22); R.add(butter);
   const mugA = makeMug(); mugA.position.set(-0.95, TOPY, -1.15); R.add(mugA); const mugB = makeMug(); mugB.position.set(0.98, TOPY, -1.78); mugB.rotation.y = 2; R.add(mugB);
@@ -187,27 +187,27 @@ export async function init(renderer, W, Hh, Q) {
   const stove = makeStove(); stove.position.set(2.75, 0, -2.45); R.add(stove);
   const crates = [[-2.75, -2.75, 0.6, 0.45, 0.5, 'ПОДПИШИСЬ'], [-2.7, -2.75, 0.5, 0.4, 0.45, null, 0.45], [2.85, -1.05, 0.55, 0.45, 0.45, 'ХЛЕБ']];
   for (const [x, z, w, h, d, l, y = 0] of crates) { const c = makeCrate(w, h, d, l); c.position.set(x, y, z); c.rotation.y = l === 'ХЛЕБ' ? -Math.PI / 2 : 0.08; R.add(c); }
-  const map = makeMap(); map.position.set(-0.9, 1.6, RZ + 0.27); R.add(map);
-  const shelf = new THREE.Group(); box(shelf, 1.0, 0.04, 0.24, woodM(0xb08860), 0, 0, 0); for (let i = 0; i < 4; i++) cyl(shelf, 0.05, 0.05, 0.12, i % 2 ? sm(0x8a9a5a, { metalness: 0.5, roughness: 0.4 }) : sm(0xb0b0a8, { metalness: 0.6, roughness: 0.35 }), -0.35 + i * 0.22, 0.08, 0, 14); shelf.position.set(1.0, 1.45, RZ + 0.38); R.add(shelf);
-  const phone = makePhone(); phone.position.set(1.0, 1.47, RZ + 0.38); phone.scale.setScalar(0.8); phone.position.x = 1.38; R.add(phone);
-  { const coatHook = new THREE.Group(); const hm = steelHelmet(0x6a6e68); hm.scale.setScalar(0.85); hm.rotation.x = 0.3; coatHook.add(hm); coatHook.position.set(-2.0, 1.6, RZ + 0.42); R.add(coatHook); }
-  { const door = new THREE.Group(); box(door, 0.06, 1.85, 0.95, woodM(0x9a7450), 0, 0.93, 0); for (const y of [0.4, 1.4]) box(door, 0.08, 0.1, 0.98, woodM(0x7a5434), 0.0, y, 0); door.position.set(-RX + 0.28, 0, -2.0); R.add(door); }
+  const map = makeMap(); map.position.set(-0.9, 1.6, RZ + 0.3); R.add(map);
+  const shelf = new THREE.Group(); box(shelf, 1.0, 0.04, 0.24, woodM(0xb08860), 0, 0, 0); for (let i = 0; i < 4; i++) cyl(shelf, 0.05, 0.05, 0.12, i % 2 ? sm(0x8a9a5a, { metalness: 0.5, roughness: 0.4 }) : sm(0xb0b0a8, { metalness: 0.6, roughness: 0.35 }), -0.35 + i * 0.22, 0.08, 0, 14); shelf.position.set(1.0, 1.45, RZ + 0.42); R.add(shelf);
+  const phone = makePhone(); phone.position.set(1.0, 1.47, RZ + 0.42); phone.scale.setScalar(0.8); phone.position.x = 1.38; R.add(phone);
+  { const coatHook = new THREE.Group(); const hm = steelHelmet(0x6a6e68); hm.scale.setScalar(0.85); hm.rotation.x = 0.3; coatHook.add(hm); coatHook.position.set(-2.0, 1.6, RZ + 0.62); R.add(coatHook); }
+  { const door = new THREE.Group(); box(door, 0.06, 1.85, 0.95, woodM(0x9a7450), 0, 0.93, 0); for (const y of [0.4, 1.4]) box(door, 0.08, 0.1, 0.98, woodM(0x7a5434), 0.0, y, 0); door.position.set(-RX + 0.32, 0, -2.0); R.add(door); }
   shadowAll(R); lantern.userData.glass && lantern.traverse((o) => { if (o.material === lantern.userData.glass) o.castShadow = false; });
 
   // ---------- bread & butter ----------
   const tS1 = makeSliceTex(), tS2 = makeSliceTex(), tSync = makeSliceTex(), tL = makeSliceTex(), tR = makeSliceTex(), tPile = makeSliceTex(); drawSliceTex(tPile, 'spy', 0);
   const SS = 0.24;
-  const s1 = makeSlice(tS1, SS); s1.position.copy(BD).add(V3(-0.13, 0.03, 0.01)); scene.add(s1);
+  const s1 = makeSlice(tS1, SS); s1.position.copy(BD).add(V3(-0.13, 0.039, 0.01)); scene.add(s1);
   const s2 = makeSlice(tS2, SS); scene.add(s2);
-  const pile = [0, 1].map((i) => { const p = makeSlice(tPile, SS); p.position.set(0.98 - i * 0.02, TOPY + 0.005 + i * 0.04, -1.22 + i * 0.01); p.rotation.y = 0.4 + i * 0.3; scene.add(p); return p; });
+  const pile = [0, 1].map((i) => { const p = makeSlice(tPile, SS); p.position.set(0.98 - i * 0.02, TOPY + 0.007 + i * 0.045, -1.22 + i * 0.01); p.rotation.y = 0.4 + i * 0.3; scene.add(p); return p; });
   const sA = makeSlice(tSync, SS), sB = makeSlice(tSync, SS), sC = makeSlice(tSync, SS); scene.add(sA, sB, sC);
   // insert set
   const INS = new THREE.Group(); scene.add(INS);
   { const pl = TX.planks(5); const m = new THREE.MeshStandardMaterial({ map: pl.map, roughness: 0.8, color: 0xe0c8a8 }); pl.map.repeat.set(2, 2); const f = new THREE.Mesh(new THREE.PlaneGeometry(4, 4), m); f.rotation.x = -Math.PI / 2; f.position.set(IX, 0, IZ); f.receiveShadow = true; INS.add(f);
-    for (const p of [LB, RB]) { const b = makeBoard(0.32, 0.32); b.position.copy(p); INS.add(b); }
+    for (const p of [LB, RB]) { const b = makeBoard(0.32, 0.32); b.position.copy(p).add(V3(0, 0.002, 0)); INS.add(b); }
     const lf = makeLoaf(); lf.position.set(IX - 0.35, 0, IZ - 0.75); lf.rotation.y = 0.2; INS.add(lf); const bt = makeButter(); bt.position.set(IX + 0.6, 0, IZ - 0.55); INS.add(bt); const mg = makeMug(); mg.position.set(IX - 0.62, 0, IZ - 0.35); INS.add(mg);
     const r = rng(5); for (let i = 0; i < 30; i++) { const c = new THREE.Mesh(new THREE.DodecahedronGeometry(0.004 + r() * 0.006, 0), sm(0xd8a868)); c.position.set(IX + (r() - 0.5) * 1.0, 0.004, IZ + (r() - 0.5) * 0.6); INS.add(c); } shadowAll(INS); f.castShadow = false; }
-  const sL = makeSlice(tL, 0.26), sR = makeSlice(tR, 0.26); sL.position.copy(LB).add(V3(0, 0.03, 0.01)); sR.position.copy(RB).add(V3(0, 0.03, 0.01)); scene.add(sL, sR);
+  const sL = makeSlice(tL, 0.26), sR = makeSlice(tR, 0.26); sL.position.copy(LB).add(V3(0, 0.039, 0.01)); sR.position.copy(RB).add(V3(0, 0.039, 0.01)); scene.add(sL, sR);
   const handProp = makeHandProp(); scene.add(handProp);
   const crosses = new THREE.Group(); scene.add(crosses);
 
@@ -218,8 +218,10 @@ export async function init(renderer, W, Hh, Q) {
     for (const sx of [-1, 1]) { box(s.spine, 0.07, 0.035, 0.012, sm(0xd8d8c8), sx * 0.085, 0.63, 0.13).rotation.z = sx * 0.3; box(s.spine, 0.11, 0.1, 0.022, sm(GREY), sx * 0.1, 0.44, 0.156, 0.008); box(s.spine, 0.12, 0.035, 0.028, sm(GREY2), sx * 0.1, 0.49, 0.16, 0.008); }
     box(s.hips, 0.5, 0.07, 0.37, sm(0x1e1c1a), 0, 0.08, 0, 0.02); box(s.hips, 0.08, 0.065, 0.03, metal(0xb8b8b0, 0.3), 0, 0.08, 0.185, 0.008);
     for (let i = 0; i < 2; i++) { box(s.arms[i], 0.08, 0.025, 0.12, sm(GREY2), 0, 0.085, 0, 0.008); const bt = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.112, 0.3, 24, 1), sm('#1c1a18', { roughness: 0.45 })); bt.position.y = -0.29; s.knees[i].add(bt); }
-    if (hat === 'cap') { const c = fieldCap(GREY); c.position.set(0, 0.55, -0.01); c.rotation.set(-0.15, 0, 0.06); c.scale.set(0.9, 0.75, 0.9); s.head.add(c); s.hair.scale.set(1, 0.7, 1); }
-    else if (hat === 'helmet') { const h = steelHelmet('#6a6e68'); h.position.set(0, 0.32, -0.03); h.rotation.x = -0.28; s.head.add(h); s.hair.visible = false; }
+    s.hair.visible = false; s.head.children.filter((m) => m.isMesh && m.geometry.type === 'ConeGeometry').forEach((m) => (m.visible = false)); // no spiky hair
+    s.hairMesh = makeHair(o.hair || '#5a3a22'); s.head.add(s.hairMesh);
+    if (hat === 'cap') { const c = fieldCap(GREY); c.position.set(0, 0.47, -0.01); c.rotation.set(-0.1, 0, 0.04); c.scale.set(0.84, 0.92, 0.84); s.head.add(c); }
+    else if (hat === 'helmet') { const h = steelHelmet('#6a6e68'); h.position.set(0, 0.33, -0.02); h.rotation.x = -0.22; s.head.add(h); }
     shadowAll(s.group); s.group.traverse((m) => { if (m === s.faceMesh) m.castShadow = false; });
     const knife = makeKnife(); knife.visible = false; s.hands[0].add(knife); s.knife = knife; return s; };
   const spy = mkSoldier({ hair: '#a8501c', skin: '#f6caa2' }, 'cap');
@@ -240,7 +242,7 @@ export async function init(renderer, W, Hh, Q) {
     const done = new Set(); for (const p of people) p.group.traverse((o) => { if (!o.isMesh || o === p.faceMesh || done.has(o.material) || o.material.transparent || o.material.metalness > 0.5 || o.parent === p.knife || p.knife.children.includes(o)) return; const m = o.material; done.add(m); if (!m.map) m.map = clayTone; m.bumpMap = clayBump; m.bumpScale = 6.0; m.roughness = 0.5; m.metalness = 0; m.needsUpdate = true; }); }
   const magn = makeMagnifier(); magn.scale.setScalar(1.7); C.hands[0].add(magn); magn.visible = false;
   const finger = new THREE.Mesh(new THREE.CapsuleGeometry(0.022, 0.07, 4, 8), C.M.skin); finger.position.set(0, -0.1, 0.02); C.hands[0].add(finger); finger.visible = false;
-  const rope = makeRope(); spy.spine.add(rope); rope.position.y = 0.2; rope.visible = false;
+  const rope = makeRope(); spy.spine.add(rope); rope.position.set(0, 0.22, -0.07); rope.scale.set(1.55, 1, 1.45); rope.visible = false;
 
   // ---------- post ----------
   const rt = new THREE.WebGLRenderTarget(W, Hh, { type: THREE.HalfFloatType, samples: 4 });
@@ -272,7 +274,7 @@ export async function init(renderer, W, Hh, Q) {
     const bend = Math.PI - Math.acos(clamp((L1 * L1 + L2 * L2 - D * D) / (2 * L1 * L2), -1, 1));
     const Y = u.clone().negate(), Z = dn.clone().sub(u.clone().multiplyScalar(dn.dot(u))).normalize(), X = V3().crossVectors(Y, Z);
     ch.arms[i].quaternion.setFromRotationMatrix(_m.makeBasis(X, Y, Z)); ch.elbows[i].rotation.set(-bend, 0, 0); }
-  const POLE_R = V3(-0.7, -1, -0.5), POLE_L = V3(0.7, -1, -0.5);
+  const POLE_R = V3(-1, -0.35, -0.6), POLE_L = V3(1, -0.35, -0.6);
   // spread: knife tip at world point `tip`, blade tilted from the body
   function spread(ch, tip, lift = 0) { ch.group.updateMatrixWorld(true); const chest = ch.spine.localToWorld(V3(0, 0.45, 0)); const hz = tip.clone().sub(chest); hz.y = 0; hz.normalize();
     const dir = hz.multiplyScalar(0.55).add(V3(0, -0.85, 0)).normalize(); const tipL = tip.clone().add(V3(0, lift, 0)); const fist = tipL.clone().sub(dir.clone().multiplyScalar(0.255 * CS));
@@ -282,7 +284,7 @@ export async function init(renderer, W, Hh, Q) {
   const holdKnifeIdle = (ch) => { const k = ch.knife; k.visible = true; k.position.set(0, -0.045, -0.02); k.rotation.set(Math.PI / 2, 0, 0); };
 
   // ---------- per-frame character logic ----------
-  const S2_BOARD = () => BD.clone().add(V3(0.13, 0.03, 0.01));
+  const S2_BOARD = () => BD.clone().add(V3(0.13, 0.039, 0.01));
   function update(t, ts) {
     for (const p of people) { p.group.visible = true; p.knife.visible = false; p.group.rotation.set(0, 0, 0); }
     magn.visible = false; finger.visible = false; rope.visible = false;
@@ -310,7 +312,7 @@ export async function init(renderer, W, Hh, Q) {
       if (ts > 8.4 && ts < 10.7) { look(spy, headWorld(ts < 9.6 ? A : C), sP, 0.7); sF = { eyes: 'open', mouth: 'wavy', brow: 'worried' }; }
       if (ts >= 10.7 && ts < T_GRAB) { sF = { eyes: 'open', mouth: 'smile', brow: null }; sP.head = [0.35, 0, 0]; }
       if (ts >= T_GRAB) { // pinned to the table
-        const k = grabK; sP.spine = [lerp(0.1, 0.92, k), 0, 0]; sP.head = [lerp(0, -0.45, k), lerp(0, 0.55, k), lerp(0, 0.25, k)];
+        const k = grabK; sP.spine = [lerp(0.1, 0.84, k), 0, 0]; sP.head = [lerp(0, -0.45, k), lerp(0, 0.55, k), lerp(0, 0.25, k)];
         sP.armR = [lerp(0.6, -0.55, k), 0.35, 0]; sP.elbowR = lerp(1.0, 1.4, k); sP.armL = [lerp(0.75, -0.55, k), 0.35, 0]; sP.elbowL = lerp(0.9, 1.4, k);
         const wig = Math.sin(ts * 22) * 0.06 * k; sP.legR = [1.45 + wig, 0.1]; sP.legL = [1.45 - wig, 0.1]; sF = { eyes: ts > 13.6 ? 'squeeze' : 'wide', mouth: 'scream', brow: 'up' };
         if (ts > 13.0 && ts < 13.5) spy.group.position.z += Math.sin(seg(ts, 13.0, 13.5) * Math.PI) * 0.03;
@@ -329,8 +331,8 @@ export async function init(renderer, W, Hh, Q) {
         if (ts > T_TEST && ts < T_GRAB) { aP.spine = [0.35, 0, 0]; aF = { eyes: 'half', mouth: 'flat', brow: 'angry' }; }
         if (ts > 4.6 && ts < 6.3) { aF = { eyes: 'half', mouth: 'flat', brow: 'angry' }; aP.head = [aP.head[0], aP.head[1], 0.15]; }
       } else { // lunge & pin
-        const u = seg(ts, T_GRAB, T_GRAB + 0.32); const P0 = SEAT_A, P1 = V3(-1.5, 0, -2.3), P2 = V3(-0.62, 0, -2.25); const pos = u < 0.5 ? P0.clone().lerp(P1, smooth(u * 2)) : P1.clone().lerp(P2, smooth(u * 2 - 1));
-        place(A, pos, Math.PI / 2); const st = smooth(seg(ts, T_GRAB, T_GRAB + 0.15)); Object.keys(aP).forEach((k) => delete aP[k]); Object.assign(aP, { hipY: lerp(-0.4, 0, st), legR: [lerp(1.45, 0.2, st), 0.05], legL: [lerp(1.45, -0.1, st), 0.05], kneeR: lerp(1.45, 0.3, st), kneeL: lerp(1.45, 0.1, st), spine: [0.45, 0, 0], head: [0.25, 0, 0] });
+        const u = seg(ts, T_GRAB, T_GRAB + 0.32); const P0 = SEAT_A, P1 = V3(-1.5, 0, -2.3), P2 = V3(-0.8, 0, -2.3); const pos = u < 0.5 ? P0.clone().lerp(P1, smooth(u * 2)) : P1.clone().lerp(P2, smooth(u * 2 - 1));
+        place(A, pos, Math.PI / 2); const st = smooth(seg(ts, T_GRAB, T_GRAB + 0.15)); Object.keys(aP).forEach((k) => delete aP[k]); Object.assign(aP, { hipY: lerp(-0.4, 0, st), legR: [lerp(1.45, 0.2, st), 0.05], legL: [lerp(1.45, -0.1, st), 0.05], kneeR: lerp(1.45, 0.3, st), kneeL: lerp(1.45, 0.1, st), spine: [0.3, 0, 0], head: [0.2, 0, 0] });
         aF = { eyes: 'open', mouth: ts > 13.4 ? talk(ts) : 'scream', brow: 'angry' };
         ikJobs.push(() => { spy.group.updateMatrixWorld(true); ik(A, 1, spy.elbows[0].getWorldPosition(V3()).add(V3(0, 0.05, 0.0)), POLE_L); ik(A, 0, spy.arms[0].getWorldPosition(V3()).add(V3(0, 0.06, 0.05)), POLE_R); });
       }
@@ -346,8 +348,8 @@ export async function init(renderer, W, Hh, Q) {
         }
         if (ts > T_TEST && ts < T_GRAB) { bP.spine = [0.3, -0.1, 0]; bF = { eyes: ts > 10.0 ? 'half' : 'open', mouth: 'flat', brow: 'angry' }; }
       } else {
-        const u = seg(ts, T_GRAB + 0.05, T_GRAB + 0.37); const P0 = SEAT_B, P1 = V3(1.5, 0, -2.3), P2 = V3(0.62, 0, -2.25); const pos = u < 0.5 ? P0.clone().lerp(P1, smooth(u * 2)) : P1.clone().lerp(P2, smooth(u * 2 - 1));
-        place(B, pos, -Math.PI / 2); const st = smooth(seg(ts, T_GRAB + 0.05, T_GRAB + 0.2)); Object.keys(bP).forEach((k) => delete bP[k]); Object.assign(bP, { hipY: lerp(-0.4, 0, st), legR: [lerp(1.45, -0.1, st), 0.05], legL: [lerp(1.45, 0.2, st), 0.05], kneeR: lerp(1.45, 0.1, st), kneeL: lerp(1.45, 0.3, st), spine: [0.45, 0, 0], head: [0.25, 0, 0] });
+        const u = seg(ts, T_GRAB + 0.05, T_GRAB + 0.37); const P0 = SEAT_B, P1 = V3(1.5, 0, -2.3), P2 = V3(0.8, 0, -2.3); const pos = u < 0.5 ? P0.clone().lerp(P1, smooth(u * 2)) : P1.clone().lerp(P2, smooth(u * 2 - 1));
+        place(B, pos, -Math.PI / 2); const st = smooth(seg(ts, T_GRAB + 0.05, T_GRAB + 0.2)); Object.keys(bP).forEach((k) => delete bP[k]); Object.assign(bP, { hipY: lerp(-0.4, 0, st), legR: [lerp(1.45, -0.1, st), 0.05], legL: [lerp(1.45, 0.2, st), 0.05], kneeR: lerp(1.45, 0.1, st), kneeL: lerp(1.45, 0.3, st), spine: [0.3, 0, 0], head: [0.2, 0, 0] });
         bF = { eyes: 'open', mouth: 'scream', brow: 'angry' };
         ikJobs.push(() => { spy.group.updateMatrixWorld(true); ik(B, 0, spy.elbows[1].getWorldPosition(V3()).add(V3(0, 0.05, 0.0)), POLE_R); ik(B, 1, spy.arms[1].getWorldPosition(V3()).add(V3(0, 0.06, 0.05)), POLE_L); });
       }
@@ -398,8 +400,8 @@ export async function init(renderer, W, Hh, Q) {
       if (ts > T_GRAB + 0.05) { const u = ts - (T_GRAB + 0.05); const p0 = S2_BOARD(); const fly = Math.min(u, 0.95); s2.position.set(p0.x + 0.75 * fly, Math.max(0.02, p0.y + 3.2 * fly - 4.9 * fly * fly), p0.z + 1.2 * fly); s2.rotation.set(fly * 9, fly * 4, fly * 6); if (u > 0.95) s2.rotation.set(Math.PI, 0.6, 0); }
     }
     // late: slices on boards / raised as a toast
-    const put = (sl, b) => sl.position.copy(b.position).add(V3(0, 0.03, 0.01));
-    put(sA, boardA); put(sB, boardB); sC.position.copy(BD).add(V3(0, 0.03, 0.01));
+    const put = (sl, b) => sl.position.copy(b.position).add(V3(0, 0.037, 0.01));
+    put(sA, boardA); put(sB, boardB); sC.position.copy(BD).add(V3(0, 0.039, 0.01));
     if (late && ts > T_OUT - 0.2) for (const [ch, sl] of [[A, sA], [B, sB], [C, sC]]) { const k = smooth(seg(ts, T_OUT - 0.1, T_OUT + 0.3)); const h = handOf(ch, 1).add(V3(0, 0.02, 0)); sl.position.lerp(h, k); sl.rotation.set(lerp(0, -1.2, k), ch.group.rotation.y, 0); }
     else for (const sl of [sA, sB, sC]) sl.rotation.set(0, 0, 0);
     // insert slices

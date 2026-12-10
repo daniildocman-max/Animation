@@ -49,8 +49,17 @@ function crumb() { if (crumbCanvas) return crumbCanvas; const c = document.creat
   crumbCanvas = c; return c; }
 // spy pattern: rounded-square spiral from the edge to the centre; German: dollop at centre then 8 sectors outward
 export const CEN = [0, -0.06];
-export function spyPath(s) { const turns = 2.6; const a = -Math.PI * 0.75 - s * turns * Math.PI * 2; const R = lerp(0.29, 0.02, s); const p = 4; const ca = Math.cos(a), sa = Math.sin(a);
-  const k = R / Math.pow(Math.pow(Math.abs(ca), p) + Math.pow(Math.abs(sa), p), 1 / p); return [CEN[0] + ca * k, CEN[1] + sa * k * 1.02]; }
+// spy: a lump of butter on ONE edge, then long strokes dragged across the whole slice (thick at the edge, patchy far side)
+export const SPY_LUMP = [-0.3, -0.03], SPY_ROWS = [0.22, 0.08, -0.06, -0.2, -0.33], SPY_X1 = 0.31, SPY_PUT = 0.12;
+// knife tip [u, v, lift(m)] for progress s
+export function spyPath(s) { if (s < SPY_PUT) { const k = s / SPY_PUT; return [SPY_LUMP[0] + Math.sin(k * 18) * 0.02, SPY_LUMP[1] + Math.cos(k * 14) * 0.02, 0.0]; }
+  const n = SPY_ROWS.length; const k = (s - SPY_PUT) / (1 - SPY_PUT) * n; const i = Math.min(n - 1, Math.floor(k)), f = Math.min(1, k - i);
+  const y0 = i === 0 ? SPY_LUMP[1] : SPY_ROWS[i]; const yy = SPY_ROWS[i];
+  if (f < 0.8) { const g = f / 0.8; const x = lerp(SPY_LUMP[0] + 0.02, SPY_X1, smooth(g)); return [x, lerp(SPY_LUMP[1], yy, Math.min(1, g * 4)) + Math.sin(g * 9 + i) * 0.012, 0]; }
+  const g = (f - 0.8) / 0.2; const ny = i + 1 < n ? SPY_ROWS[i + 1] : yy; return [lerp(SPY_X1, SPY_LUMP[0] + 0.02, smooth(g)), lerp(yy, SPY_LUMP[1], smooth(g)), Math.sin(g * Math.PI) * 0.025]; }
+// pre-generated smear blobs per stroke: [u, v, r(px), alpha]
+const SMEARS = (() => { const r = rng(91); return SPY_ROWS.map((yy, i) => { const out = []; for (let j = 0; j <= 46; j++) { const g = j / 46; const x = lerp(SPY_LUMP[0] + 0.02, SPY_X1, g);
+  const skip = r() < g * g * 0.75; const y = lerp(SPY_LUMP[1], yy, Math.min(1, g * 4)) + Math.sin(g * 9 + i) * 0.012 + (r() - 0.5) * 0.04; out.push([x, y, lerp(19, 8, g) * (0.7 + r() * 0.6), skip ? 0 : lerp(1, 0.55, g) * (0.75 + r() * 0.25), g]); } return out; }); })();
 export const DOLLOP_END = 0.16;
 const ORDER = [0, 4, 2, 6, 1, 5, 3, 7];
 export function germanTip(u) { if (u < DOLLOP_END) return [CEN[0], CEN[1]]; const k = (u - DOLLOP_END) / (1 - DOLLOP_END) * 8; const i = Math.min(7, Math.floor(k)), f = Math.min(1, k - i); const ang = ORDER[i] * Math.PI / 4;
@@ -62,14 +71,14 @@ export function drawSliceTex(t, mode, u) { u = clamp(u); const key = mode + ':' 
   const butter = (fn, alpha = 1) => { g.save(); g.globalAlpha = alpha; fn('#ffd84a', 0); g.restore(); };
   g.lineCap = 'round'; g.lineJoin = 'round';
   if (mode === 'spy') {
-    if (u > 0.001) { const n = Math.max(2, Math.round(u * 160)); const pts = []; for (let i = 0; i <= n; i++) pts.push(P(spyPath(u * i / n)));
-      for (const [w, col] of [[40, '#f5c836'], [30, '#ffe066'], [10, '#fff2a8']]) { g.strokeStyle = col; g.lineWidth = w; g.globalAlpha = w === 10 ? 0.6 : 1; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.stroke(); }
-      g.globalAlpha = 1; }
-    // lump: starts at the edge (where he begins), excess piles up in the centre
-    const lump = (q, r) => { if (r < 1) return; const [x, y] = P(q); const gr = g.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r); gr.addColorStop(0, '#fff6b8'); gr.addColorStop(0.5, '#ffe060'); gr.addColorStop(1, '#e8b828'); g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, r, r * 0.9, 0.3, 0, 7); g.fill(); g.strokeStyle = 'rgba(180,120,20,0.6)'; g.lineWidth = 2; g.stroke(); };
-    lump(spyPath(Math.min(u, 0.02)), 26 * (1 - smooth(u / 0.35)));
-    lump(CEN, 30 * smooth((u - 0.55) / 0.45) + 0);
-    if (u > 0.85) { const [x, y] = P(CEN); g.fillStyle = 'rgba(255,255,255,0.7)'; g.beginPath(); g.ellipse(x - 9, y - 10, 8, 5, -0.4, 0, 7); g.fill(); }
+    const lumpAt = (r, q = SPY_LUMP) => { if (r < 1) return; const [x, y] = P(q); const gr = g.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r); gr.addColorStop(0, '#fff6b8'); gr.addColorStop(0.5, '#ffe060'); gr.addColorStop(1, '#e8b828'); g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, r * 0.8, r * 1.1, 0.1, 0, 7); g.fill(); g.strokeStyle = 'rgba(180,120,20,0.55)'; g.lineWidth = 2; g.stroke(); };
+    const n = SPY_ROWS.length; const k = u < SPY_PUT ? -1 : (u - SPY_PUT) / (1 - SPY_PUT) * n;
+    for (let i = 0; i < n; i++) { const f = clamp(k - i); const g1 = clamp(f / 0.8); if (g1 <= 0) continue;
+      for (const [x, y, r, a, gg] of SMEARS[i]) { if (gg > g1 || a <= 0) continue; const [px, py] = P([x, y]); g.globalAlpha = a; g.fillStyle = gg < 0.25 ? '#ffd84a' : '#ffe27a'; g.beginPath(); g.ellipse(px, py, r * 1.5, r, 0, 0, 7); g.fill();
+        g.globalAlpha = a * 0.5; g.fillStyle = '#fff2b0'; g.beginPath(); g.ellipse(px - r * 0.3, py - r * 0.3, r * 0.6, r * 0.3, 0, 0, 7); g.fill(); } }
+    g.globalAlpha = 1;
+    // the lump on the edge: grows while he puts it on, then is dragged out but a thick excess stays at the edge
+    const lr = u < SPY_PUT ? 30 * smooth(u / SPY_PUT) : lerp(30, 17, smooth(k / n)); lumpAt(lr);
   } else {
     const k = u < DOLLOP_END ? 0 : (u - DOLLOP_END) / (1 - DOLLOP_END) * 8; const [cx, cy] = P(CEN);
     for (let i = 0; i < 8; i++) { const f = clamp(k - i); if (f <= 0) continue; const ang = ORDER[i] * Math.PI / 4; const R = 0.36 * N * Math.sin(Math.PI * f * 0.5);
@@ -86,7 +95,7 @@ export function makeSlice(tex, S = 0.26, depth = 0.14) {
   const m = new THREE.Mesh(geo, [topM, crustM]); m.castShadow = m.receiveShadow = true; const g = new THREE.Group(); g.add(m); g.scale.setScalar(S); g.userData = { top: depth + 0.02, S, topM };
   return g; }
 // point on the slice top in world space (u,v shape coords)
-export const slicePoint = (slice, q, up = 0) => { slice.updateMatrixWorld(true); return slice.localToWorld(V3(q[0], slice.userData.top + up / slice.userData.S, -q[1])); };
+export const slicePoint = (slice, q, up = 0) => { slice.updateMatrixWorld(true); return slice.localToWorld(V3(q[0], slice.userData.top + (up + (q[2] || 0)) / slice.userData.S, -q[1])); };
 
 export function makeLoaf() { const g = new THREE.Group(); const crust = sm(0xa8622c, { roughness: 0.8 }); const geo = new THREE.SphereGeometry(0.15, 32, 20); geo.scale(1.9, 0.75, 1); const m = new THREE.Mesh(geo, crust); m.position.y = 0.07; g.add(m);
   for (let i = 0; i < 4; i++) { const sc = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.012, 6, 16, Math.PI), sm(0xe0b070)); sc.position.set(-0.18 + i * 0.12, 0.155, 0); sc.rotation.set(-Math.PI / 2, 0, 0.5); sc.scale.set(0.5, 1.2, 1); g.add(sc); }
@@ -149,3 +158,15 @@ export function fieldCap(col) { // M43-style field cap with a short visor
   shadowAll(g); return g; }
 export function steelHelmet(col) { const pts = [[0.001, 0.36], [0.13, 0.35], [0.24, 0.3], [0.32, 0.2], [0.35, 0.08], [0.355, 0.0], [0.38, -0.06], [0.42, -0.1]].map(([x, y]) => new THREE.Vector2(x, y));
   const geo = new THREE.LatheGeometry(pts, 40); const g = new THREE.Group(); const m = new THREE.Mesh(geo, sm(col, { roughness: 0.6, side: THREE.DoubleSide })); m.scale.set(1.02, 1, 1.1); g.add(m); shadowAll(g); return g; }
+
+// short military haircut: smooth cap of hair following the skull, hairline above the brows, sideburns, nape
+let strandsT = null;
+function strands() { if (strandsT) return strandsT; strandsT = canvasTex(256, 256, (g, w, h) => { const r = rng(61); g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 900; i++) { const x = r() * w, y = r() * h; g.strokeStyle = r() > 0.5 ? 'rgba(0,0,0,0.22)' : 'rgba(255,255,255,0.3)'; g.lineWidth = 1 + r() * 1.5; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 3, y + 8, x + (r() - 0.5) * 6, y + 14 + r() * 12); g.stroke(); } }, [3, 2]); return strandsT; }
+export function makeHair(col, { front = 0.3, side = 0.5, back = 0.66, R = 0.314 } = {}) {
+  const geo = new THREE.SphereGeometry(R, 48, 24, 0, Math.PI * 2, 0, Math.PI * 0.7); const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) { const v = V3(p.getX(i), p.getY(i), p.getZ(i)); const th = Math.acos(clamp(v.y / R, -1, 1)); const az = Math.atan2(v.x, v.z); // az 0 = front
+    const fr = Math.cos(az); const lim = Math.PI * (fr > 0 ? lerp(side, front, fr * fr) : lerp(side, back, fr * fr)); const tt = Math.min(th, lim); const rr = R * (th > lim ? 0.97 : 1);
+    p.setXYZ(i, Math.sin(tt) * Math.sin(az) * rr, Math.cos(tt) * rr, Math.sin(tt) * Math.cos(az) * rr); }
+  geo.computeVertexNormals(); geo.scale(1.0, 1.08, 0.97);
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col, map: strands(), roughness: 0.75 })); m.castShadow = true; m.receiveShadow = true; m.position.y = 0.3; return m; }
