@@ -38,11 +38,28 @@ export const CHARACTERS = {
 };
 const NONHUMAN_SKIN = new Set(['Goblin_Male', 'Goblin_Female', 'Zombie_Male', 'Zombie_Female', 'Cow', 'Pug']);
 
+// ---- общая библиотека Mixamo-анимаций (src/assets/characters/anims/mixamo_anims.glb, список — docs/mixamo_animations.md) ----
+// Любой персонаж со скелетом Mixamo (Remy, Mixamo_Ch*) может играть любой клип библиотеки: hero.anim('SneakWalk', t).
+// Ход корня (Hips по x/z) из клипов убирается, скорость доступна через hero.speed(name); перемещение бёдер масштабируется под рост.
+let animLib = null;
+const inPlace = (c) => { const tr = c.tracks.find((q) => /Hips\.position$/.test(q.name)); if (!tr) return [0, 0]; const v = tr.values, L = v.length, T = tr.times;
+  const dx = v[L - 3] - v[0], dz = v[L - 1] - v[2], d = T[T.length - 1] - T[0] || 1; if (Math.hypot(dx, dz) < 1e-3) return [0, 0];
+  for (let i = 0; i < T.length; i++) { const u = (T[i] - T[0]) / d; v[i * 3] -= dx * u; v[i * 3 + 2] -= dz * u; } return [dx / d, dz / d]; };
+export function loadAnimLibrary() {
+  return animLib || (animLib = loader.loadAsync(DIR + 'anims/mixamo_anims.glb').then((gl) => {
+    const hips = gl.scene.getObjectByName('mixamorigHips'); const clips = {}, raw = {}, drift = {};
+    for (const c of gl.animations) { raw[c.name] = c.clone(); drift[c.name] = inPlace(c); clips[c.name] = c; }
+    return { clips, raw, drift, hy: hips ? hips.position.y : 1, names: Object.keys(clips) }; }));
+}
+const scaleHips = (c, k) => { if (Math.abs(k - 1) < 1e-3) return c; const cc = c.clone(); for (const tr of cc.tracks) if (/Hips\.position$/.test(tr.name)) for (let i = 0; i < tr.values.length; i++) tr.values[i] *= k; return cc; };
+
 // opts: height (м, по умолчанию 1.75), skin ('light'|'fair'|'medium'|'tan'|'brown'|'dark'|'#hex'|null = оставить),
 //       eyes (цвет глаз, '#1d1612'), colors {Материал: цвет}, shadows (true), runSpeed (1.7 — множитель Walk для Run)
 export async function loadCharacter(id, o = {}) {
   if (!cache.has(id)) cache.set(id, loader.loadAsync(DIR + id + '.glb'));
   const gltf = await cache.get(id);
+  const isMixamo = !!gltf.scene.getObjectByName('mixamorigHips'); const lib = isMixamo && o.animLib !== false ? await loadAnimLibrary() : null;
+  const kLib = lib ? gltf.scene.getObjectByName('mixamorigHips').position.y / lib.hy : 1;
   const inner = SkeletonUtils.clone(gltf.scene);
   const mats = {};
   inner.traverse((m) => {
@@ -68,14 +85,17 @@ export async function loadCharacter(id, o = {}) {
   inner.scale.multiplyScalar(k); inner.position.y -= box.min.y * k;
   const hipsBone = inner.getObjectByName('mixamorigHips') || null; const ws = new THREE.Vector3(); if (hipsBone) { inner.updateMatrixWorld(true); hipsBone.parent.getWorldScale(ws); }
   const speed = {}; for (const [n, [vx, vz]] of Object.entries(rootDrift)) speed[n] = Math.hypot(vx, vz) * (ws.x || 1);
+  const libClip = (n) => { if (!lib || !lib.clips[n]) return null; clips[n] = scaleHips(o.rootMotion ? lib.raw[n] : lib.clips[n], kLib);
+    if (!o.rootMotion) { const [vx, vz] = lib.drift[n]; if (vx || vz) speed[n] = Math.hypot(vx, vz) * kLib * (ws.x || 1); } return clips[n]; };
   const runAlias = !clips.Run;
   const actions = {}; const act = (n) => {
     if (n === 'Run' && runAlias) n = 'Walk';
-    if (!actions[n]) { if (!clips[n]) throw new Error(`${id}: нет анимации ${n}. Есть: ${Object.keys(clips).join(', ')}`); actions[n] = mixer.clipAction(clips[n]); actions[n].play(); actions[n].setEffectiveWeight(0); }
+    if (!clips[n]) libClip(n);
+    if (!actions[n]) { if (!clips[n]) throw new Error(`${id}: нет анимации ${n}. Есть: ${[...new Set(Object.keys(clips).concat(lib ? lib.names : []))].join(', ')}`); actions[n] = mixer.clipAction(clips[n]); actions[n].play(); actions[n].setEffectiveWeight(0); }
     return actions[n];
   };
   const runK = runAlias ? (o.runSpeed ?? 1.7) : 1;
-  g.userData = { id, size: size.clone().multiplyScalar(k), materials: mats, clips: [...new Set(Object.keys(clips).concat('Run'))], mixer, speed };
+  g.userData = { id, size: size.clone().multiplyScalar(k), materials: mats, clips: [...new Set(Object.keys(clips).concat('Run', lib ? lib.names : []))], mixer, speed };
   // поза из времени: name/time + опциональная смесь со второй анимацией
   g.anim = (name, t, { loop = true, mix = null, k: wk = 0, mixT = t, speed = 1 } = {}) => {
     for (const a of Object.values(actions)) a.setEffectiveWeight(0);
@@ -86,7 +106,7 @@ export async function loadCharacter(id, o = {}) {
   };
   g.duration = (name) => act(name).getClip().duration / (name === 'Run' ? runK : 1);
   // скорость хода клипа в м/с (для клипов с движением корня): hero.position.z += hero.speed('Walk') * dt — ноги не скользят
-  g.speed = (name) => (speed[name] ?? (name === 'Run' && runAlias ? (speed.Walk ?? 0) * runK : 0));
+  g.speed = (name) => { if (!clips[name]) libClip(name); return speed[name] ?? (name === 'Run' && runAlias ? (speed.Walk ?? 0) * runK : 0); };
   g.recolor = (map) => { for (const [n, c] of Object.entries(map)) for (const mt of mats[n] || []) mt.color.set(c); return g; };
   const skin = o.skin === undefined ? (NONHUMAN_SKIN.has(id) ? null : 'fair') : o.skin;
   if (skin) g.recolor({ Skin: SKIN[skin] || skin, Face: o.eyes ?? '#1d1612' }); // в оригинале кожа чёрная, а глаза белые — на светлой коже глаза делаем тёмными

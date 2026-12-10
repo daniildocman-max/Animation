@@ -309,7 +309,12 @@ node render.js video --story stories/tornado --to 48 --w 1080 --h 1920 --q final
 
 **Готовые реалистичные персонажи (роли в `cast.js`):** `hero` (Remy), `man`, `blonde`, `hoodie`, `businesswoman`, `builder`, `woman`,
 `woman2`, `guy`, `prisoner`, `businessman`, `swat`, `teen`, `soldier2` — у всех Idle, Walk, Run, Terrified, Stab.
-Превью — `docs/models_preview/mixamo_characters.jpg`. Анимации без «In Place» — не страшно: `loadCharacter` убирает ход корня, скорость шага — `hero.speed('Walk')` (м/с).
+Превью — `docs/models_preview/mixamo_characters.jpg`.
+**Библиотека из 192 анимаций Mixamo** (бег, крадётся, ползёт, плывёт, лезет по стене, прыжки, падения, удары, эмоции, разговор,
+сидя/лёжа, оружие…) — `src/assets/characters/anims/mixamo_anims.glb`, работает на **всех** этих персонажах: `hero.anim('SneakWalk2', t)`.
+Полный список с длительностями — **`docs/mixamo_animations.md`**. Пополнить: скачать FBX с Mixamo (лучше *Without Skin*) и пересобрать
+`node tools/mixamo_anim_lib.js frames/mixamo_anims_raw.glb <скелет Remy>.fbx frames/anims_in/*.fbx` → `npx @gltf-transform/cli optimize … --compress meshopt`.
+Анимации без «In Place» — не страшно: `loadCharacter` убирает ход корня, скорость шага — `hero.speed('Walk')` (м/с).
 
 ```bash
 python3 sfx_tornado3.py audio/tornado3_voice.mp3 frames/tornado3_mix.wav
