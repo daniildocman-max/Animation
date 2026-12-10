@@ -24,6 +24,7 @@ import { SOFA, ROOM, makeSofa, makeRoom, makeOutside, makePhone, makeCutter, mak
 
 export const DURATION = 44.5;
 const QS = new URLSearchParams(location.search);
+const GRIP_SIGN = +(QS.get('gs') || 1);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const L3 = (a, b, u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)];
 
@@ -77,7 +78,7 @@ export async function init(renderer, W, H) {
     for (const [y, h] of [[0.55, 0.7], [1.45, 0.8]]) for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.06, h, 0.32), dm2); p.position.set(0, y, -DW / 2 + sx * 0.2); door.add(p); }
     const kn = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 8), new THREE.MeshStandardMaterial({ color: 0xc8a050, metalness: 0.9, roughness: 0.3 })); kn.position.set(-0.05, 1.0, -DW + 0.08); door.add(kn); }
   const doorAng = (t) => { if (t >= T_FLASH1 && t < T_NIGHT2) return 0; const u = t - T_HIT; if (u < 0) return 0.0;
-    if (u < 0.16) return 2.55 * Math.pow(u / 0.16, 0.7); return 2.55 - 0.35 * Math.abs(Math.sin((u - 0.16) * 9)) * Math.exp(-(u - 0.16) * 4) - 0.25 * smooth(seg(u, 0.4, 1.5)); };
+    if (u < 0.24) return 2.55 * (1 - Math.pow(1 - u / 0.24, 2.2)); return 2.55 - 0.22 * Math.abs(Math.sin((u - 0.24) * 6)) * Math.exp(-(u - 0.24) * 3.5) - 0.25 * smooth(seg(u, 0.4, 1.5)); };
   // splinters from the lock side + dust
   const splM = pbr('brown_planks_03', [0.2, 0.2], { color: 0xe0c0a0 });
   const splinters = []; { const r = rng(31); for (let i = 0; i < 14; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.015 + r() * 0.02, 0.12 + r() * 0.25, 0.015 + r() * 0.02), splM); m.castShadow = true; scene.add(m);
@@ -142,6 +143,19 @@ export async function init(renderer, W, H) {
   const hold = (obj, ch, side, along = 0.06, up = null) => { const h = wpos(Bn(ch, side + 'Hand')), f = wpos(Bn(ch, side + 'ForeArm')); const y = h.clone().sub(f).normalize();
     const z = (up || V(0, 1, 0)).clone(); z.addScaledVector(y, -z.dot(y)).normalize(); const x = new THREE.Vector3().crossVectors(y, z); _m.makeBasis(x, y, z); obj.quaternion.setFromRotationMatrix(_m); obj.position.copy(h).addScaledVector(y, along); };
 
+  // turn the upper arm so the forearm points at `aim` (weight w), two passes
+  const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _qp = new THREE.Quaternion();
+  // the flashlight axis in a fist: across the knuckles (pinky → index), tilted toward the forearm direction
+  const fistAxis = (ch, side) => { const i1 = wpos(Bn(ch, side + 'HandIndex1')), p1 = wpos(Bn(ch, side + 'HandPinky1')), h = wpos(Bn(ch, side + 'Hand')), f = wpos(Bn(ch, side + 'ForeArm'));
+    return i1.sub(p1).normalize().multiplyScalar(0.75).add(h.sub(f).normalize().multiplyScalar(0.35)).normalize(); };
+  const fistCenter = (ch, side) => wpos(Bn(ch, side + 'HandMiddle1')).add(wpos(Bn(ch, side + 'HandMiddle2'))).add(wpos(Bn(ch, side + 'HandRing1'))).multiplyScalar(1 / 3);
+  const aimArm = (ch, side, aim, w) => { const arm = Bn(ch, side + 'Arm'); for (let k = 0; k < 3; k++) { ch.updateMatrixWorld(true);
+      const C = fistAxis(ch, side), D = aim.clone().sub(fistCenter(ch, side)).normalize();
+      _qa.setFromUnitVectors(C, D); _qa.slerp(_qb.identity(), 1 - w); arm.getWorldQuaternion(_qb); arm.parent.getWorldQuaternion(_qp); arm.quaternion.copy(_qp.invert().multiply(_qa.multiply(_qb))); }
+    ch.updateMatrixWorld(true); };
+  // curl the fingers around a handle
+  const grip = (ch, side, k) => { for (const f of ['Index', 'Middle', 'Ring', 'Pinky']) for (let i = 1; i <= 3; i++) { const b = Bn(ch, side + 'Hand' + f + i); if (b) b.rotation.x += k * (i === 1 ? 1.1 : 1.25) * GRIP_SIGN; }
+    for (let i = 2; i <= 3; i++) { const b = Bn(ch, side + 'HandThumb' + i); if (b) b.rotation.x += k * 0.4 * GRIP_SIGN; } ch.updateMatrixWorld(true); };
   // props in hands
   const phone = makePhone(); scene.add(phone.group);
   const cutter = makeCutter(); scene.add(cutter);
@@ -163,23 +177,23 @@ export async function init(renderer, W, H) {
   const placeHero = (t) => {
     hero.visible = true; hero.rotation.set(0, 0, 0);
     if (t < 3.6) { hero.position.set(HP0[0], 0, HP0[1]); let yaw = HYAW0;
-      if (t > 2.44 && t < 3.22) yaw += Math.sin((t - 2.44) * 5.5) * 0.9 * Math.sin(seg(t, 2.44, 3.22) * Math.PI);
+      if (t > 2.44 && t < 3.22) yaw += Math.sin((t - 2.44) * 3.6) * 0.5 * Math.sin(seg(t, 2.44, 3.22) * Math.PI);
       if (t > 3.22) yaw = lerp(HYAW0, yawTo(HWALK[1][0] - HWALK[0][0], HWALK[1][1] - HWALK[0][1]), smooth(seg(t, 3.22, 3.6)));
       hero.rotation.y = yaw; const k = smooth(seg(t, T_HIT, T_HIT + 0.25));
       hero.anim('Terrified', t + 3.0, { mix: 'Idle', mixT: t, k: 1 - k }); return; }
-    if (t < 6.64) { const w = path(HWALK, vW, 3.6, t); hero.position.set(w.p[0], 0, w.p[1]); const yEnd = Math.PI; hero.rotation.y = w.moving ? w.yaw : lerp(w.yaw, yEnd, smooth(seg(t, w.end, w.end + 0.4)));
-      if (w.moving) hero.anim('Walk', t - 3.6); else hero.anim('Idle', t, { mix: 'Walk', mixT: w.end - 3.6, k: 1 - smooth(seg(t, w.end, w.end + 0.3)) }); return; }
-    if (t < 8.58) { hero.position.set(HKNEEL[0], 0, HKNEEL[1]); hero.rotation.y = Math.PI; hero.anim('KneelingDown', (t - 6.64) * 1.6 + 0.6, { loop: false }); return; }
+    if (t < 6.64) { const w = path(HWALK, vW, 3.6, t); hero.position.set(w.p[0], 0, w.p[1]); const yEnd = Math.PI; hero.rotation.y = w.moving ? w.yaw : lerp(w.yaw, yEnd, smoother(seg(t, w.end, w.end + 0.7)));
+      if (w.moving) hero.anim('Walk', t - 3.6); else hero.anim('Idle', t, { mix: 'Walk', mixT: w.end - 3.6, k: 1 - smoother(seg(t, w.end, w.end + 0.6)) }); return; }
+    if (t < 8.58) { hero.position.set(HKNEEL[0], 0, HKNEEL[1]); hero.rotation.y = Math.PI; hero.anim('KneelingDown', (t - 6.64) * 1.35 + 0.6, { loop: false }); return; }
     if (t < T_FLASH1) { // squeezed inside onto the springs (wrong way): slide in from the front
       const u = smoother(seg(t, 8.58, 9.2)); const z = lerp(SZ + 0.95, SZ + 0.02, u); const y = lerp(0.36, 0.215, u) + (t > 9.54 && t < 10.9 ? Math.abs(Math.sin(t * 18)) * 0.012 : 0);
       lie(hero, t, 0.0, y, z); return; }
     if (t < T_SIT1) { hero.position.set(HTHINK[0], 0, HTHINK[1]); hero.rotation.y = -0.55; hero.anim('Thinking', t - T_FLASH1 + 0.4); return; }
-    if (t < T_NIGHT2) { sit(hero, (t - T_SIT1) * 1.1, HSIT[0], HSIT[1], 0, 0.085); if (t > T_SIT1 + 2.03) hero.anim('SittingIdle', t, { mix: 'StandToSit', mixT: 2.2, k: 1 - smooth(seg(t, T_SIT1 + 2.03, T_SIT1 + 2.3)) }); return; }
-    if (t < T_IN0) { hero.position.set(HBACK[0], 0, HBACK[1] + 0.05); hero.rotation.y = 0; hero.anim('KneelingDown', (t - T_NIGHT2) * 1.4 + 0.9, { loop: false }); return; }
+    if (t < T_NIGHT2) { sit(hero, (t - T_SIT1) * 1.1, HSIT[0], HSIT[1], 0, 0.085); if (t > T_SIT1 + 1.85) hero.anim('SittingIdle', t, { mix: 'StandToSit', mixT: 2.2, k: 1 - smoother(seg(t, T_SIT1 + 1.85, T_SIT1 + 2.45)) }); return; }
+    if (t < T_IN0) { hero.position.set(HBACK[0], 0, HBACK[1] + 0.05); hero.rotation.y = 0; hero.anim('KneelingDown', (t - T_NIGHT2) * 1.2 + 0.9, { loop: false }); return; }
     if (t < T_OUT0) { const u = smoother(seg(t, T_IN0, T_IN1)); const z = lerp(SZ - SOFA.D / 2 - 0.27, SZ + 0.04, u); const y = lerp(0.245, LIE_Y, smooth(seg(u, 0.55, 1)));
       lie(hero, t * (t > 33.9 && t < 37 ? 0.0 : 1), 0.0, y, z); return; }
     if (t < T_UP) { const u = smoother(seg(t, T_OUT0, T_UP)); lie(hero, t, 0.0, lerp(LIE_Y, 0.245, smooth(seg(u, 0, 0.4))), lerp(SZ + 0.04, SZ - SOFA.D / 2 - 0.27, u)); return; }
-    if (t < T_DAWN) { hero.position.set(HBACK[0], 0, HBACK[1] + 0.02); hero.rotation.y = Math.PI / 2; hero.anim('GettingUp', (t - T_UP) * 1.5 + 0.1, { loop: false }); return; }
+    if (t < T_DAWN) { hero.position.set(HBACK[0], 0, HBACK[1] + 0.02); hero.rotation.y = Math.PI / 2; hero.anim('GettingUp', (t - T_UP) * 1.25 + 0.1, { loop: false }); return; }
     hero.position.set(0.15, 0, -0.55); hero.rotation.y = 0.15; hero.anim('Victory', (t - T_DAWN) * 1.0 + 0.2, { loop: false, mix: 'Idle', mixT: t, k: smooth(seg(t, 43.2, 44.0)) * 0.6 });
   };
 
@@ -192,37 +206,39 @@ export async function init(renderer, W, H) {
   const T_R1B = 28.0, T_R2B = 28.25, T_R1X = 37.3, T_R2X = T_R2UP + 2.2;
   const aim1 = V(0, 0, 0), aim2 = V(0, 0, 0); let on1 = 0, on2 = 0;
   const walkOrIdle = (ch, pts, v, t0, t, idle = 'Idle', idleT = t) => { const w = path(pts, v, t0, t); ch.position.set(w.p[0], 0, w.p[1]); ch.rotation.y = w.yaw;
-    if (w.moving) ch.anim('Walk', t - t0); else ch.anim(idle, idleT, { mix: 'Walk', mixT: w.end - t0, k: 1 - smooth(seg(t, w.end, w.end + 0.35)) }); return w; };
+    if (w.moving) ch.anim('Walk', t - t0); else ch.anim(idle, idleT, { mix: 'Walk', mixT: w.end - t0, k: 1 - smoother(seg(t, w.end, w.end + 0.65)) }); return w; };
   const placeRobbers = (t) => {
     on1 = on2 = 0; r1.visible = r2.visible = false;
     if (t < 3.3) { r1.visible = r2.visible = true; on1 = on2 = 1;
       if (t < 0.55) { r1.position.set(R.RX + 0.72, 0, 1.42); r1.rotation.y = -Math.PI / 2; r1.anim('Kicking', t + 1.08, { loop: false }); }
-      else { const w = walkOrIdle(r1, R1IN, vW1, 0.55, t, 'LookAround', t); if (!w.moving) r1.rotation.y = lerp(w.yaw, -2.2, smooth(seg(t, w.end, w.end + 0.8))); }
+      else { const w = walkOrIdle(r1, R1IN, vW1, 0.55, t, 'LookAround', t); if (!w.moving) r1.rotation.y = lerp(w.yaw, -2.2, smoother(seg(t, w.end, w.end + 1.0))); }
       walkOrIdle(r2, R2IN, vW2, 0.35, t, 'LookAround', t + 2);
       aim1.set(lerp(1.5, -1.2, smooth(seg(t, 1.2, 3.2))), 0.6, lerp(0.6, -0.4, smooth(seg(t, 1.2, 3.2)))); aim2.set(-1.0 + Math.sin(t * 1.3) * 1.2, 0.8, 2.2 - smooth(seg(t, 1.0, 3.0)) * 1.4); }
-    else if (t > 10.0 && t < T_FLASH1) { r1.visible = true; on1 = 1; r1.position.set(1.7, 0, 0.55); r1.rotation.y = lerp(-1.2, yawTo(0 - 1.7, SZ - 0.55), smooth(seg(t, 10.25, 10.75))); r1.anim('Idle', t);
+    else if (t > 10.0 && t < T_FLASH1) { r1.visible = true; on1 = 1; r1.position.set(1.7, 0, 0.55); r1.rotation.y = lerp(-1.2, yawTo(0 - 1.7, SZ - 0.55), smoother(seg(t, 10.15, 10.95))); r1.anim('Idle', t);
       aim1.set(lerp(-2.4, 0.0, smooth(seg(t, 10.25, 10.8))), 0.4, lerp(1.5, SZ + 0.3, smooth(seg(t, 10.25, 10.8)))); }
     else if (t >= T_R1B && t < T_DAWN) { r1.visible = r2.visible = true; on1 = on2 = 1;
       // R1: in → cabinet (opening drawers) → out
-      if (t < T_R1X) { const w = walkOrIdle(r1, R1BACK, vW1 * 0.8, T_R1B, t, 'Opening', t - 31.0); if (!w.moving) r1.rotation.y = lerp(w.yaw, Math.PI / 2, smooth(seg(t, w.end, w.end + 0.5)));
+      if (t < T_R1X) { const w = walkOrIdle(r1, R1BACK, vW1 * 0.8, T_R1B, t, 'Opening', t - 31.0); if (!w.moving) r1.rotation.y = lerp(w.yaw, Math.PI / 2, smoother(seg(t, w.end, w.end + 0.9)));
         aim1.set(R.RX - 0.4, w.moving ? 0.9 : 0.85, w.moving ? 0.2 - (t - T_R1B) * 0.4 : -1.95 + Math.sin(t * 1.7) * 0.4); }
       else { walkOrIdle(r1, R1EXIT, vW1, T_R1X, t); const w = path(R1EXIT, vW1, T_R1X, t); aim1.set(w.p[0] + Math.sin(w.yaw) * 3, 0.5, w.p[1] + Math.cos(w.yaw) * 3); if (w.p[0] > R.RX + 1.2) r1.visible = false; }
       // R2: in, sweeps the room, sits on the sofa (on the hero), stands up, leaves
       if (t < T_R2SIT) { const w = walkOrIdle(r2, R2BACK, vW2 * 0.85, T_R2B, t, 'LookAround', t); if (!w.moving) r2.rotation.y = lerp(w.yaw, 0, smooth(seg(t, w.end, Math.min(T_R2SIT, w.end + 0.6))));
         const sw = Math.sin((t - T_R2B) * 1.1); aim2.set(-1.2 + sw * 1.6, 0.5, -1.0 + Math.cos((t - T_R2B) * 0.8) * 1.2); }
-      else if (t < T_R2UP) { sit(r2, t - T_R2SIT, R2SIT[0], R2SIT[1], 0, 0.085); if (t > T_R2SIT + 2.2) r2.anim('SittingIdle', t, { mix: 'StandToSit', mixT: 2.2, k: 1 - smooth(seg(t, T_R2SIT + 2.2, T_R2SIT + 2.5)) });
+      else if (t < T_R2UP) { sit(r2, t - T_R2SIT, R2SIT[0], R2SIT[1], 0, 0.085); if (t > T_R2SIT + 2.0) r2.anim('SittingIdle', t, { mix: 'StandToSit', mixT: 2.2, k: 1 - smoother(seg(t, T_R2SIT + 2.0, T_R2SIT + 2.7)) });
         aim2.set(1.2 + Math.sin(t * 0.7) * 0.8, 0.2, 1.8); }
       else if (t < T_R2X) { const ta = (t - T_R2UP) * 1.0; r2.position.set(0, 0, 0); r2.rotation.set(0, 0, 0); r2.anim('SitToStand', ta, { loop: false }); r2.updateMatrixWorld(true);
         const fz = wpos(Bn(r2, 'LeftFoot')).z; r2.position.set(R2SIT[0], 0.085 * (1 - smooth(seg(ta, 0.6, 1.4))), R2SIT[1] + 0.43 - fz);
         aim2.set(1.4, 0.3, 1.6); }
       else { const w = walkOrIdle(r2, R2EXIT, vW2, T_R2X, t); aim2.set(w.p[0] + Math.sin(w.yaw) * 3, 0.5, w.p[1] + Math.cos(w.yaw) * 3); if (w.p[0] > R.RX + 1.3) r2.visible = false; } }
     r1.updateMatrixWorld(true); r2.updateMatrixWorld(true);
-    // flashlights in the right hands, aimed at the beam target
+    // flashlights: the right forearm is turned toward the beam target (shoulder rotation), the fingers wrap the grip,
+    // the flashlight lies in the palm along the forearm, and the beam goes where the forearm points
     for (const [ch, fl, sp, aim, on, gl] of [[r1, fl1, spot1, aim1, on1, glows[0]], [r2, fl2, spot2, aim2, on2, glows[1]]]) {
       fl.visible = ch.visible; gl.visible = ch.visible && on > 0; sp.intensity = ch.visible ? on * (mode(t) === 0 ? 45 : 0) : 0; if (!ch.visible) continue;
-      const h = wpos(Bn(ch, 'RightHand')); fl.position.copy(h); fl.lookAt(aim); fl.position.addScaledVector(fl.getWorldDirection(V(0, 0, 0)), 0.04);
-      sp.position.copy(fl.position).addScaledVector(fl.getWorldDirection(V(0, 0, 0)), 0.15); sp.target.position.copy(aim); gl.position.copy(sp.position); gl.material.opacity = smooth(seg(gl.position.distanceTo(cam.position), 0.6, 1.6)); }
-    crowbar.visible = r1.visible; if (r1.visible) hold(crowbar, r1, 'Left', 0.05);
+      const sitting = ch === r2 && t > T_R2SIT && t < T_R2X; grip(ch, 'Right', 0.85); aimArm(ch, 'Right', aim, sitting ? 0.6 : 0.9);
+      const dir = fistAxis(ch, 'Right'), c = fistCenter(ch, 'Right'); fl.position.copy(c).addScaledVector(dir, 0.03); fl.lookAt(fl.position.clone().add(dir));
+      sp.position.copy(fl.position).addScaledVector(dir, 0.16); sp.target.position.copy(fl.position).addScaledVector(dir, 5); gl.position.copy(sp.position); gl.material.opacity = 0.85 * smooth(seg(gl.position.distanceTo(cam.position), 1.2, 3.2)); }
+    crowbar.visible = r1.visible; if (r1.visible) { grip(r1, 'Left', 1); hold(crowbar, r1, 'Left', 0.07); }
   };
 
   // ---------- sofa state ----------
@@ -233,7 +249,7 @@ export async function init(renderer, W, H) {
     sofa.deckF.visible = pre; sofa.deckC.visible = pre;
     // seat cushions: off during the work (12.94–19.0), drop back in; compress under a sitter
     let sy = 0; if (!pre && t < 19.1) sy = t < 18.85 ? 5 : lerp(0.35, 0, easeOut(seg(t, 18.85, 19.1)));
-    const squash = (tt) => (t > tt ? 0.035 * smooth(seg(t, tt - 0.05, tt + 0.12)) + 0.015 * Math.sin((t - tt) * 22) * Math.exp(-(t - tt) * 6) : 0);
+    const squash = (tt) => (t > tt ? 0.035 * smoother(seg(t, tt - 0.15, tt + 0.3)) + 0.01 * Math.sin((t - tt) * 13) * Math.exp(-(t - tt) * 5) : 0);
     let sq = 0; if (t > T_SIT1 && t < T_NIGHT2) sq = squash(T_SIT1 + 1.45); if (t > T_R2SIT && t < T_R2UP + 1.4) sq = squash(T_R2SIT + 1.5) * (1 - smooth(seg(t, T_R2UP + 0.6, T_R2UP + 1.2)));
     sofa.seat.position.y = sy - sq * 0.3; sofa.seat.scale.y = 1 - sq; sofa.seat.visible = sy < 4;
     // springs
@@ -245,8 +261,8 @@ export async function init(renderer, W, H) {
         sp.children[0].material.emissive.setHex(0xff2010); sp.children[0].material.emissiveIntensity = !pre && t > T_HL && t < T_CUTS + 0.2 ? 0.35 + 0.25 * Math.sin(t * 14) : 0; } }
     // the box: parts fly in one by one; front wall hidden in the section
     const order = [0, 1, 2, 3, 4], tIn = [T_BOX, T_BOX + 0.35, T_BOX + 0.6, T_BOX + 0.9, T_BOX + 1.55];
-    sofa.boxParts.forEach((m, i) => { const u = (t - tIn[order[i]]) / 0.32; m.visible = !pre && u > 0 && !(i === 3 && cut); if (!m.visible) return; const k = easeOutBack(clamp(u), 1.4);
-      m.position.copy(m.userData.home); m.position.y += (1 - k) * 1.2; m.rotation.z = (1 - clamp(u)) * (i % 2 ? 0.4 : -0.4); });
+    sofa.boxParts.forEach((m, i) => { const u = (t - tIn[order[i]]) / 0.42; m.visible = !pre && u > 0 && !(i === 3 && cut); if (!m.visible) return; const k = easeOutBack(clamp(u), 0.7);
+      m.position.copy(m.userData.home); m.position.y += (1 - k) * 1.2; m.rotation.z = (1 - easeOut(clamp(u))) * (i % 2 ? 0.25 : -0.25); });
     { const u = seg(t, T_FOAM, T_FOAM + 0.45); sofa.foamSlab.visible = !pre && t > T_FOAM; sofa.foamSlab.position.copy(sofa.foamSlab.userData.home); sofa.foamSlab.position.y += (1 - easeOut(u)) * 0.8;
       sofa.foamSlab.scale.y = 1 - 0.3 * Math.sin(seg(t, T_FOAM + 0.4, T_FOAM + 0.7) * Math.PI) * (u >= 1 ? 1 : 0); }
     // wrong-way gash on the front
@@ -319,13 +335,13 @@ export async function init(renderer, W, H) {
     // 22. ночь: зазор между диваном и стеной — герой у спинки
     { t0: T_NIGHT2, t1: 22.78, f: (u) => ({ p: L3([1.6, 0.95, ROOM.RZ0 - 0.85], [1.4, 0.9, ROOM.RZ0 - 0.75], u), tg: [0, 0.45, SZ - 0.7], fov: 52, foc: V(0, 0.5, SZ - 0.75) }) },
     // 23. скрытый разрез: молния открывается
-    { t0: 22.78, t1: 23.84, f: (u, t) => ({ p: [lerp(0.55, 0.7, u), 0.5, ROOM.RZ0 - 0.5], tg: [lerp(-0.4, 0.5, smooth(seg(t, T_ZIP0, T_OPEN + 0.2))), 0.25, SZ - SOFA.D / 2], fov: 50, foc: V(0, 0.25, SZ - SOFA.D / 2) }) },
+    { t0: 22.78, t1: 23.84, f: (u, t) => ({ p: [lerp(1.5, 1.35, u), lerp(0.62, 0.56, u), ROOM.RZ0 - 0.3], tg: [lerp(-0.1, 0.5, smooth(seg(t, T_ZIP0, T_OPEN + 0.2))), 0.25, SZ - SOFA.D / 2], fov: 50, foc: V(0, 0.25, SZ - SOFA.D / 2) }) },
     // 24. сверху сзади: герой заползает внутрь
     { t0: 23.84, t1: 24.76, f: (u) => ({ p: L3([1.2, 2.1, ROOM.RZ0 - 1.1], [1.0, 1.9, ROOM.RZ0 - 0.9], u), tg: [0, 0.2, SZ - 0.3], fov: 54, roll: 0.03, foc: V(0, 0.25, SZ - 0.4) }) },
     // 25. молния застёгивается
     { t0: 24.76, t1: 25.98, f: (u, t) => ({ p: [lerp(0.3, -0.2, u), 0.36, ROOM.RZ0 - 0.35], tg: [sofa.pull.position.x * 0.8, 0.25, SZ - SOFA.D / 2], fov: 42, foc: V(sofa.pull.position.x, 0.25, SZ - SOFA.D / 2) }) },
     // 26. внутри: лицо в свете телефона
-    { t0: 25.98, t1: 27.28, cut: true, f: (u) => { const h = headP(hero); const c = phone.group.position; return { p: [h.x - 0.38 + u * 0.04, 0.3, h.z + 0.62 - u * 0.08], tg: [lerp(h.x, c.x, 0.5), 0.24, h.z], fov: 36, foc: c.clone() }; } },
+    { t0: 25.98, t1: 27.28, cut: true, f: (u) => { const h = headP(hero); const c = phone.group.position; return { p: [h.x + 0.38 - u * 0.06, 0.5 - u * 0.03, SZ + 1.75 - u * 0.15], tg: [lerp(h.x, c.x, 0.5), 0.24, h.z], fov: 42, foc: c.clone() }; } },
     // 27. экран телефона: выключить
     { t0: 27.28, t1: 28.06, cut: true, f: (u) => { const c = phone.group.position; return { p: [c.x - 0.12, c.y - 0.02, c.z + 0.3 - u * 0.05], tg: [c.x, c.y, c.z], fov: 32, foc: c.clone() }; } },
     // 28. разрез, комната ночью: грабители входят, уведомление выдало бы
@@ -342,7 +358,7 @@ export async function init(renderer, W, H) {
     // 33. сечение: короб держит форму
     { t0: 34.82, t1: 36.08, cut: true, f: (u) => ({ p: L3([-1.35, 0.5, -0.6], [-1.2, 0.48, -0.72], u), tg: [0.25, 0.35, SZ], fov: 42, foc: V(0.4, 0.38, SZ) }) },
     // 34. лицо героя в темноте
-    { t0: 36.08, t1: 37.28, cut: true, f: (u) => { const h = headP(hero); return { p: [h.x - 0.38 + u * 0.04, 0.3, h.z + 0.62 - u * 0.08], tg: [h.x + 0.1, 0.22, h.z], fov: 36, foc: h }; } },
+    { t0: 36.08, t1: 37.28, cut: true, f: (u) => { const h = headP(hero); return { p: [h.x + 0.38 - u * 0.06, 0.5 - u * 0.03, SZ + 1.7 - u * 0.15], tg: [h.x + 0.12, 0.24, h.z], fov: 42, foc: h }; } },
     // 35. грабители уходят (вид сверху спереди)
     { t0: 37.28, t1: 38.46, f: (u) => ({ p: L3([-1.8, 2.3, 1.6], [-1.5, 2.15, 1.3], smooth(u)), tg: [1.6, 0.5, 0.2], fov: 52, foc: V(1.6, 1.0, 0.4) }) },
     // 36. дверь: лучи уходят, шаги стихают
@@ -355,17 +371,20 @@ export async function init(renderer, W, H) {
     { t0: 42.04, t1: 44.6, f: (u) => ({ p: L3([1.4, 1.5, 2.0], [2.2, 2.2, 3.0], smooth(u)), tg: [0.0, 0.7, -0.9], fov: lerp(44, 50, u), foc: V(0.15, 1.2, -0.55) }) },
   ];
   const shotAt = (t) => SHOTS.find((s) => t >= s.t0 && t < s.t1) || SHOTS[SHOTS.length - 1];
-  const whipAt = (t) => { for (const w of WHIPS) { const x = t - w.T; if (x >= -0.12 && x < 0) { const k = (x + 0.12) / 0.12; return { w, a: easeIn(k) * 0.75, spd: 0.75 * 3 * k * k / 0.12 }; }
-      if (x >= 0 && x < 0.2) { const k = x / 0.2; return { w, a: -(1 - easeOut(k)) * 0.75, spd: 0.75 * 3 * (1 - k) * (1 - k) / 0.2 }; } } return null; };
+    // soft whip: ease-in over 0.2 s into the cut, long ease-out (0.34 s) from the opposite side; smaller swing
+  const WA = 0.38, WI = 0.2, WO = 0.34;
+  const whipAt = (t) => { for (const w of WHIPS) { const x = t - w.T; if (x >= -WI && x < 0) { const k = (x + WI) / WI; return { w, a: k * k * k * WA, spd: WA * 3 * k * k / WI }; }
+      if (x >= 0 && x < WO) { const k = x / WO; const e = 1 - Math.pow(1 - k, 3); return { w, a: -(1 - e) * WA, spd: WA * 3 * (1 - k) * (1 - k) / WO }; } } return null; };
   const setCam = (t) => { const s = shotAt(t); const u = (t - s.t0) / (s.t1 - s.t0); const c = s.f(u, t); focusP = c.foc || null; cutNow = !!s.cut;
     const dr = 0.006 * Math.min(6, Math.hypot(c.p[0] - c.tg[0], c.p[1] - c.tg[1], c.p[2] - c.tg[2]));
     cam.position.set(c.p[0] + Math.sin(t * 1.1) * dr, c.p[1] + Math.sin(t * 1.5 + 1) * dr * 0.7, c.p[2]); cam.up.set(...(c.up || [0, 1, 0])); cam.lookAt(...c.tg); cam.fov = c.fov; cam.rotateZ(c.roll || 0);
     if (QS.get('cam')) { const q = QS.get('cam').split(',').map(Number); cam.position.set(q[0], q[1], q[2]); cam.up.set(0, 1, 0); cam.lookAt(q[3], q[4], q[5]); cam.fov = q[6]; if (QS.get('cut')) cutNow = QS.get('cut') === '1'; }
+    if (QS.get('camhand')) { const q = QS.get('camhand').split(',').map(Number); const ch = q[0] === 1 ? r1 : r2; const hh = wpos(Bn(ch, q[1] > 0 ? 'RightHand' : 'LeftHand')); cam.position.set(hh.x + q[2], hh.y + q[3], hh.z + q[4]); cam.up.set(0, 1, 0); cam.lookAt(hh); cam.fov = 30; }
     // тряска: удар в дверь, посадка на диван
-    const ks = (t > T_HIT ? Math.exp(-(t - T_HIT) * 5) * 1.6 : 0) + (t > 33.92 && t < 35 ? Math.exp(-(t - 33.92) * 7) * 0.9 : 0) + (t > 9.54 && t < 10.9 ? 0.25 : 0);
-    if (ks > 0.01) { cam.rotateX(Math.sin(t * 71) * 0.012 * ks); cam.rotateY(Math.sin(t * 53 + 1) * 0.012 * ks); }
+    const ks = (t > T_HIT ? Math.exp(-(t - T_HIT) * 3.5) * 0.9 : 0) + (t > 33.92 && t < 35 ? Math.exp(-(t - 33.92) * 5) * 0.45 : 0) + (t > 9.54 && t < 10.9 ? 0.1 : 0);
+    if (ks > 0.01) { cam.rotateX((Math.sin(t * 31) + 0.5 * Math.sin(t * 17 + 2)) * 0.009 * ks); cam.rotateY((Math.sin(t * 23 + 1) + 0.5 * Math.sin(t * 13)) * 0.009 * ks); }
     const wh = whipAt(t); let vel = [0, 0], white = 0;
-    if (wh) { const [dx, dy] = wh.w.d; cam.rotateY(-dx * wh.a); cam.rotateX(dy * wh.a); const m = Math.min(0.22, wh.spd / 30 / THREE.MathUtils.degToRad(c.fov) * 0.9); vel = [dx * m, dy * m * (W / H)]; white = 0.12 * Math.max(0, 1 - Math.abs(t - wh.w.T) / 0.09); }
+    if (wh) { const [dx, dy] = wh.w.d; cam.rotateY(-dx * wh.a); cam.rotateX(dy * wh.a); const m = Math.min(0.1, wh.spd / 30 / THREE.MathUtils.degToRad(c.fov) * 0.7); vel = [dx * m, dy * m * (W / H)]; white = 0.05 * Math.max(0, 1 - Math.abs(t - wh.w.T) / 0.12); }
     cam.updateProjectionMatrix(); room.ceil.visible = cam.position.y < ROOM.RH - 0.05; const behind = cam.position.z < ROOM.RZ0; for (const o of backDeco) o.visible = !behind; return { vel, white }; };
 
   // ---------- post ----------
