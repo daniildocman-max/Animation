@@ -242,7 +242,7 @@ add(20.45, M(thud(0.3, 70) * 0.7), 0.7); add(20.25, M(tone(1046.5, 0.6, 5, (1, 2
 add(21.9, rustle(0.6), 0.4)
 add(T := 22.95, zipper(0.45), 0.8); add(23.48, rustle(0.4), 0.5)
 add(23.95, rustle(0.75), 0.6); add(24.9, zipper(0.95), 0.8)
-add(26.85, click(2600), 0.5); add(27.45, power_off(), 0.8)
+add(26.9, click(2600), 0.5); add(27.8, power_off(), 0.8)
 steps(28.0, 31.5, 7, 0.7, 0.4); steps(28.25, 32.6, 7, 0.6, 0.1)
 add(28.62, notif(), 0.6); add(29.5, err(), 0.6)
 for k in range(3): add(31.9 + k * 0.6, drawer(), 0.6, 0.6)

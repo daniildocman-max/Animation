@@ -47,7 +47,7 @@ const KEY = new Set(['вломились', 'грабители,', 'спрята�
 // ---------------- timeline ----------------
 const T_HIT = 0.1, T_FLASH1 = 11.4, T_NIGHT2 = 21.7, T_DAWN = 40.5;
 const T_HL = 13.52, T_CUTS = 14.42, T_BOX = 15.2, T_FOAM = 17.7, T_SIT1 = 19.0, T_ZIP0 = 22.95, T_OPEN = 23.48, T_IN0 = 23.95, T_IN1 = 24.65, T_ZIPC = 24.85;
-const T_OFF = 27.45, T_R2SIT = 32.42, T_R2UP = 36.9, T_OUT0 = 39.62, T_UP = 39.95;
+const T_OFF = 27.8, T_R2SIT = 32.42, T_R2UP = 36.9, T_OUT0 = 39.62, T_UP = 39.95;
 const WHIPS = [{ T: 2.44, d: [0, 1] }, { T: 3.22, d: [-1, 0] }, { T: 5.0, d: [0, -1] }, { T: 12.94, d: [1, 0] }, { T: 15.14, d: [0, 1] }, { T: 17.46, d: [-1, 0] }, { T: 19.32, d: [1, 0] },
   { T: 21.7, d: [0, -1] }, { T: 23.84, d: [0, 1] }, { T: 28.06, d: [1, 0] }, { T: 31.0, d: [-1, 0] }, { T: 37.28, d: [0, 1] }, { T: 39.62, d: [1, 0] }];
 const CLOUDS = [T_FLASH1, T_DAWN];
@@ -117,6 +117,7 @@ export async function init(renderer, W, H) {
   const street = new THREE.PointLight(0xffa050, 6, 14, 1.4); street.position.set(R.RX + 2.0, 2.6, 0.9); scene.add(street);
   const fill = new THREE.DirectionalLight(0x8aa0d0, 0.0); fill.position.set(0.5, 1.6, 2.5); fill.target.position.set(0, 0.25, SZ); scene.add(fill); scene.add(fill.target);
   const phoneLight = new THREE.PointLight(0xa8c0ff, 0, 0.9, 1.5); scene.add(phoneLight);
+  const gapLight = new THREE.PointLight(0x8aa8e8, 0, 3.5, 1.5); gapLight.position.set(0.4, 0.9, ROOM.RZ0 + 0.3); scene.add(gapLight);
   const lampLight = new THREE.PointLight(0xffd8a0, 0, 8, 1.6); lampLight.position.set(0, R.RH - 0.5, 0.2); scene.add(lampLight);
 
   // ---------- characters ----------
@@ -199,7 +200,7 @@ export async function init(renderer, W, H) {
       else { const w = walkOrIdle(r1, R1IN, vW1, 0.55, t, 'LookAround', t); if (!w.moving) r1.rotation.y = lerp(w.yaw, -2.2, smooth(seg(t, w.end, w.end + 0.8))); }
       walkOrIdle(r2, R2IN, vW2, 0.35, t, 'LookAround', t + 2);
       aim1.set(lerp(1.5, -1.2, smooth(seg(t, 1.2, 3.2))), 0.6, lerp(0.6, -0.4, smooth(seg(t, 1.2, 3.2)))); aim2.set(-1.0 + Math.sin(t * 1.3) * 1.2, 0.8, 2.2 - smooth(seg(t, 1.0, 3.0)) * 1.4); }
-    else if (t > 10.0 && t < T_FLASH1) { r1.visible = true; on1 = 1; r1.position.set(1.95, 0, 0.3); r1.rotation.y = lerp(-1.2, yawTo(0 - 1.95, SZ - 0.3), smooth(seg(t, 10.25, 10.75))); r1.anim('Idle', t);
+    else if (t > 10.0 && t < T_FLASH1) { r1.visible = true; on1 = 1; r1.position.set(1.7, 0, 0.55); r1.rotation.y = lerp(-1.2, yawTo(0 - 1.7, SZ - 0.55), smooth(seg(t, 10.25, 10.75))); r1.anim('Idle', t);
       aim1.set(lerp(-2.4, 0.0, smooth(seg(t, 10.25, 10.8))), 0.4, lerp(1.5, SZ + 0.3, smooth(seg(t, 10.25, 10.8)))); }
     else if (t >= T_R1B && t < T_DAWN) { r1.visible = r2.visible = true; on1 = on2 = 1;
       // R1: in → cabinet (opening drawers) → out
@@ -263,9 +264,9 @@ export async function init(renderer, W, H) {
   // ---------- phone in the hero's hands (inside the box) ----------
   const placePhone = (t) => { const vis = t > 25.4 && t < 28.0; phone.group.visible = vis; phoneLight.intensity = 0; if (!vis) return;
     hero.updateMatrixWorld(true); const head = wpos(Bn(hero, 'Head')); const h = wpos(Bn(hero, 'RightHand')), l = wpos(Bn(hero, 'LeftHand'));
-    const c = h.clone().add(l).multiplyScalar(0.5); c.y += 0.07; c.lerp(head, 0.18); phone.group.position.copy(c);
-    const zA = head.clone().sub(c).normalize(); const yA = V(-1, 0, 0); yA.addScaledVector(zA, -yA.dot(zA)).normalize(); const xA = new THREE.Vector3().crossVectors(yA, zA); _m.makeBasis(xA, yA, zA); phone.group.quaternion.setFromRotationMatrix(_m);
-    const k = smooth(seg(t, 26.75, 27.3)); const on = t < T_OFF ? 1 : 1 - seg(t, T_OFF, T_OFF + 0.12); phone.draw(k, on); phoneLight.intensity = on * 0.9; phoneLight.position.copy(c).addScaledVector(zA, 0.08); };
+    const c = wpos(Bn(hero, 'Spine2')).lerp(head, 0.45); c.y = SOFA.BY1 - 0.06;
+    const zA = head.clone().sub(c).normalize().add(V(0, 0, 1.1)).normalize(); const yA = V(0, 1, 0); yA.addScaledVector(zA, -yA.dot(zA)).normalize(); const xA = new THREE.Vector3().crossVectors(yA, zA); _m.makeBasis(xA, yA, zA); phone.group.quaternion.setFromRotationMatrix(_m);
+    const k = smooth(seg(t, 26.9, 27.65)); const on = t < T_OFF ? 1 : 1 - seg(t, T_OFF, T_OFF + 0.12); phone.draw(k, on); phoneLight.intensity = on * 0.9; phoneLight.position.copy(c).addScaledVector(zA, 0.08); };
   const placeCutter = (t) => { const vis = t > 7.3 && t < 8.4; cutter.visible = vis; if (!vis) return; const u = smooth(seg(t, 7.5, 8.15)); cutter.position.copy(SW(-0.5 + u * 1.0, 0.27, SOFA.D / 2 + 0.03)); cutter.rotation.set(-0.5, 0, -1.2); };
 
   // ---------- camera shots ----------
@@ -278,7 +279,7 @@ export async function init(renderer, W, H) {
     // 2. низко у двери: грабители вламываются (силуэты против уличного света)
     { t0: 0.62, t1: 1.08, f: (u) => ({ p: L3([2.05, 0.3, 0.35], [2.0, 0.34, 0.5], u), tg: [R.RX + 0.3, 1.45, 1.45], fov: 62, roll: -0.08, foc: V(2.9, 1.2, 1.3) }) },
     // 3. грабитель крупно: лом и фонарь
-    { t0: 1.08, t1: 1.92, f: (u, t) => { const h = headP(r1); return { p: [h.x - 1.15 + u * 0.15, h.y - 0.2, h.z - 0.55 + u * 0.1], tg: [h.x, h.y - 0.25, h.z], fov: lerp(40, 34, u), roll: 0.05, foc: h }; } },
+    { t0: 1.08, t1: 1.92, f: (u, t) => { const h = headP(r1); return { p: [h.x - 1.75 + u * 0.25, h.y - 0.3, h.z - 0.8 + u * 0.12], tg: [h.x, h.y - 0.25, h.z], fov: lerp(40, 34, u), roll: 0.05, foc: h }; } },
     // 4. лицо героя — страх
     { t0: 1.92, t1: 2.44, f: (u) => { const h = headP(hero); const d = V(Math.sin(HYAW0), 0, Math.cos(HYAW0)); return { p: [h.x + d.x * (0.95 - u * 0.2) - 0.25, h.y + 0.02, h.z + d.z * (0.95 - u * 0.2) + 0.15], tg: [h.x, h.y - 0.05, h.z], fov: 38, roll: -0.04, foc: h }; } },
     // 5. сверху строго вниз — спрятаться негде
@@ -286,19 +287,19 @@ export async function init(renderer, W, H) {
     // 6. из-за спины: герой поворачивается к дивану
     { t0: 3.22, t1: 4.08, f: (u, t) => { const h = headP(hero); return { p: [h.x - 0.55, 1.5, h.z + 1.6 - u * 0.25], tg: [0.1, 0.6, SZ], fov: 46, foc: V(0, 0.6, SZ) }; } },
     // 7. низко: наезд на диван
-    { t0: 4.08, t1: 5.0, f: (u) => ({ p: L3([0.75, 0.42, 0.6], [0.55, 0.45, -0.05], easeOut(u)), tg: [0.3, 0.45, SZ], fov: 50, roll: 0.04, foc: V(0.3, 0.45, SZ + 0.5) }) },
+    { t0: 4.08, t1: 5.0, f: (u) => ({ p: L3([1.7, 0.95, 0.5], [1.3, 0.8, 0.05], easeOut(u)), tg: [0.2, 0.45, SZ], fov: 50, roll: 0.04, foc: V(0.3, 0.45, SZ + 0.5) }) },
     // 8. разрез: внутри — пружины
     { t0: 5.0, t1: 6.64, cut: true, f: (u) => ({ p: L3([2.3, 1.25, 0.35], [1.8, 1.0, 0.0], smooth(u)), tg: [0.1, 0.25, SZ], fov: 46, foc: V(0.2, 0.25, SZ) }) },
     // 9. герой встаёт на колени с ножом
     { t0: 6.64, t1: 7.46, f: (u) => ({ p: L3([1.45, 0.85, -0.15], [1.3, 0.8, -0.3], u), tg: [-0.15, 0.55, -0.95], fov: 44, foc: V(-0.2, 0.7, -0.7) }) },
     // 10. крупно: нож режет обшивку
-    { t0: 7.46, t1: 8.58, f: (u) => ({ p: L3([0.6, 0.38, -0.62], [0.45, 0.36, -0.72], u), tg: [lerp(-0.4, 0.3, smooth(u)), 0.27, SZ + 0.5], fov: 40, foc: V(0, 0.27, SZ + 0.5) }) },
+    { t0: 7.46, t1: 8.58, f: (u) => ({ p: L3([0.95, 0.52, -0.35], [0.8, 0.47, -0.5], u), tg: [lerp(-0.4, 0.3, smooth(u)), 0.27, SZ + 0.5], fov: 40, foc: V(0, 0.27, SZ + 0.5) }) },
     // 11. разрез: герой втискивается на пружины
     { t0: 8.58, t1: 9.54, cut: true, f: (u) => ({ p: L3([1.9, 1.1, 0.25], [1.6, 0.9, 0.0], u), tg: [0, 0.22, SZ], fov: 48, foc: V(0, 0.25, SZ) }) },
     // 12. разрез крупно: пружины скрипят
     { t0: 9.54, t1: 10.2, cut: true, f: (u) => ({ p: L3([0.95, 0.36, -0.7], [0.85, 0.33, -0.78], u), tg: [0.0, 0.15, SZ], fov: 40, roll: 0.04, foc: V(0, 0.2, SZ) }) },
     // 13. из-за плеча грабителя: луч фонаря на диван — выдал себя
-    { t0: 10.2, t1: T_FLASH1, f: (u) => ({ p: L3([2.75, 1.75, 1.05], [2.55, 1.7, 0.8], easeOut(u)), tg: [0.0, 0.45, SZ], fov: lerp(44, 38, u), foc: V(0, 0.45, SZ) }) },
+    { t0: 10.2, t1: T_FLASH1, f: (u) => ({ p: L3([2.95, 1.85, 1.25], [2.85, 1.8, 1.1], easeOut(u)), tg: [0.0, 0.45, SZ], fov: lerp(44, 38, u), foc: V(0, 0.45, SZ) }) },
     // 14. ЗАРАНЕЕ: день, герой думает у дивана
     { t0: T_FLASH1, t1: 12.94, f: (u) => { const h = headP(hero); return { p: L3([3.0, 1.45, 0.6], [2.6, 1.5, 0.2], easeOut(u)), tg: [h.x - 0.4, h.y - 0.25, h.z - 0.2], fov: 44, foc: h }; } },
     // 15. разрез: центральные пружины подсвечены
@@ -314,7 +315,7 @@ export async function init(renderer, W, H) {
     // 20. герой садится — диван держит
     { t0: 19.32, t1: 20.68, cut: true, f: (u) => ({ p: L3([1.9, 1.0, 0.35], [1.6, 0.9, 0.1], u), tg: [0.3, 0.5, SZ + 0.1], fov: 46, foc: V(0.4, 0.6, SZ) }) },
     // 21. крупно сечение под героем
-    { t0: 20.68, t1: T_NIGHT2, cut: true, f: (u) => ({ p: L3([1.3, 0.5, -0.55], [1.15, 0.48, -0.7], u), tg: [0.4, 0.38, SZ], fov: 40, roll: 0.03, foc: V(0.45, 0.4, SZ) }) },
+    { t0: 20.68, t1: T_NIGHT2, cut: true, f: (u) => ({ p: L3([1.65, 0.6, -0.35], [1.5, 0.55, -0.5], u), tg: [0.45, 0.4, SZ], fov: 40, roll: 0.03, foc: V(0.45, 0.4, SZ) }) },
     // 22. ночь: зазор между диваном и стеной — герой у спинки
     { t0: T_NIGHT2, t1: 22.78, f: (u) => ({ p: L3([1.6, 0.95, ROOM.RZ0 - 0.85], [1.4, 0.9, ROOM.RZ0 - 0.75], u), tg: [0, 0.45, SZ - 0.7], fov: 52, foc: V(0, 0.5, SZ - 0.75) }) },
     // 23. скрытый разрез: молния открывается
@@ -324,9 +325,9 @@ export async function init(renderer, W, H) {
     // 25. молния застёгивается
     { t0: 24.76, t1: 25.98, f: (u, t) => ({ p: [lerp(0.3, -0.2, u), 0.36, ROOM.RZ0 - 0.35], tg: [sofa.pull.position.x * 0.8, 0.25, SZ - SOFA.D / 2], fov: 42, foc: V(sofa.pull.position.x, 0.25, SZ - SOFA.D / 2) }) },
     // 26. внутри: лицо в свете телефона
-    { t0: 25.98, t1: 27.28, cut: true, f: (u) => { const h = headP(hero); return { p: [h.x + 0.45 - u * 0.08, h.y + 0.14, h.z + 0.55 - u * 0.06], tg: [h.x + 0.2, h.y, h.z], fov: 40, foc: phone.group.position.clone() }; } },
+    { t0: 25.98, t1: 27.28, cut: true, f: (u) => { const h = headP(hero); const c = phone.group.position; return { p: [h.x - 0.38 + u * 0.04, 0.3, h.z + 0.62 - u * 0.08], tg: [lerp(h.x, c.x, 0.5), 0.24, h.z], fov: 36, foc: c.clone() }; } },
     // 27. экран телефона: выключить
-    { t0: 27.28, t1: 28.06, cut: true, f: (u) => { const c = phone.group.position; return { p: [c.x + 0.05, c.y + 0.12 - u * 0.02, c.z + 0.26 - u * 0.04], tg: [c.x, c.y, c.z], fov: 38, foc: c.clone() }; } },
+    { t0: 27.28, t1: 28.06, cut: true, f: (u) => { const c = phone.group.position; return { p: [c.x - 0.12, c.y - 0.02, c.z + 0.3 - u * 0.05], tg: [c.x, c.y, c.z], fov: 32, foc: c.clone() }; } },
     // 28. разрез, комната ночью: грабители входят, уведомление выдало бы
     { t0: 28.06, t1: 29.52, cut: true, f: (u) => ({ p: L3([1.8, 1.45, 1.5], [1.5, 1.35, 1.1], smooth(u)), tg: [0.3, 0.35, SZ], fov: 50, foc: V(0, 0.35, SZ) }) },
     { t0: 29.52, t1: 31.0, cut: true, f: (u) => ({ p: L3([-1.2, 2.2, 1.2], [-0.9, 2.0, 0.9], smooth(u)), tg: [0.6, 0.3, SZ + 0.3], fov: 50, foc: V(0, 0.3, SZ) }) },
@@ -337,11 +338,11 @@ export async function init(renderer, W, H) {
     // 31. грабитель садится на диван
     { t0: 32.9, t1: 33.92, f: (u) => ({ p: L3([1.2, 0.55, 0.4], [1.05, 0.5, 0.25], u), tg: [0.4, 0.75, SZ], fov: 50, roll: 0.03, foc: V(0.4, 0.8, SZ + 0.3) }) },
     // 32. прямая склейка в момент касания: разрез — он сидит прямо на герое
-    { t0: 33.92, t1: 34.82, cut: true, f: (u) => ({ p: L3([0.55, 0.85, -0.15], [0.45, 0.8, -0.28], easeOut(u)), tg: [0.2, 0.45, SZ], fov: 50, foc: V(0.2, 0.4, SZ) }) },
+    { t0: 33.92, t1: 34.82, cut: true, f: (u) => ({ p: L3([-1.7, 1.05, -0.15], [-1.5, 1.0, -0.3], easeOut(u)), tg: [0.2, 0.45, SZ], fov: 50, foc: V(0.2, 0.4, SZ) }) },
     // 33. сечение: короб держит форму
-    { t0: 34.82, t1: 36.08, cut: true, f: (u) => ({ p: L3([1.25, 0.45, -0.7], [1.1, 0.42, -0.8], u), tg: [0.3, 0.35, SZ], fov: 42, foc: V(0.4, 0.38, SZ) }) },
+    { t0: 34.82, t1: 36.08, cut: true, f: (u) => ({ p: L3([-1.35, 0.5, -0.6], [-1.2, 0.48, -0.72], u), tg: [0.25, 0.35, SZ], fov: 42, foc: V(0.4, 0.38, SZ) }) },
     // 34. лицо героя в темноте
-    { t0: 36.08, t1: 37.28, cut: true, f: (u) => { const h = headP(hero); return { p: [h.x + 0.35, h.y + 0.12, h.z + 0.6 - u * 0.08], tg: [h.x + 0.1, h.y + 0.02, h.z], fov: 40, foc: h }; } },
+    { t0: 36.08, t1: 37.28, cut: true, f: (u) => { const h = headP(hero); return { p: [h.x - 0.38 + u * 0.04, 0.3, h.z + 0.62 - u * 0.08], tg: [h.x + 0.1, 0.22, h.z], fov: 36, foc: h }; } },
     // 35. грабители уходят (вид сверху спереди)
     { t0: 37.28, t1: 38.46, f: (u) => ({ p: L3([-1.8, 2.3, 1.6], [-1.5, 2.15, 1.3], smooth(u)), tg: [1.6, 0.5, 0.2], fov: 52, foc: V(1.6, 1.0, 0.4) }) },
     // 36. дверь: лучи уходят, шаги стихают
@@ -364,7 +365,7 @@ export async function init(renderer, W, H) {
     const ks = (t > T_HIT ? Math.exp(-(t - T_HIT) * 5) * 1.6 : 0) + (t > 33.92 && t < 35 ? Math.exp(-(t - 33.92) * 7) * 0.9 : 0) + (t > 9.54 && t < 10.9 ? 0.25 : 0);
     if (ks > 0.01) { cam.rotateX(Math.sin(t * 71) * 0.012 * ks); cam.rotateY(Math.sin(t * 53 + 1) * 0.012 * ks); }
     const wh = whipAt(t); let vel = [0, 0], white = 0;
-    if (wh) { const [dx, dy] = wh.w.d; cam.rotateY(-dx * wh.a); cam.rotateX(dy * wh.a); const m = Math.min(0.22, wh.spd / 30 / THREE.MathUtils.degToRad(c.fov) * 0.9); vel = [dx * m, dy * m * (W / H)]; white = 0.3 * Math.max(0, 1 - Math.abs(t - wh.w.T) / 0.09); }
+    if (wh) { const [dx, dy] = wh.w.d; cam.rotateY(-dx * wh.a); cam.rotateX(dy * wh.a); const m = Math.min(0.22, wh.spd / 30 / THREE.MathUtils.degToRad(c.fov) * 0.9); vel = [dx * m, dy * m * (W / H)]; white = 0.12 * Math.max(0, 1 - Math.abs(t - wh.w.T) / 0.09); }
     cam.updateProjectionMatrix(); room.ceil.visible = cam.position.y < ROOM.RH - 0.05; const behind = cam.position.z < ROOM.RZ0; for (const o of backDeco) o.visible = !behind; return { vel, white }; };
 
   // ---------- post ----------
@@ -405,7 +406,6 @@ export async function init(renderer, W, H) {
       g.fillStyle = '#111'; g.textAlign = 'left'; g.font = `800 ${30 * s}px Mont`; g.fillText('Новое сообщение', -w / 2 + 104 * s, -18 * s); g.fillStyle = '#555'; g.font = `700 ${24 * s}px Mont`; g.fillText('ДЗЫНЬ! 🔊', -w / 2 + 104 * s, 22 * s); g.restore();
       this.cross(x, y, crossK, 85); }
     draw(t) { this.begin(); const P = (v) => this.proj(v, cam); const win = (a, b, f = 0.12) => seg(t, a, a + 0.15) * (1 - seg(t, b - f, b)); const s = this.s;
-      if (t > 1.25 && t < 1.92) { crowbar.updateMatrixWorld(); const [x, y] = P(crowbar.localToWorld(V(0, -0.15, 0))); this.plaque('ЛОМ', x, y, x + 200 * s, y + 260 * s, win(1.25, 1.92)); }
       if (t > 2.5 && t < 3.22) { for (const [v, t0] of [[V(0, 0.4, 0.35), 2.55], [V(-2.45, 0.5, -1.05), 2.72], [V(-R.RX + 0.25, 1.0, 2.2), 2.9]]) { const [x, y] = P(v); this.cross(x, y, win(t0, 3.22, 0.05)); } }
       if (t > 5.45 && t < 6.64) { const [x, y] = P(SW(0.4, 0.28, 0.1)); this.plaque('ПРУЖИНЫ', x, y, x - 120 * s, y - 360 * s, win(5.45, 6.64)); this.ringWaves(x, y, t, win(5.5, 6.64)); }
       if (t > 9.54 && t < 10.2) { const [x, y] = P(SW(0.1, 0.18, 0.1)); this.shake('СКРИП!', x - 150 * s, y - 260 * s, win(9.56, 10.2, 0.05), t, 80); this.shake('СКРИП!', x + 200 * s, y - 120 * s, win(9.78, 10.2, 0.05), t + 3, 64); }
@@ -445,6 +445,7 @@ export async function init(renderer, W, H) {
       else if (md === 1) { key.color.copy(cDay); key.intensity = 3.2; key.position.set(-9, 7, 2.5); scene.environmentIntensity = 0.55; hemi.intensity = 0.35; street.intensity = 0; out.mat.map = out.day; renderer.toneMappingExposure = 1.0; lampLight.intensity = 0; }
       else { key.color.copy(cDawn); key.intensity = 2.6; key.position.set(-9, 3.2, 3.0); scene.environmentIntensity = 0.35; hemi.intensity = 0.25; street.intensity = 0; out.mat.map = out.day; renderer.toneMappingExposure = 1.05; lampLight.intensity = 0; }
       key.target.position.set(0, 0, -0.5);
+      gapLight.intensity = (t > T_NIGHT2 && t < 25.98) || (t > T_OUT0 && t < T_DAWN) ? 4.0 : 0;
       fill.intensity = cutNow ? (md === 0 ? (inBox ? 0.08 : 0.55) : 0.5) : 0;
       if (inBox) { scene.environmentIntensity *= 0.5; }
       // белая вспышка-облако
