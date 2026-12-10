@@ -9,7 +9,8 @@
 - «Стиль: 3» / «реализм» / «кинореализм» → основной стиль + раздел «★ СТИЛЬ 3 — КИНОРЕАЛИЗМ»:
   - логика анимации, камера, переходы — `docs/reference_style3_5_videos.md`, эталон — `src/stories/style3_demo.js`;
   - окружение — `src/real.js` (HDRI, PBR) и модели `src/assets/models/` (`src/models.js`);
-  - персонажи — только готовые 3D-модели со скелетом через `src/cast.js` (`castMember('hero')`), анимации `hero.anim('Walk', t)`.
+  - персонажи — только готовые 3D-модели со скелетом через `src/cast.js` (`castMember('hero')`), анимации `hero.anim('Walk', t)`;
+    192 анимации Mixamo для любого реалистичного персонажа — список в `docs/mixamo_animations.md`.
     Пользователь может заменить модели: новый `.glb` в `src/assets/characters/` + поменять `model` у роли в `src/cast.js`.
 
 Рендер: `node render.js video --story stories/<name> --out renders/<name>.mp4 --from 0 --to <длительность>`
