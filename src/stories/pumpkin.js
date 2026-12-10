@@ -87,8 +87,8 @@ const CK = [
   [22.55, [0.8, 2.6, 6.9], [-0.6, 2.3, 0.0], 48],
   [22.9, [6.2, 1.7, 1.0], [4.1, 0.9, -2.6], 44, 'whip'],
   [24.1, [6.0, 1.7, 0.6], [4.1, 0.9, -2.6], 44],
-  [24.4, [6.8, 2.0, 0.6], [1.6, 1.0, -1.9], 46],
-  [25.85, [6.6, 2.0, 0.3], [1.6, 1.0, -1.9], 46],
+  [24.4, [7.0, 2.0, 0.9], [2.4, 1.0, -2.2], 46],
+  [25.85, [6.8, 2.0, 0.6], [2.4, 1.0, -2.2], 46],
   [26.1, [0.35, 1.35, 2.6], [0.0, 1.15, -0.2], 41, 'whip'],
   [26.8, [0.3, 1.35, 2.5], [0.0, 1.15, -0.2], 41],
   [27.1, [1.2, 2.6, 4.8], [0, 1.7, 0], 44, 'whip'],
@@ -97,8 +97,8 @@ const CK = [
   [30.45, [3.1, 2.0, 4.6], [0.7, 1.15, 0], 46],
   [30.8, [6.4, 1.6, 0.6], [4.2, 0.8, -2.6], 44, 'whip'],
   [32.0, [6.3, 1.7, 0.9], [4.0, 0.9, -2.6], 44],
-  [32.25, [7.5, 2.8, 3.4], [-1.6, 0.8, -2.6], 48],
-  [33.2, [7.2, 2.8, 3.2], [-1.6, 0.8, -2.6], 48],
+  [32.25, [6.0, 1.9, 1.4], [-1.8, 0.8, -2.4], 48],
+  [33.2, [5.8, 1.9, 1.2], [-1.8, 0.8, -2.4], 48],
   [33.55, [0.2, 1.15, 4.4], [0, 1.0, -0.25], 44, 'whip'],
   [35.2, [0.25, 1.15, 4.2], [0.1, 1.0, -0.25], 44],
   [35.5, [1.1, 1.3, 3.5], [0.55, 1.1, -0.25], 42],
@@ -336,9 +336,9 @@ export async function init(renderer, W, Hh, Q) {
       if (ts > 36.15) { p = { armR: [1.35, 0.35, 0], elbowR: 1.45, armL: [0.3, 0.4, 0], elbowL: 0.4, head: [0, 0.15, 0.1] }; f2 = { eyes: 'happy', mouth: 'grin' }; }
     } else if (ts >= T_WIN) { // burst out, land in front, celebrate
       const u = seg(ts, T_WIN, T_WIN + 0.8); if (u < 1) { const x = 0, y = (u < 0.5 ? lerp(FLY, 2.7, Math.sin(u / 0.5 * Math.PI / 2)) : lerp(2.7, 0, easeIn((u - 0.5) / 0.5))), z = lerp(0, 2.0, smooth(u)); place(hero, x, y, z, 0);
-        p = { armR: [2.9, 0.3, 0], armL: [2.9, 0.3, 0], elbowR: 0.2, elbowL: 0.2, legR: [0.6, 0.1], legL: [-0.2, 0.1], kneeR: 1.0, kneeL: 0.4 }; f2 = { eyes: 'happy', mouth: 'grin' }; }
+        p = { armR: [0.3, 2.6, 0], armL: [0.3, 2.6, 0], elbowR: 0.2, elbowL: 0.2, legR: [0.6, 0.1], legL: [-0.2, 0.1], kneeR: 1.0, kneeL: 0.4 }; f2 = { eyes: 'happy', mouth: 'grin' }; }
       else { const j = Math.abs(Math.sin((ts - T_WIN - 0.8) * 5.5)) * (ts < 44 ? 1 : 0); place(hero, 0, j * 0.22, 2.0, 0); const land = 1 - smooth(seg(ts, T_WIN + 0.8, T_WIN + 1.0));
-        p = { armR: [2.8, 0.5 + j * 0.2, 0], armL: [2.8, 0.5 + j * 0.2, 0], elbowR: 0.3, elbowL: 0.3, kneeR: 0.6 * land + j * 0.3, kneeL: 0.6 * land + j * 0.3, legR: [0.3 * land, 0.08], legL: [0.3 * land, 0.08], hipY: -0.15 * land }; f2 = { eyes: 'happy', mouth: Math.sin(ts * 5) > 0 ? 'grin' : 'open' };
+        p = { armR: [0.4, 2.4 + j * 0.3, 0], armL: [0.4, 2.4 + j * 0.3, 0], elbowR: 0.25, elbowL: 0.25, kneeR: 0.6 * land + j * 0.3, kneeL: 0.6 * land + j * 0.3, legR: [0.3 * land, 0.08], legL: [0.3 * land, 0.08], hipY: -0.15 * land }; f2 = { eyes: 'happy', mouth: Math.sin(ts * 5) > 0 ? 'grin' : 'open' };
         if (ts > 44) { p = { armR: [1.35, 0.35, 0], elbowR: 1.45, armL: [0.3, 0.4, 0], elbowL: 0.4, head: [0, 0, 0.1] }; f2 = { eyes: 'open', mouth: 'grin', brow: 'angry' }; } }
     } else { hero.group.visible = false; IN(0, -0.05, 0); }
     if (blinkOK && f2.eyes === 'open' && blink(t, 0.3)) f2 = { ...f2, eyes: 'closed' };
