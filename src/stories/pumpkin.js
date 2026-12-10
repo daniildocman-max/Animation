@@ -23,7 +23,7 @@ const DBT = +QS.get('st') || 0; // debug: override story-state time
 // ---------- layout ----------
 const PR = 1.45, PHY = 1.08; // main pumpkin (centre at the origin, cut plane z = 0)
 const FLY = 0.2; // floor inside
-const HS = 0.72; // hero scale
+const HS = 0.62; // hero scale
 const CAMP = V3(4.3, 0, -2.6);
 const SCARE = V3(-2.05, 0, 0.75);
 // field pumpkins: [x, z, R, seed]
@@ -325,7 +325,7 @@ export async function init(renderer, W, Hh, Q) {
       if (ts > 26.05) { p = { armL: [0.8, 0.9, 0], elbowL: 1.2, armR: [0.8, 0.9, 0], elbowR: 1.2, head: [0, 0.3, 0], spine: [-0.05, 0, 0] }; f2 = { eyes: 'wide', mouth: 'scream', brow: 'up' }; hero.group.rotation.y = 0.35; blinkOK = false; }
     } else if (ts >= T_MUD && ts < T_MUD1) { // pop out of the lid with a bucket of mud
       const up = smooth(seg(ts, T_MUD + 0.1, T_MUD + 0.45)) * (1 - smooth(seg(ts, T_MUD1 - 0.35, T_MUD1 - 0.05)));
-      place(hero, 0.05, lerp(0.45, 1.05, up), 0.0, 0.2 + Math.sin(ts * 2.2) * 0.5 * seg(ts, 27.0, 27.2));
+      place(hero, 0.05, lerp(0.45, 1.25, up), 0.0, 0.2 + Math.sin(ts * 2.2) * 0.5 * seg(ts, 27.0, 27.2));
       const tilt = smooth(seg(ts, 27.35, 27.6)) * (1 - smooth(seg(ts, 28.05, 28.25)));
       p = { armR: [1.6 + tilt * 0.6, 0.2, 0], elbowR: 0.6, armL: [1.6 + tilt * 0.6, -0.05, 0], elbowL: 0.6, head: [0.2 * tilt, Math.sin(ts * 2.2) * 0.5 * (1 - tilt), 0], legR: [0.3, 0.05], legL: [0.3, 0.05], kneeR: 0.6, kneeL: 0.6 }; f2 = { eyes: 'half', mouth: 'grin', brow: 'angry' };
     } else if (ts >= T_IRON && ts < T_EAT) { // iron plates; bullet bounces off
@@ -420,7 +420,7 @@ export async function init(renderer, W, Hh, Q) {
       { let n = 0; for (const r of rivetPos) { if (!r.m.visible) continue; m4.compose(r.p.clone().multiplyScalar(r.m.scale.x).add(r.m.position), qq.identity(), V3(1, 1, 1)); rivets.setMatrixAt(n++, m4); } rivets.count = n; rivets.instanceMatrix.needsUpdate = true; }
       dent.visible = ts > T_BULLET; holeOut.visible = ts > T_BULLET && ts < 40; stemHole.visible = ts > T_HOLE;
       shaftM.opacity = (ts > T_HOLE && ts < T_CROW ? smooth(seg(ts, T_HOLE, T_HOLE + 0.3)) * 0.18 : 0); shaft.visible = cut && shaftM.opacity > 0.001;
-      auger.visible = ts > T_DRILL - 0.1 && ts < T_HOLE + 0.25 && !(ts < T_RW1); if (auger.visible) { const push = smooth(seg(ts, T_DRILL, T_HOLE)); auger.position.set(0.0, 1.55 + push * 0.2, -0.05); auger.rotation.set(Math.PI, ts * 14, 0); }
+      auger.visible = ts > T_DRILL - 0.1 && ts < T_HOLE + 0.25 && !(ts < T_RW1); if (auger.visible) { const push = smooth(seg(ts, T_DRILL, T_HOLE)); auger.position.set(0.0, 1.42 + push * 0.18, -0.05); auger.rotation.set(Math.PI, ts * 14, 0); }
       inner.intensity = cut ? 0.6 : 0;
       // field pumpkins: stabbed (wobble), shot (burst), eaten (pop away)
       field.forEach((p, i) => { const R = p.userData.home.R; let s = 1, vis = true; const shot = SHOT.find(([, k]) => k === i); if (shot && ts > shot[0]) vis = false;
