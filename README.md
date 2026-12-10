@@ -13,6 +13,7 @@
 `renders/raft_1080x1920_web.mp4` («Гайд на плот», пластилин, разрез моря),
 `renders/well_1080x1920_web.mp4` («Убежище в колодце», пластилин, подземный дом в разрезе, тизер-спойлер в начале),
 `renders/bus_bunker_1080x1920_web.mp4` («Бункер из автобуса», пластилин, история с цепляющим началом-тизером),
+`renders/spy_1080x1920_web.mp4` («Раскрыли шпиона», пластилин, блиндаж в разрезе, макро-вставки, хук + перемотка),
 `renders/mine_v2_1080x1920_web.mp4` («Как работает мина», пластилин), `renders/prison_1080x1920_web.mp4`
 («Пожизненный срок»), `renders/buried_alive_1080x1920.mp4` («Похоронен заживо», low-poly).
 Ранний 2D-стиль: `renders/darwin_award_v2_1080x1920_web.mp4`.
@@ -268,6 +269,24 @@ rim-alpha через `onBeforeCompile`, морковка-трубочка, уг�
 ```bash
 python3 sfx_snowman.py audio/snowman_voice.mp3 frames/snowman_mix.wav
 node render.js video --story stories/snowman --to 40 --w 1080 --h 1920 --q final --workers 3 --audio frames/snowman_mix.wav --out renders/snowman_1080x1920.mp4
+```
+
+---
+
+## Ролик «Раскрыли шпиона»
+
+`src/stories/spy.js` (блиндаж в разрезе: брёвна стен и потолка с торцами в срезе, стол, печка, карта; макро-вставки на отдельном
+«столе» `IX/IZ`; тайминги по озвучке, камера с жёсткими склейками `'cut'` + смаз), `spy_models.js` (ломтик хлеба с **живой
+текстурой масла** `drawSliceTex(tex, 'spy'|'german', u)` — спираль от краёв к центру с излишком в середине или «шлепок» в центре
+и 8 секторов наружу; нож, рука-вставка `makeHandProp`, батон, масло с обёрткой «ПОДПИШИСЬ», пилотка M43, каска, табуреты, верёвка),
+`spy_hud.js` (шкала «ПОДОЗРЕНИЕ», пунктир взглядов, штампы, знак «НЕ ПОВТОРЯЙТЕ ДОМА», галочка/крестик, спираль-стрелка), `sfx_spy.py`.
+Приёмы: хук — замедленный момент захвата шпиона + титр «РАСКРЫЛИ ШПИОНА?!», VHS-перемотка (`stateT`) к началу; солдаты в серой
+форме — `Char3D` + воротник, петлицы, карманы, ремень, сапоги; руки к ножу/хлебу/плечам — 2-звенная IK `ik(ch, i, target, pole)`,
+нож ориентируется на кончик (`spread`). Отладка — `--extra "st=20.5"`, `cam=x,y,z,tx,ty,tz,fov`.
+
+```bash
+python3 sfx_spy.py audio/spy_voice.mp3 frames/spy_mix.wav
+node render.js video --story stories/spy --from 0 --to 31.8 --w 1080 --h 1920 --q final --workers 4 --audio frames/spy_mix.wav --out renders/spy_1080x1920.mp4
 ```
 
 ---
