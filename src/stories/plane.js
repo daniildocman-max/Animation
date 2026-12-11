@@ -26,7 +26,7 @@ const T_F0 = 0.22, T_H0 = 0.92, T_WIDE = 3.3, T_ENGS = 6.12, T_BIRDS = 8.6, T_CR
   T_SKY = 26.48, T_FLOCK = 28.3, T_H4 = 29.02, T_FIN = 31.32, T_EVERY = 31.9, T_F5 = 34.02, T_H5 = 34.36, T_PASS = 35.0;
 const stateT = (t) => (DBT ? DBT : t);
 const flight = (t) => t >= T_SKY && t < T_FIN;
-const POP2 = 31.75, POP3 = 32.5, POP4 = 33.05;
+const POP2 = 31.6, POP3 = 32.5, POP4 = 33.05;
 
 // ---------- layout ----------
 // nose hit point: fuselage top curve (z = 0) at height 3.95
