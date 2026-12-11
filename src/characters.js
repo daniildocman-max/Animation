@@ -38,6 +38,26 @@ export const CHARACTERS = {
 };
 const NONHUMAN_SKIN = new Set(['Goblin_Male', 'Goblin_Female', 'Zombie_Male', 'Zombie_Female', 'Cow', 'Pug']);
 
+
+// ---- ретаргетинг Mixamo-анимаций под скелет модели ----
+// Все клипы сняты со скелета Remy (библиотека и встроенные Idle/Walk/Run/…). У других моделей Mixamo исходные повороты костей
+// другие (плечи, шея), и чужие повороты «как есть» задирают плечи и прячут шею. Пересчёт: мировое отклонение кости от исходной позы
+// у источника переносится на исходную позу цели: q' = inv(Wt(родитель)) · Ws(родитель) · q · inv(Ws(кость)) · Wt(кость).
+const restOf = (root) => { root.updateMatrixWorld(true); const r = new Map(), q = new THREE.Quaternion();
+  root.traverse((o) => { if (!/^mixamorig/.test(o.name) || r.has(o.name)) return; const w = o.getWorldQuaternion(new THREE.Quaternion()); const pw = o.parent ? o.parent.getWorldQuaternion(q.clone()) : new THREE.Quaternion(); r.set(o.name, { w, pw }); }); return r; };
+const retargetCache = new Map();
+function retargetClip(clip, src, dst, key) {
+  if (!src || !dst || src === dst) return clip; if (retargetCache.has(key)) return retargetCache.get(key);
+  const c = clip.clone(), q = new THREE.Quaternion(), A = new THREE.Quaternion(), B = new THREE.Quaternion(), v = new THREE.Vector3();
+  for (const tr of c.tracks) { const [bone, prop] = tr.name.split('.'); const s = src.get(bone), d = dst.get(bone); if (!s || !d) continue;
+    A.copy(d.pw).invert().multiply(s.pw); B.copy(s.w).invert().multiply(d.w);
+    const val = tr.values;
+    if (prop === 'quaternion') for (let i = 0; i < val.length; i += 4) { q.fromArray(val, i); q.premultiply(A).multiply(B).normalize(); q.toArray(val, i); }
+    else if (prop === 'position') for (let i = 0; i < val.length; i += 3) { v.fromArray(val, i).applyQuaternion(A); v.toArray(val, i); } }
+  retargetCache.set(key, c); return c;
+}
+const restCache = new Map();
+
 // ---- общая библиотека Mixamo-анимаций (src/assets/characters/anims/mixamo_anims.glb, список — docs/mixamo_animations.md) ----
 // Любой персонаж со скелетом Mixamo (Remy, Mixamo_Ch*) может играть любой клип библиотеки: hero.anim('SneakWalk', t).
 // Ход корня (Hips по x/z) из клипов убирается, скорость доступна через hero.speed(name); перемещение бёдер масштабируется под рост.
@@ -49,7 +69,7 @@ export function loadAnimLibrary() {
   return animLib || (animLib = loader.loadAsync(DIR + 'anims/mixamo_anims.glb').then((gl) => {
     const hips = gl.scene.getObjectByName('mixamorigHips'); const clips = {}, raw = {}, drift = {};
     for (const c of gl.animations) { raw[c.name] = c.clone(); drift[c.name] = inPlace(c); clips[c.name] = c; }
-    return { clips, raw, drift, hy: hips ? hips.position.y : 1, names: Object.keys(clips) }; }));
+    return { clips, raw, drift, hy: hips ? hips.position.y : 1, names: Object.keys(clips), rest: restOf(gl.scene) }; }));
 }
 const scaleHips = (c, k) => { if (Math.abs(k - 1) < 1e-3) return c; const cc = c.clone(); for (const tr of cc.tracks) if (/Hips\.position$/.test(tr.name)) for (let i = 0; i < tr.values.length; i++) tr.values[i] *= k; return cc; };
 
@@ -163,6 +183,10 @@ export async function loadCharacter(id, o = {}) {
     const dx = v[L - 3] - v[0], dz = v[L - 1] - v[2]; if (Math.hypot(dx, dz) < 1e-3 || o.rootMotion) continue; const T = tr.times, d = T[T.length - 1] - T[0] || 1;
     if (!cache.has(id + '#inplace:' + n)) { for (let i = 0; i < T.length; i++) { const u = (T[i] - T[0]) / d; v[i * 3] -= dx * u; v[i * 3 + 2] -= dz * u; } cache.set(id + '#inplace:' + n, true); }
     rootDrift[n] = [dx / d, dz / d]; }
+  // клипы сняты со скелета Remy → пересчитать под исходную позу этой модели (o.retarget: false — как раньше)
+  const doRT = lib && o.retarget !== false && id !== 'Remy'; if (doRT && !restCache.has(id)) restCache.set(id, restOf(gltf.scene));
+  const RT = (c, k) => doRT ? retargetClip(c, lib.rest, restCache.get(id), id + '|' + k) : c;
+  for (const n of Object.keys(clips)) clips[n] = RT(clips[n], 'own:' + n);
   // рост: измеряем в позе Idle (первый кадр) по реальным (скиннинговым) вершинам
   if (clips.Idle) { const a0 = mixer.clipAction(clips.Idle); a0.play(); mixer.update(0); a0.stop(); }
   inner.updateMatrixWorld(true);
@@ -171,7 +195,7 @@ export async function loadCharacter(id, o = {}) {
   inner.scale.multiplyScalar(k); inner.position.y -= box.min.y * k;
   const hipsBone = inner.getObjectByName('mixamorigHips') || null; const ws = new THREE.Vector3(); if (hipsBone) { inner.updateMatrixWorld(true); hipsBone.parent.getWorldScale(ws); }
   const speed = {}; for (const [n, [vx, vz]] of Object.entries(rootDrift)) speed[n] = Math.hypot(vx, vz) * (ws.x || 1);
-  const libClip = (n) => { if (!lib || !lib.clips[n]) return null; clips[n] = scaleHips(o.rootMotion ? lib.raw[n] : lib.clips[n], kLib);
+  const libClip = (n) => { if (!lib || !lib.clips[n]) return null; clips[n] = RT(scaleHips(o.rootMotion ? lib.raw[n] : lib.clips[n], kLib), 'lib:' + n + (o.rootMotion ? ':rm' : '') + ':' + kLib.toFixed(4));
     if (!o.rootMotion) { const [vx, vz] = lib.drift[n]; if (vx || vz) speed[n] = Math.hypot(vx, vz) * kLib * (ws.x || 1); } return clips[n]; };
   const runAlias = !clips.Run;
   const actions = {}; const act = (n) => {
