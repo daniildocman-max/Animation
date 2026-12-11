@@ -82,6 +82,12 @@ export function makeBuilding() {
     addG(B, 'cut', worldUV(bxr(X0, full ? X1 : LX1, y - SLAB, y, -0.005, 0.005), 1.2));
     if (k < 3) { addG(B, 'par' + k, worldUV(bxr(X0 + 0.2, PX0, y, y + 0.01, ZB, 0), 2.5)); addG(B, 'tile', worldUV(bxr(PX1, k === 0 ? X1 - 0.2 : LX1, y, y + 0.01, ZB, 0), 1.6)); }
     if (k > 0) { addG(B, 'ceil', bxr(X0 + 0.2, PX0, y - SLAB - 0.01, y - SLAB, ZB, 0)); addG(B, 'ceil', bxr(PX1, LX1, y - SLAB - 0.01, y - SLAB, ZB, 0)); }
+    if (!full) { // stairwell void: close the back/side walls at slab level (no slab there)
+      addG(B, 'conc', worldUV(bxr(LX1, X1 - 0.2, y - SLAB, y, ZO, ZB)));
+      const band = (w, h) => { const g = new THREE.PlaneGeometry(w, h); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w / 2.7, 0.97); return g; };
+      const bb = band(X1 - 0.2 - LX1, SLAB + 0.02); bb.translate((LX1 + X1 - 0.2) / 2, y - SLAB / 2, ZB + 0.005); addG(B, 'stair', bb);
+      const sb = band(-ZB, SLAB + 0.02); sb.rotateY(-Math.PI / 2); sb.translate(X1 - 0.205, y - SLAB / 2, ZB / 2); addG(B, 'stair', sb);
+    }
   }
   // roof parapet
   addG(B, 'conc', worldUV(bxr(X0, X1, FH * 3, FH * 3 + 0.6, ZO, ZO + 0.2))); addG(B, 'conc', worldUV(bxr(X0, X0 + 0.2, FH * 3, FH * 3 + 0.6, ZO, 0))); addG(B, 'conc', worldUV(bxr(X1 - 0.2, X1, FH * 3, FH * 3 + 0.6, ZO, 0)));
