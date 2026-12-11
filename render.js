@@ -1,7 +1,8 @@
 // Usage:
 //  node render.js stills  --times 1,2.5,10 [--w 540 --h 960] [--out dir] [--page test]
 //  add --story stories/<name> to render src/stories/<name>.js instead of src/story.js
-//  node render.js video   --out out.mp4 [--w 1080 --h 1920] [--from 0 --to 35] [--q final] [--workers 2]
+//  node render.js video   --out out.mp4 [--w 1080 --h 1920] [--from 0 --to 35] [--q final] [--workers 2] [--seed N]
+//  --seed N — зерно случайных нарядов стиля 3 (по умолчанию новое при каждом запуске, печатается в консоль)
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -13,6 +14,8 @@ const mode = args[0];
 const opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
 const W = +opt('w', 540), H = +opt('h', 960), FPS = 30;
 const Q = opt('q', 'draft');
+// случайные наряды стиля 3: одно зерно на весь запуск (все потоки получают одно и то же) — повторить: --seed N
+const SEED = opt('seed') != null ? +opt('seed') : Math.floor(Math.random() * 100000);
 const ROOT = __dirname;
 
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.jpg': 'image/jpeg' };
@@ -29,7 +32,7 @@ async function openPage(browser, port) {
   const page = await browser.newPage({ viewport: { width: W, height: H } });
   page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.log('[page]', m.text()); });
   page.on('pageerror', (e) => console.log('[pageerror]', e.message));
-  await page.goto(`http://localhost:${port}/src/index.html?w=${W}&h=${H}&q=${Q}${opt("page") ? "&test=" + opt("page") : ""}${opt("story") ? "&story=" + opt("story") : ""}${opt("extra") ? "&" + opt("extra") : ""}`);
+  await page.goto(`http://localhost:${port}/src/index.html?w=${W}&h=${H}&q=${Q}${opt("page") ? "&test=" + opt("page") : ""}${opt("story") ? "&story=" + opt("story") : ""}${opt("extra") ? "&" + opt("extra") : ""}&outfitSeed=${SEED}`);
   await page.waitForFunction(() => window.READY === true, null, { timeout: 120000 });
   return page;
 }
@@ -40,6 +43,7 @@ async function grab(page, t, fmt = 'jpeg') {
 
 (async () => {
   const srv = await serve(); const port = srv.address().port;
+  console.log(`Наряды: зерно ${SEED} (повторить этот вариант: --seed ${SEED})`);
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   if (mode === 'stills') {
     const out = opt('out', path.join(ROOT, 'frames'));

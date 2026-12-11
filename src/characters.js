@@ -61,26 +61,47 @@ const scaleHips = (c, k) => { if (Math.abs(k - 1) < 1e-3) return c; const cc = c
 //   const p = await castMember('prisoner', { outfit: { suit: 7 } });               // число = случайный цвет из палитры по зерну (детерминированно)
 //   s.repaint({ uniform: '#5a4a32' });                                            // перекрасить уже загруженного
 const ANY = {};
+// палитры по смыслу одежды: случайный наряд берёт цвет только из палитры своей зоны (солдат не станет розовым)
+export const OUTFIT_PALETTES = {
+  casual:   ['#c0392b', '#2b6b8a', '#2f6b3a', '#e8e4da', '#3a3a3a', '#8a3a6a', '#d0a03a', '#4b3a5a', '#1f4f4a', '#a35a2b', '#6b8aa3', '#7a1f2b', '#c8c2b0', '#2a2f4a'],
+  bottoms:  ['#2b3a55', '#3a4a6b', '#1f1f24', '#4a4a4a', '#5a4a32', '#7a6a4a', '#c8c2b0', '#3a4a3a', '#6b6b70', '#2a2f3a'],
+  military: ['#4a5a3a', '#5a5a3a', '#3a4a30', '#6b6040', '#5a4a32', '#7a6a4a', '#4a4a44', '#2f3b55', '#3a3f3a', '#c8c2b0'],
+  tactical: ['#1f2024', '#2a2f3a', '#2f3b55', '#3a4a30', '#4a4a44', '#5a5040', '#2a3a3a'],
+  prison:   ['#e8622a', '#f08a24', '#d84a1a', '#e0b020', '#c8c2b0', '#5a6a7a', '#e8e4da'],
+  suit:     ['#1f2a44', '#2a2f3a', '#1f1f24', '#4a4a4a', '#3a2f2a', '#2f3b55', '#5a5a60', '#3a2a3a', '#2a3a30', '#6b2b2b'],
+  hivis:    ['#f06a1a', '#e8e020', '#b8e030', '#f04a1a', '#3a8ad0'],
+  shoes:    ['#1f1f24', '#e8e4da', '#7a5a3a', '#4a4a4a', '#a33b2b', '#2b4a6b'],
+};
 export const OUTFIT_ZONES = {
-  Remy:        { top: { mat: 'Topmat' }, bottom: { mat: 'Bottommat' }, shoes: { mat: 'Shoesmat' } },
-  Mixamo_Ch01: { top: { mat: 'body', s: [0, 0.22], v: [0.55, 1], not: [[0.38, 0.38, 1, 1]] }, bottom: { mat: 'body', h: [190, 235], s: [0.18, 1], v: [0.12, 1] } },
-  Mixamo_Ch02: { top: { mat: 'body', h: [18, 48], s: [0.5, 1], v: [0.45, 1], not: [[0.45, 0.45, 1, 1]] }, bottom: { mat: 'body', h: [190, 235], s: [0.18, 1], v: [0.12, 1] } },
-  Mixamo_Ch06: { hoodie: { mat: 'Ch06_body', s: [0, 0.7], v: [0, 0.2], not: [[0.35, 0.55, 1, 1]] } },
-  Mixamo_Ch07: { suit: { mat: 'body', h: [195, 245], s: [0.3, 1], v: [0.08, 1] } },
-  Mixamo_Ch17: { vest: { mat: 'body', h: [0, 38], s: [0.72, 1], v: [0.5, 1], not: [[0.4, 0.45, 1, 1]] } },
-  Mixamo_Ch21: { shirt: { mat: 'body', h: [195, 235], s: [0.2, 1], v: [0.1, 1] } },
-  Mixamo_Ch26: { jeans: { mat: 'body', h: [195, 230], s: [0.18, 0.7], v: [0.2, 1], not: [[0.6, 0, 1, 0.55]] } },
-  Mixamo_Ch28: { outfit: { mat: 'body', s: [0, 0.7], v: [0, 0.22], not: [[0.35, 0.5, 1, 1]] } },
-  Mixamo_Ch32: { suit: { mat: 'body', h: [5, 32], s: [0.72, 1], v: [0.45, 1] } },
-  Mixamo_Ch33: { suit: { mat: 'body', h: [195, 250], s: [0.15, 1], v: [0.05, 1] } },
-  Mixamo_Ch35: { uniform: { mat: 'Ch35_body', h: [200, 270], s: [0.08, 1], v: [0.04, 1] } },
-  Mixamo_Ch42: { shirt: { mat: 'body', h: [340, 372], s: [0.6, 1], v: [0.35, 1], not: [[0, 0.75, 0.6, 1]] }, shorts: { mat: 'body', h: [190, 225], s: [0.15, 0.7], v: [0.5, 1] } },
-  Mixamo_Ch49: { uniform: { mat: 'body1' } },
+  Remy:        { top: { mat: 'Topmat', pal: 'casual' }, bottom: { mat: 'Bottommat', pal: 'bottoms' }, shoes: { mat: 'Shoesmat', pal: 'shoes' } },
+  Mixamo_Ch01: { top: { mat: 'body', pal: 'casual', s: [0, 0.22], v: [0.55, 1], not: [[0.38, 0.38, 1, 1]] }, bottom: { mat: 'body', pal: 'bottoms', h: [190, 235], s: [0.18, 1], v: [0.12, 1] } },
+  Mixamo_Ch02: { top: { mat: 'body', pal: 'casual', h: [18, 48], s: [0.5, 1], v: [0.45, 1], not: [[0.45, 0.45, 1, 1]] }, bottom: { mat: 'body', pal: 'bottoms', h: [190, 235], s: [0.18, 1], v: [0.12, 1] } },
+  Mixamo_Ch06: { hoodie: { mat: 'Ch06_body', pal: 'casual', s: [0, 0.7], v: [0, 0.2], not: [[0.35, 0.55, 1, 1]] } },
+  Mixamo_Ch07: { suit: { mat: 'body', pal: 'suit', h: [195, 245], s: [0.3, 1], v: [0.08, 1] } },
+  Mixamo_Ch17: { vest: { mat: 'body', pal: 'hivis', h: [0, 38], s: [0.72, 1], v: [0.5, 1], not: [[0.4, 0.45, 1, 1]] } },
+  Mixamo_Ch21: { shirt: { mat: 'body', pal: 'casual', h: [195, 235], s: [0.2, 1], v: [0.1, 1] } },
+  Mixamo_Ch26: { jeans: { mat: 'body', pal: 'bottoms', h: [195, 230], s: [0.18, 0.7], v: [0.2, 1], not: [[0.6, 0, 1, 0.55]] } },
+  Mixamo_Ch28: { outfit: { mat: 'body', pal: 'casual', s: [0, 0.7], v: [0, 0.22], not: [[0.35, 0.5, 1, 1]] } },
+  Mixamo_Ch32: { suit: { mat: 'body', pal: 'prison', h: [5, 32], s: [0.72, 1], v: [0.45, 1] } },
+  Mixamo_Ch33: { suit: { mat: 'body', pal: 'suit', h: [195, 250], s: [0.15, 1], v: [0.05, 1] } },
+  Mixamo_Ch35: { uniform: { mat: 'Ch35_body', pal: 'tactical', h: [200, 270], s: [0.08, 1], v: [0.04, 1] } },
+  Mixamo_Ch42: { shirt: { mat: 'body', pal: 'casual', h: [340, 372], s: [0.6, 1], v: [0.35, 1], not: [[0, 0.75, 0.6, 1]] }, shorts: { mat: 'body', pal: 'bottoms', h: [190, 225], s: [0.15, 0.7], v: [0.5, 1] } },
+  Mixamo_Ch49: { uniform: { mat: 'body1', pal: 'military' } },
 };
 // палитра для случайных цветов (outfit: { зона: число })
 export const OUTFIT_PALETTE = ['#2f3b55', '#4a5a3a', '#6b2b2b', '#2b4a6b', '#3a3a3a', '#5a4a32', '#7a6a4a', '#1f4f4a', '#4b3a5a', '#8a3a1a', '#c8c2b0', '#2a2f2a', '#a33b2b', '#3b6b8a', '#d0a03a', '#e8e4da'];
 const rnd = (seed) => { let x = Math.sin(seed * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
-const pickColor = (c, i) => typeof c === 'number' ? OUTFIT_PALETTE[Math.floor(rnd(c + i * 13.37) * OUTFIT_PALETTE.length)] : c;
+const pickColor = (c, i, pal) => { if (typeof c !== 'number') return c; const P = OUTFIT_PALETTES[pal] || OUTFIT_PALETTE; return P[Math.floor(rnd(c + i * 13.37) * P.length)]; };
+// ---- случайные наряды на весь ролик ----
+// render.js выбирает одно зерно на запуск и передаёт его всем потокам (?outfitSeed=N): внутри ролика наряды постоянны,
+// в следующем ролике — другие. Повторить удачный вариант: node render.js video ... --seed N. Без render.js (просмотр в браузере) зерно = 1.
+export const VIDEO_SEED = (() => { try { const v = new URLSearchParams(location.search).get('outfitSeed'); return v != null && v !== '' ? +v : 1; } catch { return 1; } })();
+const hashStr = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) % 100000; };
+// случайный наряд для модели: { зона: цвет из палитры зоны }; key отличает персонажей одной модели в одном ролике
+export function randomOutfit(id, key = '', seed = VIDEO_SEED) {
+  const Z = OUTFIT_ZONES[id]; if (!Z) return null; const base = seed * 7.13 + hashStr(id + '|' + key) * 0.0173;
+  return Object.fromEntries(Object.entries(Z).map(([zn, z], i) => { const P = OUTFIT_PALETTES[z.pal] || OUTFIT_PALETTE; return [zn, P[Math.floor(rnd(base + i * 3.71) * P.length)]]; }));
+}
 const inR = (x, r, f, lo = -1e9, hi = 1e9) => { if (!r) return 1; let w = 0; for (let i = 0; i < r.length; i += 2) { const a = r[i], b = r[i + 1];
   w = Math.max(w, Math.min(a <= lo ? 1 : THREE.MathUtils.smoothstep(x, a - f, a + f), b >= hi ? 1 : 1 - THREE.MathUtils.smoothstep(x, b - f, b + f))); } return w; };
 const zoneTex = new Map(); // кэш: модель+материал+цвета → текстура
@@ -108,7 +129,7 @@ function repaintMats(id, mats, outfit) {
   const Z = OUTFIT_ZONES[id] || ANY; let i = 0; const byMat = new Map();
   for (const [zn, c] of Object.entries(outfit)) { const z = Z[zn]; i++;
     if (!z) throw new Error(`${id}: нет зоны одежды «${zn}». Есть: ${Object.keys(Z).join(', ') || '— (добавьте в OUTFIT_ZONES)'}`);
-    const color = pickColor(c, i);
+    const color = pickColor(c, i, z.pal);
     for (const mn of Object.keys(mats)) if (z.mat === 'body' ? /body$/i.test(mn) : mn.toLowerCase().includes(z.mat.toLowerCase())) { if (!byMat.has(mn)) byMat.set(mn, []); byMat.get(mn).push({ z, color }); } }
   for (const [mn, rules] of byMat) for (const mt of mats[mn]) {
     const whole = rules.filter((r) => !r.z.h && !r.z.s && !r.z.v && !r.z.not);

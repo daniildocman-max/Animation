@@ -12,6 +12,8 @@
   - персонажи — только готовые 3D-модели со скелетом через `src/cast.js` (`castMember('hero')`), анимации `hero.anim('Walk', t)`;
     192 анимации Mixamo для любого реалистичного персонажа — список в `docs/mixamo_animations.md`.
     Пользователь может заменить модели: новый `.glb` в `src/assets/characters/` + поменять `model` у роли в `src/cast.js`.
+  - наряды: каждый ролик получает случайные цвета одежды (одно зерно на рендер, `--seed N` — повторить); свой цвет — `outfit: { зона: '#hex' }`,
+    оригинал — `outfit: false` (зоны — `OUTFIT_ZONES` в `src/characters.js`). Никогда не брать цвета из `Math.random()`.
 
 Рендер: `node render.js video --story stories/<name> --out renders/<name>.mp4 --from 0 --to <длительность>`
 (всегда указывать `--to`, иначе рендерится лишнее). Файлы >100 МБ в git не класть — делать `_web.mp4`.
