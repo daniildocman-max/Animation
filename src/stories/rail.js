@@ -492,8 +492,8 @@ export async function init(renderer, W, Hh, Q) {
   function drawPhone(t) {
     const c = phoneTex.userData.c, g = c.getContext('2d'); const W = c.width, H = c.height; g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
     if (t > 36 && t < 52) { g.fillStyle = '#1a2a4a'; g.fillRect(0, 0, W, H); g.fillStyle = '#2ad85a'; g.beginPath(); g.arc(W / 2, H - 50, 26, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = '800 22px Mont'; g.textAlign = 'center'; g.fillText(t > 39.5 ? '112' : 'ДИСПЕТЧЕР', W / 2, 90); g.font = '800 14px Mont'; g.fillText('вызов...', W / 2, 120); phoneTex.needsUpdate = true; return; }
-    g.fillStyle = '#e8302a'; g.fillRect(0, 0, W, 70); g.fillStyle = '#ffb21f'; g.beginPath(); g.arc(W / 2, 80, 30, 0, 7); g.fill(); g.fillStyle = '#111'; g.font = '800 30px Mont'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Д', W / 2, 82);
-    g.font = '800 22px Mont'; g.fillText('ДОКМАН', W / 2, 135); const sub = t > T.TAP; g.fillStyle = sub ? '#bdbdbd' : '#e8302a'; g.beginPath(); g.roundRect(18, 160, W - 36, 36, 18); g.fill(); g.fillStyle = '#fff'; g.font = '800 14px Mont'; g.fillText(sub ? 'ВЫ ПОДПИСАНЫ' : 'ПОДПИСАТЬСЯ', W / 2, 179);
+    g.fillStyle = '#e8302a'; g.fillRect(0, 0, W, 70); g.fillStyle = '#ffb21f'; g.beginPath(); g.arc(W / 2, 80, 30, 0, 7); g.fill(); g.fillStyle = '#111'; g.font = '800 30px Mont'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Л', W / 2, 82);
+    g.font = '800 22px Mont'; g.fillText('ЛЯГУШ', W / 2, 135); const sub = t > T.TAP; g.fillStyle = sub ? '#bdbdbd' : '#e8302a'; g.beginPath(); g.roundRect(18, 160, W - 36, 36, 18); g.fill(); g.fillStyle = '#fff'; g.font = '800 14px Mont'; g.fillText(sub ? 'ВЫ ПОДПИСАНЫ' : 'ПОДПИСАТЬСЯ', W / 2, 179);
     for (let i = 0; i < 2; i++) { g.fillStyle = '#d8d8d8'; g.fillRect(14, 210 + i * 44, W - 28, 36); } phoneTex.needsUpdate = true;
   }
 }

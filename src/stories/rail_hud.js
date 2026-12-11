@@ -1,5 +1,5 @@
 // Overlay for «Заглох на переезде»: word-by-word subtitles, plaques, rule badges, countdown, braking-distance ruler,
-// angle / debris-zone diagrams, phone UI («ДОКМАН»), 112, checklist, final title.
+// angle / debris-zone diagrams, phone UI («ЛЯГУШ»), 112, checklist, final title.
 import * as THREE from 'three';
 import { clamp, lerp, seg, smooth, easeOut, easeOutBack, hash } from '../lib.js';
 import { HUDBase } from '../hud2d.js';
@@ -116,3 +116,8 @@ export class RailHUD extends HUDBase {
   }
 }
 for (const k of ['stamp', 'cross', 'check', 'ringDashed', 'phoneUI', 'finger', 'heart', 'speedLines', 'confetti']) RailHUD.prototype[k] = TornadoHUD.prototype[k];
+// channel name for this story: «ЛЯГУШ» (the shared tornado phone UI is reused with its labels swapped)
+RailHUD.prototype.phoneUI = function (...a) {
+  const g = this.g, ft = g.fillText; g.fillText = function (s, ...r) { return ft.call(this, s === 'ДОКМАН' ? 'ЛЯГУШ' : s === 'Д' ? 'Л' : s, ...r); };
+  try { TornadoHUD.prototype.phoneUI.apply(this, a); } finally { delete g.fillText; }
+};
