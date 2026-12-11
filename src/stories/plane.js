@@ -26,6 +26,7 @@ const T_F0 = 0.22, T_H0 = 0.92, T_WIDE = 3.3, T_ENGS = 6.12, T_BIRDS = 8.6, T_CR
   T_SKY = 26.48, T_FLOCK = 28.3, T_H4 = 29.02, T_FIN = 31.32, T_EVERY = 31.9, T_F5 = 34.02, T_H5 = 34.36, T_PASS = 35.0;
 const stateT = (t) => (DBT ? DBT : t);
 const flight = (t) => t >= T_SKY && t < T_FIN;
+const POP2 = 31.75, POP3 = 32.5, POP4 = 33.05;
 
 // ---------- layout ----------
 // nose hit point: fuselage top curve (z = 0) at height 3.95
@@ -34,8 +35,9 @@ const NH = fusPoint(NHX, 0), NN = fusNormal(NHX, 0.001);
 const WZ = 7.5, WH = V3(wingLE(WZ) - 0.06, wingY(WZ), WZ);
 const FH = V3(PL.EX + 0.95 + 0.45, PL.EY, PL.EZ); // spinner tip
 const A_NOSE = V3(20.5, 0, 0), A_ENG = V3(20, 0, PL.EZ), B_WING = V3(16, 0, WZ), B_FROM = V3(17, 0, 18);
-const P2Z = -31, P3Z = 31;
-const ctrlOf = (p, ts = 99) => (ts < T_WIDE ? V3(23.4, 0, 2.55) : V3(p.x + 1.5, 0, p.z + 1.9));
+const P2Z = -34, P3Z = 28, P4Z = 50; const S2 = 1.2, S3 = 0.78, S4 = 0.62; // finale line-up: jumbo, turboprop, bizjet
+const NHs = (sc, z) => NH.clone().multiplyScalar(sc).setZ(z);
+const ctrlOf = (p, ts = 99) => (ts < T_WIDE ? V3(23.4, 0, 2.55) : p.z > 2 ? V3(17.4, 0, 6.9) : V3(p.x + 1.5, 0, p.z + 1.9));
 
 const BlurShader = { uniforms: { tDiffuse: { value: null }, vel: { value: new THREE.Vector2() } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
@@ -59,8 +61,9 @@ const SHOTS = [
   { can: 'A', t0: T_F2, t1: T_H2, to: NH },
   { can: 'B', t0: T_F3, t1: T_H3, to: WH },
   { can: 'A', t0: T_F5, t1: T_H5, to: NH },
-  { can: 'C2', t0: T_F5 + 0.04, t1: T_H5 + 0.04, to: NH.clone().setZ(P2Z) },
-  { can: 'C3', t0: T_F5 + 0.08, t1: T_H5 + 0.08, to: NH.clone().setZ(P3Z) },
+  { can: 'C2', t0: T_F5 + 0.04, t1: T_H5 + 0.04, to: NHs(S2, P2Z) },
+  { can: 'C3', t0: T_F5 + 0.08, t1: T_H5 + 0.08, to: NHs(S3, P3Z) },
+  { can: 'C4', t0: T_F5 + 0.12, t1: T_H5 + 0.12, to: NHs(S4, P4Z) },
 ];
 
 // ---------- camera: [t, pos, target, fov, ease] ----------
@@ -75,7 +78,7 @@ const CK = [
   [8.75, [22.5, 2.0, 20.5], [12, 5.0, 4], 46],
   [9.8, [22, 2.1, 20], [12, 5.2, 4], 46],
   [10.1, [24.2, 2.3, 11.8], [21.0, 1.55, 5.6], 40, 'whip'],
-  [12.3, [23.8, 2.3, 11.4], [20.9, 1.6, 5.4], 40],
+  [12.3, [23.0, 2.1, 10.4], [20.9, 1.6, 5.4], 40],
   [12.75, [19.6, 3.3, 12.4], [19.6, 1.3, 4.2], 44],
   [15.2, [20.6, 3.1, 11.8], [19.5, 1.3, 4.2], 44],
   [15.55, [10.2, 2.2, 6.3], [1.9, 1.4, 4.2], 40, 'whip'],
@@ -83,9 +86,9 @@ const CK = [
   [17.5, [8.3, 2.0, 5.6], [1.9, 1.4, 4.2], 37],
   [17.95, [8.1, 2.0, 5.55], [1.9, 1.4, 4.2], 37],
   [18.3, [6.4, 2.7, 9.9], [0.6, 1.35, 4.2], 36, 'whip'],
-  [21.8, [5.6, 2.5, 9.6], [0.5, 1.35, 4.2], 34],
+  [21.8, [4.4, 2.2, 9.4], [0.5, 1.35, 4.2], 33],
   [22.35, [36, 11, 24], [13, 2.2, 3.5], 44, 'whip'],
-  [24.4, [34, 10.5, 22.5], [13, 2.2, 3.5], 44],
+  [24.4, [31, 8, 20], [13, 2.2, 3.5], 44],
   [24.85, [17.5, 5.4, 5.8], [9.8, 3.9, 0.2], 40],
   [25.45, [17.0, 5.3, 5.5], [9.8, 3.9, 0.2], 40],
   [25.75, [4.2, 6.6, 12.0], [-1.4, 3.1, 7.5], 40, 'whip'],
@@ -96,17 +99,22 @@ const CK = [
   [28.3, [3, 4.4, 21], [0, 6.8, 0], 40],
   [28.6, [21, 5.6, 8.5], [9.0, 7.0, 0.2], 42, 'whip'],
   [29.5, [20, 5.6, 8.0], [9.0, 7.0, 0.2], 42],
-  [29.85, [-6, 4.0, 25], [2, 6.8, 0], 42, 'whip'],
-  [31.25, [-9, 4.2, 24], [2, 6.9, 0], 42],
-  [31.31, [-9.2, 4.2, 24], [2, 6.9, 0], 42],
-  // finale
-  [31.65, [56, 19, 40], [2, 2.2, 0], 44, 'whip'],
-  [33.9, [52, 17, 36], [2, 2.5, 0], 44],
-  [34.6, [50, 16, 34], [2, 2.5, 0], 44],
+  [29.85, [25, 4.0, 24], [3, 5.8, 3.5], 42, 'whip'],
+  [31.25, [20, 4.4, 26.5], [2, 5.9, 3.5], 42],
+  [31.31, [19.8, 4.4, 26.6], [2, 5.9, 3.5], 42],
+  // finale: quick tour of the other manufacturers' models, then a top view of the whole line-up
+  [31.65, [44, 6, -18], [6, 4, -34], 44, 'whip'],
+  [32.25, [41, 5.5, -15], [6, 4, -33], 42],
+  [32.55, [40, 5, 8], [4, 3, 28], 44, 'whip'],
+  [32.9, [38, 4.6, 11], [4, 3, 28], 42],
+  [33.15, [30, 4, 62], [3, 2.5, 50], 44, 'whip'],
+  [33.5, [28, 3.7, 60], [3, 2.5, 50], 42],
+  [33.85, [16, 40, 92], [4, 0, 2], 44, 'whip'],
+  [34.7, [14, 36, 86], [4, 0, 2], 44],
   [35.4, [27.2, 2.4, 7.8], [22.8, 1.45, 2.6], 40, 'whip'],
   [37.0, [26.6, 2.3, 7.1], [22.8, 1.5, 2.6], 38],
 ];
-const BEATS = [T_H0, T_WIDE, T_BIRDS, T_LIFT, T_IN, T_H1, T_CUT, T_OK1, T_H2, T_H3, T_H4, T_EVERY, T_H5, T_PASS];
+const BEATS = [T_H0, T_WIDE, T_ENGS, T_BIRDS, T_LIFT, T_IN, T_STR, T_H1, T_CUT, T_OK1, T_H2, T_H3, T_H4, 29.62, 30.05, 30.45, 30.85, POP2, POP3, POP4, 33.4, T_H5, T_PASS];
 
 export async function init(renderer, W, Hh, Q) {
   for (const f of ['nunito-cyrillic-900-normal', 'nunito-latin-900-normal']) { const ff = new FontFace('Mont', `url(./fonts/${f}.woff2)`, { weight: '800' }); await ff.load(); document.fonts.add(ff); }
@@ -136,11 +144,11 @@ export async function init(renderer, W, Hh, Q) {
     const apT = canvasTex(1024, 1024, (g, w, h) => { const r = rng(12); g.fillStyle = '#b9b6ae'; g.fillRect(0, 0, w, h); for (let i = 0; i < 26000; i++) { const v = 150 + r() * 70; g.fillStyle = `rgba(${v},${v - 2},${v - 8},0.35)`; g.fillRect(r() * w, r() * h, 2, 2); }
       for (let i = 0; i < 30; i++) { const x = r() * w, y = r() * h, rr = 30 + r() * 90; const gg = g.createRadialGradient(x, y, 0, x, y, rr); gg.addColorStop(0, 'rgba(90,85,75,0.12)'); gg.addColorStop(1, 'rgba(90,85,75,0)'); g.fillStyle = gg; g.fillRect(x - rr, y - rr, rr * 2, rr * 2); }
       g.fillStyle = 'rgba(70,68,62,0.55)'; g.fillRect(0, 0, w, 5); g.fillRect(0, 0, 5, h); });
-    apT.repeat.set(26, 18);
-    const apron = new THREE.Mesh(new THREE.PlaneGeometry(156, 108), new THREE.MeshStandardMaterial({ map: apT, roughness: 0.9 })); apron.rotation.x = -Math.PI / 2; apron.position.set(0, 0, -6); apron.receiveShadow = true; G.add(apron);
+    apT.repeat.set(26, 21);
+    const apron = new THREE.Mesh(new THREE.PlaneGeometry(156, 128), new THREE.MeshStandardMaterial({ map: apT, roughness: 0.9 })); apron.rotation.x = -Math.PI / 2; apron.position.set(0, 0, -2); apron.receiveShadow = true; G.add(apron);
     const yl = new THREE.MeshStandardMaterial({ color: 0xffc21f, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2 });
     const strip = (x0, z0, x1, z1, w = 0.3) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(Math.hypot(x1 - x0, z1 - z0), w), yl); m.rotation.x = -Math.PI / 2; m.rotation.z = -Math.atan2(z1 - z0, x1 - x0); m.position.set((x0 + x1) / 2, 0.01, (z0 + z1) / 2); m.receiveShadow = true; G.add(m); };
-    strip(-60, 0, 70, 0); strip(13, -12, 13, 12, 0.5); for (const z of [P2Z, P3Z]) strip(-60, z, 70, z);
+    strip(-60, 0, 70, 0); strip(13, -12, 13, 12, 0.5); for (const z of [P2Z, P3Z, P4Z]) strip(-60, z, 70, z);
     for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.5), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2 })); m.rotation.x = -Math.PI / 2; m.position.set(12 + i * 2.2, 0.012, 12.5); G.add(m); }
     const hangar = makeHangar(); hangar.position.set(-6, 0, -72); G.add(hangar);
     const tower = makeTower(); tower.position.set(-58, 0, -48); G.add(tower);
@@ -150,7 +158,7 @@ export async function init(renderer, W, Hh, Q) {
     const hM = new THREE.MeshStandardMaterial({ color: 0x9ab88a, roughness: 1 }); for (let i = 0; i < 8; i++) { const hl = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), hM); hl.position.set(-320 + i * 95 + r() * 30, -20, -330 - r() * 60); hl.scale.set(70 + r() * 40, 45 + r() * 25, 30); G.add(hl); }
     // fence of concrete barriers + cones + crates
     for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.8, 0.5), sm(0xdedbd2, { roughness: 0.85 })); b.position.set(30 + i * 2.1, 0.4, -9); G.add(b); }
-    for (const [x, z] of [[14, 13], [18, 13], [22, 13], [12, -13], [16, -13]]) { const c = makeCone(); c.position.set(x, 0, z); G.add(c); }
+    for (const [x, z] of [[13.2, 13], [24.5, 13], [26.5, 13], [12, -13], [16, -13]]) { const c = makeCone(); c.position.set(x, 0, z); G.add(c); }
   }
   G.traverse((o) => { if (o.isMesh) { o.receiveShadow = true; if (o.geometry.type !== 'PlaneGeometry') o.castShadow = true; } });
   const mergeStatic = (root) => { root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert(); const byMat = new Map(); const kill = [];
@@ -175,20 +183,26 @@ export async function init(renderer, W, Hh, Q) {
 
   // ---------- planes ----------
   const plane = makePlane({}); scene.add(plane); const PU = plane.userData;
-  const plane2 = makePlane({ name: 'АЭРОКОТ', stripe: '#d8302a', stripe2: '#2a2a2a', letter: 'А', seed: 7, reg: 'RA-1408' }); plane2.position.z = P2Z; scene.add(plane2);
-  const plane3 = makePlane({ name: 'ПОЛЁТ-М', stripe: '#1f9a4a', stripe2: '#ffd21f', letter: 'П', seed: 9, reg: 'RA-7731' }); plane3.position.z = P3Z; scene.add(plane3);
-  for (const p of [plane2, plane3]) { p.userData.bow.visible = false; p.userData.ribbon.visible = false; }
+  const plane2 = makePlane({ type: 'jumbo', name: 'АЭРОКОТ', stripe: '#d8302a', stripe2: '#2a2a2a', letter: 'А', seed: 7, reg: 'RA-1408' }); plane2.position.z = P2Z; plane2.userData.sc = S2; scene.add(plane2);
+  const plane3 = makePlane({ type: 'prop', ttail: true, name: 'ПОЛЁТ-М', stripe: '#1f9a4a', stripe2: '#ffd21f', letter: 'П', seed: 9, reg: 'RA-7731' }); plane3.position.z = P3Z; plane3.userData.sc = S3; scene.add(plane3);
+  const plane4 = makePlane({ type: 'bizjet', ttail: true, name: 'НЕБОЛЁТ', stripe: '#7a3ad8', stripe2: '#ff9ad0', letter: 'Н', seed: 11, reg: 'RA-0505' }); plane4.position.z = P4Z; plane4.userData.sc = S4; scene.add(plane4);
+  const others = [plane2, plane3, plane4]; for (const p of others) { p.userData.bow.visible = false; p.userData.ribbon.visible = false; }
   // splat decals (plane-local)
   const mkSplat = (parent, p, n, size, seed) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ map: splatTex(seed), transparent: true, depthWrite: false, roughness: 0.35, polygonOffset: true, polygonOffsetFactor: -4 }));
     m.position.copy(p).addScaledVector(n, 0.03); m.quaternion.setFromUnitVectors(V3(0, 0, 1), n); m.rotateZ(seed); m.userData.size = size; m.visible = false; parent.add(m); return m; };
   const spNose = mkSplat(plane, NH, NN, 1.5, 1), spWing = mkSplat(plane, WH, V3(1, 0.15, 0).normalize(), 1.0, 2), spBird = mkSplat(plane, fusPoint(NHX + 0.05, 0.35), fusNormal(NHX + 0.05, 0.35), 0.7, 3);
   const spEng = mkSplat(PU.engines[0], V3(0, 1.66, 0.0), V3(0, 1, 0), 0.0, 4);
-  const sp2 = mkSplat(plane2, NH, NN, 1.4, 5), sp3 = mkSplat(plane3, NH, NN, 1.4, 6);
+  // flight: the rest of the flock hits the nose, wings and engine one after another (plane-local points)
+  const wingP = (z) => V3(wingLE(z) - 0.06, wingY(z), z), WN = V3(1, 0.15, 0).normalize();
+  const FLOCK = [[29.4, fusPoint(NHX - 0.9, 1.0), fusNormal(NHX - 0.9, 1.0)], [29.62, wingP(5.6), WN], [29.85, FH.clone().add(V3(0.1, 0.35, 0.25)), V3(1, 0, 0)], [30.05, wingP(8.6), WN],
+    [30.25, fusPoint(7.0, 1.15), fusNormal(7.0, 1.15)], [30.45, wingP(2.4), WN], [30.65, wingP(9.6), WN], [30.85, fusPoint(NHX - 0.4, 0.55), fusNormal(NHX - 0.4, 0.55)]]
+    .map(([t, p, n], i) => ({ t, p, n, sp: i === 2 ? null : mkSplat(plane, p, n, 0.55 + (i % 3) * 0.1, 20 + i) }));
+  const sp2 = mkSplat(plane2, NH, NN, 1.4, 5), sp3 = mkSplat(plane3, NH, NN, 1.4, 6), sp4 = mkSplat(plane4, NH, NN, 1.4, 8);
 
   // ---------- cannons, crates, control ----------
-  const canA = makeCannon(0x3a6ad8), canB = makeCannon(0xe8642a), canC2 = makeCannon(0x3a6ad8), canC3 = makeCannon(0x3a6ad8);
-  for (const c of [canA, canB, canC2, canC3]) scene.add(c);
-  canC2.position.set(A_NOSE.x, 0, P2Z); aimCannon(canC2, NH.clone().setZ(P2Z)); canC3.position.set(A_NOSE.x, 0, P3Z); aimCannon(canC3, NH.clone().setZ(P3Z));
+  const canA = makeCannon(0x3a6ad8), canB = makeCannon(0xe8642a), canC2 = makeCannon(0xd8302a), canC3 = makeCannon(0x1f9a4a), canC4 = makeCannon(0x7a3ad8);
+  for (const c of [canA, canB, canC2, canC3, canC4]) scene.add(c);
+  for (const [c, sc, z] of [[canC2, S2, P2Z], [canC3, S3, P3Z], [canC4, S4, P4Z]]) { c.position.set(PL.L / 2 * sc + 10.5, 0, z); aimCannon(c, NHs(sc, z)); }
   const ctrl = makeControl(); scene.add(ctrl);
   const crateK = makeCrate(1.0, 0.7, 0.75, 'КУРЫ'); crateK.position.set(22.2, 0, 6.4); crateK.rotation.y = -0.25; scene.add(crateK);
   const crateS = makeCrate(0.9, 0.6, 0.7, 'ПОДПИШИСЬ', '#9a7a4a'); crateS.position.set(23.35, 0, 5.7); crateS.rotation.y = 0.2; scene.add(crateS);
@@ -252,9 +266,9 @@ export async function init(renderer, W, Hh, Q) {
     if (name === 'A') { if (ts < T_WIDE) return { p: A_NOSE, T: NH, vis: true }; if (ts < T_CRATE - 0.05) return { vis: false };
       if (ts < T_THEN) return { p: A_ENG, T: FH, vis: true }; const k = smoother(seg(ts, T_THEN + 0.1, 23.7)); return { p: A_ENG.clone().lerp(A_NOSE, k), T: FH.clone().lerp(NH, k), vis: true, roll: k > 0 && k < 1 }; }
     if (name === 'B') { if (ts < T_THEN || flight(ts)) return { vis: false }; const k = smoother(seg(ts, T_THEN + 0.2, 23.9)); return { p: B_FROM.clone().lerp(B_WING, k), T: WH, vis: true, roll: k > 0 && k < 1, k }; }
-    if (name === 'C2' || name === 'C3') return { vis: ts > T_EVERY && !flight(ts) };
+    if (name[0] === 'C') return { vis: ts > { C2: POP2, C3: POP3, C4: POP4 }[name] && !flight(ts) };
   };
-  const cans = { A: canA, B: canB, C2: canC2, C3: canC3 };
+  const cans = { A: canA, B: canB, C2: canC2, C3: canC3, C4: canC4 };
   const muzzleOf = (c) => { c.updateMatrixWorld(true); return c.userData.gun.localToWorld(V3(CAN.MUZ, 0, 0)); };
   const fanAngle = (ts) => { // integral of the fan speed (rad)
     const w = (x) => (x < T_RUN ? 0 : x < T_THEN + 0.5 ? 34 * smooth(seg(x, T_RUN, T_RUN + 0.5)) : x < T_SKY ? 34 * (1 - smooth(seg(x, T_THEN + 0.5, 23.5))) : x < T_FIN ? 30 : 0);
@@ -284,12 +298,12 @@ export async function init(renderer, W, Hh, Q) {
       else if (ts < T_BIRDS) { p = { armR: [1.6, 0.35, 0], elbowR: 0.1, head: [0, -0.3, 0], armL: [0.2, 0.1, 0] }; hero.group.rotation.y = -0.4; f = { eyes: 'open', mouth: talk(ts), brow: 'up' }; q = CLIP(ts); g = { eyes: 'open', mouth: 'smile', brow: 'flat' }; }
       else { p = { armR: [2.6, 0.2, 0], elbowR: 0.15, head: [-0.55, -0.2, 0], armL: [0.3, 0.2, 0] }; f = { eyes: 'wide', mouth: 'o', brow: 'up' }; q = { ...CLIP(ts), head: [-0.5, 0.2, 0] }; g = { eyes: 'wide', mouth: 'o', brow: 'up' }; }
     } else if (ts < T_ENG) { // pick a chicken from the crate, show it, toss it into the cannon
-      place(hero, 21.05, 6.15, 0.15); place(e2, 17.0, 7.4, 0.45);
+      place(hero, 21.05, 6.15, 0.15); place(e2, 16.0, 8.3, 0.45);
       if (ts < T_LIFT) { const k = smooth(seg(ts, T_CRATE, T_CRATE + 0.35)); p = { spine: [0.5 * k, -0.6 * k, 0.15 * k], armL: [1.1 * k, 0.5 * k, 0], elbowL: 0.3, armR: [0.4, 0.2, 0], head: [0.3 * k, -0.3, 0] }; hero.group.rotation.y = 0.15 - 0.4 * k; f = { eyes: 'half', mouth: 'flat', brow: 'flat' }; }
-      else if (ts < T_TOSS) { const k = easeOutBack(seg(ts, T_LIFT, T_LIFT + 0.45), 1.6); const up = lerp(1.2, 2.75, k); p = { armR: [up, 0.22, 0], armL: [up, 0.22, 0], elbowR: 0.45, elbowL: 0.45, spine: [lerp(0.4, -0.08, k), 0, 0], head: [-0.15 * k, 0, 0] }; f = { eyes: ts > 11.0 ? 'happy' : 'open', mouth: 'grin', brow: 'up' }; handChick.visible = true;
-        if (ts > 11.7) { const b = Math.sin((ts - 11.7) * 12) * 0.08; p.armR[0] += b; p.armL[0] += b; } }
-      else if (ts < 13.2) { const k = seg(ts, T_TOSS, T_TOSS + 0.25); p = { armR: [lerp(2.75, 2.2, k), 0.3, 0], armL: [lerp(2.75, 2.2, k), 0.3, 0], elbowR: 0.2, elbowL: 0.2, spine: [0.15 * k, 0, 0], head: [-0.3, -0.5 * k, 0] }; hero.group.rotation.y = 0.15 - 0.9 * smooth(seg(ts, T_TOSS - 0.1, T_TOSS + 0.15)); f = { eyes: 'squeeze', mouth: 'grin', brow: 'angry' }; handChick.visible = ts < T_TOSS + 0.02; }
-      else { const k = smooth(seg(ts, 13.0, 13.5)); place(hero, lerp(21.05, 22.4, k), lerp(6.15, 6.7, k), 0.3); if (k > 0 && k < 1) p = walkPose(ts * 9, 0.4); else p = THUMB; f = { eyes: 'open', mouth: 'grin', brow: 'flat' }; if (ts > T_STR) { p = { armR: [0.3, 0.2, 0], armL: [0.3, 0.2, 0], head: [0.1, -0.6, 0] }; f = { eyes: 'open', mouth: 'o', brow: 'up' }; } }
+      else if (ts < T_TOSS) { const k = easeOutBack(seg(ts, T_LIFT, T_LIFT + 0.45), 1.6); p = { armR: [lerp(0.9, 0.25, k), lerp(0.2, 2.35, k), 0], elbowR: 0.25, armL: [0.25, 0.35, 0], elbowL: 1.9, spine: [lerp(0.4, -0.05, k), 0, lerp(0, 0.12, k)], head: [-0.1 * k, -0.35 * k, 0.1 * k] }; f = { eyes: ts > 11.0 ? 'happy' : 'open', mouth: 'grin', brow: 'up' }; handChick.visible = true;
+        if (ts > 11.7) { const b = Math.sin((ts - 11.7) * 12) * 0.08; p.armR[1] += b; } }
+      else if (ts < 13.2) { const k = seg(ts, T_TOSS, T_TOSS + 0.25); p = { armR: [lerp(0.25, 1.7, k), lerp(2.35, 0.3, k), 0], elbowR: 0.2, armL: [0.25, 0.35, 0], elbowL: 1.9, spine: [0.15 * k, 0, 0], head: [-0.3, -0.5 * k, 0] }; hero.group.rotation.y = 0.15 - 0.9 * smooth(seg(ts, T_TOSS - 0.1, T_TOSS + 0.15)); f = { eyes: 'squeeze', mouth: 'grin', brow: 'angry' }; handChick.visible = ts < T_TOSS + 0.02; }
+      else { const k = smooth(seg(ts, 13.0, 13.5)); place(hero, lerp(21.05, 21.4, k), lerp(6.15, 7.5, k), 0.3); if (k > 0 && k < 1) p = walkPose(ts * 9, 0.4); else p = THUMB; f = { eyes: 'open', mouth: 'grin', brow: 'flat' }; if (ts > T_STR) { p = { armR: [0.3, 0.2, 0], armL: [0.3, 0.2, 0], head: [0.1, -0.6, 0] }; f = { eyes: 'open', mouth: 'o', brow: 'up' }; } }
       q = CLIP(ts); g = { eyes: 'open', mouth: ts > 11.0 && ts < 12.2 ? 'grin' : 'smile', brow: 'flat' };
       if (ts > 10.9 && ts < 12.3) { q = { ...q, head: [0.0, -0.45, 0] }; g = { eyes: 'wide', mouth: 'o', brow: 'up' }; }
     } else if (ts < T_THEN) { // engine test: at the control box
@@ -299,13 +313,16 @@ export async function init(renderer, W, Hh, Q) {
       p = { armR: [0.6, 0.6, 0], elbowR: 1.8, armL: [0.6, 0.6, 0], elbowL: 1.8, head: [0, -0.5, 0] }; f = { eyes: 'wide', mouth: 'o', brow: 'up' };
       if (ts > T_OK1) { p = THUMB; f = { eyes: 'happy', mouth: 'grin' }; q = { ...CLIP(ts), armR: [2.5, 0.3, 0], elbowR: 0.3 }; g = { eyes: 'happy', mouth: 'grin' }; }
     } else { // nose + wing tests and finale
-      const C = ctrlOf(canPos('A', ts).p); place(e2, C.x + 0.5, C.z + 0.45, -0.35); place(hero, C.x + 1.3, C.z + 1.0, -0.4);
+      const C = ctrlOf(A_NOSE); place(e2, C.x + 0.5, C.z + 0.45, -0.35); place(hero, C.x + 1.6, C.z + 1.3, -0.4);
       q = CLIP(ts); g = { eyes: 'open', mouth: 'flat', brow: 'angry' }; p = { armR: [0.6, 0.6, 0], elbowR: 1.8, armL: [0.6, 0.6, 0], elbowL: 1.8, head: [0, -0.4, 0] }; f = { eyes: 'open', mouth: 'smile', brow: 'flat' };
       for (const tf of [T_F2, T_F3, T_F5]) if (ts > tf - 0.35 && ts < tf + 0.3) { const k = seg(ts, tf - 0.35, tf); q = { armR: [lerp(2.6, 1.1, easeIn(k)), 0.1, 0], elbowR: 0.2, armL: [0.95, 0.12, 0.2], elbowL: 1.35, spine: [0.3 * k, 0.2, 0], head: [0.15, 0.3, 0] }; g = { eyes: 'squeeze', mouth: 'grin', brow: 'angry' }; }
-      if (ts > T_THEN && ts < 23.8) { // hero pushes cannon A along
-        const A = canPos('A', ts); place(hero, A.p.x - 3.6, A.p.z + 1.0, -1.2); p = { ...walkPose(ts * 8, 0.35), armR: [1.5, 0.1, 0], armL: [1.5, -0.1, 0], elbowR: 0.4, elbowL: 0.4, spine: [0.3, 0, 0] }; f = { eyes: 'squeeze', mouth: 'grin', brow: 'angry' }; }
+      if (ts > T_THEN && ts < 24.45) { // e2 waits by the engine spot, hero pushes cannon A along (from the +z side of the trailer), then walks to the control box
+        place(e2, 22.6, 9.1, -0.3); q = { ...CLIP(ts), head: [0, -0.5, 0] }; g = { eyes: 'open', mouth: talk(ts), brow: 'up' };
+        const A = canPos('A', ts); const P0 = V3(A_NOSE.x + 1.2, 0, A_NOSE.z + 1.35);
+        if (ts < 23.8) { place(hero, A.p.x + 1.2, A.p.z + 1.35, Math.PI); p = { ...walkPose(ts * 8, 0.35), armR: [1.45, 0.15, 0], armL: [1.45, 0.15, 0], elbowR: 0.35, elbowL: 0.35, spine: [0.35, 0, 0] }; f = { eyes: 'squeeze', mouth: 'grin', brow: 'angry' }; }
+        else { const u = smooth(seg(ts, 23.8, 24.4)); place(hero, lerp(P0.x, C.x + 1.6, u), lerp(P0.z, C.z + 1.3, u), lerp(0.6, -0.4, u)); p = u < 1 ? walkPose(ts * 9, 0.45) : p; f = { eyes: 'open', mouth: 'grin', brow: 'flat' }; } }
       if (ts > T_H5 + 0.2) { p = CHEER(ts); f = { eyes: 'happy', mouth: 'grin' }; hero.group.position.y = Math.abs(Math.sin(ts * 9)) * 0.1; q = { ...CLIP(ts), armR: [2.6, 0.4, 0], elbowR: 0.3 }; g = { eyes: 'happy', mouth: 'grin' }; }
-      if (ts > T_PASS + 0.2) { place(hero, C.x + 1.3, C.z + 1.0, 0.7); p = THUMB; f = { eyes: 'happy', mouth: 'grin', brow: 'up' }; place(e2, C.x + 0.1, C.z + 0.4, 0.75); q = { ...CLIP(ts), armR: [2.6, 0.4, 0], elbowR: 0.3 }; g = { eyes: 'happy', mouth: Math.sin(ts * 3) > 0.4 ? 'open' : 'grin' }; }
+      if (ts > T_PASS + 0.2) { place(hero, C.x + 1.3, C.z + 1.0, 0.7); p = THUMB; f = { eyes: 'happy', mouth: 'grin', brow: 'up' }; place(e2, C.x - 0.6, C.z + 0.9, 0.75); q = { ...CLIP(ts), armR: [2.6, 0.4, 0], elbowR: 0.3 }; g = { eyes: 'happy', mouth: Math.sin(ts * 3) > 0.4 ? 'open' : 'grin' }; }
     }
     if (f.eyes === 'open' && blink(t, 0.3)) f = { ...f, eyes: 'closed' }; if (g.eyes === 'open' && blink(t, 1.4)) g = { ...g, eyes: 'closed' };
     hero.pose(p); hero.setFace(f); e2.pose(q); e2.setFace(g);
@@ -326,16 +343,16 @@ export async function init(renderer, W, Hh, Q) {
       PU.gear.visible = !fl; PU.bow.visible = ts < T_CRATE && !(ts >= T_WIDE && false); PU.ribbon.visible = PU.bow.visible;
       const fa = fanAngle(ts); for (const e of PU.engines) e.userData.fan.rotation.y = fa;
       PU.engines[0].userData.setCut(ts > T_CUT - 0.02 && ts < T_THEN ? 1 : QS.get('cut') ? 1 : 0);
-      const pk = easeOutBack(seg(ts, T_EVERY, T_EVERY + 0.4), 2), pk3 = easeOutBack(seg(ts, T_EVERY + 0.25, T_EVERY + 0.65), 2);
-      plane2.visible = pk > 0.01 && !fl; plane2.scale.setScalar(Math.max(0.01, pk)); plane3.visible = pk3 > 0.01 && !fl; plane3.scale.setScalar(Math.max(0.01, pk3));
+      for (const [pp, t0] of [[plane2, POP2], [plane3, POP3], [plane4, POP4]]) { const k = easeOutBack(seg(ts, t0, t0 + 0.4), 2.2); pp.visible = k > 0.01 && !fl; pp.scale.setScalar(Math.max(0.01, k) * pp.userData.sc); }
+      for (const pp of [plane2, plane3, plane4]) { for (const pr of pp.userData.props) pr.rotation.x = ts * 25; for (const e of pp.userData.engines) e.userData.fan.rotation.y = ts * 3; }
       // splats
       const pop = (m, t0, on) => { const k = easeOutBack(seg(ts, t0, t0 + 0.14), 2.5); m.visible = on && k > 0.01; const s = m.userData.size * Math.max(0.01, k); m.scale.set(s, s, s); };
       pop(spNose, ts < T_WIDE ? T_H0 : T_H2, !fl && (ts < T_WIDE ? ts > T_H0 : ts > T_H2)); pop(spWing, T_H3, !fl && ts > T_H3); pop(spBird, T_H4, fl && ts > T_H4); spEng.visible = false;
-      pop(sp2, T_H5 + 0.04, !fl && ts > T_H5 + 0.04); pop(sp3, T_H5 + 0.08, !fl && ts > T_H5 + 0.08);
+      pop(sp2, T_H5 + 0.04, !fl && ts > T_H5 + 0.04); pop(sp3, T_H5 + 0.08, !fl && ts > T_H5 + 0.08); pop(sp4, T_H5 + 0.12, !fl && ts > T_H5 + 0.12);
       // ---- cannons ----
       for (const [name, c] of Object.entries(cans)) { const st = canPos(name, ts); c.visible = !!st.vis && !fl; if (!c.visible) continue; if (st.p) { c.position.copy(st.p); aimCannon(c, st.T); } c.userData.setCut(0); }
       canA.userData.setCut(ts > T_IN - 0.15 && ts < T_ENG ? 1 : 0, 1); canA.userData.needle.rotation.z = lerp(2.0, -1.6, smooth(seg(ts, T_STR - 0.3, 15.0))) * (ts > T_IN && ts < T_F1 + 0.1 ? 1 : 0) + (ts > T_IN && ts < T_F1 + 0.1 ? 0 : 2.0);
-      { const st = canPos('A', ts); ctrl.visible = !!st.vis && !fl; if (st.p) { ctrl.position.copy(ctrlOf(st.p, ts)); ctrl.rotation.y = ts < T_WIDE ? 0.99 : 0.3; } const press = [T_F0, T_F1, T_F2, T_F3, T_F5].some((x) => ts > x - 0.04 && ts < x + 0.25); ctrl.userData.button.scale.y = press ? 0.4 : 1; }
+      { const st = canPos('A', ts); ctrl.visible = !!st.vis && !fl; if (st.p) { ctrl.position.copy(ctrlOf(st.p, ts)); ctrl.rotation.y = ts < T_WIDE ? 0.99 : 0.3; } if (ts > T_THEN && ts < 24.6) { ctrl.position.copy(ctrlOf(A_NOSE)); const k = easeOutBack(seg(ts, 24.45, 24.6), 2); ctrl.visible = k > 0.01 && !fl; ctrl.scale.setScalar(Math.max(0.01, k)); } else ctrl.scale.setScalar(1); const press = [T_F0, T_F1, T_F2, T_F3, T_F5].some((x) => ts > x - 0.04 && ts < x + 0.25); ctrl.userData.button.scale.y = press ? 0.4 : 1; }
       crateK.visible = crateS.visible = crateS2.visible = !fl && ts > T_CRATE - 0.05 && ts < T_FIN || (!fl && ts > T_FIN);
       // ---- chickens ----
       SHOTS.forEach((S, i) => { const ch = chickens[i]; const c = cans[S.can]; ch.visible = false; if (!c.visible) return;
@@ -346,15 +363,19 @@ export async function init(renderer, W, Hh, Q) {
       // ---- people ----
       people_(t, ts);
       // chicken in the hero's hands / tossed into the hatch
-      if (ts > T_LIFT && ts < T_IN && !fl) { hero.group.updateMatrixWorld(true); hero.hands[0].getWorldPosition(tmp); hero.hands[1].getWorldPosition(tmp2); const hp = tmp.clone().add(tmp2).multiplyScalar(0.5).add(V3(0, 0.26, -0.06));
-        handChick.visible = true; handChick.rotation.set(0, 0.3, Math.PI * 0.5);
-        if (ts > T_TOSS) { canA.updateMatrixWorld(true); const hatch = canA.userData.gun.localToWorld(V3(1.1, 0.0, 0)); const u = seg(ts, T_TOSS, T_IN); handChick.position.copy(hp.lerp(hatch, easeIn(u) * 0.3 + u * 0.7)); handChick.position.y += Math.sin(u * Math.PI) * 1.1; handChick.rotation.set(u * 6, 0.3, Math.PI * 0.5 + u * 4); }
+      if (ts > T_LIFT && ts < T_IN && !fl) { hero.group.updateMatrixWorld(true); hero.hands[0].getWorldPosition(tmp); const hp = tmp.clone().add(V3(0, 0.36, 0));
+        handChick.visible = true; handChick.rotation.set(0, 0.3, -Math.PI * 0.5);
+        if (ts > T_TOSS) { canA.updateMatrixWorld(true); const hatch = canA.userData.gun.localToWorld(V3(1.1, 0.0, 0)); const u = seg(ts, T_TOSS, T_IN); handChick.position.copy(hp.lerp(hatch, easeIn(u) * 0.3 + u * 0.7)); handChick.position.y += Math.sin(u * Math.PI) * 1.1; handChick.rotation.set(u * 6, 0.3, -Math.PI * 0.5 + u * 4); }
         else { handChick.position.copy(hp); if (ts < T_LIFT + 0.2) handChick.position.y -= (1 - seg(ts, T_LIFT, T_LIFT + 0.2)) * 0.3; } }
       // ---- birds ----
       birds.forEach((b, i) => { b.visible = false;
         if (!fl && ts > T_BIRDS - 0.4 && ts < T_CRATE) { const u = seg(ts, T_BIRDS - 0.4, T_CRATE); b.visible = true; b.position.set(lerp(-14, 30, u) + (i % 3) * 1.6 - i * 0.6, 8.5 + Math.sin(i * 2.1) * 1.2 + Math.sin(ts * 3 + i) * 0.15, 3 + (i % 4) * 1.4); b.rotation.set(0, 0, 0); b.userData.flap(ts * 14 + i); }
       });
+      for (const F of FLOCK) if (F.sp) pop(F.sp, F.t, fl && ts > F.t);
       geese.forEach((b, i) => { b.visible = false;
+        if (i > 0) { const F = FLOCK[i - 1]; if (!fl || !F) return; const dur = 0.7, u = (ts - (F.t - dur)) / dur; if (u < -0.4 || u >= 1) return;
+          plane.updateMatrixWorld(true); const end = plane.localToWorld(F.p.clone()); const start = end.clone().add(V3(14, 0.8 * ((i % 3) - 1) + 0.6, (i % 2 ? 1.6 : -0.6))); b.visible = true; b.position.copy(start).lerp(end, Math.max(0, u)); b.position.y += Math.sin(ts * 9 + i) * 0.08;
+          b.rotation.set(0, Math.PI, 0); b.userData.flap(ts * 16 + i * 1.7); if (u > 0.8) b.rotation.z = (u - 0.8) * 3; return; }
         if (fl && ts > T_FLOCK - 0.3) { const ph = ts - T_FLOCK; const hit = i === 0; const start = V3(26 + i * 1.3, 6.6 + (i % 3 - 1) * 1.1 + (hit ? 0 : 0.9), 9.5 + (hit ? 0 : (i % 2 ? 1 : -1) * (1.2 + i * 0.5)));
           const end = hit ? NH.clone().add(V3(0.1, fy + 0.05, 0)) : start.clone().add(V3(-28, 0, -14 + (i % 2 ? 6 : -2))); const dur = hit ? T_H4 - T_FLOCK : 1.9; const u = ph / dur;
           if (u < 1 && ph > -0.3) { b.visible = true; b.position.copy(start).lerp(end, Math.max(0, u)); b.rotation.set(0, Math.PI, 0); b.userData.flap(ts * 16 + i); if (hit && u > 0.75) b.rotation.z = (u - 0.75) * 2; } } });
@@ -367,8 +388,8 @@ export async function init(renderer, W, Hh, Q) {
             const p = P.clone().addScaledVector(v, u); p.y -= 4.9 * u * u; if (p.y < 0.05) p.y = 0.05; if (u < 1.2) chunk(p, i + u * 9, (0.6 + hash(i * 7) * 0.8) * (1 - seg(u, 0.9, 1.2))); }
           for (let i = 0; i < 10 * pow; i++) { const a = i * 1.7; const p = P.clone().addScaledVector(N, 0.3 + u * (0.8 + hash(i) * 0.8)).addScaledVector(T1, Math.cos(a) * u * 1.2).addScaledVector(T2, Math.sin(a) * u * 1.0); put(p, (0.5 + u * 1.6) * (0.7 + hash(i * 3) * 0.6), 0xfff4ec, 0.9 * (1 - seg(u, 0.1, 1.2))); }
           for (let i = 0; i < feath_; i++) { const a = i * 2.1; const fall = Math.max(0, u - 0.2); const p = P.clone().addScaledVector(N, 0.4 + Math.min(u, 0.5) * 2.5).addScaledVector(T1, Math.cos(a) * (1 + hash(i)) * Math.min(u, 0.6) * 3).addScaledVector(T2, Math.sin(a) * Math.min(u, 0.6) * 2.4); p.y -= fall * 0.6; p.x += Math.sin(u * 5 + i) * 0.2; feath(p, i + u * 3, 1.2 + hash(i) * 0.8); } };
-        if (!fl) { splatFX(NH, NN, T_H0, 1.2, 25); splatFX(NH, NN, T_H2, 1, 12); splatFX(WH, V3(1, 0.2, 0).normalize(), T_H3, 1, 10); for (const [z, d] of [[0, 0], [P2Z, 0.04], [P3Z, 0.08]]) splatFX(NH.clone().setZ(z), NN, T_H5 + d, 0.7, 6); }
-        else splatFX(NH.clone().add(V3(0, fy, 0)), NN, T_H4, 1.0, 40);
+        if (!fl) { splatFX(NH, NN, T_H0, 1.2, 25); splatFX(NH, NN, T_H2, 1, 12); splatFX(WH, V3(1, 0.2, 0).normalize(), T_H3, 1, 10); for (const [sc, z, d] of [[1, 0, 0], [S2, P2Z, 0.04], [S3, P3Z, 0.08], [S4, P4Z, 0.12]]) splatFX(NHs(sc, z), NN, T_H5 + d, 0.7, 6); }
+        else { splatFX(NH.clone().add(V3(0, fy, 0)), NN, T_H4, 1.0, 40); plane.updateMatrixWorld(true); FLOCK.forEach((F) => splatFX(plane.localToWorld(F.p.clone()), F.n, F.t, 0.45, 14)); }
         // engine: chicken shredded → burst out the back + mist at the inlet
         if (!fl && ts > T_H1 && ts < T_H1 + 1.8) { const u = ts - T_H1; const back = V3(PL.EX - 2.0, PL.EY, PL.EZ);
           for (let i = 0; i < 34; i++) { const a = i * 2.39; const v = V3(-7 - hash(i) * 6, Math.sin(a) * 1.6 + 0.8, Math.cos(a) * 1.6); const p = back.clone().addScaledVector(v, u); p.y -= 4.9 * u * u; if (p.y < 0.05) p.y = 0.05; if (u < 1.3) chunk(p, i + u * 11, 0.45 + hash(i) * 0.6); }
@@ -395,7 +416,7 @@ export async function init(renderer, W, Hh, Q) {
       // clouds in flight
       if (fl) { for (const c of clouds) { const U = c.userData; const x = ((U.x - ts * 45) % 240 + 240) % 240 - 120; c.position.set(x, U.y, U.z); c.scale.setScalar(U.sc); } seaMat.uniforms.off.value = ts * 45; }
       // ---- lights follow ----
-      sun.target.position.set(fl ? 0 : 8, 0, 0); sun.position.set(-20 + sun.target.position.x, 40, 30);
+      sun.target.position.set(fl ? 0 : 8, 0, ts > T_FIN ? 8 : 0); sun.position.set(-20 + sun.target.position.x, 40, 30 + sun.target.position.z); { const e = ts > T_FIN ? 72 : 45; const sc = sun.shadow.camera; if (sc.right !== e) { Object.assign(sc, { left: -e, right: e, top: e, bottom: -e }); sc.updateProjectionMatrix(); } }
       // ---- grade ----
       grade.uniforms.time.value = t;
       grade.uniforms.tint.value.set(1.0 + (fl ? -0.02 : 0.01), 1.0, fl ? 1.04 : 0.99); grade.uniforms.sat.value = 1.12;
@@ -406,7 +427,7 @@ export async function init(renderer, W, Hh, Q) {
       cam.position.set(...cp1); cam.lookAt(...ct1); cam.fov = fov;
       if (!DBG) { const d = Math.hypot(cp1[0] - ct1[0], cp1[1] - ct1[1], cp1[2] - ct1[2]); const amp = 0.004 * d * (fl ? 2 : 1);
         cam.position.x += (Math.sin(t * 1.3) * 0.6 + Math.sin(t * 2.9 + 1) * 0.4) * amp; cam.position.y += (Math.sin(t * 1.7 + 2) * 0.6 + Math.sin(t * 3.3) * 0.4) * amp;
-        let pk = 0; for (const b of BEATS) if (t >= b && t < b + 0.8) pk = Math.max(pk, Math.exp(-(t - b) * 6) * (1 - Math.exp(-(t - b) * 40))); cam.fov = fov * (1 - 0.07 * pk);
+        let pk = 0; for (const b of BEATS) if (t >= b && t < b + 0.8) pk = Math.max(pk, Math.exp(-(t - b) * 6) * (1 - Math.exp(-(t - b) * 40))); cam.fov = fov * (1 - 0.11 * pk);
         cam.rotateZ(Math.sin(t * 0.9) * 0.01 + Math.sin(t * 0.37 + 1) * 0.008 + (fl ? Math.sin(t * 0.8) * 0.02 : 0)); }
       if (DBG) { cam.position.set(DBG[0], DBG[1], DBG[2]); cam.lookAt(DBG[3], DBG[4], DBG[5]); cam.fov = DBG[6] || 40; }
       cam.updateProjectionMatrix(); sky.position.copy(cam.position);
@@ -421,7 +442,7 @@ export async function init(renderer, W, Hh, Q) {
       blur.enabled = !DBG && ve > 0.0015; blur.uniforms.vel.value.copy(vel).multiplyScalar(-1.2);
       if (QS.get('noshadow')) sun.castShadow = false; if (QS.get('nobloom')) bloom.enabled = false;
       composer.render();
-      hud.draw(t, cam, { ts, hero, e2, plane, NH: NH.clone().add(V3(0, fy, 0)), WH, FH, canA, canB, chickens, handChick, fl, birds, geese, plane2, plane3 });
+      hud.draw(t, cam, { ts, hero, e2, plane, NH: NH.clone().add(V3(0, fy, 0)), WH, FH, canA, canB, chickens, handChick, fl, birds, geese, plane2, plane3, plane4 });
     },
   };
 

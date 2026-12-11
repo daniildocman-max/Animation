@@ -104,10 +104,9 @@ export function makePlane(o = {}) {
     const w = planform([[wingLE(1.1), 1.1], [wingLE(10), 10], [wingTE(10) + 0.4, 10], [wingTE(1.1), 1.1]].map(([x, z]) => [x, z * s]), 0.12, 0.09);
     const dih = new THREE.Matrix4().makeRotationX(-s * 0.07); w.applyMatrix4(dih); w.translate(0, FY - 0.7 + 1.1 * 0.07 - 0.08, 0); wingGeos.push(w);
     // winglet
-    const wl = planform([[wingTE(10) + 0.5, 0], [wingTE(10) - 0.35, 0], [wingTE(10) - 0.6, 1.4], [wingTE(10), 1.4]], 0.07, 0.04); wl.rotateX(-Math.PI / 2); wl.rotateX(s * 0.15); wl.translate(0, wingY(10) + 0.05, 10 * s); wingGeos.push(wl);
-    const hs = planform([[-7.2, 0.6], [-9.3, 4.2], [-10.2, 4.2], [-9.9, 0.6]].map(([x, z]) => [x, z * s]), 0.08, 0.06); hs.applyMatrix4(new THREE.Matrix4().makeRotationX(-s * 0.1)); hs.translate(0, FY + 0.55, 0); wingGeos.push(hs);
+    const wl = planform([[wingLE(10) - 0.12, 0], [wingTE(10) + 0.48, 0], [wingTE(10) + 0.42, 1.25], [wingTE(10) + 0.95, 1.25]], 0.07, 0.04); wl.rotateX(-Math.PI / 2); wl.rotateX(s * 0.15); wl.translate(0, wingY(10) + 0.05, 10 * s); wingGeos.push(wl);
+    const hs = planform([[-7.2, 0.6], [-9.3, 4.2], [-10.2, 4.2], [-9.9, 0.6]].map(([x, z]) => [x, z * s]), 0.08, 0.06); hs.applyMatrix4(new THREE.Matrix4().makeRotationX(-s * 0.1)); if (o.ttail) { hs.scale(0.85, 1, 0.85); hs.translate(-2.0, FY + 0.95 + 4.45, 0); } else hs.translate(0, FY + 0.55, 0); wingGeos.push(hs);
     // flap track fairings
-    for (const z of [3.0, 6.0]) { const f = new THREE.CapsuleGeometry(0.09, 1.0, 4, 8); f.rotateZ(Math.PI / 2); f.scale(1, 1.3, 1); f.translate(wingTE(z) + 0.2, wingY(z) - 0.17, z * s); greyGeos.push(f); }
   }
   const fin = planform([[-6.6, 0], [-9.4, 4.6], [-10.7, 4.6], [-10.2, 0]], 0.18, 0.08); fin.rotateX(-Math.PI / 2); fin.translate(0, FY + 0.9, -0.09);
   const wings = new THREE.Mesh(mergeGeometries(wingGeos), white); g.add(wings); const finM = new THREE.Mesh(fin, accent); g.add(finM);
@@ -116,8 +115,24 @@ export function makePlane(o = {}) {
   // fin logo decals
   const lt = logoTex(o); for (const s of [1, -1]) { const d = new THREE.Mesh(new THREE.CircleGeometry(1.05, 40), new THREE.MeshStandardMaterial({ map: lt, transparent: true, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -2 })); d.position.set(-9.4, FY + 3.2, s * 0.22); d.rotation.y = s > 0 ? 0 : Math.PI; g.add(d); }
   // engines
-  const engines = []; for (const s of [1, -1]) { const e = makeEngine(o, s > 0); e.position.set(PL.EX, PL.EY, s * PL.EZ); g.add(e); engines.push(e);
-    const py = new THREE.Mesh(RB(2.3, 0.85, 0.22, 0.08), white); py.position.set(PL.EX - 0.2, PL.EY + 1.08, s * PL.EZ); py.rotation.z = 0.12; g.add(py); }
+  const engines = [], props = []; const type = o.type || 'liner';
+  const wingEngine = (z, sc = 1) => { for (const s of [1, -1]) { const dx = wingLE(z) - wingLE(PL.EZ), dy = wingY(z) - wingY(PL.EZ); const e = makeEngine(o, s > 0); e.scale.setScalar(sc); e.position.set(PL.EX + dx, PL.EY + dy + (1 - sc) * 1.0, s * z); g.add(e); engines.push(e);
+    const e0 = e.position.y + 0.72 * sc, wy = wingY(z) + 0.02; const py = new THREE.Mesh(RB(1.9 * sc, wy - e0, 0.2, 0.06), white); py.position.set(PL.EX + 0.15 * sc + dx, (e0 + wy) / 2, s * z); g.add(py); } };
+  if (type === 'liner' || type === 'jumbo') wingEngine(PL.EZ);
+  if (type === 'jumbo') { wingEngine(7.4, 0.9);
+    // upper-deck hump
+    const hump = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 20), bodyM.clone()); hump.material.map = null; hump.material.color.set(0xf6f7f9); hump.scale.set(6.4, 1.35, R * 0.8); hump.position.set(4.2, FY + R * 0.6, 0); g.add(hump);
+    for (const s2 of [1, -1]) for (let i = 0; i < 9; i++) { const w = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.06, 4, 8), sm(0x2a3442, { roughness: 0.2 })); w.rotation.x = Math.PI / 2; w.position.set(0.9 + i * 0.6, FY + R * 0.6 + 0.85, s2 * R * 0.62); g.add(w); }}
+  if (type === 'prop') { // turboprops on the wing: nacelle + 6-blade propeller
+    const bladeM = sm(0x2a2d33, { roughness: 0.5 }); const tipM = sm(0xffd21f);
+    for (const s of [1, -1]) for (const z of [3.6]) { const x0 = wingLE(z), y0 = wingY(z);
+      const nac = new THREE.Mesh(new THREE.CapsuleGeometry(0.42, 2.6, 8, 20), white); nac.rotation.z = Math.PI / 2; nac.position.set(x0 - 0.3, y0 - 0.05, s * z); g.add(nac);
+      const prop = new THREE.Group(); prop.position.set(x0 + 1.25, y0 - 0.05, s * z); g.add(prop); props.push(prop);
+      const sp = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.6, 20), accent); sp.rotation.z = -Math.PI / 2; sp.position.x = 0.25; prop.add(sp);
+      for (let i = 0; i < 6; i++) { const b = new THREE.Group(); b.rotation.x = i / 6 * Math.PI * 2; prop.add(b); const bl = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.55, 0.2), bladeM); bl.position.y = 0.85; bl.rotation.y = 0.5; b.add(bl); const tp = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.18, 0.21), tipM); tp.position.y = 1.55; tp.rotation.y = 0.5; b.add(tp); } } }
+  if (type === 'bizjet') { // two engines on the rear fuselage
+    for (const s of [1, -1]) { const x = -5.6; const r = fusR(x), yc = FY + fusC(x) + 0.35; const e = makeEngine(o, s > 0); e.scale.setScalar(0.8); e.position.set(x - 0.2, yc, s * (r + 0.88)); g.add(e); engines.push(e);
+      const py = new THREE.Mesh(RB(1.4, 0.18, 0.9, 0.06), white); py.position.set(x - 0.4, yc, s * (r + 0.3)); g.add(py); } }
   // landing gear
   const gear = new THREE.Group(); g.add(gear); const tyre = sm(0x1c1c1e, { roughness: 0.85 }), strut = metal(0xbfc5cc, 0.3), hubM = sm(0x8a9098);
   const wheel = (x, z, r = 0.42, w = 0.3) => { const t = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 22), tyre); t.rotation.x = Math.PI / 2; t.position.set(x, r, z); gear.add(t); const h = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.5, r * 0.5, w + 0.02, 16), hubM); h.rotation.x = Math.PI / 2; h.position.set(x, r, z); gear.add(h); };
@@ -132,7 +147,7 @@ export function makePlane(o = {}) {
   const ribbon = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.055, R * 1.055, 0.3, 48, 1, true), sm(0xe8202a, { roughness: 0.45, side: THREE.DoubleSide })); ribbon.rotation.z = Math.PI / 2; ribbon.position.set(2.0, FY, 0); g.add(ribbon);
   { const p = ribbon.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setX(i, x * 1.05); } p.needsUpdate = true; ribbon.geometry.computeVertexNormals(); }
   shadowAll(g); for (const e of engines) e.userData.disk.castShadow = false;
-  g.userData = { engines, gear, bow, ribbon, fus, wings, bodyM };
+  g.userData = { engines, props, gear, bow, ribbon, fus, wings, bodyM };
   return g;
 }
 

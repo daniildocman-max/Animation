@@ -96,9 +96,9 @@ export class PlaneHUD extends HUDBase {
     { const k = win(30.9, 31.3); if (k > 0) this.tag('✓ ЛЕТИМ ДАЛЬШЕ', k, '#111', '#7ed957', 380, 200); }
     // ---- finale ----
     { const k = win(31.9, 33.35); if (k > 0) { this.title('КАЖДЫЙ', Hh * 0.1, k, 96, '#ffffff'); this.title('ПРОИЗВОДИТЕЛЬ', Hh * 0.1 + 100 * s, clamp(k * 2.5 - 0.4) / 2.5 * 2.5, 86, '#ffd21f'); } }
-    if (t > 32.0 && t < 33.35) for (const [p, t0] of [[c.plane, 32.0], [c.plane2, 32.15], [c.plane3, 32.3]]) { const [x, y] = P(p.localToWorld(V(-9.5, 8.6, 0))); this.callout(p === c.plane ? 'ДОКАВИА' : p === c.plane2 ? 'АЭРОКОТ' : 'ПОЛЁТ-М', x, y, x, y - 60 * s, win(t0, 33.35), { size: 34, dot: false }); }
+    for (const [p, t0, t1, nm] of [[c.plane2, 31.9, 32.45, 'АЭРОКОТ · 4 ДВИГАТЕЛЯ'], [c.plane3, 32.6, 33.1, 'ПОЛЁТ-М · ВИНТЫ'], [c.plane4, 33.15, 33.75, 'НЕБОЛЁТ · БИЗНЕС-ДЖЕТ']]) if (t > t0 && t < t1) { const [x, y] = P(p.localToWorld(V(-9.5, 8.6, 0))); this.callout(nm, x, y, x, y - 60 * s, win(t0, t1), { size: 36, dot: false }); }
     { const k = win(33.4, 34.3); if (k > 0) this.stamp('ОБЯЗАН!', k, '#e8302a', 0.14, 110, -0.1); }
-    if (t > 34.36 && t < 34.95) for (const z of [0, -31, 31]) { const [x, y] = P(V(c.NH.x, c.NH.y, z)); this.burst(x, y, 110 * s, seg(t, 34.36, 34.95), '#ffd21f', 'ШМЯК!'); }
+    if (t > 34.36 && t < 34.95) for (const [sc, z] of [[1, 0], [1.2, -34], [0.78, 28], [0.62, 50]]) { const [x, y] = P(V(c.NH.x * sc, c.NH.y * sc, z)); this.burst(x, y, 110 * s, seg(t, 34.36, 34.95), '#ffd21f', 'ШМЯК!'); }
     { const k = win(35.0, 37.2); if (k > 0) this.stamp('ТЕСТ ПРОЙДЕН!', k, '#2a9a3a', 0.14, 100, -0.08); }
     if (t > 35.6) { const [x, y] = Hd(c.hero, 0.2); this.star(x + 80 * s, y - 10 * s, 30 * s * Math.abs(Math.sin((t - 35.6) * 3)), '#ffffff'); }
     this.subtitles(t); this.end();
