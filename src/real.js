@@ -70,8 +70,7 @@ export const RealGrade = {
       c = mix(c, flashCol, flash); c = mix(c, vec3(0.0), fade); gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0); }`,
 };
 
-// ---------------- whip / cloud transitions — ТОЛЬКО если пользователь прямо попросит быстрый динамичный монтаж
-// (по умолчанию стиль 3 плавный: smoothCamera + makeDissolve ниже) (docs/reference_style3_5_videos.md §2) ----------------
+// ---------------- motion blur для перелётов (keyCamera → vel) и облачная вспышка (cloud — только по прямой просьбе) ----------------
 // vel — направленный motion-blur (доля кадра), white — пересвет к белому, cloud 0..1 — белая «облачная» вспышка
 export const WhipShader = {
   uniforms: { tDiffuse: { value: null }, vel: { value: new THREE.Vector2() }, white: { value: 0 }, cloud: { value: 0 }, time: { value: 0 }, aspect: { value: 0.5625 } },
@@ -89,7 +88,41 @@ export const WhipShader = {
 };
 
 
-// ---------------- ПЛАВНАЯ КАМЕРА (стиль 3, основной режим — docs/reference_style3_5_videos.md §0) ----------------
+
+// ---------------- КАМЕРА КАК В СТИЛЕ 1 (основной вариант для стиля 3 — docs/reference_style3_5_videos.md §0) ----------------
+// Один непрерывный мир без склеек. Ключи как в историях стиля 1 (`CK` в fridge.js/mine.js):
+//   [t, pos, target, fov]          — плавный проезд/наезд к этой точке (smootherstep: мягкий старт и остановка)
+//   [t, pos, target, fov, 'whip']  — быстрый перелёт к этой точке (easeInOutCubic) с motion blur по ходу движения
+// pos/target — [x,y,z] или функция (t) => [x,y,z] (вести идущего героя). Между перелётами — удержание или медленный наезд.
+//   const camAt = keyCamera(CK, { beats: [T_HIT] });               // beats — лёгкие наезды-толчки на ключевых словах/ударах
+//   const blur = new ShaderPass(WhipShader); composer.addPass(blur);  // после bloom, до OutputPass
+//   в render(t): camAt(t, cam, blur);                              // ставит камеру, крен-«дыхание» и motion blur
+export function keyCamera(CK, { beats = [], breathe = true, blurK = 1.2 } = {}) {
+  const val = (v, t) => (typeof v === 'function' ? v(t) : v);
+  const whipK = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
+  const sm = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * x * (x * (x * 6 - 15) + 10); };
+  const at = (t) => { if (t <= CK[0][0]) return [val(CK[0][1], t), val(CK[0][2], t), CK[0][3]];
+    for (let i = 0; i < CK.length - 1; i++) { const a = CK[i], b = CK[i + 1];
+      if (t <= b[0]) { const u = (t - a[0]) / (b[0] - a[0]); const k = b[4] === 'whip' ? whipK(u) : sm(u); const pa = val(a[1], t), pb = val(b[1], t), ta = val(a[2], t), tb = val(b[2], t);
+        return [pa.map((v, j) => v + (pb[j] - v) * k), ta.map((v, j) => v + (tb[j] - v) * k), a[3] + (b[3] - a[3]) * k]; } }
+    const L = CK[CK.length - 1]; return [val(L[1], t), val(L[2], t), L[3]]; };
+  const prev = new THREE.PerspectiveCamera(), fp = new THREE.Vector3(), A = new THREE.Vector3(), Bv = new THREE.Vector3();
+  const place = (c, t, p, tg, fov) => { c.position.set(...p); c.up.set(0, 1, 0); c.lookAt(...tg); let pk = 0; for (const bt of beats) if (t >= bt && t < bt + 0.8) pk = Math.max(pk, Math.exp(-(t - bt) * 6) * (1 - Math.exp(-(t - bt) * 40)));
+    c.fov = fov * (1 - 0.085 * pk); if (breathe) c.rotateZ(Math.sin(t * 0.9) * 0.012 + Math.sin(t * 0.37 + 1) * 0.01); c.updateProjectionMatrix(); c.updateMatrixWorld(); };
+  const f = (t, cam, blur) => {
+    const [p, tg, fov] = at(t); place(cam, t, p, tg, fov);
+    if (blur) { const [p0, t0, fov0] = at(t - 1 / 30); prev.aspect = cam.aspect; place(prev, t - 1 / 30, p0, t0, fov0);
+      fp.set(...tg); A.copy(fp).project(cam); Bv.copy(fp).project(prev); const vel = new THREE.Vector2((Bv.x - A.x) * 0.5, (Bv.y - A.y) * 0.5);
+      if (vel.length() > 0.08) vel.setLength(0.08); if (Math.hypot(p[0] - p0[0], p[1] - p0[1], p[2] - p0[2]) > 3) vel.set(0, 0);
+      // размытие только на быстрых движениях (перелёты): медленные проезды и стоящие планы остаются резкими
+      const vl = vel.length(), ve = Math.max(0, vl - 0.012); if (vl > 0) vel.multiplyScalar(ve / vl);
+      blur.enabled = ve > 0.0015; blur.uniforms.vel.value.copy(vel).multiplyScalar(-blurK); if (blur.uniforms.white) blur.uniforms.white.value = 0; if (blur.uniforms.cloud) blur.uniforms.cloud.value = 0; }
+    return { pos: p, target: tg, fov };
+  };
+  f.at = at; return f;
+}
+
+// ---------------- ПЛАВНАЯ КАМЕРА-СПЛАЙН (альтернатива: длинные пролёты без перелётов; см. §0) ----------------
 // smoothCamera(keys) — пролёт камеры через ключевые точки по гладкой траектории: скорость меняется без рывков
 // (кубический сплайн Эрмита с касательными Катмулла–Рома по времени), в первой и последней точке — мягкий старт и остановка.
 // Ключ: { t, pos: [x,y,z], target: [x,y,z], fov, roll (рад), hold: true — камера плавно замирает в этой точке }.
