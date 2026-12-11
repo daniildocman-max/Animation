@@ -1,6 +1,7 @@
-// Тестовая сцена «Стиль 3» по правилам docs/reference_style3_5_videos.md:
-// полностью 3D-мир до горизонта, план каждые 1–2 с, камера всегда в движении, свип-переходы с motion-blur,
-// прямая склейка в момент удара, физичный разлёт досок с пылью, удержание поз, белая вспышка-облако, субтитры-поп, плашка-сноска.
+// Эталон «Стиль 3» — ПЛАВНЫЙ режим (docs/reference_style3_5_videos.md §0, основной по умолчанию):
+// длинные планы, один непрерывный пролёт камеры smoothCamera() без рывков скорости, смена плана — мягкое растворение
+// makeDissolve(), без свипов, вспышек и тряски. Мир до горизонта, физичный разлёт досок с пылью, удержание поз, субтитры, плашки.
+// Быстрый вариант (по просьбе пользователя) — style3_demo_fast.js.
 // Рендер: node render.js video --story stories/style3_demo --from 0 --to 10.5 --w 1080 --h 1920 --out renders/style3_demo.mp4
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -13,7 +14,7 @@ import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import { clamp, lerp, seg, smooth, smoother, easeIn, easeOut, rng, canvasTex } from '../lib.js';
 import { walkPose, mixPose } from '../char3d.js';
 import { HUDBase } from '../hud2d.js';
-import { realEnv, pbr, realReady, loadRealHero, makeRealTree, realHouse, RealGrade, WhipShader } from '../real.js';
+import { realEnv, pbr, realReady, loadRealHero, makeRealTree, realHouse, RealGrade, smoothCamera, makeDissolve } from '../real.js';
 import { makeHouse } from './tornado_models.js';
 
 export const DURATION = 10.5;
@@ -21,15 +22,13 @@ const QS = new URLSearchParams(location.search);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // ---------------- timeline ----------------
-const T_STOP = 4.0, T_WIND = 4.55, T_KICK = 5.05, T_HIT = 5.15, T_DOWN = 5.75, T_FLASH = 8.45;
+const T_STOP = 4.0, T_WIND = 4.55, T_KICK = 5.05, T_HIT = 5.15, T_DOWN = 5.75, T_DIS = 9.0, DIS = 0.8; // T_DIS — середина растворения в финальный план
 // subtitles: one word, key words yellow
 const WORDS = [[0.15, 'Тест'], [0.55, 'стиля'], [0.95, 'три:'], [1.75, 'живая'], [2.3, 'камера'], [3.35, 'плашки'], [4.45, 'удар'], [5.15, 'БАХ!'], [5.9, 'обломки'], [7.05, 'весь'], [7.45, 'мир'], [7.85, '3D'], [8.75, 'без'], [9.2, 'границ']];
 const KEY = new Set(['три:', 'камера', 'удар', 'БАХ!', '3D', 'границ']);
 
 // ---------------- shots (pos, target, fov over eased progress u) ----------------
 const L3 = (a, b, u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)];
-// whips: camera turns in screen direction d at time T (out 0.12 s, in 0.2 s)
-const WHIPS = [{ T: 1.7, d: [1, 0] }, { T: 3.3, d: [0, -1] }, { T: 7.0, d: [0, 1] }];
 
 export async function init(renderer, W, H) {
   const scene = new THREE.Scene();
@@ -139,29 +138,19 @@ export async function init(renderer, W, H) {
   const placeHero = (t) => { heroPos.set(0, 0, heroZ(t)); if (t >= T_DOWN + 0.5) heroPos.z += 0.0; hero.group.position.copy(heroPos); hero.group.rotation.y = Math.PI + smoother(seg(t, 7.15, 7.85)) * Math.PI; hero.pose(poseAt(t));
     hero.setFace({ mouth: t > T_WIND && t < T_DOWN ? 'scream' : t > 7.0 ? 'open' : 'flat' }); };
 
-  // ---------- camera: one function per shot (u = 0..1 progress) ----------
-  const headY = 1.6;
-  const SHOTS = [
-    { t0: 0, t1: 1.7, f: (u, t) => ({ p: L3([10, 13, HZ0 + 14], [6.5, 7.0, HZ0 + 7.5], easeOut(u)), tg: L3([0, 0.5, HZ0 - 3], [0, 1.0, heroZ(t) - 1.5], u), fov: lerp(48, 44, u) }) },
-    { t0: 1.7, t1: 3.3, f: (u, t) => { const hz = heroZ(t - 0.12); return { p: [3.0, 1.35, hz - 0.6 + u * 0.4], tg: [0, 1.25, heroZ(t) - 0.4], fov: lerp(42, 38, u) }; } },
-    { t0: 3.3, t1: 4.45, f: (u) => ({ p: L3([2.1, 0.28, HZ1 + 3.1], [1.6, 0.3, HZ1 + 2.3], easeOut(u)), tg: [0.1, 1.45, ZF - 0.2], fov: lerp(52, 47, u), roll: -0.05 }) },
-    { t0: 4.45, t1: T_HIT, f: (u) => ({ p: L3([2.6, 0.75, HZ1 - 0.2], [2.3, 0.72, HZ1 - 0.1], u), tg: [0, 0.85, HZ1 - 0.45], fov: lerp(50, 46, u), roll: 0.03 }) },
-    { t0: T_HIT, t1: 7.0, f: (u) => ({ p: L3([0.95, 0.62, -ZF + 0.25], [0.75, 0.66, -ZF + 0.45], easeOut(u)), tg: [0.0, 0.95, ZF + 0.8], fov: 60, roll: -0.05 + u * 0.03 }) },
-    { t0: 7.0, t1: T_FLASH, f: (u) => { const a = 0.4 + u * 0.35; return { p: [Math.sin(a) * 5.5, lerp(10.5, 9.0, u), ZF + 2.0 + Math.cos(a) * 5.5], tg: [0, 0, ZF + 0.6], fov: lerp(46, 42, u), roll: u * 0.06 }; } },
-    { t0: T_FLASH, t1: 10.6, f: (u) => ({ p: L3([0.75, 0.22, HZ1 + 1.25], [0.55, 0.24, HZ1 + 0.95], easeOut(u)), tg: [-0.1, 1.75, HZ1 - 0.6], fov: lerp(58, 54, u), roll: lerp(0.1, 0.04, u) }) },
-  ];
-  const shotAt = (t) => SHOTS.find((s) => t >= s.t0 && t < s.t1) || SHOTS[SHOTS.length - 1];
-  const whipAt = (t) => { for (const w of WHIPS) { const x = t - w.T; if (x >= -0.12 && x < 0) { const k = (x + 0.12) / 0.12; return { w, a: easeIn(k) * 0.75, spd: 0.75 * 3 * k * k / 0.12 }; }
-      if (x >= 0 && x < 0.2) { const k = x / 0.2; return { w, a: -(1 - easeOut(k)) * 0.75, spd: 0.75 * 3 * (1 - k) * (1 - k) / 0.2 }; } } return null; };
-  const setCam = (t) => { const s = shotAt(t); const u = (t - s.t0) / (s.t1 - s.t0); const c = s.f(u, t);
-    // slow drift so the camera is never static
-    const dr = 0.012 * Math.hypot(c.p[0] - c.tg[0], c.p[1] - c.tg[1], c.p[2] - c.tg[2]);
-    cam.position.set(c.p[0] + Math.sin(t * 1.1) * dr, c.p[1] + Math.sin(t * 1.5 + 1) * dr * 0.7, c.p[2]); cam.up.set(0, 1, 0); cam.lookAt(...c.tg); cam.fov = c.fov; cam.rotateZ(c.roll || 0);
-    // impact shake (decays in ~0.4 s)
-    const ks = t > T_HIT ? Math.exp(-(t - T_HIT) * 9) : 0; if (ks > 0.01) { cam.rotateX(Math.sin(t * 71) * 0.03 * ks); cam.rotateY(Math.sin(t * 53 + 1) * 0.03 * ks); }
-    const wh = whipAt(t); let vel = [0, 0], white = 0;
-    if (wh) { const [dx, dy] = wh.w.d; cam.rotateY(-dx * wh.a); cam.rotateX(dy * wh.a); const m = Math.min(0.22, wh.spd / 30 / THREE.MathUtils.degToRad(c.fov) * 0.9); vel = [dx * m, dy * m * (W / H)]; white = 0.4 * Math.max(0, 1 - Math.abs(t - wh.w.T) / 0.09); }
-    cam.updateProjectionMatrix(); return { vel, white, ks }; };
+  // ---------- camera: плавный пролёт (один непрерывный план) + финальный план после растворения ----------
+  const flight = smoothCamera([
+    { t: 0.0, pos: [1.2, 9, HZ0 + 13], target: (t) => [0, 1.0, heroZ(t) - 1], fov: 46 },               // с высоты над тропинкой к герою
+    { t: 2.4, pos: (t) => [2.6, 1.9, heroZ(t) + 3.4], target: (t) => [0, 1.2, heroZ(t) - 0.4], fov: 40 },  // ведём идущего героя
+    { t: 4.3, pos: [2.5, 1.5, HZ1 + 2.6], target: [0, 1.15, HZ1 - 0.5], fov: 40 },                       // герой у двери
+    { t: 5.5, pos: [2.0, 1.15, HZ1 + 1.7], target: [0, 0.95, ZF], fov: 44 },                             // медленно подходим к удару
+    { t: 6.8, pos: [2.4, 2.6, ZF + 3.2], target: [0, 0.5, ZF - 0.3], fov: 46 },                          // поднимаемся, смотрим в проём на обломки
+    { t: 9.6, pos: [1.6, 8.5, ZF + 3.6], target: [0, 0.2, ZF + 0.6], fov: 44 },                          // над крышей
+  ]);
+  const finale = smoothCamera([
+    { t: T_DIS - DIS / 2, pos: [0.85, 0.24, HZ1 + 1.35], target: [-0.1, 1.7, HZ1 - 0.6], fov: 58, roll: 0.08 },
+    { t: DURATION, pos: [0.55, 0.26, HZ1 + 0.95], target: [-0.1, 1.75, HZ1 - 0.6], fov: 54, roll: 0.04 },
+  ]);
 
   // ---------- post ----------
   const rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4 });
@@ -171,7 +160,6 @@ export async function init(renderer, W, H) {
     const aoRender = ao.render.bind(ao); const hid = []; ao.render = (...a) => { scene.traverse((o) => { if (o.visible && (o.isSprite || (o.material && o.material.transparent))) { o.visible = false; hid.push(o); } }); aoRender(...a); for (const o of hid) o.visible = true; hid.length = 0; }; }
   const bokeh = QS.get('nodof') ? null : new BokehPass(scene, cam, { focus: 3, aperture: 0.0003, maxblur: 0.008 }); if (bokeh) composer.addPass(bokeh);
   const bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 0.2, 0.5, 0.9); composer.addPass(bloom);
-  const whip = new ShaderPass(WhipShader); whip.uniforms.aspect.value = W / H; composer.addPass(whip);
   composer.addPass(new OutputPass());
   const grade = new ShaderPass(RealGrade); grade.uniforms.res.value.set(W, H); grade.uniforms.sat.value = 1.04; grade.uniforms.contrast.value = 1.05; composer.addPass(grade);
 
@@ -182,25 +170,23 @@ export async function init(renderer, W, H) {
     draw(t) { this.begin(); this.subtitles(t);
       const P = (v) => this.proj(v, cam);
       if (t > 3.45 && t < 4.45) { const [x, y] = P(V(0.32, 1.05, ZF + 0.08)); this.plaque('ЗАПЕРТО', x, y, x - 170 * this.s, y - 300 * this.s, seg(t, 3.45, 3.75) * (1 - seg(t, 4.3, 4.45))); }
-      if (t > 7.15 && t < T_FLASH) { const [x, y] = P(V(0, 0.9, heroZ(t))); this.ringWaves(x, y, t, seg(t, 7.15, 7.4) * (1 - seg(t, T_FLASH - 0.2, T_FLASH))); const [ax, ay] = P(V(0, 0.05, -0.2)); this.plaque('8 ОБЛОМКОВ', ax, ay, ax + 150 * this.s, ay - 360 * this.s, seg(t, 7.4, 7.75)); }
+      if (t > 7.15 && t < T_DIS - DIS / 2) { const [x, y] = P(V(0, 0.9, heroZ(t))); this.ringWaves(x, y, t, seg(t, 7.15, 7.5) * (1 - seg(t, T_DIS - DIS / 2 - 0.4, T_DIS - DIS / 2))); const [ax, ay] = P(V(0, 0.05, -0.2)); this.plaque('8 ОБЛОМКОВ', ax, ay, ax + 150 * this.s, ay - 360 * this.s, seg(t, 7.4, 7.8) * (1 - seg(t, T_DIS - DIS / 2 - 0.3, T_DIS - DIS / 2))); }
       this.end(); }
   }
   const hud = new DemoHUD();
+  const dissolve = makeDissolve(renderer, composer, W, H);
   await realReady();
 
   return {
     render(t) {
       placeHero(t); placeDoor(t); placeDust(t);
       sun.target.position.set(0, 0, 2); sun.position.set(-6, 10, 11);
-      const fx = setCam(t);
-      // interior shot: the doorway light dominates, ambient sky light drops
-      const inside = t >= T_HIT && t < 7.0; scene.environmentIntensity = inside ? 0.45 : 1.0;
-      // white cloud flash
-      const cf = t < T_FLASH ? smooth(seg(t, T_FLASH - 0.15, T_FLASH - 0.03)) : 1 - smooth(seg(t, T_FLASH + 0.05, T_FLASH + 0.2));
-      whip.uniforms.cloud.value = cf; whip.uniforms.time.value = t; whip.uniforms.vel.value.set(...fx.vel); whip.uniforms.white.value = fx.white;
-      grade.uniforms.time.value = t; grade.uniforms.flash.value = t > T_HIT && t < T_HIT + 0.1 ? 0.25 * (1 - (t - T_HIT) / 0.1) : 0;
-      if (bokeh) { hero.group.updateMatrixWorld(true); const hp = new THREE.Vector3(0, 0.3, 0); hero.head.localToWorld(hp); const d = cam.position.distanceTo(hp); bokeh.uniforms.focus.value = d; bokeh.uniforms.aperture.value = d < 2.5 ? 0.0006 : 0.0003; }
-      composer.render(); hud.draw(t);
+      scene.environmentIntensity = 1.0;
+      grade.uniforms.time.value = t;
+      const focus = () => { if (!bokeh) return; hero.group.updateMatrixWorld(true); const hp = new THREE.Vector3(0, 0.3, 0); hero.head.localToWorld(hp); const d = cam.position.distanceTo(hp); bokeh.uniforms.focus.value = d; bokeh.uniforms.aperture.value = d < 2.5 ? 0.0006 : 0.0003; };
+      const k = smooth(seg(t, T_DIS - DIS / 2, T_DIS + DIS / 2));
+      dissolve(k, () => { flight(t, cam); focus(); }, () => { finale(t, cam); focus(); });
+      hud.draw(t);
     },
   };
 }
