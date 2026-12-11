@@ -350,6 +350,13 @@ node render.js video --story stories/lift --to 43.5 --w 1080 --h 1920 --q final 
 **Готовые реалистичные персонажи (роли в `cast.js`):** `hero` (Remy), `man`, `blonde`, `hoodie`, `businesswoman`, `builder`, `woman`,
 `woman2`, `guy`, `prisoner`, `businessman`, `swat`, `teen`, `soldier2` — у всех Idle, Walk, Run, Terrified, Stab.
 Превью — `docs/models_preview/mixamo_characters.jpg`.
+**Перекраска одежды (чтобы массовка не повторялась):** `castMember('soldier2', { outfit: { uniform: '#2f3b55' } })` или
+`p.repaint({ uniform: '#5a4a32' })`; число вместо цвета — случайный цвет из `OUTFIT_PALETTE` по зерну (детерминированно):
+`outfit: { suit: i }`. Кожа и лицо не меняются, складки и тени ткани сохраняются. Зоны по моделям (`OUTFIT_ZONES` в `src/characters.js`,
+список у загруженного — `p.userData.outfitZones`): hero `top/bottom/shoes`, man `top/bottom`, blonde `top/bottom`, hoodie `hoodie`,
+businesswoman `suit`, builder `vest`, woman `shirt`, woman2 `jeans`, guy `outfit`, prisoner `suit`, businessman `suit`, swat `uniform`,
+teen `shirt/shorts`, soldier2 `uniform`. Превью — `docs/models_preview/outfits.jpg`, `docs/models_preview/outfits_army.jpg`
+(`node render.js stills --story stories/outfit_test --times 0 --w 2400 --h 1000 [--extra army=1 | --extra seed=5]`).
 **Библиотека из 192 анимаций Mixamo** (бег, крадётся, ползёт, плывёт, лезет по стене, прыжки, падения, удары, эмоции, разговор,
 сидя/лёжа, оружие…) — `src/assets/characters/anims/mixamo_anims.glb`, работает на **всех** этих персонажах: `hero.anim('SneakWalk2', t)`.
 Полный список с длительностями — **`docs/mixamo_animations.md`**. Пополнить: скачать FBX с Mixamo (лучше *Without Skin*) и пересобрать

@@ -53,8 +53,73 @@ export function loadAnimLibrary() {
 }
 const scaleHips = (c, k) => { if (Math.abs(k - 1) < 1e-3) return c; const cc = c.clone(); for (const tr of cc.tracks) if (/Hips\.position$/.test(tr.name)) for (let i = 0; i < tr.values.length; i++) tr.values[i] *= k; return cc; };
 
+
+// ---- перекраска одежды реалистичных персонажей (Mixamo): кожа и одежда там на одной текстуре, поэтому красим пиксели зоны ----
+// Зона = материал (подстрока имени; 'body' — материалы на …body) + фильтр по цвету пикселя в HSV (h 0..360, через 360 можно: [340, 372]; s/v 0..1) + необязательные исключённые прямоугольники UV.
+// Перекраска сохраняет светотень: новый цвет × (яркость пикселя / средняя яркость зоны). Зоны и цвета — в OUTFIT_ZONES ниже.
+//   const s = await castMember('soldier2', { outfit: { uniform: '#2f3b55' } });   // синяя форма
+//   const p = await castMember('prisoner', { outfit: { suit: 7 } });               // число = случайный цвет из палитры по зерну (детерминированно)
+//   s.repaint({ uniform: '#5a4a32' });                                            // перекрасить уже загруженного
+const ANY = {};
+export const OUTFIT_ZONES = {
+  Remy:        { top: { mat: 'Topmat' }, bottom: { mat: 'Bottommat' }, shoes: { mat: 'Shoesmat' } },
+  Mixamo_Ch01: { top: { mat: 'body', s: [0, 0.22], v: [0.55, 1], not: [[0.38, 0.38, 1, 1]] }, bottom: { mat: 'body', h: [190, 235], s: [0.18, 1], v: [0.12, 1] } },
+  Mixamo_Ch02: { top: { mat: 'body', h: [18, 48], s: [0.5, 1], v: [0.45, 1], not: [[0.45, 0.45, 1, 1]] }, bottom: { mat: 'body', h: [190, 235], s: [0.18, 1], v: [0.12, 1] } },
+  Mixamo_Ch06: { hoodie: { mat: 'Ch06_body', s: [0, 0.7], v: [0, 0.2], not: [[0.35, 0.55, 1, 1]] } },
+  Mixamo_Ch07: { suit: { mat: 'body', h: [195, 245], s: [0.3, 1], v: [0.08, 1] } },
+  Mixamo_Ch17: { vest: { mat: 'body', h: [0, 38], s: [0.72, 1], v: [0.5, 1], not: [[0.4, 0.45, 1, 1]] } },
+  Mixamo_Ch21: { shirt: { mat: 'body', h: [195, 235], s: [0.2, 1], v: [0.1, 1] } },
+  Mixamo_Ch26: { jeans: { mat: 'body', h: [195, 230], s: [0.18, 0.7], v: [0.2, 1], not: [[0.6, 0, 1, 0.55]] } },
+  Mixamo_Ch28: { outfit: { mat: 'body', s: [0, 0.7], v: [0, 0.22], not: [[0.35, 0.5, 1, 1]] } },
+  Mixamo_Ch32: { suit: { mat: 'body', h: [5, 32], s: [0.72, 1], v: [0.45, 1] } },
+  Mixamo_Ch33: { suit: { mat: 'body', h: [195, 250], s: [0.15, 1], v: [0.05, 1] } },
+  Mixamo_Ch35: { uniform: { mat: 'Ch35_body', h: [200, 270], s: [0.08, 1], v: [0.04, 1] } },
+  Mixamo_Ch42: { shirt: { mat: 'body', h: [340, 372], s: [0.6, 1], v: [0.35, 1], not: [[0, 0.75, 0.6, 1]] }, shorts: { mat: 'body', h: [190, 225], s: [0.15, 0.7], v: [0.5, 1] } },
+  Mixamo_Ch49: { uniform: { mat: 'body1' } },
+};
+// палитра для случайных цветов (outfit: { зона: число })
+export const OUTFIT_PALETTE = ['#2f3b55', '#4a5a3a', '#6b2b2b', '#2b4a6b', '#3a3a3a', '#5a4a32', '#7a6a4a', '#1f4f4a', '#4b3a5a', '#8a3a1a', '#c8c2b0', '#2a2f2a', '#a33b2b', '#3b6b8a', '#d0a03a', '#e8e4da'];
+const rnd = (seed) => { let x = Math.sin(seed * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const pickColor = (c, i) => typeof c === 'number' ? OUTFIT_PALETTE[Math.floor(rnd(c + i * 13.37) * OUTFIT_PALETTE.length)] : c;
+const inR = (x, r, f, lo = -1e9, hi = 1e9) => { if (!r) return 1; let w = 0; for (let i = 0; i < r.length; i += 2) { const a = r[i], b = r[i + 1];
+  w = Math.max(w, Math.min(a <= lo ? 1 : THREE.MathUtils.smoothstep(x, a - f, a + f), b >= hi ? 1 : 1 - THREE.MathUtils.smoothstep(x, b - f, b + f))); } return w; };
+const zoneTex = new Map(); // кэш: модель+материал+цвета → текстура
+function paintTexture(src, rules, key) {
+  if (zoneTex.has(key)) return zoneTex.get(key);
+  const img = src.image, W = img.width, H = img.height; const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(img, 0, 0); const id = cx.getImageData(0, 0, W, H), d = id.data, n = W * H;
+  const col = new THREE.Color();
+  for (const { z, color } of rules) {
+    const w = new Float32Array(n), L = new Float32Array(n); let sw = 0, sl = 0;
+    for (let i = 0; i < n; i++) { const r = d[i * 4] / 255, g = d[i * 4 + 1] / 255, b = d[i * 4 + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), c = mx - mn;
+      let h = 0; if (c > 1e-5) h = mx === r ? 60 * (((g - b) / c) % 6) : mx === g ? 60 * ((b - r) / c + 2) : 60 * ((r - g) / c + 4); if (h < 0) h += 360;
+      const s = mx > 0 ? c / mx : 0; let k = inR(s, z.s, 0.04, 0, 1) * inR(mx, z.v, 0.04, 0, 1) * (z.h ? Math.max(inR(h, z.h, 6), inR(h + 360, z.h, 6)) : 1) * (mx > 0.015 ? 1 : 0);
+      if (k > 0 && z.not) { const u = (i % W) / W, v = Math.floor(i / W) / H; for (const [u0, v0, u1, v1] of z.not) if (u >= u0 && u <= u1 && v >= v0 && v <= v1) { k = 0; break; } }
+      w[i] = k; L[i] = 0.2126 * r + 0.7152 * g + 0.0722 * b; sw += k; sl += k * L[i]; }
+    if (sw < 1) continue; let mean = sl / sw; { let a = 0, b = 0; for (let i = 0; i < n; i++) if (w[i] && L[i] > mean * 0.5) { a += w[i] * L[i]; b += w[i]; } if (b > 0) mean = a / b; } mean = Math.max(0.02, mean); const hx = col.set(color).getHex(); // тёмный фон/швы не занижают среднее
+    const tr = hx >> 16 & 255, tg = hx >> 8 & 255, tb = hx & 255;
+    for (let i = 0; i < n; i++) { const k = w[i]; if (!k) continue; const m = Math.min(2.2, L[i] / mean);
+      d[i * 4] += (Math.min(255, tr * m) - d[i * 4]) * k; d[i * 4 + 1] += (Math.min(255, tg * m) - d[i * 4 + 1]) * k; d[i * 4 + 2] += (Math.min(255, tb * m) - d[i * 4 + 2]) * k; } }
+  cx.putImageData(id, 0, 0);
+  const t = new THREE.CanvasTexture(cv); t.flipY = src.flipY; t.colorSpace = src.colorSpace; t.wrapS = src.wrapS; t.wrapT = src.wrapT; t.anisotropy = src.anisotropy;
+  zoneTex.set(key, t); return t;
+}
+function repaintMats(id, mats, outfit) {
+  const Z = OUTFIT_ZONES[id] || ANY; let i = 0; const byMat = new Map();
+  for (const [zn, c] of Object.entries(outfit)) { const z = Z[zn]; i++;
+    if (!z) throw new Error(`${id}: нет зоны одежды «${zn}». Есть: ${Object.keys(Z).join(', ') || '— (добавьте в OUTFIT_ZONES)'}`);
+    const color = pickColor(c, i);
+    for (const mn of Object.keys(mats)) if (z.mat === 'body' ? /body$/i.test(mn) : mn.toLowerCase().includes(z.mat.toLowerCase())) { if (!byMat.has(mn)) byMat.set(mn, []); byMat.get(mn).push({ z, color }); } }
+  for (const [mn, rules] of byMat) for (const mt of mats[mn]) {
+    const whole = rules.filter((r) => !r.z.h && !r.z.s && !r.z.v && !r.z.not);
+    if (!mt.userData.map0) mt.userData.map0 = mt.map;
+    if (whole.length === rules.length && !mt.map) { mt.color.set(rules[rules.length - 1].color); continue; }
+    const src = mt.userData.map0; if (!src) { mt.color.set(rules[rules.length - 1].color); continue; }
+    mt.map = paintTexture(src, rules, id + '|' + mn + '|' + JSON.stringify(rules.map((r) => [r.z, r.color]))); mt.color.set('#ffffff'); mt.needsUpdate = true; }
+}
+
 // opts: height (м, по умолчанию 1.75), skin ('light'|'fair'|'medium'|'tan'|'brown'|'dark'|'#hex'|null = оставить),
-//       eyes (цвет глаз, '#1d1612'), colors {Материал: цвет}, shadows (true), runSpeed (1.7 — множитель Walk для Run)
+//       eyes (цвет глаз, '#1d1612'), colors {Материал: цвет}, outfit {зона: '#hex' | число-зерно} (см. OUTFIT_ZONES), shadows (true), runSpeed (1.7 — множитель Walk для Run)
 export async function loadCharacter(id, o = {}) {
   if (!cache.has(id)) cache.set(id, loader.loadAsync(DIR + id + '.glb'));
   const gltf = await cache.get(id);
@@ -111,6 +176,9 @@ export async function loadCharacter(id, o = {}) {
   const skin = o.skin === undefined ? (NONHUMAN_SKIN.has(id) ? null : 'fair') : o.skin;
   if (skin) g.recolor({ Skin: SKIN[skin] || skin, Face: o.eyes ?? '#1d1612' }); // в оригинале кожа чёрная, а глаза белые — на светлой коже глаза делаем тёмными
   if (o.colors) g.recolor(o.colors);
+  g.repaint = (outfit) => { repaintMats(id, mats, outfit); return g; };
+  g.userData.outfitZones = Object.keys(OUTFIT_ZONES[id] || {});
+  if (o.outfit) g.repaint(o.outfit);
   g.anim('Idle', 0);
   return g;
 }

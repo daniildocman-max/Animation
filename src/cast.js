@@ -4,6 +4,7 @@
 //   import { castMember } from '../cast.js';
 //   const hero = await castMember('hero'); scene.add(hero); ... в render(t): hero.anim('Walk', t);
 //   const extra = await castMember('Casual3_Female', { skin: 'tan' }); // любое имя модели вне ролей тоже работает
+//   const s = await castMember('soldier2', { outfit: { uniform: '#2f3b55' } }); // другой цвет одежды (зоны — OUTFIT_ZONES в characters.js)
 import { loadCharacter } from './characters.js';
 
 export const CAST = {
