@@ -367,6 +367,10 @@ teen `shirt/shorts`, soldier2 `uniform`. Превью — `docs/models_preview/o
 сидя/лёжа, оружие…) — `src/assets/characters/anims/mixamo_anims.glb`, работает на **всех** этих персонажах: `hero.anim('SneakWalk2', t)`.
 Полный список с длительностями — **`docs/mixamo_animations.md`**. Пополнить: скачать FBX с Mixamo (лучше *Without Skin*) и пересобрать
 `node tools/mixamo_anim_lib.js frames/mixamo_anims_raw.glb <скелет Remy>.fbx frames/anims_in/*.fbx` → `npx @gltf-transform/cli optimize … --compress meshopt`.
+**Ретаргетинг:** все клипы сняты со скелета Remy; для остальных моделей `loadCharacter` пересчитывает их под исходную позу
+скелета модели (иначе плечи задраны, шеи не видно, голова выдвинута вперёд). Отключить — `castMember(r, { retarget: false })`.
+Проверка — `node render.js stills --story stories/neck_test --times 0.4 --w 1750 --h 700 [--extra "anim=Walk&full=1&side=1&rt=0"]`,
+сравнение до/после — `docs/models_preview/necks_before_after.jpg`.
 Анимации без «In Place» — не страшно: `loadCharacter` убирает ход корня, скорость шага — `hero.speed('Walk')` (м/с).
 
 ```bash
