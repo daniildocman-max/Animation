@@ -101,6 +101,8 @@ export class BulletHUD extends HUDBase {
       if (t > 17.4 && t < 20.0) { const v = clamp(seg(t, 17.6, 18.8) * 0.9 + 0.04 * Math.sin(t * 20) * seg(t, 18.8, 19.0)); this.gauge(W / 2, H * 0.5, seg(t, 17.5, 17.8) * (1 - seg(t, 19.85, 20.0)), v, 'КМ/Ч', t > 18.8 ? '300 КМ/Ч' : null); }
       if (t > 19.98 && t < 21.1) { this.stamp('НЕ ПОВТОРЯЙ ДОМА!', seg(t, 20.12, 20.7) * (1 - seg(t, 20.95, 21.1)), '#e8302a', 0.2, 92, -0.08);
         hero.group.updateMatrixWorld(true); const v = new THREE.Vector3(); hero.hands[0].getWorldPosition(v); const [gx, gy] = P(v); this.cross(gx, gy, seg(t, 20.48, 20.8), 70); }
+      if (t > 22.45 && t < 23.62) { const k = seg(t, 22.5, 22.8); const [sx, sy] = P(c.SH); const [qx, qy] = P(B.p); const top = qy > 40 * s ? [qx, qy] : [sx, 90 * s];
+        this.arrowDashed([[top[0], top[1] + 40 * s], [lerp(top[0], sx, 0.5), lerp(top[1], sy, 0.5)], [sx, sy - 40 * s]], t * 2.5, k, '#ff3a2a'); this.exclaim(top[0] + 70 * s, Math.max(top[1], 110 * s) + 40 * s, seg(t, 22.6, 22.9), 0.8); }
       if (t > 23.55 && t < 24.1) { const [sx, sy] = P(c.SH); this.burst(sx, sy - 60 * s, 150 * s, seg(t, 23.62, 24.1), '#ff6a5a', 'ОЙ!'); }
       if (t > 24.06 && t < 25.66) { this.tag('В ЛУЧШЕМ СЛУЧАЕ', seg(t, 24.1, 24.5), '#111111', '#7ed957', 250); hero.group.updateMatrixWorld(true); const v = new THREE.Vector3(); hero.arms[0].getWorldPosition(v); v.y -= 0.08; const [ax, ay] = P(v);
         this.callout('ТРАВМА', ax, ay, ax - 170 * s, ay - 360 * s, seg(t, 25.0, 25.5), { size: 56 }); this.sweat(headTop[0] + 70 * s, headTop[1] + 60 * s, seg(t, 24.3, 25.6)); }

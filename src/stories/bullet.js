@@ -440,7 +440,7 @@ export async function init(renderer, W, Hh, Q) {
       grade.uniforms.tint.value.set(1 + freeze * 0.08, 1 - freeze * 0.04 - worst * 0.03, 1 - freeze * 0.06 + worst * 0.05); grade.uniforms.vignette.value = 0.3 + freeze * 0.25 + worst * 0.2;
       skyMat.uniforms.eve.value = 0;
       // ---- camera ----
-      const [, cp1, ct1, fov] = camAt(t), [, cp0, ct0, fov0] = camAt(t - 1 / 30);
+      const [, cp1, ct1, fov] = camAt(t), [, cp0, ct0, fov0] = camAt(Math.max(0, t - 1 / 30));
       cam.position.set(...cp1); cam.lookAt(...ct1); cam.fov = fov;
       if (!DBG) { const d = Math.hypot(cp1[0] - ct1[0], cp1[1] - ct1[1], cp1[2] - ct1[2]); const amp = 0.0045 * Math.min(d, 6);
         cam.position.x += (Math.sin(t * 1.3) * 0.6 + Math.sin(t * 2.9 + 1) * 0.4) * amp; cam.position.y += (Math.sin(t * 1.7 + 2) * 0.6 + Math.sin(t * 3.3) * 0.4) * amp;
