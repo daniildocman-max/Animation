@@ -4,8 +4,9 @@
 мир в разрезе (cutaway), рентген, пролёты камеры, субтитры по одному слову под озвучку, жёлтые плашки-сноски,
 процедурные звуки и музыка, сведённые с голосом.
 
-**Два стиля:** «Стиль: 1» (по умолчанию) — пластилин, раздел «★ ОСНОВНОЙ СТИЛЬ»; «Стиль: 2» — комикс,
-раздел «★ СТИЛЬ 2 — КОМИКС». Образец комикса: `renders/tornado_comic_test_web.mp4`.
+**Три стиля:** «Стиль: 1» (по умолчанию) — пластилин, раздел «★ ОСНОВНОЙ СТИЛЬ»; «Стиль: 2» — комикс,
+раздел «★ СТИЛЬ 2 — КОМИКС» (образец `renders/tornado_comic_test_web.mp4`); «Стиль: 3» — кинореализм,
+раздел «★ СТИЛЬ 3 — КИНОРЕАЛИЗМ» (образец `renders/tornado_real_test_web.mp4`).
 
 **Текущий стиль — см. раздел «★ ОСНОВНОЙ СТИЛЬ» ниже.** Образцы:
 `renders/fridge_1080x1920_web.mp4` («Убежище Холодильник», пластилин, ядерный взрыв → «перемотка» → убежище в разрезе),
@@ -25,7 +26,7 @@
 
 ```
 Сделай новый ролик в стиле репозитория — сначала прочитай README.md (раздел «★ ОСНОВНОЙ СТИЛЬ»).
-Стиль: 2        ← необязательно; без этой строки — стиль 1 (пластилин)
+Стиль: 2        ← необязательно; без этой строки — стиль 1 (пластилин); 2 — комикс; 3 — кинореализм
 Тема: ...
 Сценарий: ... (текст, как в озвучке)
 Озвучка во вложении.
@@ -45,6 +46,11 @@
 - В промте **нет строки «Стиль: …»** или написано **«Стиль: 1»** → только «★ ОСНОВНОЙ СТИЛЬ» (пластилин). Комикс не включать.
 - Написано **«Стиль: 2»** (также «стиль 2», «Style: 2», «комикс») → «★ ОСНОВНОЙ СТИЛЬ» как основа (порядок работы,
   тайминги, разрез, персонаж, звук) **плюс** все правила раздела «★ СТИЛЬ 2 — КОМИКС» ниже.
+- Написано **«Стиль: 3»** (также «стиль 3», «реализм», «реалистичный») → «★ ОСНОВНОЙ СТИЛЬ» как основа **плюс**
+  все правила раздела «★ СТИЛЬ 3 — КИНОРЕАЛИЗМ» ниже.
+  Персонажи в стиле 3 — **только готовые 3D-модели со скелетом** через `src/cast.js` (`castMember('hero')` и т. д.),
+  окружение — `src/real.js` + библиотека `src/assets/models/`. Процедурных людей (`Char3D`, `people.js`, `lowpoly_man.js`)
+  в стиле 3 не использовать.
 
 ---
 
@@ -266,6 +272,25 @@ node render.js video --story stories/snowman --to 40 --w 1080 --h 1920 --q final
 
 ---
 
+## Ролик «Тест новых самолётов»
+
+`src/stories/plane.js` (сцена, тайминги по озвучке, камера), `plane_models.js` (параметрический лайнер с ливреей-канвасом,
+двигатели с вращающимся вентилятором и разрезом `setCut(k)`, тушка курицы, чайки/гуси с `flap(ph)`, пневмопушка «ПТИЦЕМЁТ-3000»
+с разрезом ствола и манометром, пульт с красной кнопкой, ящики, ангар, вышка, ветроуказатель),
+`plane_hud.js` (субтитры, «ШМЯК!»/«БУМ!», спидометр 350 КМ/Ч, чек-лист ДВИГАТЕЛЬ/НОС/КРЫЛЬЯ, штампы),
+`sfx_plane.py` (звук: выстрел сжатым воздухом, мокрый шлепок, раскрутка турбины, хруст лопаток, крики чаек, ветер в полёте, фанфары).
+Приёмы: цепляющее начало — с первого кадра нажатие кнопки, полёт курицы за камерой «на хвосте» и шлепок в нос нового самолёта
+с бантиком + титр «ЗАЧЕМ?!»; в вертикальном кадре погоня снимается сзади вдоль траектории (узкий горизонтальный угол);
+разрезы пушки и двигателя; полёт — облачное море со скроллом, камера ниже самолёта смотрит вверх, тёмные гуси на светлом небе.
+Пасхалка «ПОДПИШИСЬ» — ящик рядом с ящиком «КУРЫ».
+
+```bash
+python3 sfx_plane.py audio/plane_voice.mp3 frames/plane_mix.wav
+node render.js video --story stories/plane --to 37 --w 1080 --h 1920 --q final --workers 4 --audio frames/plane_mix.wav --out renders/plane_1080x1920.mp4
+```
+
+---
+
 ## Ролик «Спасение от торнадо»
 
 `src/stories/tornado.js` (город, разрез земли с метро и парковкой, тайминги по озвучке, камера), `tornado_models.js`
@@ -309,6 +334,35 @@ node render.js video --story stories/lift --to 43.5 --w 1080 --h 1920 --q final 
 
 ---
 
+## Ролик «Торнадо Тест» (стиль 3)
+
+`src/stories/tornado3.js` — кинореализм: прерия до горизонта (дорога, столбы с проводами, ферма, лесополосы), грозовая туча-«палуба»
+с вращением (шейдер), торнадо из `tornado_models.js` в масштабе клина с опусканием воронки (`cutH`), молнии, пыль и мусор по ветру,
+коробки/пакет/бутылка/шина из `src/assets/models`. Герой — Mixamo **Remy** (`src/assets/characters/Remy.glb`, роль `hero` в `cast.js`).
+Начало-тизер: первый кадр — dolly-zoom на огромный торнадо, «БЕГИТЕ!», белая вспышка → «ЗА 10 МИНУТ ДО...». Звук — `sfx_tornado3.py`.
+
+**Свои Mixamo-персонажи:** скачать FBX (персонаж + анимации), затем
+`node tools/mixamo_to_glb.js out.glb Idle.fbx Walk.fbx Run.fbx ...` (меш из первого файла, клип = имя файла) и
+`npx @gltf-transform/cli optimize out.glb src/assets/characters/<Имя>.glb --compress meshopt --texture-compress webp --texture-size 1024`.
+Пакетно (персонажи с Mixamo + общие анимации Remy; префиксы костей `mixamorig1:` и т. п. выравниваются, ход бёдер
+масштабируется под рост): `node tools/mixamo_to_glb.js --out frames/models_out --anims frames/mixamo/Idle.fbx ... --bases frames/models_in/*.fbx`.
+
+**Готовые реалистичные персонажи (роли в `cast.js`):** `hero` (Remy), `man`, `blonde`, `hoodie`, `businesswoman`, `builder`, `woman`,
+`woman2`, `guy`, `prisoner`, `businessman`, `swat`, `teen`, `soldier2` — у всех Idle, Walk, Run, Terrified, Stab.
+Превью — `docs/models_preview/mixamo_characters.jpg`.
+**Библиотека из 192 анимаций Mixamo** (бег, крадётся, ползёт, плывёт, лезет по стене, прыжки, падения, удары, эмоции, разговор,
+сидя/лёжа, оружие…) — `src/assets/characters/anims/mixamo_anims.glb`, работает на **всех** этих персонажах: `hero.anim('SneakWalk2', t)`.
+Полный список с длительностями — **`docs/mixamo_animations.md`**. Пополнить: скачать FBX с Mixamo (лучше *Without Skin*) и пересобрать
+`node tools/mixamo_anim_lib.js frames/mixamo_anims_raw.glb <скелет Remy>.fbx frames/anims_in/*.fbx` → `npx @gltf-transform/cli optimize … --compress meshopt`.
+Анимации без «In Place» — не страшно: `loadCharacter` убирает ход корня, скорость шага — `hero.speed('Walk')` (м/с).
+
+```bash
+python3 sfx_tornado3.py audio/tornado3_voice.mp3 frames/tornado3_mix.wav
+node render.js video --story stories/tornado3 --from 0 --to 12 --w 1080 --h 1920 --q final --workers 4 --audio frames/tornado3_mix.wav --out renders/tornado3_1080x1920.mp4
+```
+
+---
+
 ## ★ СТИЛЬ 2 — КОМИКС (для Claude) — только если в промте «Стиль: 2»
 
 Образец: `renders/tornado_comic_test_web.mp4` (первые 10 с «Торнадо»; включение — `--extra "style=2"` у `tornado.js`).
@@ -331,3 +385,112 @@ node render.js video --story stories/lift --to 43.5 --w 1080 --h 1920 --q final 
 5. Звук, музыка, тайминги по словам, камера, правила «ничего не проходит сквозь объекты» — как в стиле 1.
 6. Пробные кадры четырёх стилей-кандидатов: `node render.js stills --story stories/styles --extra "look=comic|diorama|lowpoly|flat2d" --times 0.5`.
 
+---
+
+## ★ СТИЛЬ 3 — КИНОРЕАЛИЗМ (для Claude) — только если в промте «Стиль: 3»
+
+Образец: `renders/tornado_real_test_web.mp4` (первые 10 с «Торнадо»; включение — `--extra "style=3"` у `tornado.js`).
+**Логика анимации (темп, камера, переходы, мир, свет) — обязательно следовать `docs/reference_style3_5_videos.md`.**
+Эталон применения этих правил — `src/stories/style3_demo.js` (рендер `renders/style3_demo_web.mp4`): мир до горизонта (HDRI-небо `bg`, туман, холмы и лесополосы), массив `SHOTS` (план 1–2 с, камера всегда движется), `WHIPS` + `WhipShader` из `real.js` (свип-переход и белая вспышка-облако), прямая склейка в момент удара, предрасчитанная физика обломков, удержание поз, белые плашки-сноски.
+Цель — картинка «как снято камерой»: реальные пропорции человека, свет от неба (HDRI), фото-текстуры (PBR),
+глубина резкости, сдержанная цветокоррекция. Схема роликов (разрез, рентген, субтитры по словам, плашки) — как в стиле 1.
+
+**Персонажи (обязательно).** Все люди в кадре — готовые 3D-модели со скелетом и анимациями из
+`src/assets/characters/` (раздел «Готовые 3D-персонажи» ниже). Брать их **только через `src/cast.js`**:
+`const hero = await castMember('hero')` — роли `hero, heroine, friend, girl, kid, dad, mom, grandpa, grandma, boss, worker,
+doctor, soldier, zombie` или любое имя модели. В `render(t)`: `hero.anim('Walk', t)`, смеси — `{ mix: 'Idle', k }`,
+разовые — `{ loop: false }`; позиция/поворот — `hero.position`, `hero.rotation.y`. Если для сюжета нужна поза, которой нет
+в анимациях, — повернуть кости (`hero.getObjectByName('UpperArm.R')` и т. п.) после `anim()`.
+**Замена моделей пользователем:** новый `.glb` (со скелетом; лучше с анимациями Idle/Walk) → `src/assets/characters/`,
+затем поменять `model` у роли в `CAST` (`src/cast.js`). Если у новой модели другие имена анимаций/костей — перенести
+анимации (retarget, `SkeletonUtils.retargetClip`) или сопоставить имена в `characters.js`. Реалистичный `loadRealHero` —
+запасной вариант, если пользователь прямо попросит «реалистичного героя».
+
+**Модуль `src/real.js`** (всё подключается в истории флагом `const REAL = true` или `?style=3`):
+- `await realEnv(renderer, scene)` — HDRI-освещение `src/assets/real/sky_partly_cloudy.hdr`, AgX tone mapping, шрифт
+  Montserrat вместо Nunito (Nunito в этом стиле не загружать). Hemisphere-свет приглушить (×0.25), `scene.environmentIntensity`
+  уменьшать в грозу/под землёй.
+- `pbr(name, repeat, {color, normalScale})` — материал из набора `src/assets/real/<name>_{diff,nor_gl,rough}.jpg`
+  (Poly Haven, CC0, 1k). Есть: `asphalt_02`, `rectangular_paving` (тротуар), `leafy_grass`, `painted_plaster_wall`,
+  `clay_roof_tiles_02`, `bark_brown_02`, `concrete_floor_worn_001`. Новые наборы: `https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/<name>/<name>_<diff|nor_gl|rough>_1k.jpg`.
+  Перед первым кадром — `await realReady()` (ждёт загрузки текстур).
+- `loadRealHero({ height: 1.62 })` — реалистичный герой (`src/assets/real/hero.glb`, скелет): жёлтая куртка, тёмная рубашка,
+  джинсы, короткая стрижка (облегает череп), пальцы сжаты (`hero.grip = [0..1, 0..1]`). **API как у `Char3D`**: `pose({...})`
+  в тех же углах (позы переводятся на кости), `setFace({mouth})` (морфы: открытый рот, улыбка; глаза не закрываются),
+  `hands[i]` и `head` — точки крепления в координатах старого персонажа (кепка, мороженое, телефон крепятся как раньше).
+  `hero.group.scale` не менять (рост задаётся `height`). Пластилин к герою не применять.
+- Позы, рассчитанные на большую мультяшную голову (рука у рта, ладони на щеках), для реального героя подстраивать:
+  у рта — `armR: [0.45, 0.32, 0.25], elbowR: 2.25` (см. `LICK` в `tornado.js`).
+- `makeRealCap(color)` — бейсболка (на `hero.head` в `(0, 0.33, -0.01)`, `rotation.x = -0.14`; летящая — `scale = hero.headK`).
+- `makeRealTree(h, seed)` — дерево: ствол/ветви с корой + ~500 карточек листвы; `userData {crown, roots, h}` как у `makeTree`.
+- `realHouse(house, wallColor)` — дом из `makeHouse` → штукатурка, черепица, стекло.
+- `RealGrade` — цветокоррекция (те же uniforms, что у `GradeShader`: `tint, sat, contrast, flash, vhs, fade`); насыщенность ×0.9.
+- Глубина резкости: `BokehPass` (`aperture 0.00035, maxblur 0.008`), фокус каждый кадр — расстояние от камеры до головы героя.
+  Отключение для отладки — `nodof=1`.
+- Пример подключения целиком — поиск по `REAL` в `src/stories/tornado.js`; стенд для проверки героя и материалов —
+  `node render.js stills --story stories/realtest --times 0 --extra "cam=x,y,z,tx,ty,tz,fov"`.
+
+**Ограничения:** лицо — уровень хорошей 3D-игры, не фото; мимика бедная (рот открыт/улыбка), поэтому эмоции передавать
+позой, камерой и графикой. Машины, фонари, урны пока прежние (упрощённые), для реализма — давать им PBR-материалы.
+Рендер медленнее стиля 1 (≈4–6 с/кадр в 1080×1920 при 4 воркерах).
+**Лицензии:** текстуры и HDRI — Poly Haven (CC0). Модель героя — аватар Ready Player Me из примеров three.js; перед
+коммерческим использованием проверить условия Ready Player Me или заменить на свою модель (любой glTF со скелетом Mixamo-имён).
+
+## Библиотека готовых 3D-моделей (стиль 3)
+
+134 фотореалистичные модели Poly Haven (лицензия **CC0** — свободно, в т. ч. коммерчески, без указания автора), сжатые
+(meshopt + WebP-текстуры 1024): `src/assets/models/*.glb`, размеры в метрах и категории — `src/assets/models/catalog.json`.
+Превью: `docs/models_preview/models_1..3.jpg`, страница-каталог: `node render.js stills --story stories/models_preview --extra "page=0"` (по 12 шт.).
+
+```js
+import { loadModel } from '../models.js';
+const chair = await loadModel('WoodenChair_01');            // реальный размер, стоит на y=0, тени включены
+const tree = await loadModel('island_tree_01', { height: 6 }); // или width / depth / scale
+```
+Некоторые файлы — наборы из нескольких вариантов (бочки, гидранты, трава, кусты, кружки): при необходимости брать нужный
+`children` из `model.children[0]`. Деревья `pine_tree_01`/`fir_tree_01` исключены (160 МБ, слишком тяжёлые). Новые модели:
+`https://polyhaven.com/models` → скрипт-конвейер (скачать glTF 1k → `gltf-transform optimize --compress meshopt --texture-compress webp --texture-size 1024`).
+
+- **Еда и посуда** (14): `bananas`, `brass_pan_01`, `carrot_cake`, `croissant`, `food_apple_01`, `hamburger_buns`, `jug_01`, `lemon`, `pot_enamel_01`, `russian_food_cans_01`, `strawberry_chocolate_cake`, `tea_set_01`, `wine_bottles_01`, `wooden_bowl_01`
+- **Природа** (20): `boulder_01`, `dandelion_01`, `dead_tree_trunk`, `fern_02`, `grass_medium_01`, `grass_medium_02`, `island_tree_01`, `jacaranda_tree`, `moss_01`, `nettle_plant`, `potted_plant_01`, `potted_plant_02`, `rock_07`, `rock_09`, `shrub_01`, `shrub_02`, `shrub_04`, `stone_01`, `tree_small_02`, `tree_stump_01`
+- **Инструменты** (12): `binoculars`, `crowbar_01`, `Drill_01`, `hatchet`, `ladder_sectioned_01`, `magnifying_glass_01`, `Megaphone_01`, `metal_toolbox`, `rusted_spade_01`, `sledgehammer_01`, `watering_can_metal_01`, `wooden_ladder`
+- **Улица, стройка, транспорт** (25): `Barrel_01`, `barrel_03`, `cardboard_box_01`, `concrete_road_barrier`, `covered_car`, `exterior_aircon_unit`, `fire_hydrant`, `hand_truck`, `lifebuoy`, `metal_trash_can`, `modular_chainlink_fence`, `modular_electricity_poles`, `modular_wooden_pier`, `old_tyre`, `portable_generator`, `propane_tank`, `rollershutter_door`, `security_camera_01`, `ship_pinnace`, `stone_fire_pit`, `street_lamp_01`, `street_lamp_02`, `utility_box_01`, `water_manhole_cover`, `WetFloorSign_01`
+- **Мебель и интерьер** (35): `ArmChair_01`, `bar_chair_round_01`, `boombox`, `ceiling_fan`, `ClassicNightstand_01`, `CoffeeTable_01`, `desk_lamp_arm_01`, `dining_chair_02`, `dining_table`, `drawer_cabinet`, `electric_stove`, `Lantern_01`, `lightbulb_01`, `metal_office_desk`, `modern_arm_chair_01`, `modern_ceiling_lamp_01`, `modular_street_seating`, `old_bed_frame`, `outdoor_table_chair_set_01`, `painted_wooden_bench`, `plastic_monobloc_chair_01`, `round_wooden_table_01`, `SchoolChair_01`, `SchoolDesk_01`, `Shelf_01`, `side_table_01`, `Sofa_01`, `sofa_02`, `vintage_electric_kettle`, `vintage_microwave`, `wall_clock`, `wooden_bookshelf_worn`, `wooden_picnic_table`, `WoodenChair_01`, `WoodenTable_01`
+- **Реквизит** (28): `alarm_clock_01`, `baseball_bat`, `Camera_01`, `cement_bag`, `classic_laptop`, `football`, `gamepad`, `garden_gnome`, `korean_public_payphone_01`, `life_jacket`, `medical_box`, `metal_jerrycan`, `plastic_bottle_gallon`, `plastic_crate_01`, `rubber_boots`, `rubber_duck_toy`, `standing_chalkboard_01`, `Television_01`, `television_02`, `throw_pillows_01`, `trashbag`, `treasure_chest`, `vintage_suitcase`, `wheelchair_01`, `wooden_axe`, `wooden_bucket_01`, `wooden_crate_01`, `wooden_crate_02`
+
+## Набор людей в стиле мобильных инди-игр (`src/people.js`)
+
+12 готовых персонажей-пресетов (генерируются кодом, без внешних файлов): `guy` (парень), `girl` (девушка), `businessman`,
+`grandma`, `grandpa`, `worker` (каска, жилет), `schoolboy`, `schoolgirl`, `athlete` (спортсменка), `police`, `hipster`
+(парень в шапке), `woman`. Превью: `docs/models_preview/people.png`, ролик `renders/people_test.mp4`.
+Та же иерархия и `pose()`/`setFace()`, что у Char3D → работают `walkPose`, `mixPose` и все позы историй.
+```js
+import { makePerson, Person } from '../people.js';
+const p = makePerson('girl'); scene.add(p.group); p.pose(walkPose(ph)); p.setFace({ mouth: 'smile' });
+const x = new Person({ sex: 'f', hairStyle: 'curly', top: { kind: 'hoodie', color: '#3a7ad8' }, bottom: { kind: 'skirt', color: '#222' }, hat: 'beanie' });
+```
+Опции: `sex` m/f, `child`, `old`, `height`, `build`, `skin`, `hair`, `hairStyle` (short/fade/bald/long/ponytail/bun/curly),
+`stubble`, `glasses`, `hat` (cap/beanie/hardhat/police, `hatColor`, `capBack`), `top.kind` (tank/tee/polo/shirt/hoodie/jacket;
+`print`, `tie`, `badge`, `stripes`, `inner`, `short`), `bottom.kind` (jeans/trousers/shorts/skirt; `sock`), `shoes {color, stripe, sole}`.
+Отдельный герой в майке и джинсах — `src/lowpoly_man.js` (`LowPolyMan`).
+
+## Готовые 3D-персонажи со скелетом и анимациями (`src/characters.js`)
+
+52 настоящие 3D-модели (меши со скинингом, не из примитивов) — пак Quaternius «Ultimate Animated Character Pack»,
+лицензия **CC0** (можно в любых роликах, без указания автора). Файлы: `src/assets/characters/*.glb` (~8 МБ всего).
+Люди: повседневные парни/девушки (`Casual_*`, `Casual2_*`, `Casual3_*`, `Casual_Bald`), `Suit_*`, `Worker_*`, `Doctor_*` (молодые/пожилые),
+`OldClassy_*` (дедушка/бабушка), `Chef_*`, `Soldier_*`, `BlueSoldier_*`, `Cowboy_*`, `Pirate_*`, `Ninja_*`, `Kimono_*`, `Viking_*`, `Knight_*`,
+`Wizard`, `Witch`, `Elf`, `Goblin_*`, `Zombie_*` (+ костюмы `Cow`, `Pug`). Список с подписями — `CHARACTERS` в `src/characters.js`.
+Анимации (общий скелет): `Idle`, `Walk`, `Walk_Carry`, `Run` (ускоренная Walk), `Punch`, `PickUp`, `RecieveHit`, `Defeat`, `Victory`, `SitDown`, `StandUp`, `Shoot_OneHanded`.
+Превью: `docs/models_preview/characters_all.jpg`, ролик `renders/characters_test.mp4` (story `stories/characters_test`, `?ids=a,b&anim=Walk`).
+```js
+import { loadCharacter } from '../characters.js';
+const bob = await loadCharacter('Casual_Male', { height: 1.78, skin: 'medium' }); scene.add(bob);
+// в render(t): поза задаётся временем — детерминированно для покадрового рендера
+bob.anim('Walk', t);                              // зациклено
+bob.anim('Idle', t, { mix: 'Walk', k: 0.3 });     // смесь
+bob.anim('Victory', t - 2, { loop: false });      // один раз с t = 2 c
+bob.recolor({ Shirt: '#c0392b', Pants: '#2c3e50' }); // перекрасить (имена — bob.userData.materials)
+```
+`skin`: light/fair/medium/tan/brown/dark или `#hex` (в оригинале кожа чёрная — по умолчанию ставится `fair`, глаза тёмные).
+Стиль — мобильный low-poly с крупной головой; для кинореализма по-прежнему лучше прислать `.glb` из Meshy/Tripo.

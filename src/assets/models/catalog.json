@@ -1,0 +1,4272 @@
+{
+ "ArmChair_01": {
+  "file": "ArmChair_01.glb",
+  "categories": [
+   "furniture",
+   "seating"
+  ],
+  "tags": [
+   "gothic",
+   "vintage",
+   "chair",
+   "furniture",
+   "victorian",
+   "couch",
+   "wood",
+   "varnished",
+   "classic"
+  ],
+  "size_m": [
+   0.848,
+   1.065,
+   0.766
+  ],
+  "min": [
+   -0.424,
+   0,
+   -0.417
+  ],
+  "animated": false,
+  "kb": 416
+ },
+ "Barrel_01": {
+  "file": "Barrel_01.glb",
+  "categories": [
+   "industrial",
+   "containers"
+  ],
+  "tags": [
+   "barrel",
+   "oil",
+   "explosive",
+   "radioactive",
+   "metal",
+   "red barrel",
+   "oil barrel",
+   "drums",
+   "fuel barrel",
+   "explosive barrel",
+   "industrial"
+  ],
+  "size_m": [
+   0.563,
+   0.88,
+   0.563
+  ],
+  "min": [
+   -0.282,
+   -0.007,
+   -0.282
+  ],
+  "animated": false,
+  "kb": 343
+ },
+ "Camera_01": {
+  "file": "Camera_01.glb",
+  "categories": [
+   "props",
+   "electronics"
+  ],
+  "tags": [
+   "vintage",
+   "camera",
+   "antique",
+   "ornate",
+   "photography",
+   "photography",
+   "retro",
+   "lens",
+   "classic",
+   "classic",
+   "analog"
+  ],
+  "size_m": [
+   0.214,
+   0.078,
+   0.263
+  ],
+  "min": [
+   -0.136,
+   0,
+   -0.061
+  ],
+  "animated": false,
+  "kb": 915
+ },
+ "ClassicNightstand_01": {
+  "file": "ClassicNightstand_01.glb",
+  "categories": [
+   "furniture",
+   "table"
+  ],
+  "tags": [
+   "wood",
+   "vintage",
+   "table",
+   "gothic",
+   "victorian",
+   "decorative"
+  ],
+  "size_m": [
+   0.568,
+   0.7,
+   0.424
+  ],
+  "min": [
+   -0.284,
+   0,
+   -0.212
+  ],
+  "animated": false,
+  "kb": 158
+ },
+ "CoffeeTable_01": {
+  "file": "CoffeeTable_01.glb",
+  "categories": [
+   "furniture",
+   "table"
+  ],
+  "tags": [
+   "wood",
+   "vintage",
+   "table",
+   "painted",
+   "old",
+   "worn",
+   "decorative"
+  ],
+  "size_m": [
+   1.54,
+   0.523,
+   0.973
+  ],
+  "min": [
+   -0.77,
+   0.002,
+   -0.486
+  ],
+  "animated": false,
+  "kb": 359
+ },
+ "Drill_01": {
+  "file": "Drill_01.glb",
+  "categories": [
+   "props",
+   "tools",
+   "electronics",
+   "collection: the_shed"
+  ],
+  "tags": [
+   "metal",
+   "plastic",
+   "tool",
+   "drill",
+   "prop"
+  ],
+  "size_m": [
+   0.183,
+   0.185,
+   0.052
+  ],
+  "min": [
+   -0.128,
+   -0.003,
+   -0.029
+  ],
+  "animated": false,
+  "kb": 198
+ },
+ "Lantern_01": {
+  "file": "Lantern_01.glb",
+  "categories": [
+   "props",
+   "lighting"
+  ],
+  "tags": [
+   "prop",
+   "metal",
+   "glass",
+   "lantern",
+   "antique",
+   "vintage",
+   "hurricane",
+   "lamp",
+   "bronze",
+   "oldfashioned",
+   "brass",
+   "copper"
+  ],
+  "size_m": [
+   0.122,
+   0.294,
+   0.097
+  ],
+  "min": [
+   -0.061,
+   0,
+   -0.049
+  ],
+  "animated": false,
+  "kb": 520
+ },
+ "Megaphone_01": {
+  "file": "Megaphone_01.glb",
+  "categories": [
+   "props",
+   "electronics",
+   "tools"
+  ],
+  "tags": [
+   "plastic",
+   "megaphone",
+   "device",
+   "audio",
+   "amplifier",
+   "loudspeaker",
+   "announcement"
+  ],
+  "size_m": [
+   0.371,
+   0.3,
+   0.228
+  ],
+  "min": [
+   -0.228,
+   -0.186,
+   -0.114
+  ],
+  "animated": false,
+  "kb": 263
+ },
+ "SchoolChair_01": {
+  "file": "SchoolChair_01.glb",
+  "categories": [
+   "furniture",
+   "seating"
+  ],
+  "tags": [
+   "prop",
+   "furniture",
+   "metal",
+   "plastic",
+   "chair",
+   "school"
+  ],
+  "size_m": [
+   0.566,
+   1.006,
+   0.675
+  ],
+  "min": [
+   -0.283,
+   -0.002,
+   -0.338
+  ],
+  "animated": false,
+  "kb": 208
+ },
+ "SchoolDesk_01": {
+  "file": "SchoolDesk_01.glb",
+  "categories": [
+   "furniture"
+  ],
+  "tags": [
+   "table",
+   "school",
+   "desk",
+   "wood",
+   "metal",
+   "classroom",
+   "student",
+   "single-seat",
+   "school furniture",
+   "storage-shelf",
+   "metal legs",
+   "student seating"
+  ],
+  "size_m": [
+   0.712,
+   0.883,
+   0.546
+  ],
+  "min": [
+   -0.356,
+   0,
+   -0.278
+  ],
+  "animated": false,
+  "kb": 131
+ },
+ "Shelf_01": {
+  "file": "Shelf_01.glb",
+  "categories": [
+   "furniture",
+   "shelves"
+  ],
+  "tags": [
+   "wood",
+   "shelf",
+   "furniture",
+   "storage",
+   "home",
+   "organization",
+   "display",
+   "wooden",
+   "bookcase",
+   "shelves",
+   "bookshelf",
+   "dirty",
+   "weathered",
+   "distressed",
+   "aged",
+   "simple"
+  ],
+  "size_m": [
+   1.003,
+   2.08,
+   0.257
+  ],
+  "min": [
+   -0.502,
+   0,
+   0
+  ],
+  "animated": false,
+  "kb": 317
+ },
+ "Sofa_01": {
+  "file": "Sofa_01.glb",
+  "categories": [
+   "furniture",
+   "seating"
+  ],
+  "tags": [
+   "wood",
+   "prop",
+   "furniture",
+   "vintage",
+   "gothic",
+   "chair",
+   "couch",
+   "victorian",
+   "decorative"
+  ],
+  "size_m": [
+   1.571,
+   0.797,
+   0.658
+  ],
+  "min": [
+   -0.778,
+   -0.001,
+   -0.361
+  ],
+  "animated": false,
+  "kb": 203
+ },
+ "Television_01": {
+  "file": "Television_01.glb",
+  "categories": [
+   "props",
+   "electronics",
+   "collection: the_shed"
+  ],
+  "tags": [
+   "vintage",
+   "prop",
+   "furniture",
+   "metal",
+   "wood",
+   "tv",
+   "television",
+   "video",
+   "audio"
+  ],
+  "size_m": [
+   0.6,
+   0.457,
+   0.471
+  ],
+  "min": [
+   -0.3,
+   0,
+   -0.258
+  ],
+  "animated": false,
+  "kb": 212
+ },
+ "WetFloorSign_01": {
+  "file": "WetFloorSign_01.glb",
+  "categories": [
+   "props",
+   "industrial",
+   "office"
+  ],
+  "tags": [
+   "prop",
+   "plastic",
+   "sign",
+   "safety",
+   "caution",
+   "warning",
+   "yellow",
+   "hazard",
+   "slippery",
+   "slippery when wet",
+   "utility"
+  ],
+  "size_m": [
+   0.3,
+   0.63,
+   0.359
+  ],
+  "min": [
+   -0.15,
+   0.002,
+   -0.193
+  ],
+  "animated": false,
+  "kb": 103
+ },
+ "WoodenChair_01": {
+  "file": "WoodenChair_01.glb",
+  "categories": [
+   "furniture",
+   "seating"
+  ],
+  "tags": [
+   "wood",
+   "prop",
+   "vintage",
+   "furniture",
+   "chair",
+   "gothic",
+   "victorian",
+   "decorative"
+  ],
+  "size_m": [
+   0.688,
+   2.274,
+   0.658
+  ],
+  "min": [
+   -0.344,
+   -0.001,
+   -0.367
+  ],
+  "animated": false,
+  "kb": 408
+ },
+ "WoodenTable_01": {
+  "file": "WoodenTable_01.glb",
+  "categories": [
+   "furniture"
+  ],
+  "tags": [
+   "vintage",
+   "wood",
+   "prop",
+   "table",
+   "school",
+   "desk",
+   "old",
+   "worn"
+  ],
+  "size_m": [
+   1.8,
+   0.549,
+   0.657
+  ],
+  "min": [
+   -0.9,
+   0,
+   -0.329
+  ],
+  "animated": false,
+  "kb": 227
+ },
+ "alarm_clock_01": {
+  "file": "alarm_clock_01.glb",
+  "categories": [
+   "props",
+   "decorative",
+   "rigged"
+  ],
+  "tags": [
+   "clock",
+   "time",
+   "alarm",
+   "bedside",
+   "old",
+   "90s",
+   "watch",
+   "blue",
+   "aqua"
+  ],
+  "size_m": [
+   0.132,
+   0.174,
+   0.067
+  ],
+  "min": [
+   -0.066,
+   -0.001,
+   -0.024
+  ],
+  "animated": false,
+  "kb": 246
+ },
+ "bananas": {
+  "file": "bananas.glb",
+  "categories": [
+   "food",
+   "collection: project_lighthouse",
+   "nature"
+  ],
+  "tags": [
+   "banana bunch",
+   "yellow",
+   "single banana",
+   "ripe",
+   "fruit"
+  ],
+  "size_m": [
+   0.6,
+   0.179,
+   0.244
+  ],
+  "min": [
+   -0.245,
+   -0.038,
+   -0.114
+  ],
+  "animated": false,
+  "kb": 425
+ },
+ "bar_chair_round_01": {
+  "file": "bar_chair_round_01.glb",
+  "categories": [
+   "seating",
+   "furniture"
+  ],
+  "tags": [
+   "bar",
+   "pub",
+   "stool",
+   "tall",
+   "wooden",
+   "classical",
+   "old",
+   "vintage",
+   "cigar"
+  ],
+  "size_m": [
+   0.483,
+   0.751,
+   0.486
+  ],
+  "min": [
+   -0.229,
+   0,
+   -0.244
+  ],
+  "animated": false,
+  "kb": 534
+ },
+ "barrel_03": {
+  "file": "barrel_03.glb",
+  "categories": [
+   "industrial",
+   "containers"
+  ],
+  "tags": [
+   "industrial",
+   "barrel",
+   "oil",
+   "fuel",
+   "truck",
+   "painted",
+   "blue"
+  ],
+  "size_m": [
+   0.634,
+   0.93,
+   0.639
+  ],
+  "min": [
+   -0.317,
+   0,
+   -0.319
+  ],
+  "animated": false,
+  "kb": 265
+ },
+ "baseball_bat": {
+  "file": "baseball_bat.glb",
+  "categories": [
+   "props",
+   "collection: hidden_alley"
+  ],
+  "tags": [
+   "game",
+   "sports",
+   "baseball",
+   "toy",
+   "activities",
+   "bat",
+   "outdoor sports",
+   "competition",
+   "outdoor games"
+  ],
+  "size_m": [
+   0.064,
+   0.913,
+   0.064
+  ],
+  "min": [
+   -0.032,
+   -0.254,
+   -0.032
+  ],
+  "animated": false,
+  "kb": 215
+ },
+ "binoculars": {
+  "file": "binoculars.glb",
+  "categories": [
+   "collection: project_lighthouse",
+   "props",
+   "tools"
+  ],
+  "tags": [
+   "leather",
+   "strap",
+   "vintage",
+   "antique",
+   "optical"
+  ],
+  "size_m": [
+   0.167,
+   0.066,
+   0.288
+  ],
+  "min": [
+   -0.076,
+   -0.003,
+   -0.229
+  ],
+  "animated": false,
+  "kb": 365
+ },
+ "boombox": {
+  "file": "boombox.glb",
+  "categories": [
+   "appliances",
+   "electronics",
+   "collection: hidden_alley"
+  ],
+  "tags": [
+   "loudspeaker",
+   "radio",
+   "cd player",
+   "stereo",
+   "80's",
+   "sound system",
+   "portable"
+  ],
+  "size_m": [
+   0.724,
+   0.47,
+   0.186
+  ],
+  "min": [
+   -0.362,
+   0,
+   -0.073
+  ],
+  "animated": false,
+  "kb": 482
+ },
+ "boulder_01": {
+  "file": "boulder_01.glb",
+  "categories": [
+   "rocks",
+   "nature",
+   "collection: verdant_trail"
+  ],
+  "tags": [
+   "rocks",
+   "boulder",
+   "lichen",
+   "landscape",
+   "rock",
+   "geology",
+   "formation",
+   "weathered",
+   "rock face",
+   "cliff"
+  ],
+  "size_m": [
+   1.272,
+   1.004,
+   1.83
+  ],
+  "min": [
+   -0.748,
+   -0.074,
+   -0.948
+  ],
+  "animated": false,
+  "kb": 1313
+ },
+ "brass_pan_01": {
+  "file": "brass_pan_01.glb",
+  "categories": [
+   "props",
+   "containers",
+   "decorative",
+   "dishes"
+  ],
+  "tags": [
+   "brass",
+   "pan",
+   "copper",
+   "old",
+   "metal",
+   "prop",
+   "container",
+   "cooking",
+   "pot",
+   "cookware",
+   "decorative",
+   "fancy",
+   "gold"
+  ],
+  "size_m": [
+   0.191,
+   0.053,
+   0.45
+  ],
+  "min": [
+   -0.095,
+   0,
+   -0.352
+  ],
+  "animated": false,
+  "kb": 180
+ },
+ "cardboard_box_01": {
+  "file": "cardboard_box_01.glb",
+  "categories": [
+   "industrial",
+   "containers",
+   "collection: the_shed"
+  ],
+  "tags": [
+   "warehouse",
+   "shed",
+   "storage",
+   "box",
+   "paper",
+   "worn",
+   "old",
+   "broken",
+   "damaged",
+   "garage"
+  ],
+  "size_m": [
+   0.387,
+   0.342,
+   0.516
+  ],
+  "min": [
+   -0.193,
+   -0.007,
+   -0.225
+  ],
+  "animated": false,
+  "kb": 318
+ },
+ "carrot_cake": {
+  "file": "carrot_cake.glb",
+  "categories": [
+   "food",
+   "props"
+  ],
+  "tags": [
+   "baked goods",
+   "cake",
+   "carrot",
+   "food",
+   "bakery",
+   "dish",
+   "cooking",
+   "dessert"
+  ],
+  "size_m": [
+   0.225,
+   0.098,
+   0.225
+  ],
+  "min": [
+   -0.113,
+   -0.002,
+   -0.115
+  ],
+  "animated": false,
+  "kb": 733
+ },
+ "ceiling_fan": {
+  "file": "ceiling_fan.glb",
+  "categories": [
+   "appliances",
+   "electronics"
+  ],
+  "tags": [
+   "utility",
+   "ceiling",
+   "air circulation",
+   "ventilation",
+   "fixture",
+   "cooling",
+   "fan",
+   "interior"
+  ],
+  "size_m": [
+   1.463,
+   0.516,
+   1.463
+  ],
+  "min": [
+   -0.732,
+   -0.516,
+   -0.731
+  ],
+  "animated": false,
+  "kb": 266
+ },
+ "cement_bag": {
+  "file": "cement_bag.glb",
+  "categories": [
+   "props",
+   "collection: project_lighthouse"
+  ],
+  "tags": [
+   "industrial",
+   "warehouse",
+   "factory",
+   "building",
+   "construction",
+   "cement",
+   "cement bag",
+   "building material",
+   "building supply",
+   "construction supply"
+  ],
+  "size_m": [
+   0.462,
+   0.18,
+   0.7
+  ],
+  "min": [
+   -0.229,
+   0.001,
+   -0.348
+  ],
+  "animated": false,
+  "kb": 118
+ },
+ "classic_laptop": {
+  "file": "classic_laptop.glb",
+  "categories": [
+   "collection: project_lighthouse",
+   "office",
+   "electronics"
+  ],
+  "tags": [
+   "old",
+   "vintage",
+   "beige",
+   "notebook",
+   "lcd",
+   "trackball"
+  ],
+  "size_m": [
+   0.652,
+   0.543,
+   0.486
+  ],
+  "min": [
+   -0.326,
+   -0.001,
+   -0.242
+  ],
+  "animated": false,
+  "kb": 347
+ },
+ "concrete_road_barrier": {
+  "file": "concrete_road_barrier.glb",
+  "categories": [
+   "industrial",
+   "structures",
+   "collection: hidden_alley"
+  ],
+  "tags": [
+   "road barrier",
+   "traffic barrier",
+   "safety barrier",
+   "wall",
+   "road",
+   "road block",
+   "blockade",
+   "partition",
+   "infrastructure"
+  ],
+  "size_m": [
+   1.545,
+   0.831,
+   0.639
+  ],
+  "min": [
+   -0.775,
+   -0.008,
+   -0.295
+  ],
+  "animated": false,
+  "kb": 714
+ },
+ "covered_car": {
+  "file": "covered_car.glb",
+  "categories": [
+   "props",
+   "industrial",
+   "collection: hidden_alley"
+  ],
+  "tags": [
+   "garage",
+   "stored",
+   "vehicle",
+   "car",
+   "workshop",
+   "mechanic",
+   "automotive",
+   "repair shop",
+   "junkyard",
+   "scrapyard"
+  ],
+  "size_m": [
+   1.789,
+   1.411,
+   4.38
+  ],
+  "min": [
+   -0.847,
+   0,
+   -2.166
+  ],
+  "animated": false,
+  "kb": 316
+ },
+ "croissant": {
+  "file": "croissant.glb",
+  "categories": [
+   "props",
+   "food"
+  ],
+  "tags": [
+   "food",
+   "pastry",
+   "baked goods",
+   "french",
+   "breakfast",
+   "bakery",
+   "savory"
+  ],
+  "size_m": [
+   0.2,
+   0.062,
+   0.076
+  ],
+  "min": [
+   -0.102,
+   -0.001,
+   -0.032
+  ],
+  "animated": false,
+  "kb": 332
+ },
+ "crowbar_01": {
+  "file": "crowbar_01.glb",
+  "categories": [
+   "tools",
+   "industrial",
+   "props",
+   "collection: the_shed"
+  ],
+  "tags": [
+   "metal",
+   "shed",
+   "workshop",
+   "garage",
+   "used",
+   "dirty",
+   "construction",
+   "carpentry",
+   "nails",
+   "farmhouse"
+  ],
+  "size_m": [
+   0.04,
+   0.555,
+   0.128
+  ],
+  "min": [
+   -0.015,
+   -0.296,
+   -0.033
+  ],
+  "animated": false,
+  "kb": 227
+ },
+ "dandelion_01": {
+  "file": "dandelion_01.glb",
+  "categories": [
+   "plants",
+   "flowers",
+   "nature",
+   "ground cover"
+  ],
+  "tags": [
+   "plant",
+   "nature",
+   "green",
+   "shrub",
+   "outdoor",
+   "leaf",
+   "bush",
+   "botany",
+   "field",
+   "flower",
+   "meadow",
+   "foliage",
+   "small",
+   "floral"
+  ],
+  "size_m": [
+   4.214,
+   0.17,
+   0.258
+  ],
+  "min": [
+   -4.12,
+   -0.008,
+   -0.137
+  ],
+  "animated": false,
+  "kb": 635
+ },
+ "dead_tree_trunk": {
+  "file": "dead_tree_trunk.glb",
+  "categories": [
+   "nature",
+   "plants",
+   "ground cover",
+   "collection: pine_forest",
+   "collection: verdant_trail"
+  ],
+  "tags": [
+   "log",
+   "dead tree",
+   "tree",
+   "trunk",
+   "bark",
+   "natural",
+   "foliage",
+   "nature",
+   "forest",
+   "plant",
+   "dead",
+   "dry",
+   "woodland",
+   "decayed",
+   "rough texture",
+   "forest floor"
+  ],
+  "size_m": [
+   3.051,
+   0.291,
+   0.277
+  ],
+  "min": [
+   -1.539,
+   -0.028,
+   -0.171
+  ],
+  "animated": false,
+  "kb": 978
+ },
+ "desk_lamp_arm_01": {
+  "file": "desk_lamp_arm_01.glb",
+  "categories": [
+   "lighting",
+   "rigged",
+   "collection: the_shed"
+  ],
+  "tags": [
+   "industrial",
+   "lamp",
+   "mounted",
+   "fixed",
+   "desk",
+   "table",
+   "light",
+   "arm"
+  ],
+  "size_m": [
+   0.202,
+   0.893,
+   0.614
+  ],
+  "min": [
+   -0.118,
+   -0.088,
+   -0.297
+  ],
+  "animated": false,
+  "kb": 515
+ },
+ "dining_chair_02": {
+  "file": "dining_chair_02.glb",
+  "categories": [
+   "furniture",
+   "seating"
+  ],
+  "tags": [
+   "modern",
+   "chair",
+   "seat",
+   "dining",
+   "fancy",
+   "leather"
+  ],
+  "size_m": [
+   0.434,
+   0.973,
+   0.576
+  ],
+  "min": [
+   -0.217,
+   0.001,
+   -0.331
+  ],
+  "animated": false,
+  "kb": 284
+ },
+ "dining_table": {
+  "file": "dining_table.glb",
+  "categories": [
+   "collection: project_lighthouse",
+   "furniture",
+   "table"
+  ],
+  "tags": [
+   "old",
+   "scratched",
+   "cloth-covered",
+   "rectangular",
+   "checkered-tablecloth",
+   "tapered-legs",
+   "worn"
+  ],
+  "size_m": [
+   2.256,
+   0.877,
+   1.39
+  ],
+  "min": [
+   -1.133,
+   -0.004,
+   -0.678
+  ],
+  "animated": false,
+  "kb": 363
+ },
+ "drawer_cabinet": {
+  "file": "drawer_cabinet.glb",
+  "categories": [
+   "furniture"
+  ],
+  "tags": [
+   "wood",
+   "furniture",
+   "shelf",
+   "drawer",
+   "metal",
+   "modern"
+  ],
+  "size_m": [
+   1.141,
+   1.881,
+   0.488
+  ],
+  "min": [
+   -0.571,
+   0,
+   -0.248
+  ],
+  "animated": false,
+  "kb": 317
+ },
+ "electric_stove": {
+  "file": "electric_stove.glb",
+  "categories": [
+   "electronics",
+   "appliances",
+   "rigged",
+   "props"
+  ],
+  "tags": [
+   "kitchen appliance",
+   "cooking equipment",
+   "stovetop",
+   "oven",
+   "cooktop",
+   "simple",
+   "white",
+   "cooking",
+   "kitchen"
+  ],
+  "size_m": [
+   0.503,
+   0.859,
+   0.648
+  ],
+  "min": [
+   -0.251,
+   0,
+   -0.3
+  ],
+  "animated": false,
+  "kb": 310
+ },
+ "exterior_aircon_unit": {
+  "file": "exterior_aircon_unit.glb",
+  "categories": [
+   "appliances",
+   "industrial",
+   "electronics",
+   "collection: hidden_alley"
+  ],
+  "tags": [
+   "cooling system",
+   "aircon",
+   "climatecontrol",
+   "ventilation",
+   "utility",
+   "infrastructure"
+  ],
+  "size_m": [
+   1.8,
+   0.928,
+   0.374
+  ],
+  "min": [
+   -0.893,
+   -0.32,
+   -0.216
+  ],
+  "animated": false,
+  "kb": 1249
+ },
+ "fern_02": {
+  "file": "fern_02.glb",
+  "categories": [
+   "plants",
+   "nature",
+   "collection: smugglers_cove",
+   "collection: pine_forest"
+  ],
+  "tags": [
+   "plant",
+   "fern",
+   "foliage",
+   "jungle",
+   "shrub",
+   "bush",
+   "leaf",
+   "leaves",
+   "green",
+   "nature",
+   "forest",
+   "outdoor"
+  ],
+  "size_m": [
+   1.973,
+   0.428,
+   1.724
+  ],
+  "min": [
+   -0.528,
+   -0.031,
+   -0.422
+  ],
+  "animated": false,
+  "kb": 184
+ },
+ "fire_hydrant": {
+  "file": "fire_hydrant.glb",
+  "categories": [
+   "industrial",
+   "structures",
+   "collection: hidden_alley"
+  ],
+  "tags": [
+   "city",
+   "urban",
+   "street",
+   "road",
+   "emergency",
+   "valve",
+   "extinguisher",
+   "utility",
+   "municipal",
+   "infrastructure"
+  ],
+  "size_m": [
+   0.875,
+   0.799,
+   0.318
+  ],
+  "min": [
+   -0.442,
+   0,
+   -0.127
+  ],
+  "animated": false,
+  "kb": 779
+ },
+ "food_apple_01": {
+  "file": "food_apple_01.glb",
+  "categories": [
+   "food",
+   "nature"
+  ],
+  "tags": [
+   "food",
+   "fruit",
+   "apple",
+   "fruitbowl",
+   "red",
+   "ripe",
+   "fresh",
+   "organic",
+   "stem",
+   "ripe apple"
+  ],
+  "size_m": [
+   0.098,
+   0.085,
+   0.096
+  ],
+  "min": [
+   -0.048,
+   0,
+   -0.046
+  ],
+  "animated": false,
+  "kb": 185
+ },
+ "football": {
+  "file": "football.glb",
+  "categories": [
+   "props",
+   "collection: the_shed"
+  ],
+  "tags": [
+   "shed",
+   "toy",
+   "sport",
+   "soccer",
+   "ball",
+   "outdoor",
+   "garden",
+   "garage"
+  ],
+  "size_m": [
+   0.509,
+   0.222,
+   0.222
+  ],
+  "min": [
+   -0.249,
+   0,
+   -0.112
+  ],
+  "animated": false,
+  "kb": 567
+ },
+ "gamepad": {
+  "file": "gamepad.glb",
+  "categories": [
+   "props"
+  ],
+  "tags": [
+   "game",
+   "video",
+   "tv",
+   "living room",
+   "lounge",
+   "80's",
+   "indoor games",
+   "entertainment",
+   "gaming",
+   "controller",
+   "nintendo",
+   "joystick",
+   "console",
+   "xbox",
+   "playstation",
+   "remote"
+  ],
+  "size_m": [
+   0.404,
+   0.019,
+   0.435
+  ],
+  "min": [
+   -0.211,
+   -0.001,
+   -0.214
+  ],
+  "animated": false,
+  "kb": 164
+ },
+ "garden_gnome": {
+  "file": "garden_gnome.glb",
+  "categories": [
+   "decorative",
+   "collection: the_shed"
+  ],
+  "tags": [
+   "shed",
+   "outdoor",
+   "garage",
+   "garden",
+   "gardening",
+   "farmhouse",
+   "greenhouse"
+  ],
+  "size_m": [
+   0.258,
+   0.599,
+   0.21
+  ],
+  "min": [
+   -0.144,
+   0,
+   -0.098
+  ],
+  "animated": false,
+  "kb": 408
+ },
+ "grass_medium_01": {
+  "file": "grass_medium_01.glb",
+  "categories": [
+   "grass",
+   "nature",
+   "ground cover",
+   "collection: pine_forest"
+  ],
+  "tags": [
+   "plant",
+   "grass",
+   "nature",
+   "green",
+   "shrub",
+   "outdoor",
+   "field",
+   "meadow",
+   "natural",
+   "foliage",
+   "small",
+   "botany"
+  ],
+  "size_m": [
+   5.605,
+   0.343,
+   0.327
+  ],
+  "min": [
+   -2.553,
+   -0.026,
+   -0.158
+  ],
+  "animated": false,
+  "kb": 726
+ },
+ "grass_medium_02": {
+  "file": "grass_medium_02.glb",
+  "categories": [
+   "nature",
+   "ground cover",
+   "grass",
+   "plants",
+   "collection: verdant_trail"
+  ],
+  "tags": [
+   "grass",
+   "field",
+   "meadow",
+   "shrub",
+   "small",
+   "green",
+   "nature",
+   "plant",
+   "foliage",
+   "natural",
+   "geometry nodes",
+   "ground cover",
+   "vegetation",
+   "undergrowth",
+   "ground",
+   "lawn",
+   "environment",
+   "pasture"
+  ],
+  "size_m": [
+   1.311,
+   0.405,
+   0.433
+  ],
+  "min": [
+   -0.056,
+   -0.006,
+   -0.175
+  ],
+  "animated": false,
+  "kb": 151
+ },
+ "hamburger_buns": {
+  "file": "hamburger_buns.glb",
+  "categories": [
+   "props",
+   "food",
+   "collection: project_lighthouse"
+  ],
+  "tags": [
+   "baked goods",
+   "bread",
+   "bakery",
+   "bread rolls",
+   "buns"
+  ],
+  "size_m": [
+   0.397,
+   0.063,
+   0.114
+  ],
+  "min": [
+   -0.199,
+   0,
+   -0.049
+  ],
+  "animated": false,
+  "kb": 375
+ },
+ "hand_truck": {
+  "file": "hand_truck.glb",
+  "categories": [
+   "collection: project_lighthouse",
+   "industrial",
+   "props"
+  ],
+  "tags": [
+   "dolly",
+   "sack truck",
+   "warehouse equipment",
+   "load carrier",
+   "portable trolley",
+   "cart",
+   "storage",
+   "freight",
+   "tool",
+   "garage",
+   "warehouse",
+   "factory"
+  ],
+  "size_m": [
+   0.593,
+   1.403,
+   0.693
+  ],
+  "min": [
+   -0.297,
+   0,
+   -0.096
+  ],
+  "animated": false,
+  "kb": 605
+ },
+ "hatchet": {
+  "file": "hatchet.glb",
+  "categories": [
+   "tools"
+  ],
+  "tags": [
+   "weapon",
+   "axe",
+   "lumber",
+   "hatchet",
+   "chopping",
+   "woodwork",
+   "camping",
+   "forestry",
+   "hiking",
+   "firewood",
+   "hand tool"
+  ],
+  "size_m": [
+   0.026,
+   0.289,
+   0.104
+  ],
+  "min": [
+   -0.013,
+   -0.062,
+   -0.027
+  ],
+  "animated": false,
+  "kb": 247
+ },
+ "island_tree_01": {
+  "file": "island_tree_01.glb",
+  "categories": [
+   "nature",
+   "plants",
+   "trees",
+   "collection: verdant_trail"
+  ],
+  "tags": [
+   "tree",
+   "natural",
+   "nature",
+   "green",
+   "plant",
+   "outdoor",
+   "leaf",
+   "botany",
+   "leaves",
+   "forest",
+   "bush",
+   "jungle",
+   "foliage",
+   "island",
+   "coastal",
+   "geometry nodes",
+   "trunk",
+   "bark"
+  ],
+  "size_m": [
+   4.755,
+   5.027,
+   4.818
+  ],
+  "min": [
+   -2.344,
+   -0.02,
+   -2.583
+  ],
+  "animated": false,
+  "kb": 2041
+ },
+ "jacaranda_tree": {
+  "file": "jacaranda_tree.glb",
+  "categories": [
+   "nature",
+   "plants",
+   "trees",
+   "collection: verdant_trail"
+  ],
+  "tags": [
+   "tree",
+   "natural",
+   "nature",
+   "green",
+   "plant",
+   "outdoor",
+   "leaf",
+   "botany",
+   "leaves",
+   "forest",
+   "jungle",
+   "foliage",
+   "geometry nodes",
+   "bark",
+   "trunk",
+   "jacaranda"
+  ],
+  "size_m": [
+   24.417,
+   19.469,
+   19.156
+  ],
+  "min": [
+   -12.92,
+   -0.147,
+   -9.955
+  ],
+  "animated": false,
+  "kb": 4278
+ },
+ "jug_01": {
+  "file": "jug_01.glb",
+  "categories": [
+   "props",
+   "decorative",
+   "dishes",
+   "containers"
+  ],
+  "tags": [
+   "ceramic",
+   "milk",
+   "white",
+   "antique",
+   "vintage",
+   "old",
+   "fancy",
+   "decorative"
+  ],
+  "size_m": [
+   0.275,
+   0.211,
+   0.168
+  ],
+  "min": [
+   -0.152,
+   0,
+   -0.084
+  ],
+  "animated": false,
+  "kb": 123
+ },
+ "korean_public_payphone_01": {
+  "file": "korean_public_payphone_01.glb",
+  "categories": [
+   "props"
+  ],
+  "tags": [
+   "pay",
+   "phone",
+   "public",
+   "korean",
+   "old",
+   "utility",
+   "infrastructure"
+  ],
+  "size_m": [
+   0.401,
+   0.74,
+   0.301
+  ],
+  "min": [
+   -0.256,
+   -0.002,
+   -0.108
+  ],
+  "animated": false,
+  "kb": 1279
+ },
+ "ladder_sectioned_01": {
+  "file": "ladder_sectioned_01.glb",
+  "categories": [
+   "industrial",
+   "tools",
+   "collection: the_shed"
+  ],
+  "tags": [
+   "scaffolding",
+   "foldable",
+   "folding",
+   "steps",
+   "metal",
+   "building",
+   "construction",
+   "workshop",
+   "garage",
+   "shed"
+  ],
+  "size_m": [
+   0.661,
+   2.135,
+   0.178
+  ],
+  "min": [
+   -0.301,
+   0,
+   -0.096
+  ],
+  "animated": false,
+  "kb": 405
+ },
+ "lemon": {
+  "file": "lemon.glb",
+  "categories": [
+   "props",
+   "food"
+  ],
+  "tags": [
+   "culinary",
+   "cooking",
+   "vegetable",
+   "vegetables",
+   "organic",
+   "ingredients",
+   "produce"
+  ],
+  "size_m": [
+   0.069,
+   0.095,
+   0.068
+  ],
+  "min": [
+   -0.036,
+   -0.052,
+   -0.035
+  ],
+  "animated": false,
+  "kb": 270
+ },
+ "life_jacket": {
+  "file": "life_jacket.glb",
+  "categories": [
+   "collection: project_lighthouse",
+   "props"
+  ],
+  "tags": [
+   "flotation device",
+   "life preserver",
+   "ocean",
+   "boat",
+   "single-seat",
+   "fishing",
+   "accessories",
+   "ship",
+   "maritime",
+   "harbor",
+   "nautical",
+   "marine",
+   "jetty",
+   "wharf",
+   "inflatable",
+   "water rescue"
+  ],
+  "size_m": [
+   0.696,
+   0.992,
+   0.184
+  ],
+  "min": [
+   -0.354,
+   -0.463,
+   -0.089
+  ],
+  "animated": false,
+  "kb": 341
+ },
+ "lifebuoy": {
+  "file": "lifebuoy.glb",
+  "categories": [
+   "collection: project_lighthouse",
+   "wall decoration",
+   "industrial"
+  ],
+  "tags": [
+   "weathered",
+   "safety",
+   "lifering",
+   "marine",
+   "nautical",
+   "flotation device",
+   "life preserver"
+  ],
+  "size_m": [
+   0.783,
+   0.841,
+   0.155
+  ],
+  "min": [
+   -0.39,
+   -0.462,
+   -0.071
+  ],
+  "animated": false,
+  "kb": 495
+ },
+ "lightbulb_01": {
+  "file": "lightbulb_01.glb",
+  "categories": [
+   "lighting",
+   "collection: the_shed"
+  ],
+  "tags": [
+   "globe",
+   "filament",
+   "light",
+   "lamp",
+   "shed",
+   "bulb",
+   "illumination",
+   "incandescent",
+   "coil filament",
+   "glass bulb"
+  ],
+  "size_m": [
+   0.06,
+   0.1,
+   0.06
+  ],
+  "min": [
+   -0.03,
+   -0.017,
+   -0.03
+  ],
+  "animated": false,
+  "kb": 136
+ },
+ "magnifying_glass_01": {
+  "file": "magnifying_glass_01.glb",
+  "categories": [
+   "props",
+   "tools"
+  ],
+  "tags": [
+   "eye",
+   "focal",
+   "lense",
+   "magnifier",
+   "magnifying lens",
+   "inspection",
+   "optical tool",
+   "reading aid"
+  ],
+  "size_m": [
+   0.132,
+   0.272,
+   0.027
+  ],
+  "min": [
+   -0.066,
+   0,
+   -0.013
+  ],
+  "animated": false,
+  "kb": 127
+ },
+ "medical_box": {
+  "file": "medical_box.glb",
+  "categories": [
+   "collection: project_lighthouse",
+   "props",
+   "containers"
+  ],
+  "tags": [
+   "worn",
+   "metal",
+   "green",
+   "medical",
+   "first aid",
+   "storage",
+   "scratched"
+  ],
+  "size_m": [
+   0.525,
+   0.098,
+   0.35
+  ],
+  "min": [
+   -0.263,
+   0,
+   -0.172
+  ],
+  "animated": false,
+  "kb": 281
+ },
+ "metal_jerrycan": {
+  "file": "metal_jerrycan.glb",
+  "categories": [
+   "collection: project_lighthouse",
+   "props",
+   "containers"
+  ],
+  "tags": [
+   "old",
+   "worn",
+   "rusted",
+   "petrol",
+   "gasoline",
+   "gas",
+   "fuel",
+   "red",
+   "metal"
+  ],
+  "size_m": [
+   0.35,
+   0.455,
+   0.172
+  ],
+  "min": [
+   -0.17,
+   0,
+   -0.089
+  ],
+  "animated": false,
+  "kb": 532
+ },
+ "metal_office_desk": {
+  "file": "metal_office_desk.glb",
+  "categories": [
+   "collection: project_lighthouse",
+   "furniture",
+   "table",
+   "office"
+  ],
+  "tags": [
+   "old",
+   "vintage",
+   "metal",
+   "dirty",
+   "scratched",
+   "industrial",
+   "rectangular"
+  ],
+  "size_m": [
+   2,
+   0.787,
+   0.947
+  ],
+  "min": [
+   -1,
+   0,
+   -0.469
+  ],
+  "animated": false,
+  "kb": 189
+ },
+ "metal_toolbox": {
+  "file": "metal_toolbox.glb",
+  "categories": [
+   "collection: project_lighthouse",
+   "containers",
+   "tools",
+   "industrial"
+  ],
+  "tags": [
+   "vintage",
+   "rustic",
+   "garage",
+   "workshop",
+   "metal",
+   "storage",
+   "shed",
+   "construction",
+   "carpentry",
+   "tool chest"
+  ],
+  "size_m": [
+   0.4,
+   0.305,
+   0.271
+  ],
+  "min": [
+   -0.2,
+   0,
+   -0.157
+  ],
+  "animated": false,
+  "kb": 457
+ },
+ "metal_trash_can": {
+  "file": "metal_trash_can.glb",
+  "categories": [
+   "industrial",
+   "containers",
+   "collection: hidden_alley"
+  ],
+  "tags": [
+   "bin",
+   "rubbish",
+   "garbage",
+   "disposal",
+   "litter",
+   "dumpster",
+   "outdoor trash can",
+   " urban",
+   "utility"
+  ],
+  "size_m": [
+   1.778,
+   0.906,
+   0.556
+  ],
+  "min": [
+   -0.953,
+   0,
+   -0.278
+  ],
+  "animated": false,
+  "kb": 848
+ },
+ "modern_arm_chair_01": {
+  "file": "modern_arm_chair_01.glb",
+  "categories": [
+   "furniture",
+   "seating",
+   "office"
+  ],
+  "tags": [
+   "wood",
+   "leather",
+   "fancy",
+   "modern",
+   "chair",
+   "contemporary",
+   "wooden",
+   "lounge"
+  ],
+  "size_m": [
+   0.82,
+   1.023,
+   0.987
+  ],
+  "min": [
+   -0.407,
+   0,
+   -0.575
+  ],
+  "animated": false,
+  "kb": 319
+ },
+ "modern_ceiling_lamp_01": {
+  "file": "modern_ceiling_lamp_01.glb",
+  "categories": [
+   "lighting"
+  ],
+  "tags": [
+   "lighting",
+   "light",
+   "modern",
+   "glass",
+   "round",
+   "hanging",
+   "hanging lamp",
+   "ceiling lamp",
+   "decorative lighting",
+   "modern decor",
+   "interior design"
+  ],
+  "size_m": [
+   0.432,
+   0.952,
+   0.432
+  ],
+  "min": [
+   -0.216,
+   0.221,
+   -0.214
+  ],
+  "animated": false,
+  "kb": 155
+ },
+ "modular_chainlink_fence": {
+  "file": "modular_chainlink_fence.glb",
+  "categories": [
+   "structures",
+   "industrial",
+   "buildings",
+   "collection: hidden_alley"
+  ],
+  "tags": [
+   "infrastructure",
+   "city",
+   "urban",
+   "fencing",
+   "barrier",
+   "security",
+   "fencing",
+   "boundary",
+   "wall",
+   "wire"
+  ],
+  "size_m": [
+   8.115,
+   2.523,
+   2.149
+  ],
+  "min": [
+   -6.04,
+   0,
+   -2.075
+  ],
+  "animated": false,
+  "kb": 1338
+ },
+ "modular_electricity_poles": {
+  "file": "modular_electricity_poles.glb",
+  "categories": [
+   "industrial",
+   "structures",
+   "collection: hidden_alley"
+  ],
+  "tags": [
+   "urban",
+   "infrastructure",
+   "city",
+   "road",
+   "utility",
+   "street",
+   "electrical",
+   "power",
+   "circuit",
+   "transformer",
+   "junction box",
+   "cables"
+  ],
+  "size_m": [
+   13.119,
+   7,
+   1.957
+  ],
+  "min": [
+   -7.35,
+   0,
+   -1.531
+  ],
+  "animated": false,
+  "kb": 1983
+ },
+ "modular_street_seating": {
+  "file": "modular_street_seating.glb",
+  "categories": [
+   "furniture",
+   "seating",
+   "collection: hidden_alley"
+  ],
+  "tags": [
+   "chair",
+   "outdoor",
+   "urban",
+   "cityscape",
+   "contemporary",
+   "bench",
+   "city",
+   "infrastructure"
+  ],
+  "size_m": [
+   4.34,
+   0.95,
+   0.77
+  ],
+  "min": [
+   -2.36,
+   0,
+   -0.37
+  ],
+  "animated": false,
+  "kb": 947
+ },
+ "modular_wooden_pier": {
+  "file": "modular_wooden_pier.glb",
+  "categories": [
+   "structures",
+   "collection: smugglers_cove"
+  ],
+  "tags": [
+   "old",
+   "wooden",
+   "wood",
+   "pier",
+   "ship",
+   "maritime",
+   "sea",
+   "water",
+   "ocean",
+   "worn",
+   "structure",
+   "scaffolding",
+   "dock",
+   "jetty",
+   "landing",
+   "wharf",
+   "mossy",
+   "modular"
+  ],
+  "size_m": [
+   3.102,
+   7.516,
+   19.026
+  ],
+  "min": [
+   -1.527,
+   -0.994,
+   -11.974
+  ],
+  "animated": false,
+  "kb": 1618
+ },
+ "moss_01": {
+  "file": "moss_01.glb",
+  "categories": [
+   "nature",
+   "plants",
+   "ground cover",
+   "collection: pine_forest"
+  ],
+  "tags": [
+   "moss",
+   "ground cover",
+   "forest",
+   "woodland",
+   "foliage",
+   "nature",
+   "plant",
+   "natural",
+   "botany",
+   "small",
+   "geometry nodes",
+   "outdoor",
+   "undergrowth",
+   "vegetation",
+   "shrubs"
+  ],
+  "size_m": [
+   0.215,
+   0.04,
+   0.029
+  ],
+  "min": [
+   -0.009,
+   -0.004,
+   -0.01
+  ],
+  "animated": false,
+  "kb": 140
+ },
+ "nettle_plant": {
+  "file": "nettle_plant.glb",
+  "categories": [
+   "nature",
+   "plants",
+   "ground cover",
+   "collection: the_shed"
+  ],
+  "tags": [
+   "nettle",
+   "plant",
+   "green",
+   "nature",
+   "shrub",
+   "outdoor",
+   "leaf",
+   "bush",
+   "botany",
+   "leaves",
+   "forest",
+   "jungle",
+   "foliage",
+   "field",
+   "meadow",
+   "natural",
+   "floral"
+  ],
+  "size_m": [
+   1.083,
+   0.218,
+   0.095
+  ],
+  "min": [
+   -0.053,
+   -0.006,
+   -0.049
+  ],
+  "animated": false,
+  "kb": 477
+ },
+ "old_bed_frame": {
+  "file": "old_bed_frame.glb",
+  "categories": [
+   "collection: project_lighthouse",
+   "bed",
+   "furniture"
+  ],
+  "tags": [
+   "rusty",
+   "metal",
+   "bedroom",
+   "vintage",
+   "antique",
+   "hospital",
+   "traditional"
+  ],
+  "size_m": [
+   0.905,
+   1.201,
+   2.002
+  ],
+  "min": [
+   -0.448,
+   0,
+   -0.998
+  ],
+  "animated": false,
+  "kb": 651
+ },
+ "old_tyre": {
+  "file": "old_tyre.glb",
+  "categories": [
+   "industrial",
+   "props",
+   "collection: hidden_alley"
+  ],
+  "tags": [
+   "wheels",
+   "wheel",
+   "trash",
+   "garbage",
+   "garage",
+   "scrapyard",
+   "junkyard",
+   "abandoned",
+   "automotive",
+   "car",
+   "vehicle"
+  ],
+  "size_m": [
+   0.6,
+   0.6,
+   0.165
+  ],
+  "min": [
+   -0.3,
+   -0.3,
+   -0.083
+  ],
+  "animated": false,
+  "kb": 357
+ },
+ "outdoor_table_chair_set_01": {
+  "file": "outdoor_table_chair_set_01.glb",
+  "categories": [
+   "furniture",
+   "seating"
+  ],
+  "tags": [
+   "outdoor",
+   "foldable",
+   "folding",
+   "seating",
+   "coffee",
+   "diner",
+   "street",
+   "urban",
+   "deli",
+   "wood",
+   "city",
+   "cafe"
+  ],
+  "size_m": [
+   0.742,
+   0.859,
+   1.717
+  ],
+  "min": [
+   -0.426,
+   -0.006,
+   -0.811
+  ],
+  "animated": false,
+  "kb": 408
+ },
+ "painted_wooden_bench": {
+  "file": "painted_wooden_bench.glb",
+  "categories": [
+   "furniture",
+   "seating"
+  ],
+  "tags": [
+   "vintage",
+   "old",
+   "wooden",
+   "worn",
+   "antique",
+   "farmhouse",
+   "aged",
+   "rustic",
+   "small",
+   "seat",
+   "stool"
+  ],
+  "size_m": [
+   1.165,
+   0.889,
+   0.496
+  ],
+  "min": [
+   -0.576,
+   -0.001,
+   -0.254
+  ],
+  "animated": false,
+  "kb": 253
+ },
+ "plastic_bottle_gallon": {
+  "file": "plastic_bottle_gallon.glb",
+  "categories": [
+   "containers",
+   "collection: the_shed"
+  ],
+  "tags": [
+   "rubbish",
+   "dirty",
+   "shed",
+   "outdoor",
+   "trash",
+   "clutter",
+   "garage",
+   "old",
+   "plastic",
+   "carton",
+   "milk"
+  ],
+  "size_m": [
+   0.166,
+   0.274,
+   0.126
+  ],
+  "min": [
+   -0.088,
+   0,
+   -0.065
+  ],
+  "animated": false,
+  "kb": 155
+ },
+ "plastic_crate_01": {
+  "file": "plastic_crate_01.glb",
+  "categories": [
+   "collection: project_lighthouse",
+   "props",
+   "containers"
+  ],
+  "tags": [
+   "beverage crate",
+   "milk crate",
+   "storage",
+   "crate",
+   "box",
+   "garage",
+   "workshop",
+   "retail"
+  ],
+  "size_m": [
+   0.298,
+   0.264,
+   0.408
+  ],
+  "min": [
+   -0.149,
+   0,
+   -0.204
+  ],
+  "animated": false,
+  "kb": 585
+ },
+ "plastic_monobloc_chair_01": {
+  "file": "plastic_monobloc_chair_01.glb",
+  "categories": [
+   "furniture",
+   "seating",
+   "collection: the_shed"
+  ],
+  "tags": [
+   "plastic",
+   "dirty",
+   "old",
+   "monobloc",
+   "outdoor",
+   "cheap",
+   "shed"
+  ],
+  "size_m": [
+   0.642,
+   0.88,
+   0.628
+  ],
+  "min": [
+   -0.321,
+   0,
+   -0.336
+  ],
+  "animated": false,
+  "kb": 264
+ },
+ "portable_generator": {
+  "file": "portable_generator.glb",
+  "categories": [
+   "industrial",
+   "appliances",
+   "collection: project_lighthouse"
+  ],
+  "tags": [
+   "gasoline",
+   "backup power",
+   "construction equipment",
+   "power generator",
+   "petrol",
+   "garage",
+   "power",
+   "engine"
+  ],
+  "size_m": [
+   0.818,
+   0.577,
+   0.564
+  ],
+  "min": [
+   -0.415,
+   0,
+   -0.282
+  ],
+  "animated": false,
+  "kb": 633
+ },
+ "pot_enamel_01": {
+  "file": "pot_enamel_01.glb",
+  "categories": [
+   "props",
+   "decorative",
+   "dishes"
+  ],
+  "tags": [
+   "pot",
+   "container",
+   "cooking",
+   "cookware",
+   "kitchen",
+   "enamel",
+   "crockery",
+   "cuisine"
+  ],
+  "size_m": [
+   0.263,
+   0.178,
+   0.18
+  ],
+  "min": [
+   -0.131,
+   0,
+   -0.09
+  ],
+  "animated": false,
+  "kb": 199
+ },
+ "potted_plant_01": {
+  "file": "potted_plant_01.glb",
+  "categories": [
+   "decorative",
+   "plants",
+   "potted plants",
+   "nature"
+  ],
+  "tags": [
+   "potplant",
+   "plant",
+   "terracotta",
+   "pot",
+   "vase",
+   "medium",
+   "leaf",
+   "green"
+  ],
+  "size_m": [
+   0.587,
+   1.35,
+   0.634
+  ],
+  "min": [
+   -0.338,
+   -0.014,
+   -0.364
+  ],
+  "animated": false,
+  "kb": 1730
+ },
+ "potted_plant_02": {
+  "file": "potted_plant_02.glb",
+  "categories": [
+   "decorative",
+   "plants",
+   "potted plants",
+   "nature"
+  ],
+  "tags": [
+   "potplant",
+   "plant",
+   "pot",
+   "vase",
+   "medium",
+   "leaf",
+   "green",
+   "terracotta"
+  ],
+  "size_m": [
+   0.701,
+   0.841,
+   0.657
+  ],
+  "min": [
+   -0.397,
+   0,
+   -0.42
+  ],
+  "animated": false,
+  "kb": 872
+ },
+ "propane_tank": {
+  "file": "propane_tank.glb",
+  "categories": [
+   "collection: project_lighthouse",
+   "props",
+   "industrial"
+  ],
+  "tags": [
+   "worn",
+   "metal",
+   "red barrel",
+   "scratched",
+   "cylinder",
+   "lpg",
+   "fuel"
+  ],
+  "size_m": [
+   0.337,
+   0.554,
+   0.337
+  ],
+  "min": [
+   -0.169,
+   0,
+   -0.169
+  ],
+  "animated": false,
+  "kb": 268
+ },
+ "rock_07": {
+  "file": "rock_07.glb",
+  "categories": [
+   "rocks",
+   "nature",
+   "collection: verdant_trail"
+  ],
+  "tags": [
+   "rock",
+   "stones",
+   "landscape",
+   "geology",
+   "formation",
+   "weathered",
+   "boulder"
+  ],
+  "size_m": [
+   0.169,
+   0.144,
+   0.32
+  ],
+  "min": [
+   -0.088,
+   -0.002,
+   -0.178
+  ],
+  "animated": false,
+  "kb": 378
+ },
+ "rock_09": {
+  "file": "rock_09.glb",
+  "categories": [
+   "nature",
+   "rocks",
+   "collection: verdant_trail"
+  ],
+  "tags": [
+   "rock",
+   "landscape",
+   "geology",
+   "formation",
+   "weathered",
+   "stone",
+   "dirt",
+   "boulder",
+   "terrain"
+  ],
+  "size_m": [
+   0.074,
+   0.033,
+   0.145
+  ],
+  "min": [
+   -0.037,
+   -0.001,
+   -0.061
+  ],
+  "animated": false,
+  "kb": 324
+ },
+ "rollershutter_door": {
+  "file": "rollershutter_door.glb",
+  "categories": [
+   "structures",
+   "industrial",
+   "buildings",
+   "collection: hidden_alley"
+  ],
+  "tags": [
+   "urban",
+   "security shutter",
+   "garage door",
+   "shutter door",
+   "warehouse door",
+   "commercial",
+   "roller garage door"
+  ],
+  "size_m": [
+   3.08,
+   2.4,
+   0.3
+  ],
+  "min": [
+   -0.54,
+   0,
+   -0.001
+  ],
+  "animated": false,
+  "kb": 270
+ },
+ "round_wooden_table_01": {
+  "file": "round_wooden_table_01.glb",
+  "categories": [
+   "furniture",
+   "table"
+  ],
+  "tags": [
+   "vintage",
+   "wooden",
+   "wood",
+   "polish",
+   "circle",
+   "dark",
+   "old"
+  ],
+  "size_m": [
+   1.399,
+   1.005,
+   1.399
+  ],
+  "min": [
+   -0.7,
+   -0.001,
+   -0.7
+  ],
+  "animated": false,
+  "kb": 180
+ },
+ "rubber_boots": {
+  "file": "rubber_boots.glb",
+  "categories": [
+   "collection: project_lighthouse",
+   "props"
+  ],
+  "tags": [
+   "clothing",
+   "shoes",
+   "outdoor",
+   "waterproof",
+   "wellies",
+   "rubber",
+   "workwear",
+   "utility",
+   "garden",
+   "greenhouse",
+   "gardening",
+   "landscaping"
+  ],
+  "size_m": [
+   0.891,
+   0.373,
+   0.266
+  ],
+  "min": [
+   -0.445,
+   0,
+   -0.134
+  ],
+  "animated": false,
+  "kb": 305
+ },
+ "rubber_duck_toy": {
+  "file": "rubber_duck_toy.glb",
+  "categories": [
+   "props",
+   "decorative",
+   "collection: the_shed"
+  ],
+  "tags": [
+   "shed",
+   "toy",
+   "bathroom",
+   "child",
+   "home",
+   "fun",
+   "kids",
+   "play",
+   "float",
+   "plastic",
+   "cute",
+   "animal"
+  ],
+  "size_m": [
+   0.213,
+   0.286,
+   0.3
+  ],
+  "min": [
+   -0.107,
+   0,
+   -0.146
+  ],
+  "animated": false,
+  "kb": 90
+ },
+ "russian_food_cans_01": {
+  "file": "russian_food_cans_01.glb",
+  "categories": [
+   "containers",
+   "props",
+   "food"
+  ],
+  "tags": [
+   "russian",
+   "food",
+   "culinary",
+   "cooking",
+   "pantry",
+   "tuna",
+   "can"
+  ],
+  "size_m": [
+   0.142,
+   0.085,
+   0.046
+  ],
+  "min": [
+   -0.073,
+   0,
+   -0.023
+  ],
+  "animated": false,
+  "kb": 180
+ },
+ "rusted_spade_01": {
+  "file": "rusted_spade_01.glb",
+  "categories": [
+   "tools",
+   "props",
+   "collection: the_shed"
+  ],
+  "tags": [
+   "wood",
+   "old",
+   "vintage",
+   "wooden",
+   "worn",
+   "colonial",
+   "farmhouse",
+   "spade",
+   "digging",
+   "garden",
+   "gardening",
+   "workshop",
+   "shed",
+   "greenhouse",
+   "farm"
+  ],
+  "size_m": [
+   0.168,
+   1.101,
+   0.046
+  ],
+  "min": [
+   -0.084,
+   -0.503,
+   -0.023
+  ],
+  "animated": false,
+  "kb": 381
+ },
+ "security_camera_01": {
+  "file": "security_camera_01.glb",
+  "categories": [
+   "electronics",
+   "appliances",
+   "industrial",
+   "rigged",
+   "collection: hidden_alley"
+  ],
+  "tags": [
+   "cctv",
+   "surveillance",
+   "monitoring",
+   "police",
+   "security",
+   "camera",
+   "utility",
+   "infrastructure"
+  ],
+  "size_m": [
+   0.17,
+   0.286,
+   0.554
+  ],
+  "min": [
+   -0.085,
+   -0.025,
+   -0.303
+  ],
+  "animated": false,
+  "kb": 251
+ },
+ "ship_pinnace": {
+  "file": "ship_pinnace.glb",
+  "categories": [
+   "ships",
+   "rigged",
+   "collection: smugglers_cove"
+  ],
+  "tags": [
+   "old",
+   "wooden",
+   "wood",
+   "colonial",
+   "maritime",
+   "ship",
+   "boat",
+   "ocean",
+   "sea",
+   "pirates",
+   "commercial",
+   "sail"
+  ],
+  "size_m": [
+   9.525,
+   32.576,
+   39.789
+  ],
+  "min": [
+   -4.75,
+   -2.413,
+   -18.932
+  ],
+  "animated": false,
+  "kb": 3982
+ },
+ "shrub_01": {
+  "file": "shrub_01.glb",
+  "categories": [
+   "nature",
+   "plants",
+   "ground cover",
+   "flowers",
+   "collection: verdant_trail"
+  ],
+  "tags": [
+   "plant",
+   "foliage",
+   "nature",
+   "forest",
+   "leaf",
+   "botany",
+   "green",
+   "leaves",
+   "bush",
+   "shrub",
+   "small",
+   "meadow",
+   "flower",
+   "floral",
+   "ground cover",
+   "garden",
+   "environment",
+   "ageratina adenophora"
+  ],
+  "size_m": [
+   2.587,
+   0.396,
+   0.219
+  ],
+  "min": [
+   -1.855,
+   -0.009,
+   -0.114
+  ],
+  "animated": false,
+  "kb": 1284
+ },
+ "shrub_02": {
+  "file": "shrub_02.glb",
+  "categories": [
+   "nature",
+   "plants",
+   "ground cover",
+   "collection: verdant_trail"
+  ],
+  "tags": [
+   "sapling",
+   "vegetation",
+   "environment",
+   "ground cover",
+   "foliage",
+   "forest",
+   "leaves",
+   "bush",
+   "jungle",
+   "nature",
+   "leaf",
+   "plant",
+   "green"
+  ],
+  "size_m": [
+   6.054,
+   1.703,
+   2.285
+  ],
+  "min": [
+   -2.092,
+   -0.025,
+   -1.13
+  ],
+  "animated": false,
+  "kb": 351
+ },
+ "shrub_04": {
+  "file": "shrub_04.glb",
+  "categories": [
+   "nature",
+   "plants",
+   "ground cover",
+   "collection: verdant_trail"
+  ],
+  "tags": [
+   "plant",
+   "shrub",
+   "bush",
+   "nature",
+   "green",
+   "leaf",
+   "foliage",
+   "ground cover",
+   "vegetation",
+   "undergrowth"
+  ],
+  "size_m": [
+   0.584,
+   0.219,
+   0.146
+  ],
+  "min": [
+   -0.024,
+   -0.006,
+   -0.075
+  ],
+  "animated": false,
+  "kb": 337
+ },
+ "side_table_01": {
+  "file": "side_table_01.glb",
+  "categories": [
+   "furniture",
+   "table"
+  ],
+  "tags": [
+   "table",
+   "wood",
+   "minimalist",
+   "modern",
+   "decor",
+   "living room",
+   "bedroom",
+   "shelf",
+   "contemporary",
+   "interior",
+   "home",
+   "wooden"
+  ],
+  "size_m": [
+   0.55,
+   0.551,
+   0.45
+  ],
+  "min": [
+   -0.275,
+   -0.002,
+   -0.225
+  ],
+  "animated": false,
+  "kb": 185
+ },
+ "sledgehammer_01": {
+  "file": "sledgehammer_01.glb",
+  "categories": [
+   "props",
+   "tools",
+   "industrial",
+   "collection: the_shed"
+  ],
+  "tags": [
+   "outdoor",
+   "construction",
+   "hammer",
+   "nails",
+   "heavy",
+   "shed"
+  ],
+  "size_m": [
+   0.208,
+   1.006,
+   0.09
+  ],
+  "min": [
+   -0.104,
+   -0.747,
+   -0.045
+  ],
+  "animated": false,
+  "kb": 231
+ },
+ "sofa_02": {
+  "file": "sofa_02.glb",
+  "categories": [
+   "furniture",
+   "seating"
+  ],
+  "tags": [
+   "wood",
+   "furniture",
+   "chair",
+   "prop",
+   "couch",
+   "leather",
+   "fabric"
+  ],
+  "size_m": [
+   1.807,
+   0.71,
+   0.818
+  ],
+  "min": [
+   -0.903,
+   0,
+   -0.478
+  ],
+  "animated": false,
+  "kb": 167
+ },
+ "standing_chalkboard_01": {
+  "file": "standing_chalkboard_01.glb",
+  "categories": [
+   "decorative"
+  ],
+  "tags": [
+   "resturant",
+   "sign",
+   "signage",
+   "chalk",
+   "board",
+   "coffee",
+   "workshop",
+   "cafe",
+   "urban",
+   "deli",
+   "menu"
+  ],
+  "size_m": [
+   0.92,
+   1.509,
+   0.759
+  ],
+  "min": [
+   -0.446,
+   0,
+   -0.379
+  ],
+  "animated": false,
+  "kb": 248
+ },
+ "stone_01": {
+  "file": "stone_01.glb",
+  "categories": [
+   "rocks",
+   "nature",
+   "collection: verdant_trail"
+  ],
+  "tags": [
+   "rock",
+   "stone",
+   "pebbles",
+   "dirt",
+   "terrain",
+   "gravel",
+   "quartz"
+  ],
+  "size_m": [
+   0.147,
+   0.072,
+   0.089
+  ],
+  "min": [
+   -0.07,
+   -0.015,
+   -0.045
+  ],
+  "animated": false,
+  "kb": 765
+ },
+ "stone_fire_pit": {
+  "file": "stone_fire_pit.glb",
+  "categories": [
+   "structures",
+   "buildings",
+   "furniture",
+   "collection: the_shed"
+  ],
+  "tags": [
+   "outdoor",
+   "garden",
+   "fire",
+   "bbq",
+   "farm",
+   "farmhouse",
+   "landscaping",
+   "patio",
+   "backyard",
+   "entertainment",
+   "relaxation",
+   "stone"
+  ],
+  "size_m": [
+   1.448,
+   0.388,
+   1.433
+  ],
+  "min": [
+   -0.736,
+   -0.193,
+   -0.715
+  ],
+  "animated": false,
+  "kb": 469
+ },
+ "strawberry_chocolate_cake": {
+  "file": "strawberry_chocolate_cake.glb",
+  "categories": [
+   "props",
+   "food"
+  ],
+  "tags": [
+   "cooking",
+   "culinary",
+   "cake",
+   "baked goods",
+   "bakery",
+   "treat"
+  ],
+  "size_m": [
+   0.244,
+   0.079,
+   0.24
+  ],
+  "min": [
+   -0.124,
+   0,
+   -0.127
+  ],
+  "animated": false,
+  "kb": 686
+ },
+ "street_lamp_01": {
+  "file": "street_lamp_01.glb",
+  "categories": [
+   "lighting",
+   "industrial",
+   "collection: hidden_alley"
+  ],
+  "tags": [
+   "street",
+   "road",
+   "light",
+   "lamppost",
+   "outdoor",
+   "pole",
+   "sidewalk",
+   "night",
+   " urban",
+   "city"
+  ],
+  "size_m": [
+   0.704,
+   3.871,
+   0.387
+  ],
+  "min": [
+   -0.352,
+   0,
+   -0.193
+  ],
+  "animated": false,
+  "kb": 328
+ },
+ "street_lamp_02": {
+  "file": "street_lamp_02.glb",
+  "categories": [
+   "lighting",
+   "industrial",
+   "collection: hidden_alley"
+  ],
+  "tags": [
+   "street",
+   "road",
+   "light",
+   "lamppost",
+   "outdoor",
+   "pole",
+   "sidewalk",
+   "night",
+   "urban",
+   "city"
+  ],
+  "size_m": [
+   0.386,
+   1.675,
+   0.807
+  ],
+  "min": [
+   -0.193,
+   -0.395,
+   0
+  ],
+  "animated": false,
+  "kb": 292
+ },
+ "tea_set_01": {
+  "file": "tea_set_01.glb",
+  "categories": [
+   "props",
+   "dishes"
+  ],
+  "tags": [
+   "antique",
+   "tea",
+   "cup",
+   "english",
+   "ornate",
+   "vintage",
+   "floral",
+   "decorative",
+   "ceramic",
+   "food",
+   "coffee",
+   "victorian"
+  ],
+  "size_m": [
+   0.918,
+   0.165,
+   0.484
+  ],
+  "min": [
+   -0.441,
+   -0.001,
+   -0.284
+  ],
+  "animated": false,
+  "kb": 372
+ },
+ "television_02": {
+  "file": "television_02.glb",
+  "categories": [
+   "collection: project_lighthouse",
+   "electronics"
+  ],
+  "tags": [
+   "old",
+   "vintage",
+   "crt",
+   "cathode ray tube",
+   "tv",
+   "retro",
+   "boxy",
+   "screen"
+  ],
+  "size_m": [
+   0.4,
+   0.411,
+   0.35
+  ],
+  "min": [
+   -0.202,
+   0,
+   -0.228
+  ],
+  "animated": false,
+  "kb": 148
+ },
+ "throw_pillows_01": {
+  "file": "throw_pillows_01.glb",
+  "categories": [
+   "decorative"
+  ],
+  "tags": [
+   "decorative",
+   "pillow",
+   "throw",
+   "pattern",
+   "african",
+   "red",
+   "triangle",
+   "orange"
+  ],
+  "size_m": [
+   0.94,
+   0.45,
+   0.452
+  ],
+  "min": [
+   -0.464,
+   -0.002,
+   -0.176
+  ],
+  "animated": false,
+  "kb": 867
+ },
+ "trashbag": {
+  "file": "trashbag.glb",
+  "categories": [
+   "collection: project_lighthouse",
+   "props"
+  ],
+  "tags": [
+   "garbage bag",
+   "refuse",
+   "street waste",
+   "trash",
+   "street",
+   "scrapyard",
+   "junkyard",
+   "garbage",
+   "bin",
+   "dumpster",
+   "disposal",
+   "litter",
+   "rubbish"
+  ],
+  "size_m": [
+   0.528,
+   0.575,
+   0.463
+  ],
+  "min": [
+   -0.26,
+   -0.001,
+   -0.24
+  ],
+  "animated": false,
+  "kb": 255
+ },
+ "treasure_chest": {
+  "file": "treasure_chest.glb",
+  "categories": [
+   "props",
+   "containers",
+   "decorative",
+   "collection: smugglers_cove"
+  ],
+  "tags": [
+   "old",
+   "wooden",
+   "chest",
+   "treasure",
+   "pirates",
+   "gold",
+   "crate",
+   "maritime",
+   "colonial",
+   "worn",
+   "antique",
+   "wood",
+   "prop",
+   "container",
+   "metal",
+   "box",
+   "ornate"
+  ],
+  "size_m": [
+   0.959,
+   0.619,
+   0.523
+  ],
+  "min": [
+   -0.48,
+   -0.002,
+   -0.261
+  ],
+  "animated": false,
+  "kb": 1172
+ },
+ "tree_small_02": {
+  "file": "tree_small_02.glb",
+  "categories": [
+   "nature",
+   "plants",
+   "trees",
+   "collection: verdant_trail"
+  ],
+  "tags": [
+   "tree",
+   "natural",
+   "nature",
+   "plant",
+   "outdoor",
+   "green",
+   "botany",
+   "leaf",
+   "leaves",
+   "forest",
+   "jungle",
+   "foliage",
+   "geometry nodes",
+   "trunk",
+   "bark",
+   "medium",
+   "garden",
+   "branches",
+   "burkea africana",
+   "wild syringa",
+   "small"
+  ],
+  "size_m": [
+   2.917,
+   4.557,
+   4.293
+  ],
+  "min": [
+   -1.309,
+   -0.024,
+   -1.383
+  ],
+  "animated": false,
+  "kb": 1871
+ },
+ "tree_stump_01": {
+  "file": "tree_stump_01.glb",
+  "categories": [
+   "nature",
+   "plants",
+   "ground cover",
+   "trees",
+   "collection: pine_forest"
+  ],
+  "tags": [
+   "tree",
+   "trunk",
+   "stump",
+   "dead tree",
+   "bark",
+   "forest",
+   "natural",
+   "nature",
+   "woodland",
+   "foliage",
+   "environment",
+   "forest floor",
+   "leaf",
+   "dead",
+   "roots",
+   "decayed",
+   "log",
+   "dry",
+   "mossy",
+   "debris",
+   "ground cover",
+   "moss",
+   "rough texture"
+  ],
+  "size_m": [
+   1.425,
+   0.573,
+   1.59
+  ],
+  "min": [
+   -0.784,
+   -0.193,
+   -0.76
+  ],
+  "animated": false,
+  "kb": 897
+ },
+ "utility_box_01": {
+  "file": "utility_box_01.glb",
+  "categories": [
+   "industrial",
+   "structures",
+   "collection: hidden_alley"
+  ],
+  "tags": [
+   "utility",
+   "box",
+   "electrical",
+   "power",
+   "circuit",
+   "breakers",
+   "transformer",
+   "distributionpanel",
+   "junction box",
+   "control panel",
+   "utility box",
+   "infrastructure",
+   "urban",
+   "city",
+   "road"
+  ],
+  "size_m": [
+   0.52,
+   1.12,
+   0.432
+  ],
+  "min": [
+   -0.26,
+   0,
+   -0.21
+  ],
+  "animated": false,
+  "kb": 215
+ },
+ "vintage_electric_kettle": {
+  "file": "vintage_electric_kettle.glb",
+  "categories": [
+   "collection: project_lighthouse",
+   "decorative",
+   "appliances"
+  ],
+  "tags": [
+   "old",
+   "vintage",
+   "antique",
+   "electric",
+   "gooseneck spout",
+   "metal",
+   "rusted",
+   "dirty",
+   "traditional"
+  ],
+  "size_m": [
+   0.321,
+   0.305,
+   0.249
+  ],
+  "min": [
+   -0.165,
+   0,
+   -0.124
+  ],
+  "animated": false,
+  "kb": 424
+ },
+ "vintage_microwave": {
+  "file": "vintage_microwave.glb",
+  "categories": [
+   "collection: project_lighthouse",
+   "appliances",
+   "electronics"
+  ],
+  "tags": [
+   "vintage",
+   "retro",
+   "wooden",
+   "70s",
+   "oven",
+   "analog"
+  ],
+  "size_m": [
+   1.074,
+   0.526,
+   0.746
+  ],
+  "min": [
+   -0.504,
+   0,
+   -0.359
+  ],
+  "animated": false,
+  "kb": 205
+ },
+ "vintage_suitcase": {
+  "file": "vintage_suitcase.glb",
+  "categories": [
+   "decorative",
+   "props"
+  ],
+  "tags": [
+   "vintage",
+   "old",
+   "hand made",
+   "stickers",
+   "travel",
+   "garbage",
+   "suitcase",
+   "trunk",
+   "rustic",
+   "luggage",
+   "worn",
+   "aged"
+  ],
+  "size_m": [
+   1.608,
+   0.568,
+   0.239
+  ],
+  "min": [
+   -0.803,
+   0,
+   -0.129
+  ],
+  "animated": false,
+  "kb": 498
+ },
+ "wall_clock": {
+  "file": "wall_clock.glb",
+  "categories": [
+   "collection: project_lighthouse",
+   "decorative",
+   "appliances"
+  ],
+  "tags": [
+   "time",
+   "timepiece",
+   "watch",
+   "watchface",
+   "wall clock",
+   "analog",
+   "modern",
+   "office decor",
+   "home interior",
+   "admin",
+   "office",
+   "90s"
+  ],
+  "size_m": [
+   0.32,
+   0.32,
+   0.047
+  ],
+  "min": [
+   -0.16,
+   -0.16,
+   0
+  ],
+  "animated": false,
+  "kb": 177
+ },
+ "water_manhole_cover": {
+  "file": "water_manhole_cover.glb",
+  "categories": [
+   "industrial",
+   "structures",
+   "collection: hidden_alley"
+  ],
+  "tags": [
+   "infrastructure",
+   "drainage",
+   "utility",
+   "manhole",
+   "underground",
+   "maintenance",
+   "access cover",
+   "sewer",
+   "city",
+   "drain",
+   "road",
+   "street"
+  ],
+  "size_m": [
+   0.691,
+   0.068,
+   0.691
+  ],
+  "min": [
+   -0.345,
+   -0.029,
+   -0.345
+  ],
+  "animated": false,
+  "kb": 382
+ },
+ "watering_can_metal_01": {
+  "file": "watering_can_metal_01.glb",
+  "categories": [
+   "containers",
+   "tools",
+   "props",
+   "collection: the_shed"
+  ],
+  "tags": [
+   "metal",
+   "garage",
+   "garden",
+   "gardening",
+   "landscaping",
+   "outdoor",
+   "shed",
+   "irrigation",
+   "farm",
+   "farmhouse"
+  ],
+  "size_m": [
+   0.191,
+   0.197,
+   0.452
+  ],
+  "min": [
+   -0.095,
+   -0.001,
+   -0.175
+  ],
+  "animated": false,
+  "kb": 474
+ },
+ "wheelchair_01": {
+  "file": "wheelchair_01.glb",
+  "categories": [
+   "props"
+  ],
+  "tags": [
+   "infirmary",
+   "hospital",
+   "wheelchair",
+   "medical",
+   "clinic",
+   "mobilityaid",
+   "foldingwheelchair"
+  ],
+  "size_m": [
+   0.824,
+   1.104,
+   1.091
+  ],
+  "min": [
+   -0.414,
+   0.006,
+   -0.486
+  ],
+  "animated": false,
+  "kb": 539
+ },
+ "wine_bottles_01": {
+  "file": "wine_bottles_01.glb",
+  "categories": [
+   "props",
+   "containers",
+   "dishes"
+  ],
+  "tags": [
+   "wine",
+   "drink",
+   "bottle",
+   "champagne",
+   "grape",
+   "farmhouse",
+   "vineyard"
+  ],
+  "size_m": [
+   0.676,
+   0.331,
+   0.081
+  ],
+  "min": [
+   -0.036,
+   0,
+   -0.04
+  ],
+  "animated": false,
+  "kb": 726
+ },
+ "wooden_axe": {
+  "file": "wooden_axe.glb",
+  "categories": [
+   "props"
+  ],
+  "tags": [
+   "tool",
+   "axe",
+   "weapon",
+   "sharp",
+   "lumberjack",
+   "forestry",
+   "forestry tools",
+   "chopping",
+   "gardening",
+   "garden",
+   "firewood",
+   "camping",
+   "survival",
+   "hand tool"
+  ],
+  "size_m": [
+   0.047,
+   0.63,
+   0.214
+  ],
+  "min": [
+   -0.024,
+   -0.219,
+   -0.036
+  ],
+  "animated": false,
+  "kb": 321
+ },
+ "wooden_bookshelf_worn": {
+  "file": "wooden_bookshelf_worn.glb",
+  "categories": [
+   "furniture",
+   "shelves",
+   "collection: the_shed"
+  ],
+  "tags": [
+   "old",
+   "wooden",
+   "wood",
+   "worn",
+   "garage",
+   "shed",
+   "rustic",
+   "antique",
+   "distressed",
+   "aged",
+   "weathered",
+   "bookcase",
+   "shelves",
+   "carpentry",
+   "vintage",
+   "storage"
+  ],
+  "size_m": [
+   1.374,
+   2.063,
+   0.581
+  ],
+  "min": [
+   -0.687,
+   0,
+   -0.291
+  ],
+  "animated": false,
+  "kb": 571
+ },
+ "wooden_bowl_01": {
+  "file": "wooden_bowl_01.glb",
+  "categories": [
+   "props",
+   "decorative",
+   "dishes"
+  ],
+  "tags": [
+   "bowl",
+   "wooden",
+   "carved",
+   "fruit",
+   "fruitbowl",
+   "decoration"
+  ],
+  "size_m": [
+   0.313,
+   0.094,
+   0.309
+  ],
+  "min": [
+   -0.157,
+   0.001,
+   -0.154
+  ],
+  "animated": false,
+  "kb": 311
+ },
+ "wooden_bucket_01": {
+  "file": "wooden_bucket_01.glb",
+  "categories": [
+   "props",
+   "containers",
+   "collection: smugglers_cove"
+  ],
+  "tags": [
+   "wooden",
+   "bucket",
+   "old",
+   "worn",
+   "wood",
+   "prop",
+   "container"
+  ],
+  "size_m": [
+   0.367,
+   0.55,
+   0.342
+  ],
+  "min": [
+   -0.184,
+   0,
+   -0.17
+  ],
+  "animated": false,
+  "kb": 317
+ },
+ "wooden_crate_01": {
+  "file": "wooden_crate_01.glb",
+  "categories": [
+   "containers",
+   "collection: smugglers_cove"
+  ],
+  "tags": [
+   "vintage",
+   "wood",
+   "old",
+   "wooden",
+   "fancy",
+   "colonial",
+   "chest",
+   "box",
+   "prop",
+   "antique",
+   "farmhouse",
+   "crate",
+   "maritime",
+   "commercial",
+   "container"
+  ],
+  "size_m": [
+   0.825,
+   0.35,
+   0.409
+  ],
+  "min": [
+   -0.413,
+   -0.008,
+   -0.196
+  ],
+  "animated": false,
+  "kb": 320
+ },
+ "wooden_crate_02": {
+  "file": "wooden_crate_02.glb",
+  "categories": [
+   "containers",
+   "props",
+   "collection: smugglers_cove"
+  ],
+  "tags": [
+   "vintage",
+   "wood",
+   "old",
+   "wooden",
+   "worn",
+   "colonial",
+   "commercial",
+   "maritime",
+   "chest",
+   "box",
+   "container",
+   "prop",
+   "farmhouse",
+   "crate",
+   "farm"
+  ],
+  "size_m": [
+   0.529,
+   0.464,
+   1.166
+  ],
+  "min": [
+   -0.265,
+   -0.01,
+   -0.583
+  ],
+  "animated": false,
+  "kb": 315
+ },
+ "wooden_ladder": {
+  "file": "wooden_ladder.glb",
+  "categories": [
+   "collection: project_lighthouse",
+   "tools",
+   "industrial"
+  ],
+  "tags": [
+   "scaffolding",
+   "steps",
+   "construction",
+   "workshop",
+   "ladder",
+   "step-ladder",
+   "maintenance",
+   "utility",
+   "wooden"
+  ],
+  "size_m": [
+   0.959,
+   1.335,
+   0.5
+  ],
+  "min": [
+   -0.485,
+   0,
+   -0.25
+  ],
+  "animated": false,
+  "kb": 445
+ },
+ "wooden_picnic_table": {
+  "file": "wooden_picnic_table.glb",
+  "categories": [
+   "furniture",
+   "seating",
+   "table"
+  ],
+  "tags": [
+   "vintage",
+   "old",
+   "worn",
+   "park",
+   "bench",
+   "outdoor",
+   "weathered",
+   "countryside",
+   "outdoor seating"
+  ],
+  "size_m": [
+   2.241,
+   0.746,
+   3.022
+  ],
+  "min": [
+   -1.121,
+   0,
+   -1.502
+  ],
+  "animated": false,
+  "kb": 492
+ }
+}
