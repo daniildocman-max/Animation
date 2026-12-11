@@ -1,7 +1,7 @@
 // «Пуля в воздух» — plasticine explainer, 9:16, 30 fps. Times = voice-over times (audio/bullet_voice.mp3).
 // Hook: shot straight up → bullet plucks a pigeon in bullet-time → falls back onto the shooter's head, freeze «УБЬЁТ?» →
 // VHS rewind → the honest version: ascent with gravity / air drag, 1300 m apex next to a hot-air balloon, fall, cutaway impact,
-// watermelon, 300 km/h, «не повторяй дома» + crate stencil «ПОДПИШИСЬ», best case (sling) / worst case (ghost).
+// watermelon, 300 km/h, «не повторяй дома» + subscribe plaque «ДОКМАН», best case (ice pack) / worst case (ghost).
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -125,19 +125,21 @@ const CK = [
   [19.85, [-0.42, 0.34, 0.55], [0, -0.3, 0], 46, 0, 'B'],
   [20.2, [0.3, 1.42, 1.9], [0.0, 1.2, -1.1], 42, 'whip'],
   [20.95, [0.1, 1.38, 1.7], [0.0, 1.22, -1.1], 40],
-  [21.3, [0.35, 1.0, 1.55], [-0.55, 0.55, -0.75], 48, 'whip'],
-  [21.9, [0.28, 1.0, 1.45], [-0.5, 0.6, -0.8], 46],
+  [21.45, [-0.3, 1.32, 2.25], [0.0, 1.15, -1.1], 44],
+  [21.95, [-0.38, 1.3, 2.1], [0.0, 1.15, -1.1], 43],
   [22.25, [0.8, 0.75, 0.75], [-0.15, 2.0, -1.1], 56, 'whip'],
   [23.4, [0.72, 0.85, 0.65], [-0.15, 1.95, -1.1], 52],
   [23.75, [0.95, 1.3, 1.25], [-0.1, 1.2, -1.1], 44],
   [24.15, [0.4, 1.35, 1.65], [0.0, 1.2, -1.1], 40, 'whip'],
   [25.6, [0.18, 1.3, 1.42], [0.0, 1.2, -1.1], 38],
-  [25.9, [0.55, 2.1, 1.2], [0.0, 0.3, -1.1], 46, 'whip'],
-  [27.4, [0.4, 2.25, 1.75], [0.0, 0.95, -1.1], 48],
-  [29.5, [0.3, 3.3, 2.9], [0.0, 3.0, -1.1], 52],
+  [25.9, [0.95, 2.0, 1.1], [0.45, 0.45, -1.5], 46, 'whip'],
+  [27.4, [0.85, 2.3, 1.7], [0.45, 1.25, -1.6], 48],
+  [29.5, [0.7, 3.5, 3.0], [0.45, 3.2, -1.8], 52],
 ];
 const BEATS = [T_SHOT, 2.22, T_SHOT2, T_G, 5.26, T_1300, 10.46, T_HIT, T_MELON, T_300, 20.48, 21.34, T_HIT2, 25.24, 26.98];
-const whipK = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
+const whipK = (u) => { u = clamp(u); const c = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; return lerp(smoother(u), c, 0.35); }; // softer whip
+// stretch every whip to >= 0.6 s by starting it earlier (the previous hold ends sooner)
+for (let i = 2; i < CK.length; i++) if (CK[i][4] === 'whip') { const want = CK[i][0] - 0.6; if (CK[i - 1][0] > want && !(CK[i - 1][0] === T_REW1)) CK[i - 1][0] = Math.max(want, CK[i - 2][0] + 0.25); }
 function keyAbs(k, t) { if (k[5] === 'B') { const b = bulletAt(t).p; return [k[1].map((v, j) => v + b.getComponent(j)), k[2].map((v, j) => v + b.getComponent(j))]; }
   if (k[5] === 'W') return [k[1].map((v, j) => v + BIRD.getComponent(j)), k[2].map((v, j) => v + BIRD.getComponent(j))]; return [k[1], k[2]]; }
 function camKeys(t, tb = t) {
@@ -255,7 +257,6 @@ export async function init(renderer, W, Hh, Q) {
   // ---------- props ----------
   const table = makePicnicTable(); table.position.copy(TB); table.rotation.y = 0.2; scene.add(table);
   const melon = makeWatermelon(0.17); MEL = TB.clone().add(V3(0.05, 0.77 + 0.17 * 0.95, 0.12)); melon.position.copy(MEL); scene.add(melon); const MU = melon.userData;
-  const crate = makeCrate(); crate.position.copy(CRATE); crate.rotation.y = 0.35; scene.add(crate); const lid = crate.userData.lid;
   const bullet = makeBullet(); scene.add(bullet);
   const pigeon = makePigeon(); scene.add(pigeon); const PU = pigeon.userData;
   const feathers = []; { const r = rng(12); for (let i = 0; i < 16; i++) { const f = makeFeather(i % 3 ? 0x8a90a0 : 0x50566a); scene.add(f); f.visible = false; feathers.push({ m: f, vx: (r() - 0.5) * 2.2, vy: 0.4 + r() * 1.4, vz: (r() - 0.2) * 1.6, sp: (r() - 0.5) * 12, ph: r() * 6 }); } }
@@ -287,12 +288,18 @@ export async function init(renderer, W, Hh, Q) {
     const btn = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), sm(0xe8402a)); btn.position.y = 0.3; cap.add(btn); cap.position.set(0, 0.42, -0.01); cap.rotation.x = -0.12; hero.head.add(cap); hero.hair.scale.set(1, 0.75, 1);
     const pocket = new THREE.Mesh(RB(0.12, 0.12, 0.03, 0.02), sm(0xc8301a)); pocket.position.set(0.09, 0.45, 0.158); hero.spine.add(pocket);
     const belt = cyl(hero.hips, 0.24, 0.24, 0.05, sm(0x2a1a10), 0, 0.08, 0, 24); belt.scale.z = 0.75; box(hero.hips, 0.07, 0.05, 0.02, metal(0xd8b040), 0, 0.08, 0.18); }
-  const bandage = cyl(hero.arms[0], 0.095, 0.095, 0.15, sm(0xf4f0e8, { roughness: 0.9 }), 0, -0.12, 0, 20); bandage.visible = false;
-  const sling = new THREE.Group(); { const sm2 = sm(0xf4f0e8, { roughness: 0.9, side: THREE.DoubleSide }); const s = new THREE.Shape(); s.moveTo(-0.2, 0.08); s.lineTo(0.18, 0.08); s.quadraticCurveTo(0.05, -0.18, -0.2, 0.08); const m = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.12, bevelEnabled: false }), sm2); m.position.set(0, 0.2, 0.12); sling.add(m);
-    const strap = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.025, 8, 30), sm2); strap.rotation.set(0.25, 0, 0.7); strap.position.set(0.0, 0.42, 0.02); strap.scale.z = 0.65; sling.add(strap); hero.spine.add(sling); sling.visible = false; }
-  const plaster = new THREE.Group(); { const pm = sm(0xf2d2a8); for (const r of [0.7, -0.7]) { const b = box(plaster, 0.16, 0.045, 0.01, pm, 0, 0, 0); b.rotation.z = r; } plaster.position.set(-0.16, 0.5, 0.25); plaster.rotation.set(-0.4, -0.5, 0); hero.head.add(plaster); plaster.visible = false; }
+  // injury: red bruise glow on the right shoulder + an ice pack held by the left hand
+  const bruise = new THREE.Mesh(new THREE.SphereGeometry(0.11, 20, 14), new THREE.MeshStandardMaterial({ color: 0xc0303a, emissive: 0xff2030, emissiveIntensity: 0.6, transparent: true, opacity: 0.85, roughness: 0.6 }));
+  bruise.scale.set(0.9, 0.7, 0.55); bruise.position.set(0, 0.02, 0.05); hero.arms[0].add(bruise); bruise.visible = false;
+  const icePack = new THREE.Group(); { const ice = new THREE.Mesh(RB(0.2, 0.06, 0.16, 0.03), sm(0x5ec8ff, { roughness: 0.25 })); icePack.add(ice);
+    const cr = new THREE.Mesh(new THREE.PlaneGeometry(0.08, 0.08), new THREE.MeshBasicMaterial({ map: canvasTex(64, 64, (g) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#e8302a'; g.fillRect(24, 8, 16, 48); g.fillRect(8, 24, 48, 16); }) })); cr.rotation.x = -Math.PI / 2; cr.position.y = 0.032; icePack.add(cr); shadowAll(icePack); }
+  scene.add(icePack); icePack.visible = false;
   // balloon passenger
   const pas = new Char3D({ smooth: true, coat: '#7a4ad8', pants: '#3a3a4a', shoes: '#2a2a2a', sole: '#111111', coatLen: 0, hair: '#3a2a1a', skin: '#f0c098', cuff: '#ffffff', hat: 'tophat', hatColor: '#2a2a30', mustache: '#3a2a1a', buttons: '#ffd21f' }); balloon.add(pas.group); pas.group.scale.setScalar(0.72); pas.group.position.set(-0.12, 0.05, 0.05);
+  { pas.hair.visible = false; const hm = sm(0x3a2a1a, { roughness: 0.8 });
+    const hg = new THREE.SphereGeometry(0.318, 36, 18, Math.PI / 2 + 1.05, Math.PI * 2 - 2.1, Math.PI * 0.22, Math.PI * 0.38); hg.scale(1.03, 1.08, 1.0);
+    const back = new THREE.Mesh(hg, hm); back.position.y = 0.3; pas.head.add(back);
+    for (const sx of [-1, 1]) { const sb = new THREE.Mesh(RB(0.05, 0.14, 0.08, 0.02), hm); sb.position.set(sx * 0.29, 0.27, 0.06); sb.rotation.z = sx * 0.1; pas.head.add(sb); } }
   // ghost (worst case)
   const ghost = new Char3D({ smooth: true, coat: '#ffffff', pants: '#ffffff', shoes: '#ffffff', sole: '#ffffff', coatLen: 0, hair: '#ffffff', skin: '#ffffff', cuff: '#ffffff' }); scene.add(ghost.group); ghost.group.scale.setScalar(HK);
   ghost.group.traverse((o) => { if (o.isMesh && o !== ghost.faceMesh) { o.material = o.material.clone(); Object.assign(o.material, { transparent: true, opacity: 0.55, emissive: new THREE.Color(0xa8d8ff), emissiveIntensity: 0.6, depthWrite: false }); o.castShadow = false; } });
@@ -311,7 +318,7 @@ export async function init(renderer, W, Hh, Q) {
 
   // ---------- poses ----------
   const SHOOT = (ss) => { const rc = ss > 0 ? Math.exp(-ss * 9) * Math.sin(ss * 30) * 0.25 + Math.exp(-ss * 6) * 0.2 : 0;
-    return { armR: [2.75 - rc, 0.42, 0], elbowR: 0.05 + rc * 0.8, armL: [0.25, 0.55, 0], elbowL: 1.9, spine: [-0.06 - rc * 0.15, 0, 0.04], head: [-0.25, -0.08, 0.05], legR: [0.05, 0.12], legL: [-0.05, 0.12], hipY: -0.01 }; };
+    return { armR: [0.25, 2.85 - rc, 0], elbowR: 0.08 + rc * 0.8, armL: [-0.15, 0.62, 0], elbowL: 1.35, spine: [-0.06 - rc * 0.15, 0, -0.06], head: [-0.25, 0.12, 0.12], legR: [0.05, 0.12], legL: [-0.05, 0.12], hipY: -0.01 }; };
   const place = (ch, p, ry = 0) => { ch.group.position.copy(p); ch.group.rotation.set(0, ry, 0); };
   // compute muzzle + shoulder from the poses
   place(hero, HERO); hero.pose(SHOOT(0)); hero.group.updateMatrixWorld(true); MZ = gun.userData.muzzle.getWorldPosition(V3());
@@ -322,12 +329,12 @@ export async function init(renderer, W, Hh, Q) {
   function heroUpdate(t) {
     const ts = inHook(t) ? stateT(t) : t;
     place(hero, HERO); let p = {}, f = { eyes: 'open', mouth: 'flat', brow: null };
-    gun.visible = t < T_DROPGUN || inHook(t); if (gun.parent !== hero.hands[0] && (t < T_DROPGUN || inHook(t))) { hero.hands[0].add(gun); gun.position.set(0, -0.04, 0); gun.rotation.set(0, 0, 0); gun.scale.setScalar(GS); }
-    bandage.visible = sling.visible = plaster.visible = t >= T_BEST;
+    gun.visible = t < T_BODY || inHook(t);
+    bruise.visible = t >= T_HIT2 && t < T_WORST; bruise.material.emissiveIntensity = 0.4 + 0.4 * Math.abs(Math.sin(t * 5)); icePack.visible = t >= T_BEST && t < T_WORST;
     if (inHook(t)) {
       if (ts < 1.55) { p = SHOOT(ts - T_SHOT); f = ts < T_SHOT ? { eyes: 'squeeze', mouth: 'grin' } : { eyes: 'happy', mouth: 'grin', brow: 'up' }; }
       else { const sh = Math.sin(ts * 40) * 0.03 * seg(ts, 2.2, 2.4);
-        p = { armR: [0.2, 0.2, 0], elbowR: 0.4, armL: [2.4, 0.5, 0.3], elbowL: 1.6, spine: [-0.15 + sh, 0, 0], head: [-0.55, 0, 0], legR: [0.05, 0.14], legL: [-0.05, 0.14], hipY: -0.04, kneeR: 0.1, kneeL: 0.1 };
+        p = { armR: [0.2, 0.2, 0], elbowR: 0.4, armL: [2.0, 0.95, 0], elbowL: 0.55, spine: [-0.15 + sh, 0, 0], head: [-0.55, 0, 0], legR: [0.05, 0.14], legL: [-0.05, 0.14], hipY: -0.04, kneeR: 0.1, kneeL: 0.1 };
         f = { eyes: 'wide', mouth: ts > 2.0 ? 'scream' : 'o', brow: 'worried' }; }
     } else if (t < T_SHOT2 + 0.45) { p = SHOOT(t - T_SHOT2); f = t < T_SHOT2 ? { eyes: 'squeeze', mouth: 'grin' } : { eyes: 'happy', mouth: 'grin', brow: 'up' }; }
     else if (t < 19.9) {
@@ -339,30 +346,27 @@ export async function init(renderer, W, Hh, Q) {
     } else if (t < T_SUB) { // «не повторяй»: wagging finger + head shake
       const w = Math.sin(t * 15); p = { armR: [0.1, 0.14, 0], elbowR: 0.3, armL: [1.25, 0.12, w * 0.35], elbowL: 0.95, spine: [0.04, 0, 0], head: [0.05, Math.sin(t * 9) * 0.22, 0], hipY: -0.01 };
       f = { eyes: 'half', mouth: 'frown', brow: 'angry' };
-    } else if (t < T_BODY) { // put the gun into the crate, close the lid, thumbs up
-      const k = smooth(seg(t, T_SUB, T_SUB + 0.3)), back = smooth(seg(t, 21.55, 21.85));
-      hero.group.rotation.y = lerp(0, -0.85, k) * (1 - back) + -0.15 * back;
-      const BEND = { armR: [0.75, 0.08, 0], elbowR: 0.25, armL: [0.3, 0.2, 0], elbowL: 0.5, spine: [0.55, 0, 0], head: [0.25, 0, 0], hipY: -0.1, kneeR: 0.35, kneeL: 0.35, legR: [0.25, 0.05], legL: [0.25, 0.05] };
-      const THUMB = { armR: [0.1, 0.14, 0], elbowR: 0.3, armL: [1.2, 0.35, 0.0], elbowL: 1.75, spine: [0, 0, 0], head: [0.05, 0, 0.1], hipY: 0 };
-      p = mix(mix({ armR: [0.1, 0.14, 0], elbowR: 0.3 }, BEND, k), THUMB, back); f = back > 0.3 ? { eyes: 'happy', mouth: 'grin', brow: 'up' } : { eyes: 'open', mouth: 'smile' };
-      if (t >= T_DROPGUN && gun.parent !== crate) { crate.add(gun); gun.position.set(0.02, 0.1, 0.02); gun.rotation.set(Math.PI / 2, 0, 1.2); gun.scale.setScalar(HK * GS); }
-      gun.visible = true;
+    } else if (t < T_BODY) { // subscribe plaque on screen: gun hidden behind the back, thumbs up
+      const k = smooth(seg(t, T_SUB, T_SUB + 0.35));
+      p = mix({ armR: [0.1, 0.14, 0], elbowR: 0.3, armL: [1.25, 0.12, 0], elbowL: 0.95, spine: [0.04, 0, 0], head: [0.05, 0, 0] }, { armR: [-0.55, 0.22, 0], elbowR: 0.7, armL: [1.2, 0.35, 0.0], elbowL: 1.75, spine: [0, 0, 0], head: [0.05, 0, 0.1], hipY: 0 }, k);
+      f = k > 0.3 ? { eyes: 'happy', mouth: 'grin', brow: 'up' } : { eyes: 'open', mouth: 'smile' }; gun.visible = t < T_SUB + 0.3;
     } else if (t < T_HIT2) { // whistling, unaware
       const sw = Math.sin(t * 3); p = { armR: [-0.35, 0.18, 0], elbowR: 0.9, armL: [-0.35, 0.18, 0], elbowL: 0.9, spine: [-0.04, sw * 0.05, sw * 0.03], head: [-0.15, sw * 0.15, sw * 0.06], hipY: -0.01 };
       f = { eyes: 'happy', mouth: 'blow' };
     } else if (t < T_BEST) { const u = t - T_HIT2; const k = smooth(seg(u, 0, 0.08));
-      p = mix({ armR: [-0.35, 0.18, 0], elbowR: 0.9, armL: [-0.35, 0.18, 0], elbowL: 0.9 }, { armR: [0.2, 0.25, 0], elbowR: 0.4, armL: [1.25, -0.55, 0], elbowL: 2.1, spine: [0.15, 0.15, 0.3], head: [0.1, 0, 0.35], hipY: -0.08, kneeR: 0.25, kneeL: 0.2 }, k);
+      p = mix({ armR: [-0.35, 0.18, 0], elbowR: 0.9, armL: [-0.35, 0.18, 0], elbowL: 0.9 }, { armR: [0.25, 0.35, 0], elbowR: 0.5, armL: [GRAB[0], GRAB[1], GRAB[3]], elbowL: GRAB[2], spine: [0.15, 0.2, 0.25], head: [0.1, 0.2, 0.3], hipY: -0.08, kneeR: 0.25, kneeL: 0.2 }, k);
       hero.group.position.x = -0.06 * k; f = { eyes: 'squeeze', mouth: 'scream', brow: 'worried' };
     } else if (t < T_WORST) { const w = Math.sin(t * 2.5) * 0.04;
-      p = { armR: [0.55, 0.12, 0.35], elbowR: 1.65, armL: [0.05, 0.12, 0], elbowL: 0.3, spine: [0.08, 0, w], head: [0.12, 0, -0.12 + w], hipY: -0.03, kneeR: 0.1 }; f = { eyes: 'half', mouth: 'wavy', brow: 'worried' };
+      p = { armR: [0.05, 0.3, 0], elbowR: 0.35, armL: [GRAB[0], GRAB[1], GRAB[3]], elbowL: GRAB[2], spine: [0.06, 0.15, 0.12 + w], head: [0.1, 0.25, 0.18 + w], hipY: -0.03, kneeR: 0.1 }; f = { eyes: 'squeeze', mouth: 'wavy', brow: 'worried' };
     } else { // lying on the grass, head → +x, face turned to the camera
-      const m = new THREE.Matrix4().makeBasis(V3(0, 0, 1), V3(1, 0, 0), V3(0, 1, 0)); hero.group.quaternion.setFromRotationMatrix(m); hero.group.position.set(-0.6, 0.13, -1.35);
+      const m = new THREE.Matrix4().makeBasis(V3(0, 0, 1), V3(1, 0, 0), V3(0, 1, 0)); hero.group.quaternion.setFromRotationMatrix(m); hero.group.position.set(-0.25, 0.13, -1.4);
       p = { armR: [0.15, 0.5, 0], elbowR: 0.3, armL: [0.15, 0.5, 0], elbowL: 0.3, legR: [0.05, 0.12], legL: [0.0, 0.08], head: [0, 0.85, 0] }; f = { eyes: 'x', mouth: 'o' };
     }
     hero.pose(p); hero.setFace(f);
     // breathing / life
     if (t < T_WORST) hero.spine.scale.set(1, 1 + Math.sin(t * 2.6) * 0.008, 1);
   }
+  const GRAB = [1.0, -0.3, 2.2, -1.5]; // left hand onto the right shoulder
   function mix(a, b, k) { const o = { ...a }; for (const key in b) { const va = a[key] ?? (Array.isArray(b[key]) ? b[key].map(() => 0) : 0), vb = b[key]; o[key] = Array.isArray(vb) ? vb.map((v, i) => (va[i] ?? 0) + (v - (va[i] ?? 0)) * k) : va + (vb - va) * k; } return o; }
 
   // ---------- post ----------
@@ -409,7 +413,7 @@ export async function init(renderer, W, Hh, Q) {
       { balloon.position.copy(BAL).add(V3(0.04 * (t - 9.6), Math.sin(t * 0.8) * 0.03, 0)); balloon.rotation.y = -0.15; balloon.visible = !inHook(t) && t > 6 && t < 12.5;
         balloon.userData.flame.scale.set(1, 0.8 + 0.4 * Math.abs(Math.sin(t * 17)), 1);
         const look = -0.35; const lean = smooth(seg(t, T_DROP - 0.1, T_DROP + 0.4));
-        pas.pose({ armR: [0.5 + lean * 0.4, 0.1, 0], elbowR: 0.6, armL: [0.5, 0.1, 0], elbowL: 0.6, spine: [0.08 + lean * 0.35, -0.2, 0], head: [lean * 0.4 + 0.35, look, 0.1 * Math.sin(t * 2)] });
+        pas.pose({ armR: [0.75 + lean * 0.3, 0.12, 0], elbowR: 0.25, armL: [0.75, 0.12, 0], elbowL: 0.25, spine: [0.08 + lean * 0.35, -0.2, 0], head: [lean * 0.4 + 0.35, look, 0.1 * Math.sin(t * 2)] });
         pas.setFace(t < 9.9 ? { eyes: 'open', mouth: 'smile' } : t < T_DROP ? { eyes: 'wide', mouth: 'o', brow: 'up' } : { eyes: 'wide', mouth: 'scream', brow: 'worried' }); }
       // ---- impact: clods + dust ----
       { const u = t - T_HIT; const on = u > 0 && u < 1.0; clods.visible = on; if (on) { for (let i = 0; i < CLD.length; i++) { const d = CLD[i]; const y = IMP.y + d.v.y * u - 4.9 * u * u; m4.compose(V3(IMP.x + d.v.x * u, Math.max(0.02, y), IMP.z - 0.12 + d.v.z * u * 0.5), qq.setFromEuler(new THREE.Euler(u * 9 + i, u * 7, 0)), V3(d.s, d.s, d.s)); clods.setMatrixAt(i, m4); } clods.instanceMatrix.needsUpdate = true; }
@@ -417,13 +421,12 @@ export async function init(renderer, W, Hh, Q) {
       // ---- watermelon ----
       { const u = t - T_MELON; MU.whole.visible = u < 0; MU.halves.forEach((h, i) => { h.visible = u >= 0; if (u < 0) return; const s = i ? 1 : -1; const uu = Math.min(u, 0.55); h.position.set(s * (0.9 * uu), 1.4 * uu - 4.9 * uu * uu, 0.25 * uu); h.rotation.set(0, 0, s * uu * 6); });
         chunks.visible = u > 0 && u < 1.3; if (chunks.visible) { for (let i = 0; i < CHK.length; i++) { const d = CHK[i]; const uu = Math.min(u, 0.9); const y = MEL.y + d.v.y * uu - 4.9 * uu * uu; m4.compose(V3(MEL.x + d.v.x * uu, Math.max(0.03, y), MEL.z + d.v.z * uu), qq.setFromEuler(new THREE.Euler(d.sp.x * uu, d.sp.y * uu, d.sp.z * uu)), V3(d.s, d.s, d.s)); chunks.setMatrixAt(i, m4); } chunks.instanceMatrix.needsUpdate = true; } }
-      // ---- crate lid ----
-      { const open = t > 20.6 && t < T_DROPGUN + 0.05 ? smooth(seg(t, 20.9, 21.15)) : 0; const close = t >= T_DROPGUN + 0.05 && t < 21.6 ? 1 - easeIn(seg(t, T_DROPGUN + 0.05, 21.55)) : 0; lid.rotation.x = -(open || close) * 1.7 + (t > 21.55 && t < 21.9 ? wobble(t, 21.55, 7, 9) * 0.08 : 0); }
       // ---- characters ----
       heroUpdate(t);
+      if (icePack.visible) { hero.group.updateMatrixWorld(true); hero.hands[1].getWorldPosition(icePack.position); const sp = V3(); hero.arms[0].getWorldPosition(sp); icePack.position.lerp(sp, 0.7).add(V3(0, 0.03, 0.06)); icePack.rotation.set(0.9, 0.3, 0.5); }
       { const on = t > 25.9; ghost.group.visible = on; if (on) { const u = t - 25.95; const up = smooth(seg(u, 0, 1.6)); const k = smooth(seg(u, 0, 0.8));
           const m = new THREE.Matrix4().makeBasis(V3(0, 0, 1), V3(1, 0, 0), V3(0, 1, 0)); const qL = new THREE.Quaternion().setFromRotationMatrix(m); ghost.group.quaternion.copy(qL).slerp(new THREE.Quaternion(), k);
-          ghost.group.position.set(lerp(-0.6, 0.05, k) + Math.sin(t * 2) * 0.08, lerp(0.15, 0.25, k) + up * 0.4 + Math.max(0, u - 1.2) * 0.9, -1.3 + 0.15 * k);
+          ghost.group.position.set(lerp(-0.25, 0.45, k) + Math.sin(t * 2) * 0.08, lerp(0.15, 0.3, k) + up * 1.1 + Math.max(0, u - 1.2) * 0.8, lerp(-1.4, -2.05, k));
           const wave = Math.sin(t * 9); ghost.pose({ armR: [0.3, 0.4, 0], elbowR: 0.5, armL: u > 1.4 ? [2.6, 0.5, wave * 0.3] : [0.3, 0.4, 0], elbowL: u > 1.4 ? 0.6 + wave * 0.3 : 0.5, legR: [0.2, 0.1], legL: [0.35, 0.1], kneeR: 0.4, kneeL: 0.5, head: [0, 0, 0.15 * Math.sin(t * 2)] });
           ghost.setFace({ eyes: u > 1.2 ? 'happy' : 'closed', mouth: 'smile' });
           ghost.group.traverse((o) => { if (o.isMesh && o !== ghost.faceMesh) o.material.opacity = 0.55 * smooth(seg(u, 0, 0.5)); }); ghost.faceMat.opacity = smooth(seg(u, 0, 0.5)); } }
@@ -458,7 +461,7 @@ export async function init(renderer, W, Hh, Q) {
       if (!DBG) { cam.position.y += shake; cam.position.x += shake * 0.6; }
       if (vel.length() > 0.08) vel.setLength(0.08);
       const vl = vel.length(), DZ = 0.012, ve = Math.max(0, vl - DZ); if (vl > 0) vel.multiplyScalar(ve / vl);
-      blur.enabled = !DBG && ve > 0.0015; blur.uniforms.vel.value.copy(vel).multiplyScalar(-1.2);
+      blur.enabled = !DBG && ve > 0.0015; blur.uniforms.vel.value.copy(vel).multiplyScalar(-0.75);
       composer.render();
       hero.group.updateMatrixWorld(true);
       hud.draw(t, cam, { ts, hero, B, BL, MZ, IMP, MEL, CRATE, SH, BIRD, BAL, APEX, speed: speedKmh(t), ghost, inHook: inHook(t) });
