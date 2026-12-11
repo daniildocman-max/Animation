@@ -350,6 +350,19 @@ node render.js video --story stories/lift --to 43.5 --w 1080 --h 1920 --q final 
 **Готовые реалистичные персонажи (роли в `cast.js`):** `hero` (Remy), `man`, `blonde`, `hoodie`, `businesswoman`, `builder`, `woman`,
 `woman2`, `guy`, `prisoner`, `businessman`, `swat`, `teen`, `soldier2` — у всех Idle, Walk, Run, Terrified, Stab.
 Превью — `docs/models_preview/mixamo_characters.jpg`.
+**Случайные наряды в каждом ролике (по умолчанию):** все персонажи из `castMember()` без `outfit` получают случайные цвета одежды
+из палитры по смыслу роли (военные — армейские, заключённый — тюремные, костюмы — деловые, жилет строителя — сигнальные).
+`render.js` выбирает **одно зерно на весь запуск** и отдаёт его всем потокам: в ролике наряды не меняются между кадрами и сценами,
+в следующем ролике — другие. Зерно печатается в консоль (`Наряды: зерно 12345`), повторить вариант — `--seed 12345`.
+Персонажи одной модели в одном ролике одеты по-разному. `outfit: false` — оригинальный наряд, `outfit: { зона: '#hex' }` — свой цвет.
+Нельзя писать в истории `Math.random()` для цветов — потоки рендера получат разное, одежда будет мигать.
+**Перекраска одежды вручную:** `castMember('soldier2', { outfit: { uniform: '#2f3b55' } })` или
+`p.repaint({ uniform: '#5a4a32' })`; число вместо цвета — случайный цвет из `OUTFIT_PALETTE` по зерну (детерминированно):
+`outfit: { suit: i }`. Кожа и лицо не меняются, складки и тени ткани сохраняются. Зоны по моделям (`OUTFIT_ZONES` в `src/characters.js`,
+список у загруженного — `p.userData.outfitZones`): hero `top/bottom/shoes`, man `top/bottom`, blonde `top/bottom`, hoodie `hoodie`,
+businesswoman `suit`, builder `vest`, woman `shirt`, woman2 `jeans`, guy `outfit`, prisoner `suit`, businessman `suit`, swat `uniform`,
+teen `shirt/shorts`, soldier2 `uniform`. Превью — `docs/models_preview/outfits.jpg`, `docs/models_preview/outfits_army.jpg`
+(`node render.js stills --story stories/outfit_test --times 0 --w 2400 --h 1000 [--extra army=1 | --extra seed=5]`).
 **Библиотека из 192 анимаций Mixamo** (бег, крадётся, ползёт, плывёт, лезет по стене, прыжки, падения, удары, эмоции, разговор,
 сидя/лёжа, оружие…) — `src/assets/characters/anims/mixamo_anims.glb`, работает на **всех** этих персонажах: `hero.anim('SneakWalk2', t)`.
 Полный список с длительностями — **`docs/mixamo_animations.md`**. Пополнить: скачать FBX с Mixamo (лучше *Without Skin*) и пересобрать

@@ -4,7 +4,8 @@
 //   import { castMember } from '../cast.js';
 //   const hero = await castMember('hero'); scene.add(hero); ... в render(t): hero.anim('Walk', t);
 //   const extra = await castMember('Casual3_Female', { skin: 'tan' }); // любое имя модели вне ролей тоже работает
-import { loadCharacter } from './characters.js';
+//   const s = await castMember('soldier2', { outfit: { uniform: '#2f3b55' } }); // другой цвет одежды (зоны — OUTFIT_ZONES в characters.js)
+import { loadCharacter, randomOutfit } from './characters.js';
 
 export const CAST = {
   hero:     { model: 'Remy',              height: 1.78, skin: null },      // главный герой: Mixamo Remy (Idle, Walk, Run, Terrified, Stab)
@@ -38,8 +39,16 @@ export const CAST = {
   zombie:   { model: 'Zombie_Male',       height: 1.78, skin: null },
 };
 
-// role — ключ из CAST или имя файла модели; opts переопределяют height/skin/colors/eyes
+// role — ключ из CAST или имя файла модели; opts переопределяют height/skin/colors/eyes/outfit.
+// СЛУЧАЙНЫЕ НАРЯДЫ: без opts.outfit каждый реалистичный персонаж получает случайные цвета одежды (палитры по смыслу —
+// OUTFIT_ZONES/OUTFIT_PALETTES в characters.js). Зерно одно на весь ролик (render.js), поэтому наряды не меняются между
+// кадрами и сценами, а в новом ролике — другие. outfit: false — оригинальный наряд; outfit: {зона: '#hex'} — свой цвет.
+// Несколько персонажей одной модели различаются порядком вызова (или opts.key — стабильнее, если порядок может меняться).
+const outfitCount = new Map();
 export function castMember(role, opts = {}) {
   const c = CAST[role] || { model: role };
-  return loadCharacter(c.model, { ...c, ...opts });
+  const o = { ...c, ...opts };
+  if (o.outfit === undefined) { const n = outfitCount.get(c.model) || 0; outfitCount.set(c.model, n + 1); o.outfit = randomOutfit(c.model, opts.key ?? role + '#' + n) || undefined; }
+  else if (o.outfit === false) o.outfit = undefined;
+  return loadCharacter(c.model, o);
 }
