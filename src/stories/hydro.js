@@ -141,10 +141,10 @@ export async function init(renderer, W, H) {
   const foamT = canvasTex(256, 512, (g, w, h) => { g.fillStyle = 'rgba(214,232,240,0.86)'; g.fillRect(0, 0, w, h); const r = rng(41);
     for (let i = 0; i < 520; i++) { const x = r() * w, y = r() * h, L = 30 + r() * 160; const a = 0.15 + r() * 0.5; g.strokeStyle = r() < 0.6 ? `rgba(255,255,255,${a})` : `rgba(90,140,165,${a * 0.6})`; g.lineWidth = 1 + r() * 5; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 8, y + L); g.stroke(); } }, [1, 1]);
   foamT.wrapS = foamT.wrapT = THREE.RepeatWrapping;
-  const streakT = canvasTex(512, 128, (g, w, h) => { g.fillStyle = 'rgba(40,120,165,0.78)'; g.fillRect(0, 0, w, h); const r = rng(43);
+  const streakT = canvasTex(512, 128, (g, w, h) => { g.fillStyle = 'rgb(40,120,165)'; g.fillRect(0, 0, w, h); const r = rng(43);
     for (let i = 0; i < 380; i++) { const x = r() * w, y = r() * h, L = 30 + r() * 140; g.strokeStyle = r() < 0.55 ? `rgba(225,245,255,${0.2 + r() * 0.5})` : `rgba(10,60,100,${0.2 + r() * 0.3})`; g.lineWidth = 1 + r() * 3.5; g.beginPath(); g.moveTo(x, y); g.lineTo(x + L, y + (r() - 0.5) * 6); g.stroke(); } }, [1, 1]);
   streakT.wrapS = streakT.wrapT = THREE.RepeatWrapping;
-  const flowMat = (rep) => { const t = streakT.clone(); t.needsUpdate = true; t.repeat.set(rep, 3); return clipM(new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.15, metalness: 0.1, side: THREE.DoubleSide, emissive: 0x0a3550, emissiveIntensity: 0.6, depthWrite: false })); };
+  const flowMat = (rep) => { const t = streakT.clone(); t.needsUpdate = true; t.repeat.set(rep, 3); return clipM(new THREE.MeshStandardMaterial({ map: t, roughness: 0.15, metalness: 0.1, side: THREE.DoubleSide, emissive: 0x0a3550, emissiveIntensity: 0.6 })); };
 
   // ---------- рельеф ----------
   const TW = 340, TD = 760, TZ = -60; // x -170…170, z -440…320
@@ -172,7 +172,7 @@ export async function init(renderer, W, H) {
   // срезы воды (видны только в разрезе): градиент глубины, лучи и пузырьки
   const NOISE = `float hs(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
     float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(hs(i), hs(i+vec2(1,0)), f.x), mix(hs(i+vec2(0,1)), hs(i+vec2(1,1)), f.x), f.y); }`;
-  const secWaterMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { wl: { value: WL }, time: { value: 0 }, press: { value: 0 } },
+  const secWaterMat = () => new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { wl: { value: WL }, time: { value: 0 }, press: { value: 0 } },
     vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }',
     fragmentShader: `uniform float wl, time, press; varying vec3 vW; ${NOISE}
       void main(){ float d = wl - vW.y; if (d < 0.0) discard;
@@ -182,9 +182,9 @@ export async function init(renderer, W, H) {
         float b = hs(floor(vec2(vW.z * 3.0, vW.y * 3.0 + time * 4.0))); c += vec3(0.25) * step(0.996, b) * (1.0 - smoothstep(0.0, 40.0, d));
         c = mix(c, c * vec3(1.25, 0.9, 0.85), press * smoothstep(5.0, 40.0, d) * 0.5);
         c *= 1.0 - 0.12 * smoothstep(0.0, 0.35, 0.35 - d); // тонкая светлая кромка у поверхности
-        gl_FragColor = vec4(c, 0.93); }` });
-  const resSec = new THREE.Mesh(new THREE.PlaneGeometry(420, 60).rotateY(Math.PI / 2), secWaterMat()); resSec.position.set(0.03, -12 + 30, Z_UP - 210); scene.add(resSec); onlyInCut.push(resSec);
-  const dnSec = new THREE.Mesh(new THREE.PlaneGeometry(300, 16).rotateY(Math.PI / 2), secWaterMat()); dnSec.material.uniforms.wl.value = -1; dnSec.position.set(0.03, -9, PH.z1 + 150); scene.add(dnSec); onlyInCut.push(dnSec);
+        gl_FragColor = vec4(c, 1.0); }` });
+  const resSec = new THREE.Mesh(new THREE.PlaneGeometry(420, 60).rotateY(Math.PI / 2), secWaterMat()); resSec.position.set(3.4, -12 + 30, Z_UP - 210); scene.add(resSec); onlyInCut.push(resSec);
+  const dnSec = new THREE.Mesh(new THREE.PlaneGeometry(300, 16).rotateY(Math.PI / 2), secWaterMat()); dnSec.material.uniforms.wl.value = -1; dnSec.position.set(3.0, -9, PH.z1 + 150); scene.add(dnSec); onlyInCut.push(dnSec);
   // срез грунта (x = 0)
   { const pts = [[-440, -4], [Z_UP, -4], [Z_UP, Y_BASE], [Z_TOE, Y_BASE], [Z_TOE, -13], [PH.z1, -13], [PH.z1, -10.5], [60, -10.5], [70, -7], [80, -4], [320, -4], [320, -40], [-440, -40]];
     const s = new THREE.Shape(); s.moveTo(-pts[0][0], pts[0][1]); for (const [z, y] of pts.slice(1)) s.lineTo(-z, y); s.closePath();
@@ -251,23 +251,26 @@ export async function init(renderer, W, H) {
   foamOut.material = foamOut.material.clone(); clipM(foamOut.material); hideInCut.push(foamSpill);
 
   // ---------- водовод, заслонка, спиральная камера, турбина, отсасывающая труба ----------
-  const pipeCurve = new THREE.LineCurve3(P_IN.clone().add(V(0, 0, -1.2)), P_OUT.clone().add(V(0, 0, 0.6)));
+  const CASE_R0 = 5.0, CASE_R1 = 4.3, CASE_TR = 1.3; // спираль: радиус витка (начало → конец) и трубы — не задевает лопатки (r ≤ 2.9)
+  const pipeEnd = P_OUT.clone().lerp(P_IN, (P_OUT.z - (TURB.z - CASE_R0)) / (P_OUT.z - P_IN.z));
+  const pipeCurve = new THREE.LineCurve3(P_IN.clone().add(V(0, 0, -1.2)), pipeEnd);
   const pipe = new THREE.Mesh(new THREE.TubeGeometry(pipeCurve, 40, PIPE_R, 32, false), steelM); pipe.castShadow = pipe.receiveShadow = true; scene.add(pipe);
   const ringsG = []; for (let i = 0; i <= 14; i++) { const p = pipeCurve.getPoint(i / 14); const r = new THREE.Mesh(new THREE.TorusGeometry(PIPE_R + 0.06, 0.08, 6, 40), steelM); r.position.copy(p); r.lookAt(p.clone().add(pipeCurve.getTangent(0))); scene.add(r); ringsG.push(r); }
   const pipeLen = pipeCurve.getLength();
   const pipeFlowM = flowMat(pipeLen / 7); const pipeFlow = new THREE.Mesh(new THREE.TubeGeometry(pipeCurve, 60, PIPE_R - 0.12, 24, false), pipeFlowM); scene.add(pipeFlow);
-  const caseCurve = new THREE.CatmullRomCurve3(Array.from({ length: 24 }, (_, i) => { const a = Math.PI + i / 24 * Math.PI * 2; const R = 3.7 - 0.9 * i / 24; return V(TURB.x + Math.sin(a) * R, TURB.y, TURB.z + Math.cos(a) * R); }), false);
-  const scase = new THREE.Mesh(new THREE.TubeGeometry(caseCurve, 80, 1.55, 28, false), paintM); scase.castShadow = true; scene.add(scase);
-  const caseFlowM = flowMat(5); const caseFlow = new THREE.Mesh(new THREE.TubeGeometry(caseCurve, 80, 1.4, 20, false), caseFlowM); scene.add(caseFlow);
+  const caseCurve = new THREE.CatmullRomCurve3(Array.from({ length: 24 }, (_, i) => { const a = Math.PI + i / 24 * Math.PI * 2; const R = CASE_R0 - (CASE_R0 - CASE_R1) * i / 24; return V(TURB.x + Math.sin(a) * R, TURB.y, TURB.z + Math.cos(a) * R); }), false);
+  const scase = new THREE.Mesh(new THREE.TubeGeometry(caseCurve, 80, CASE_TR, 28, false), paintM); scase.castShadow = true; scene.add(scase);
+  const caseFlowM = flowMat(5); const caseFlow = new THREE.Mesh(new THREE.TubeGeometry(caseCurve, 80, CASE_TR - 0.13, 20, false), caseFlowM); scene.add(caseFlow);
   const draftCurve = new THREE.CatmullRomCurve3([V(0, TURB.y - 0.6, TURB.z), V(0, TURB.y - 2.2, TURB.z + 0.2), V(0, -8.3, TURB.z + 2.6), V(0, -8.3, 30), V(0, -8.3, PH.z1 + 0.8)]);
   const draft = new THREE.Mesh(new THREE.TubeGeometry(draftCurve, 50, 1.25, 24, false), steelM); scene.add(draft);
   const draftFlowM = flowMat(4); const draftFlow = new THREE.Mesh(new THREE.TubeGeometry(draftCurve, 50, 1.12, 20, false), draftFlowM); scene.add(draftFlow);
   // заслонка (плоский затвор) в пазу у водоприёмника + решётка
-  const gate = new THREE.Group(); { const plate = new THREE.Mesh(new THREE.BoxGeometry(5.6, PIPE_RV * 2 + 1.0, 0.5), clipM(new THREE.MeshStandardMaterial({ color: 0x6b7a84, roughness: 0.5, metalness: 0.7 }))); gate.add(plate);
-    for (let i = -2; i <= 2; i++) { const rib = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.18, 0.35), plate.material); rib.position.set(0, i * 1.0, 0.35); gate.add(rib); }
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 30, 8), steelM); stem.position.y = 15 + PIPE_RV + 0.5; gate.add(stem); }
-  gate.position.set(0, P_IN.y, Z_UP + 0.7); scene.add(gate);
-  const rack = new THREE.Group(); for (let i = 0; i < 9; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.12, PIPE_RV * 2 + 1.6, 0.12), steelM); b.position.set(-2.8 + i * 0.7, 0, 0); rack.add(b); } rack.position.set(0, P_IN.y, Z_UP - 0.4); scene.add(rack);
+  // заслонка — перед гранью плотины (в воде, видна в разрезе); половина x ≥ 0 — сплошной брусок, торец в плоскости разреза
+  const gate = new THREE.Group(); { const gm = new THREE.MeshStandardMaterial({ color: 0x6b7a84, roughness: 0.5, metalness: 0.7 }); const plate = new THREE.Mesh(new THREE.BoxGeometry(2.8, PIPE_RV * 2 + 1.0, 0.5), gm); plate.position.x = 1.4; gate.add(plate);
+    for (let i = -2; i <= 2; i++) { const rib = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.18, 0.3), gm); rib.position.set(1.4, i * 1.0, -0.4); gate.add(rib); }
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 30, 8), gm); stem.position.set(0.4, 15 + PIPE_RV + 0.5, 0); gate.add(stem); }
+  gate.position.set(0, P_IN.y, Z_UP - 2.6); scene.add(gate); onlyInCut.push(gate);
+  const rack = new THREE.Group(); for (let i = 0; i < 9; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.12, PIPE_RV * 2 + 1.6, 0.12), steelM); b.position.set(-2.8 + i * 0.7, 0, 0); rack.add(b); } rack.position.set(0, P_IN.y, Z_UP - 3.6); scene.add(rack);
   // турбина: рабочее колесо (крышка + обод + 13 изогнутых лопастей), направляющий аппарат
   const runner = new THREE.Group(); { const crown = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 2.1, 0.5, 40), runnerM); crown.position.y = 0.55; runner.add(crown);
     const cone = new THREE.Mesh(new THREE.ConeGeometry(0.9, 1.5, 24), runnerM); cone.rotation.x = Math.PI; cone.position.y = -0.3; runner.add(cone);
@@ -275,7 +278,7 @@ export async function init(renderer, W, H) {
     const bg = new THREE.BoxGeometry(0.09, 1.1, 1.25, 1, 6, 6); { const p = bg.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), z = p.getZ(i); const tw = (y + 0.55) * 0.9; p.setX(i, p.getX(i) + Math.sin(z * 1.3) * 0.28 + z * Math.sin(tw) * 0.25); } bg.computeVertexNormals(); }
     for (let i = 0; i < 13; i++) { const b = new THREE.Mesh(bg, runnerM); const a = i / 13 * Math.PI * 2; b.position.set(Math.sin(a) * 1.25, 0, Math.cos(a) * 1.25); b.rotation.y = a + 0.55; b.castShadow = true; runner.add(b); } }
   runner.position.copy(TURB); scene.add(runner);
-  const vanes = new THREE.Group(); for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; const v = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.7, 0.55), clipM(new THREE.MeshStandardMaterial({ color: 0x7a8890, roughness: 0.45, metalness: 0.7 }))); v.position.set(Math.sin(a) * 2.35, 0, Math.cos(a) * 2.35); v.rotation.y = a + 0.9; vanes.add(v); } vanes.position.copy(TURB); scene.add(vanes);
+  const vanes = new THREE.Group(); for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; const v = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.7, 0.55), clipM(new THREE.MeshStandardMaterial({ color: 0x7a8890, roughness: 0.45, metalness: 0.7 }))); v.position.set(Math.sin(a) * 2.55, 0, Math.cos(a) * 2.55); v.rotation.y = a + 0.9; vanes.add(v); } vanes.position.copy(TURB); scene.add(vanes);
   const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, GEN_Y + 5.6 - TURB.y, 24), new THREE.MeshStandardMaterial({ color: 0x9aa4ac, roughness: 0.25, metalness: 0.9 })); shaft.position.set(TURB.x, (TURB.y + GEN_Y + 5.6) / 2, TURB.z); scene.add(shaft);
   const shaftMarks = new THREE.Group(); for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.2, 0.22), yellowM.clone()); m.material.clippingPlanes = null; const a = i * Math.PI / 2; m.position.set(Math.sin(a) * 0.43, -1.2 + (i % 2) * 2.4, Math.cos(a) * 0.43); m.rotation.y = a; shaftMarks.add(m); } shaftMarks.position.set(TURB.x, (TURB.y + GEN_Y) / 2, TURB.z); scene.add(shaftMarks);
 
@@ -295,20 +298,21 @@ export async function init(renderer, W, H) {
     // кожух: корпус и крышка (режутся)
     const shell = new THREE.Mesh(new THREE.CylinderGeometry(5.9, 5.9, 4.4, 64, 1, true), paintM); shell.position.y = 1.5; gen.add(shell);
     const lid = new THREE.Mesh(new THREE.CylinderGeometry(5.9, 5.9, 0.35, 64), yellowM); lid.position.y = 3.9; gen.add(lid);
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.9, 1.3, 40), paintM); cap.position.y = 4.7; gen.add(cap); }
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.9, 1.3, 40), new THREE.MeshStandardMaterial({ color: 0x3f6f8c, roughness: 0.55, metalness: 0.3 })); cap.position.y = 4.7; gen.add(cap); }
   const rotor = new THREE.Group(); gen.add(rotor); rotor.position.y = 1.5;
   { const core = new THREE.Mesh(new THREE.CylinderGeometry(2.95, 2.95, 3.0, 48), new THREE.MeshStandardMaterial({ color: 0x40464c, roughness: 0.4, metalness: 0.8 })); rotor.add(core);
     const spider = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 3.2, 24), new THREE.MeshStandardMaterial({ color: 0x2e3338, roughness: 0.5, metalness: 0.7 })); rotor.add(spider);
     const poleTex = (lab, col) => canvasTex(128, 256, (g, w, h) => { g.fillStyle = col; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(0, 0, w, 18); g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(0, h - 18, w, 18); g.fillStyle = '#fff'; g.font = '800 92px Mont, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(lab, w / 2, h / 2 + 6); });
     const poleMs = [new THREE.MeshStandardMaterial({ map: poleTex('N', '#c8282a'), roughness: 0.45, metalness: 0.25 }), new THREE.MeshStandardMaterial({ map: poleTex('S', '#2456c8'), roughness: 0.45, metalness: 0.25 })];
-    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; const p = new THREE.Mesh(new THREE.BoxGeometry(1.25, 2.8, 0.55), [poleMs[i % 2], poleMs[i % 2], poleMs[i % 2], poleMs[i % 2], poleMs[i % 2], poleMs[i % 2]]); p.position.set(Math.sin(a) * 3.3, 0, Math.cos(a) * 3.3); p.rotation.y = a; p.castShadow = true; rotor.add(p);
+    const poleSide = [new THREE.MeshStandardMaterial({ color: 0x9a1e20, roughness: 0.45, metalness: 0.25 }), new THREE.MeshStandardMaterial({ color: 0x1b3f94, roughness: 0.45, metalness: 0.25 })];
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; const pm = poleMs[i % 2], ps = poleSide[i % 2]; const p = new THREE.Mesh(new THREE.BoxGeometry(1.25, 2.8, 0.55), [ps, ps, ps, ps, pm, pm]); p.position.set(Math.sin(a) * 3.3, 0, Math.cos(a) * 3.3); p.rotation.y = a; p.castShadow = true; rotor.add(p);
       const coil = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.1, 6, 20).scale(1, 2.2, 1), copperM); coil.position.set(Math.sin(a) * 3.05, 0, Math.cos(a) * 3.05); coil.rotation.y = a; rotor.add(coil); } }
   // шины и кабель вверх (по ним бегут импульсы тока)
   const busPath = new THREE.CatmullRomCurve3([V(4.6, GEN_Y + 2.8, TURB.z - 2.2), V(7.5, GEN_Y + 3.2, TURB.z - 2.2), V(10.5, GEN_Y + 4, TURB.z - 2.2), V(12.5, 8, TURB.z - 2.2), V(12.5, 19.5, TURB.z - 2.2), V(12.5, PH.h + 1.5, TURB.z + 1)], false, 'catmullrom', 0.1);
   const bus = new THREE.Mesh(new THREE.TubeGeometry(busPath, 80, 0.22, 10, false), copperClipM); scene.add(bus);
 
   // ---------- машинный зал ----------
-  const FOUND_U = [[PH.z0, 0], [PH.z1, 0], [PH.z1, -7], [30.9, -7], [30.9, -1], [PH.z0, -1]];
+  const FOUND_U = [[PH.z0, 0], [PH.z1, 0], [PH.z1, -7], [31.8, -7], [31.8, -1], [PH.z0, -1]];
   const FOUND_L = [[PH.z0, -7], [23.0, -7], [23.0, -9.6], [PH.z1, -9.6], [PH.z1, -13], [PH.z0, -13]];
   const phL = [extrudeX(FOUND_U, PH.x0, 0, damMats), extrudeX(FOUND_L, PH.x0, 0, damMats)];
   const phR = [extrudeX(FOUND_U, 0, PH.x1, damMats), extrudeX(FOUND_L, 0, PH.x1, damMats)]; hideInCut.push(...phL);
@@ -406,8 +410,8 @@ export async function init(renderer, W, H) {
     const pin = new THREE.Mesh(new THREE.SphereGeometry(s * 0.09, 16, 12), new THREE.MeshStandardMaterial({ color: 0xf4f4f4, roughness: 0.3 })); pin.position.z = s * 0.06; head.add(pin);
     const stick = new THREE.Mesh(new THREE.CylinderGeometry(s * 0.035, s * 0.035, s * 4.2, 10), new THREE.MeshStandardMaterial({ color: 0xe9e2d2, roughness: 0.6 })); stick.position.set(0, -s * 2.1, -s * 0.06); g.add(stick);
     g.userData.head = head; return g; };
-  const PW1 = V(8, CREST + 1.55, Z_CR - 0.32); const pin1 = makePinwheel(0.2); pin1.position.copy(PW1); scene.add(pin1); hideInCut.push(pin1);
-  const tape = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.08, 10), new THREE.MeshStandardMaterial({ color: 0xd8d0b8, roughness: 0.7 })); tape.position.set(PW1.x, CREST + 0.35 + 1.05, Z_CR - 0.35); scene.add(tape); hideInCut.push(tape);
+  const PW1 = V(8, CREST + 1.55, Z_CR - 0.29); const pin1 = makePinwheel(0.2); pin1.position.copy(PW1); scene.add(pin1); hideInCut.push(pin1);
+  const tape = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.07, 16).scale(0.5, 1, 1), new THREE.MeshStandardMaterial({ color: 0xd8d0b8, roughness: 0.7 })); tape.position.set(PW1.x, CREST + 0.35 + 1.05, Z_CR - 0.326); scene.add(tape); hideInCut.push(tape);
   const pin2 = makePinwheel(0.085); pin2.position.set(TABLE.x + 0.12, TABLE.y + TH + 0.33, TABLE.z + 0.24); pin2.rotation.y = 2.1; scene.add(pin2); hideInCut.push(pin2);
   const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.12, 20), new THREE.MeshPhysicalMaterial({ color: 0xcfe6ea, roughness: 0.05, transmission: 0.0, transparent: true, opacity: 0.55 })); jar.position.set(TABLE.x + 0.12, TABLE.y + TH + 0.06, TABLE.z + 0.22); scene.add(jar); hideInCut.push(jar);
 
@@ -459,7 +463,7 @@ export async function init(renderer, W, H) {
       K(9.2, [-72, 27, -12], [0, 19, -14], 50),
       K(11.8, [-58, 22, -18], [0, 16, -18], 50),
       K(14.4, [-40, 16, -24], [0, 14, -22], 50),
-      K(16.6, [-19, 12.5, -18], [0, P_IN.y + 0.5, Z_UP + 1], 48),
+      K(16.6, [-19, 12.5, -18], [0, P_IN.y + 0.5, Z_UP - 1], 48),
       K(17.9, [-22, 9, -3], (t) => pipeP(clamp(easeIn(seg(t, T_GATE1, T_JET1)) * 0.85 + 0.05)), 48),
       K(19.3, [-17, 0.5, 14.5], [0, -4.5, 23], 48),
       K(21.6, [-10.5, -2.0, 32.5], [0, -5, 25.2], 46),
@@ -504,7 +508,10 @@ export async function init(renderer, W, H) {
     constructor() { super(renderer, W, H, { words: WORDS, keys: KEY, group: new Set(), end: DURATION, subY: 0.72 }); }
     subtitles(t) { const p = this.PH.find((q) => t >= q.t && t < q.end); if (!p || !p.words[0]) return; const k = easeOutBack(seg(t, p.t, p.t + 0.1), 2.2); const sc = 0.4 + 0.6 * k; const w = p.words[0];
       this.text(w.replace(/[.,!?—]+$/, '').trim(), this.W / 2, this.H * this.subY, 84 * this.s, this.KEY.has(w) ? '#ffd21f' : '#ffffff', { scale: sc, stroke: 0.12 }); }
-    plaque(str, ax, ay, bx, by, k) { this.callout(str, ax, ay, bx, by, k, { color: '#ffffff', textCol: '#111', size: 38 }); }
+    plaque(str, ax, ay, bx, by, k) { // якорь вне кадра — плашку не рисуем; сама плашка — в безопасной зоне (не у края и не на субтитрах)
+      const m = 40 * this.s; if (!(ax > m && ax < this.W - m && ay > m && ay < this.H - m)) { if (k > 0.3) console.warn(`[label] «${str}»: точка вне кадра (${ax | 0}, ${ay | 0})`); return; }
+      by = clamp(by, this.H * 0.07, this.H * 0.62); if (Math.abs(by - ay) < 90 * this.s) by = ay > this.H * 0.3 ? ay - 160 * this.s : ay + 160 * this.s;
+      this.callout(str, ax, ay, bx, by, k, { color: '#ffffff', textCol: '#111', size: 38 }); }
     stamp(str, k, col = '#e8302a', y = 0.3, size = 120, rot = -0.14, bg = 'rgba(255,255,255,0.92)') {
       if (k <= 0) return; const g = this.g, s = this.s; const sc = k < 0.25 ? lerp(2.2, 1, easeOut(k / 0.25)) : 1; const S = size * s;
       g.save(); g.translate(this.W / 2, this.H * y); g.rotate(rot); g.scale(sc, sc); g.globalAlpha = clamp(k * 5); g.font = `800 ${S}px Mont`; const w = g.measureText(str).width + S * 0.5;
@@ -526,7 +533,8 @@ export async function init(renderer, W, H) {
       g.beginPath(); g.moveTo(10, -70); g.lineTo(-34, 8); g.lineTo(-4, 8); g.lineTo(-14, 70); g.lineTo(36, -14); g.lineTo(6, -14); g.lineTo(22, -70); g.closePath(); g.fillStyle = '#ffd21f'; g.strokeStyle = '#111'; g.lineWidth = 9; g.lineJoin = 'round'; g.stroke(); g.fill(); g.restore(); }
     mark(x, y, ok, k) { if (k <= 0) return; const g = this.g, s = this.s; const sc = easeOutBack(clamp(k * 3), 2.5); g.save(); g.translate(x, y); g.scale(sc * s, sc * s); g.fillStyle = ok ? '#22b14c' : '#e8302a'; g.strokeStyle = '#111'; g.lineWidth = 7; g.beginPath(); g.arc(0, 0, 40, 0, 7); g.fill(); g.stroke();
       g.strokeStyle = '#fff'; g.lineWidth = 11; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); if (ok) { g.moveTo(-18, 2); g.lineTo(-5, 16); g.lineTo(20, -13); } else { g.moveTo(-14, -14); g.lineTo(14, 14); g.moveTo(14, -14); g.lineTo(-14, 14); } g.stroke(); g.restore(); }
-    draw(t, st) { this.begin(); const P = (v) => this.proj(v, cam); const win = (a, b, f = 0.12) => seg(t, a, a + 0.15) * (1 - seg(t, b - f, b)); const s = this.s; const W2 = this.W / 2;
+    draw(t, st) { this.begin(); // проекция — камерой своего плана (во время растворения общая cam принадлежит другому плану)
+      const P = (v, si = t < T_B ? 0 : t < T_D ? 1 : t < T_E ? 2 : 3) => { const sh = SHOTS[Math.min(si, SHOTS.length - 1)]; sh.cam(t, hudCam); hudCam.updateMatrixWorld(true); return this.proj(v, hudCam); }; const win = (a, b, f = 0.12) => seg(t, a, a + 0.15) * (1 - seg(t, b - f, b)); const s = this.s; const W2 = this.W / 2;
       // A — хук
       if (t > 2.02 && t < 3.0) { const [x, y] = P(PW1); this.ringWaves(x, y, t, win(2.02, 3.0)); }
       if (t > 3.6 && t < 5.0) { const [x, y] = P(V(10, 26, 0)); this.plaque('ГЭС', x, y, x - 60 * s, y - 320 * s, win(3.6, 5.0)); }
@@ -538,31 +546,31 @@ export async function init(renderer, W, H) {
       if (t > T_PRESS && t < 15.7) { const k = win(T_PRESS, 15.7, 0.2); const wl = WL;
         [36, 29, 22, 15, 8].forEach((yy, i) => { const len = 2.0 + (wl - yy) * 0.42; const [ax, ay] = P(V(0, yy, Z_UP - 0.6)), [bx, by] = P(V(0, yy, Z_UP - 0.6 - len)); this.arrow(bx, by, ax, ay, seg(t, T_PRESS + i * 0.12, T_PRESS + i * 0.12 + 0.5) * (1 - seg(t, 15.5, 15.7)), 10 + i * 2.6); });
         const [dx, dy] = P(V(0, wl + 2, -48)), [ex, ey] = P(V(0, wl - 14, -48)); this.arrow(dx, dy, ex, ey, seg(t, 13.3, 13.8) * (1 - seg(t, 15.5, 15.7)), 22, '#ffd21f');
-        if (t < 14.2) { const [x, y] = P(V(0, 20, -36)); this.plaque('ДАВЛЕНИЕ', x, y, x - 30 * s, y + 250 * s, seg(t, 12.4, 12.6) * (1 - seg(t, 14.05, 14.2))); } }
+        if (t < 14.2) { const [x, y] = P(V(0, 22, Z_UP - 7)); this.plaque('ДАВЛЕНИЕ', x, y, x - 30 * s, y + 250 * s, seg(t, 12.4, 12.6) * (1 - seg(t, 14.05, 14.2))); } }
       if (t > T_SPRING && t < 15.75) { const [ax, ay] = P(V(0, 31, Z_UP - 0.6)), [bx] = P(V(0, 31, Z_UP - 15)); const comp = smooth(seg(t, 14.5, 15.1)) - 0.25 * Math.sin(seg(t, 15.1, 15.75) * Math.PI) * 0.4; this.spring(bx, ay, ax, win(T_SPRING, 15.75), comp); }
-      if (t > 16.42 && t < 17.8) { const [x, y] = P(V(0, P_IN.y, Z_UP + 0.7)); this.plaque('ЗАСЛОНКА', x, y, x + 40 * s, y - 300 * s, win(16.42, 17.8)); this.ringWaves(x, y, t, win(16.5, 17.5)); }
+      if (t > 16.42 && t < 17.8) { const [x, y] = P(V(0.2, gate.position.y + 0.8, Z_UP - 2.6)); this.plaque('ЗАСЛОНКА', x, y, x + 40 * s, y - 300 * s, win(16.42, 17.8)); this.ringWaves(x, y, t, win(16.5, 17.5)); }
       if (t > 17.84 && t < 19.1) { const u = clamp(easeIn(seg(t, T_GATE1, T_JET1))); const pts = []; for (let i = 0; i <= 12; i++) pts.push(P(pipeCurve.getPoint(clamp(u - 0.25 + i / 12 * 0.25))).slice(0, 2)); this.arrowDashed(pts, t * 3, win(17.84, 19.1), '#ffffff'); }
       if (t > 19.22 && t < 20.4) { const [x, y] = P(V(0, -4.4, TURB.z)); this.plaque('ТУРБИНА', x, y, x + 40 * s, y - 320 * s, win(19.22, 20.4)); }
       if (t > 20.84 && t < 23.3) { const [x, y] = P(V(0, -4.6, TURB.z)); this.plaque('≈ ВЕНТИЛЯТОР', x, y, x, y - 340 * s, win(20.84, 23.3)); this.fan(W2 + 250 * s, this.H * 0.17, 70 * s, t * 9, win(21.0, 23.3)); }
       if (t > 23.38 && t < 24.7) { const k = win(23.38, 24.7); const y0 = this.H * 0.16; this.text('ВОЗДУХ', W2 - 190 * s, y0, 58 * s, '#ffffff', { alpha: clamp(k * 3), scale: easeOutBack(clamp(k * 3), 2) }); this.mark(W2 - 190 * s, y0 + 80 * s, false, k);
         const k2 = win(24.12, 24.7); this.text('ВОДА', W2 + 190 * s, y0, 58 * s, '#7fd4ff', { alpha: clamp(k2 * 3), scale: easeOutBack(clamp(k2 * 3), 2) }); this.mark(W2 + 190 * s, y0 + 80 * s, true, k2); }
       if (t > T_GEN && t < 26.9) { const [x, y] = P(V(0, GEN_Y + 4.2, TURB.z)); this.plaque('ГЕНЕРАТОР', x, y, x - 40 * s, y - 300 * s, win(T_GEN, 26.9)); }
-      if (t > T_MAG && t < T_COIL - 0.05) { const a = -spinAngle(t); const [x, y] = P(V(0, GEN_Y + 1.5, TURB.z + 3.45)); this.plaque('МАГНИТ', x, y, x + 40 * s, y - 330 * s, win(T_MAG, T_COIL - 0.05)); }
-      if (t > T_COIL && t < 30.6) { const [x, y] = P(V(-0.05, GEN_Y + 3.6, TURB.z - 4.25)); this.plaque('МЕДНАЯ КАТУШКА', x, y, x + 20 * s, y - 330 * s, win(T_COIL, 30.6)); }
+      if (t > T_MAG && t < T_COIL - 0.05) { P(TURB); const cp = hudCam.position; const d = V(cp.x - TURB.x, 0, cp.z - TURB.z).normalize(); const [x, y] = P(V(TURB.x + d.x * 3.6, GEN_Y + 1.5, TURB.z + d.z * 3.6)); this.plaque('МАГНИТ', x, y, x + 40 * s, y - 330 * s, win(T_MAG, T_COIL - 0.05)); }
+      if (t > T_COIL && t < 30.6) { const [x, y] = P(V(0.3, GEN_Y + 1.5, TURB.z - 4.12)); this.plaque('МЕДНАЯ КАТУШКА', x, y, x + 20 * s, y - 330 * s, win(T_COIL, 30.6)); }
       if (t > T_TOK && t < T_D + 0.2) { this.stamp('ТОК!', win(T_TOK, T_D + 0.2, 0.15), '#e8a000', 0.22, 140, -0.08); this.bolt(W2 + 260 * s, this.H * 0.22, 1.1, win(T_TOK, T_D + 0.2, 0.15)); }
       // D
       if (t > 34.0 && t < 34.95) { const [x, y] = P(V(XF.x, 2.2, XF.z + XFD / 2)); this.ringWaves(x, y, t, win(34.0, 34.95)); }
-      if (t > T_SOCKET && t < T_E + 0.1) { const [x, y] = P(SOCKET); this.plaque('РОЗЕТКА', x, y, x - 60 * s, y - 300 * s, win(T_SOCKET, T_E + 0.1)); this.ringWaves(x, y, t, win(T_SOCKET, T_E + 0.1)); }
+      if (t > T_SOCKET && t < T_E + 0.1) { const [x, y] = P(SOCKET, 2); this.plaque('РОЗЕТКА', x, y, x - 60 * s, y - 300 * s, win(T_SOCKET, T_E + 0.1)); this.ringWaves(x, y, t, win(T_SOCKET, T_E + 0.1)); }
       // E
       if (t > 38.88 && t < 40.4) { const y0 = this.H * 0.15; const k1 = win(38.88, 40.4), k2 = win(39.68, 40.4); this.stamp('НЕ ГОРИТ', k1, '#22a04a', 0.13, 64, -0.04); this.stamp('НЕ ДЫМИТ', k2, '#22a04a', 0.21, 64, 0.03); }
-      if (t > 41.32 && t < 42.9) { const [x, y] = P(V(-2, -1, 52)); this.arrowDashed([[x - 90 * s, y + 40 * s], [x + 0 * s, y], [x + 120 * s, y - 30 * s]].map(([a, b]) => [a, b]), t * 2, win(41.32, 42.9)); }
+      if (t > 41.32 && t < 42.2) { const pts = [V(-9, -0.9, 56), V(-10.5, -0.9, 60.5), V(-11.5, -0.9, 65)].map((v) => P(v).slice(0, 2)); this.arrowDashed(pts, t * 2, win(41.32, 42.2)); }
       if (t > 43.8) { const k = seg(t, 43.8, 44.2); this.title('ГРАВИТАЦИЯ', this.H * 0.105, k, 82, '#ffd21f'); }
       if (t > 44.7) { const k = seg(t, 44.7, 45.1); this.title('+ РЕКА', this.H * 0.17, k, 82, '#7fd4ff'); }
       if (t > 45.88) { const [x, y] = P(V(TABLE.x - 0.05, TABLE.y + TH + 0.01, TABLE.z)); this.bolt(x + 170 * s, y - 230 * s, 0.9, seg(t, 45.88, 46.3)); this.ringWaves(x, y, t, win(45.88, 47.2)); }
       if (t > 46.6) { const [x, y] = P(V(TABLE.x - 0.05, TABLE.y + TH + 0.01, TABLE.z)); this.mark(x - 170 * s, y - 230 * s, true, seg(t, 46.6, 47.0)); }
       this.subtitles(t); this.end(); }
   }
-  const hud = new HydroHUD();
+  const hudCam = cam.clone(); const hud = new HydroHUD();
   await Promise.all([realReady(), modelReady()]);
 
   // ---------- кадр ----------
@@ -615,7 +623,7 @@ export async function init(renderer, W, H) {
       for (let i = 0; i < 70; i++) { const per = 1.4 + hash(i + 50) * 1.0; const ph = (t / per + hash(i * 4.4)) % 1; const s = 0.15 + hash(i * 6.6) * 0.75; const z = lerp(-10.4, Z_TOE - 1, s); const y = lerp(38.1, 1.3, s);
         tmpV.set(lerp(SPILL[0] + 0.5, SPILL[1] - 0.5, hash(i * 1.9)), y + 0.9 + ph * 1.5, z + 0.8 + ph * 1.2); mist.set(n++, tmpV, 0.25 * Math.sin(ph * Math.PI), 1.2 + ph * 2.5, hash(i) * 6); }
       for (let i = 0; i < 46; i++) { const per = 1.6 + hash(i + 90) * 1.2; const ph = (t / per + hash(i * 8.8)) % 1; const a = hash(i * 2.7) * 6.28, r = Math.sqrt(hash(i * 3.9)) * 5;
-        tmpV.set(Math.sin(a) * r * 1.6, -0.9 + ph * 0.8, PH.z1 + 3.5 + Math.cos(a) * r); mist.set(n++, tmpV, 0.55 * Math.sin(ph * Math.PI), 1.2 + ph * 2.2, hash(i) * 6); } }
+        tmpV.set(Math.sin(a) * r * 1.4, -0.9 + ph * 0.6, PH.z1 + 6 + Math.cos(a) * r * 0.8); mist.set(n++, tmpV, 0.2 * Math.sin(ph * Math.PI), 1.0 + ph * 1.6, hash(i) * 6); } }
     mist.done(n);
     let m = 0;
     if (cut && t > T_CUR - 0.3) { const L = busPath.getLength(); for (let i = 0; i < 26; i++) { const u = ((t - T_CUR) * 9 / L + i / 26) % 1; if (u < 0) continue; busPath.getPoint(u, tmpV); sparks.set(m++, tmpV, 0.9 * smooth(seg(t, T_CUR, T_CUR + 0.4)), 0.7, 0); }
@@ -629,7 +637,7 @@ export async function init(renderer, W, H) {
     scene.environmentIntensity = cut ? 1.1 : 1.0; sun.intensity = cut ? 2.3 : 2.5; if (QS.get('nosh')) sun.castShadow = false;
     scene.fog.near = cut ? 400 : 160; scene.fog.far = cut ? 2400 : 1400;
     grade.uniforms.time.value = T; grade.uniforms.flash.value = 0; grade.uniforms.fade.value = 0;
-    grade.uniforms.sat.value = 1.08; grade.uniforms.contrast.value = 1.05; grade.uniforms.vignette.value = 0.24; grade.uniforms.tint.value.set(1, 1, 1);
+    grade.uniforms.sat.value = 1.32; grade.uniforms.contrast.value = 1.1; grade.uniforms.vignette.value = 0.24; grade.uniforms.tint.value.set(1, 1, 1);
     if (bokeh) { bokeh.uniforms.focus.value = focusD; bokeh.uniforms.aperture.value = focusD < 1.5 ? 0.0012 : focusD < 3 ? 0.0006 : focusD > 20 ? 0.00008 : 0.0002; }
   }
 }
