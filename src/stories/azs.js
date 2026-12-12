@@ -483,7 +483,7 @@ export async function init(renderer, W, Hh, Q) {
       // ---- slot fills / pipes ----
       const showPV = ts > 0.36, showPipeV = ts > T_PUMP - 0.15, showPH = ts > T_BUILD + 0.85, showVent = ts > 13.6, showExh = ts > 18.75, showHose = ts > T_HOSE;
       const SB = (m, h, on) => { m.visible = !on; if (!on) setBox(m, h.x[0], h.x[1], h.y[0], h.y[1], -h.zd, 0); };
-      SB(fills.PV, H.PV, showPV); SB(fills.PH, { ...H.PH, x: [H.PV.x[1], H.PH.x[1]] }, showPH); // starts right of the vertical slot (no overlap -> no z-fighting) SB(fills.VENT, H.VENT, showVent);
+      SB(fills.PV, H.PV, showPV); SB(fills.PH, { ...H.PH, x: [H.PV.x[1], H.PH.x[1]] }, showPH); SB(fills.VENT, H.VENT, showVent); // PH fill starts right of the vertical slot (no overlap -> no z-fighting)
       { const k = smooth(seg(ts, 18.75, 19.3)); const h = H.EXH; if (k >= 1) fills.EXH.visible = false; else setBox(fills.EXH, h.x[0], lerp(h.x[1], h.x[0], k), h.y[0], h.y[1], -h.zd, 0); SB(fills.EXV, { ...H.EXV, y: [H.EXH.y[1], H.EXV.y[1]] }, ts > 19.25); }
       { const hx = showHose ? hoseAt(hoseD(ts)).x : 1e9; const h = H.HOSE; // two pieces either side of the vertical slot
         setBox(fills.HOSE, H.PV.x[1], Math.min(hx, h.x[1]), h.y[0], h.y[1], -h.zd, 0); setBox(fills.HOSE2, h.x[0], Math.min(hx, H.PV.x[0]), h.y[0], h.y[1], -h.zd, 0); SB(fills.HOSV, { ...H.HOSV, y: [H.HOSE.y[1], H.HOSV.y[1]] }, hoseD(ts) > hoseLens[4] - 0.05); }
