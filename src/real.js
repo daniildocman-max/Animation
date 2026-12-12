@@ -12,6 +12,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { Char3D } from './char3d.js';
 import { rng, canvasTex } from './lib.js';
+import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
 export const REAL_STYLE = () => { const q = new URLSearchParams(location.search); return q.get('style') === '3' || q.get('look') === 'real'; };
 const A = './assets/real/';
@@ -52,11 +53,11 @@ export function pbr(name, repeat = [1, 1], o = {}) {
 
 // ---------------- colour grade ----------------
 export const RealGrade = {
-  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, res: { value: new THREE.Vector2(1, 1) }, vignette: { value: 0.22 }, grain: { value: 0.028 }, sat: { value: 0.96 }, contrast: { value: 1.04 },
+  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, res: { value: new THREE.Vector2(1, 1) }, vignette: { value: 0.22 }, grain: { value: 0.012 }, sat: { value: 0.96 }, contrast: { value: 1.04 },
     lift: { value: new THREE.Vector3(0.012, 0.014, 0.022) }, gain: { value: new THREE.Vector3(1.02, 1.0, 0.97) }, ca: { value: 0.0009 }, flash: { value: 0 }, fade: { value: 0 }, flashCol: { value: new THREE.Vector3(1, 1, 1) }, vhs: { value: 0 }, tint: { value: new THREE.Vector3(1, 1, 1) } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
   fragmentShader: `uniform sampler2D tDiffuse; uniform float time, vignette, grain, sat, contrast, ca, flash, fade, vhs; uniform vec2 res; uniform vec3 lift, gain, flashCol, tint; varying vec2 vUv;
-    float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + time*13.17) * 43758.5453); }
+    float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + floor(time*12.0)*13.17) * 43758.5453); } // зерно меняется 12 раз/с, а не каждый кадр — без мерцания
     void main(){ vec2 uv = vUv; vec2 d = uv - 0.5;
       if (vhs > 0.0) { float band = smoothstep(0.06, 0.0, abs(fract(uv.y * 0.7 - time * 1.3) - 0.5)); uv.x += vhs * (0.004 * sin(uv.y * 180.0 + time * 60.0) + band * 0.03 * sin(time * 90.0)); }
       float cab = ca + vhs * 0.006;
@@ -69,7 +70,7 @@ export const RealGrade = {
       c = mix(c, flashCol, flash); c = mix(c, vec3(0.0), fade); gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0); }`,
 };
 
-// ---------------- whip / cloud transitions (docs/reference_style3_5_videos.md §2) ----------------
+// ---------------- motion blur для перелётов (keyCamera → vel) и облачная вспышка (cloud — только по прямой просьбе) ----------------
 // vel — направленный motion-blur (доля кадра), white — пересвет к белому, cloud 0..1 — белая «облачная» вспышка
 export const WhipShader = {
   uniforms: { tDiffuse: { value: null }, vel: { value: new THREE.Vector2() }, white: { value: 0 }, cloud: { value: 0 }, time: { value: 0 }, aspect: { value: 0.5625 } },
@@ -85,6 +86,103 @@ export const WhipShader = {
         float m = smoothstep(n - 0.25, n + 0.05, cloud * 1.35 - r * 0.35); c.rgb = mix(c.rgb, vec3(1.45, 1.42, 1.38), m); }
       gl_FragColor = c; }`,
 };
+
+
+
+// ---------------- КАМЕРА КАК В СТИЛЕ 1 (основной вариант для стиля 3 — docs/reference_style3_5_videos.md §0) ----------------
+// Один непрерывный мир без склеек. Ключи как в историях стиля 1 (`CK` в fridge.js/mine.js):
+//   [t, pos, target, fov]          — плавный проезд/наезд к этой точке (smootherstep: мягкий старт и остановка)
+//   [t, pos, target, fov, 'whip']  — быстрый перелёт к этой точке (easeInOutCubic) с motion blur по ходу движения
+// pos/target — [x,y,z] или функция (t) => [x,y,z] (вести идущего героя). Между перелётами — удержание или медленный наезд.
+//   const camAt = keyCamera(CK, { beats: [T_HIT] });               // beats — лёгкие наезды-толчки на ключевых словах/ударах
+//   const blur = new ShaderPass(WhipShader); composer.addPass(blur);  // после bloom, до OutputPass
+//   в render(t): camAt(t, cam, blur);                              // ставит камеру, крен-«дыхание» и motion blur
+export function keyCamera(CK, { beats = [], breathe = true, blurK = 1.2 } = {}) {
+  const val = (v, t) => (typeof v === 'function' ? v(t) : v);
+  const whipK = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
+  const sm = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * x * (x * (x * 6 - 15) + 10); };
+  const at = (t) => { if (t <= CK[0][0]) return [val(CK[0][1], t), val(CK[0][2], t), CK[0][3]];
+    for (let i = 0; i < CK.length - 1; i++) { const a = CK[i], b = CK[i + 1];
+      if (t <= b[0]) { const u = (t - a[0]) / (b[0] - a[0]); const k = b[4] === 'whip' ? whipK(u) : sm(u); const pa = val(a[1], t), pb = val(b[1], t), ta = val(a[2], t), tb = val(b[2], t);
+        return [pa.map((v, j) => v + (pb[j] - v) * k), ta.map((v, j) => v + (tb[j] - v) * k), a[3] + (b[3] - a[3]) * k]; } }
+    const L = CK[CK.length - 1]; return [val(L[1], t), val(L[2], t), L[3]]; };
+  const prev = new THREE.PerspectiveCamera(), fp = new THREE.Vector3(), A = new THREE.Vector3(), Bv = new THREE.Vector3();
+  const place = (c, t, p, tg, fov) => { c.position.set(...p); c.up.set(0, 1, 0); c.lookAt(...tg); let pk = 0; for (const bt of beats) if (t >= bt && t < bt + 0.8) pk = Math.max(pk, Math.exp(-(t - bt) * 6) * (1 - Math.exp(-(t - bt) * 40)));
+    c.fov = fov * (1 - 0.085 * pk); if (breathe) c.rotateZ(Math.sin(t * 0.9) * 0.012 + Math.sin(t * 0.37 + 1) * 0.01); c.updateProjectionMatrix(); c.updateMatrixWorld(); };
+  const f = (t, cam, blur) => {
+    const [p, tg, fov] = at(t); place(cam, t, p, tg, fov);
+    if (blur) { const [p0, t0, fov0] = at(t - 1 / 30); prev.aspect = cam.aspect; place(prev, t - 1 / 30, p0, t0, fov0);
+      fp.set(...tg); A.copy(fp).project(cam); Bv.copy(fp).project(prev); const vel = new THREE.Vector2((Bv.x - A.x) * 0.5, (Bv.y - A.y) * 0.5);
+      if (vel.length() > 0.08) vel.setLength(0.08); if (Math.hypot(p[0] - p0[0], p[1] - p0[1], p[2] - p0[2]) > 3) vel.set(0, 0);
+      // размытие только на быстрых движениях (перелёты): медленные проезды и стоящие планы остаются резкими
+      const vl = vel.length(), ve = Math.max(0, vl - 0.012); if (vl > 0) vel.multiplyScalar(ve / vl);
+      blur.enabled = ve > 0.0015; blur.uniforms.vel.value.copy(vel).multiplyScalar(-blurK); if (blur.uniforms.white) blur.uniforms.white.value = 0; if (blur.uniforms.cloud) blur.uniforms.cloud.value = 0; }
+    return { pos: p, target: tg, fov };
+  };
+  f.at = at; return f;
+}
+
+// ---------------- ПЛАВНАЯ КАМЕРА-СПЛАЙН (альтернатива: длинные пролёты без перелётов; см. §0) ----------------
+// smoothCamera(keys) — пролёт камеры через ключевые точки по гладкой траектории: скорость меняется без рывков
+// (кубический сплайн Эрмита с касательными Катмулла–Рома по времени), в первой и последней точке — мягкий старт и остановка.
+// Ключ: { t, pos: [x,y,z], target: [x,y,z], fov, roll (рад), hold: true — камера плавно замирает в этой точке }.
+// pos/target могут быть функциями (t) => [x,y,z], чтобы ключ «держал» движущегося героя.
+//   const camAt = smoothCamera([{ t: 0, pos: [8, 6, 12], target: [0, 1, 0], fov: 45 }, { t: 4, pos: [2, 1.6, 4], target: [0, 1.4, 0], fov: 40 }]);
+//   в render(t): camAt(t, cam);   // ставит position, lookAt, fov, roll и updateProjectionMatrix()
+export function smoothCamera(keys, { drift = 0.004 } = {}) {
+  const K = keys.slice().sort((a, b) => a.t - b.t).map((k) => ({ roll: 0, ...k })); let lastFov = K.find((k) => k.fov != null)?.fov ?? 45; for (const k of K) { if (k.fov == null) k.fov = lastFov; lastFov = k.fov; }
+  const val = (k, f, t) => { const v = k[f]; return typeof v === 'function' ? v(t) : v; };
+  const herm = (t, f, n) => {
+    if (t <= K[0].t) return val(K[0], f, t); const L = K.length - 1; if (t >= K[L].t) return val(K[L], f, t);
+    let i = 0; while (K[i + 1].t < t) i++; const a = K[i], b = K[i + 1], h = b.t - a.t, s = (t - a.t) / h;
+    const pa = val(a, f, t), pb = val(b, f, t);
+    const tan = (j) => { const k = K[j]; if (k.hold || j === 0 || j === L) return null; const p0 = val(K[j - 1], f, t), p1 = val(K[j + 1], f, t), dt = K[j + 1].t - K[j - 1].t;
+      return n === 1 ? (p1 - p0) / dt : p0.map((x, c) => (p1[c] - x) / dt); };
+    const ma = tan(i), mb = tan(i + 1); const s2 = s * s, s3 = s2 * s;
+    const h00 = 2 * s3 - 3 * s2 + 1, h10 = s3 - 2 * s2 + s, h01 = -2 * s3 + 3 * s2, h11 = s3 - s2;
+    if (n === 1) return h00 * pa + h10 * h * (ma ?? 0) + h01 * pb + h11 * h * (mb ?? 0);
+    return pa.map((x, c) => h00 * x + h10 * h * (ma ? ma[c] : 0) + h01 * pb[c] + h11 * h * (mb ? mb[c] : 0)); };
+  return (t, cam) => {
+    const p = herm(t, 'pos', 3), tg = herm(t, 'target', 3), fov = herm(t, 'fov', 1), roll = herm(t, 'roll', 1);
+    // «дыхание» камеры: очень медленный дрейф (доли процента расстояния), чтобы кадр не замирал мёртво
+    const d = Math.hypot(p[0] - tg[0], p[1] - tg[1], p[2] - tg[2]) * drift;
+    cam.position.set(p[0] + Math.sin(t * 0.37) * d, p[1] + Math.sin(t * 0.29 + 1.3) * d * 0.6, p[2] + Math.sin(t * 0.23 + 2.1) * d * 0.5);
+    cam.up.set(0, 1, 0); cam.lookAt(tg[0], tg[1], tg[2]); if (roll) cam.rotateZ(roll); cam.fov = fov; cam.updateProjectionMatrix();
+    return { pos: p, target: tg, fov, roll };
+  };
+}
+// Планы стиля 3 (эталон — stories/house_test.js). Каждый план — свой непрерывный пролёт smoothCamera длиной 3–6 с,
+// цель камеры — на главном действии (оно в центре кадра). На стыке планов — растворение 2*dh с (оба мира и обе камеры
+// продолжают двигаться), а не подъём камеры в небо и не склейка.
+//   const SHOTS = [{ t0: -1, t1: 9.26, cam: smoothCamera([...]) }, { t0: 9.26, t1: 99, cam: smoothCamera([...]) }];
+//   const dissolve = makeDissolve(renderer, composer, W, H);
+//   в render(T): renderShots(T, SHOTS, dissolve, (T, tw, camF) => { /* мир в момент tw, camF(T, cam) */ }, composer); hud.draw(T);
+// body(T, tw, camF): tw — время мира (у прошлого плана замирает на его конце, чтобы состояние «до» не переключилось раньше).
+export function renderShots(T, shots, dissolve, body, composer, { dh = 0.35 } = {}) {
+  let i = shots.findIndex((g) => T >= g.t0 && T < g.t1); if (i < 0) i = T < shots[0].t0 ? 0 : shots.length - 1;
+  const Ts = shots[i].t0, Tn = shots[i].t1, k = (a) => { const x = Math.min(1, Math.max(0, (T - a + dh) / (2 * dh))); return x * x * (3 - 2 * x); };
+  if (i > 0 && T < Ts + dh) dissolve(k(Ts), () => body(T, Math.min(T, Ts - 1e-3), shots[i - 1].cam), () => body(T, T, shots[i].cam));
+  else if (i < shots.length - 1 && T > Tn - dh) dissolve(k(Tn), () => body(T, T, shots[i].cam), () => body(T, Math.max(T, Tn + 1e-3), shots[i + 1].cam));
+  else { body(T, T, shots[i].cam); composer.render(); }
+}
+// Растворение (dissolve) между двумя планами — мягкая смена места вместо свипа и вспышки.
+//   const dissolve = makeDissolve(renderer, composer, W, H);
+//   в render(t): dissolve(k, () => camA(t, cam), () => camB(t, cam));  // k 0..1 (например smooth(seg(t, T - 0.4, T + 0.4)))
+// При k = 0 или 1 рендерит один план (без лишней работы). setA/setB могут менять не только камеру, но и свет/видимость.
+export function makeDissolve(renderer, composer, W, H) {
+  const keep = new THREE.WebGLRenderTarget(W, H);
+  const vs = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+  const copy = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { a: { value: null } }, vertexShader: vs, fragmentShader: 'uniform sampler2D a; varying vec2 vUv; void main(){ gl_FragColor = texture2D(a, vUv); }', depthTest: false, depthWrite: false }));
+  const mix = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { a: { value: null }, b: { value: null }, k: { value: 0 } }, vertexShader: vs,
+    fragmentShader: 'uniform sampler2D a, b; uniform float k; varying vec2 vUv; void main(){ gl_FragColor = mix(texture2D(a, vUv), texture2D(b, vUv), k); }', depthTest: false, depthWrite: false }));
+  return (k, setA, setB) => {
+    if (k <= 0.001) { setA(); composer.render(); return; } if (k >= 0.999) { setB(); composer.render(); return; }
+    const toScreen = composer.renderToScreen; composer.renderToScreen = false;
+    setA(); composer.render(); copy.material.uniforms.a.value = composer.readBuffer.texture; renderer.setRenderTarget(keep); copy.render(renderer);
+    setB(); composer.render(); mix.material.uniforms.a.value = keep.texture; mix.material.uniforms.b.value = composer.readBuffer.texture; mix.material.uniforms.k.value = k;
+    renderer.setRenderTarget(null); mix.render(renderer); composer.renderToScreen = toScreen;
+  };
+}
 
 // ---------------- realistic tree ----------------
 let leafTexC = null;
