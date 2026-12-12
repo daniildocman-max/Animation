@@ -308,17 +308,16 @@ export async function init(renderer, W, H) {
   const gen = new THREE.Group(); gen.position.set(TURB.x, GEN_Y, TURB.z); scene.add(gen);
   const statorT = canvasTex(64, 256, (g, w, h) => { g.fillStyle = '#4a5258'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 4) { g.fillStyle = `rgba(0,0,0,${0.25 + 0.15 * Math.sin(y)})`; g.fillRect(0, y, w, 1.5); } }, [1, 1]);
   statorT.wrapS = statorT.wrapT = THREE.RepeatWrapping; statorT.repeat.set(30, 1);
-  const statorM = clipM(new THREE.MeshStandardMaterial({ map: statorT, roughness: 0.45, metalness: 0.75, side: THREE.DoubleSide }));
-  { const outer = new THREE.Mesh(new THREE.CylinderGeometry(5.0, 5.0, 3.0, 64, 1, true), statorM); outer.position.y = 1.5; gen.add(outer);
-    const inner = new THREE.Mesh(new THREE.CylinderGeometry(3.98, 3.98, 3.0, 64, 1, true), statorM); inner.position.y = 1.5; gen.add(inner);
-    for (const y of [0, 3.0]) { const ring = new THREE.Mesh(new THREE.RingGeometry(3.98, 5.0, 64).rotateX(-Math.PI / 2), statorM); ring.position.y = y; gen.add(ring); }
+  const statorM = clipM(new THREE.MeshStandardMaterial({ map: statorT, roughness: 0.45, metalness: 0.75 }));
+  const ringSolid = (r0, r1, y0, y1, n = 72) => new THREE.LatheGeometry([new THREE.Vector2(r0, y0), new THREE.Vector2(r1, y0), new THREE.Vector2(r1, y1), new THREE.Vector2(r0, y1), new THREE.Vector2(r0, y0)].reverse(), n); // замкнутое кольцо — срез заполняется
+  { const stator = new THREE.Mesh(ringSolid(3.98, 5.0, 0, 3.0), statorM); gen.add(stator);
     // медные стержни в пазах и лобовые части обмотки
     const N = 72; const barG = new THREE.BoxGeometry(0.13, 3.5, 0.2); const bars = new THREE.InstancedMesh(barG, copperClipM, N);
     for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2; bars.setMatrixAt(i, new THREE.Matrix4().compose(V(Math.sin(a) * 4.12, 1.5, Math.cos(a) * 4.12), new THREE.Quaternion().setFromAxisAngle(UP, a), V(1, 1, 1))); } gen.add(bars);
     for (const y of [-0.35, 3.35]) { const loopG = new THREE.TorusGeometry(0.42, 0.075, 8, 16, Math.PI); const loops = new THREE.InstancedMesh(loopG, copperClipM, 36); for (let i = 0; i < 36; i++) { const a = i / 36 * Math.PI * 2; const q = new THREE.Quaternion().setFromAxisAngle(UP, a + Math.PI / 2); const q2 = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), y < 0 ? Math.PI : 0); loops.setMatrixAt(i, new THREE.Matrix4().compose(V(Math.sin(a) * 4.12, y + (y < 0 ? 0.32 : -0.32), Math.cos(a) * 4.12), q.multiply(q2), V(1, 1, 1))); } gen.add(loops);
       const band = new THREE.Mesh(new THREE.TorusGeometry(4.35, 0.16, 10, 72).rotateX(Math.PI / 2), copperClipM); band.position.y = y + (y < 0 ? -0.08 : 0.08); gen.add(band); }
     // кожух: корпус и крышка (режутся)
-    const shell = new THREE.Mesh(new THREE.CylinderGeometry(5.9, 5.9, 4.4, 64, 1, true), paintM); shell.position.y = 1.5; gen.add(shell);
+    const shell = new THREE.Mesh(ringSolid(5.62, 5.9, -0.7, 3.72), paintM.clone()); shell.material.side = THREE.FrontSide; shell.material.clippingPlanes = CLIP; gen.add(shell);
     const lid = new THREE.Mesh(new THREE.CylinderGeometry(5.9, 5.9, 0.35, 64), yellowM); lid.position.y = 3.9; gen.add(lid);
     const cap = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.9, 1.3, 40), new THREE.MeshStandardMaterial({ color: 0x3f6f8c, roughness: 0.55, metalness: 0.3 })); cap.position.y = 4.7; gen.add(cap); }
   const rotor = new THREE.Group(); gen.add(rotor); rotor.position.y = 1.5;
@@ -454,7 +453,7 @@ export async function init(renderer, W, H) {
       const m = (i % 2 ? b : r7).clone(); const sc = 0.6 + r() * 1.4; m.scale.setScalar(sc); m.position.set(side, terrainH(side, z) - 0.3, z); m.rotation.y = r() * 6; scene.add(m); rocks.push(m); if (side < 1) hideInCut.push(m); } }
   // трава пучками у дома и трансформатора
   const tuftT = canvasTex(256, 256, (g, w, h) => { const r = rng(5); for (let i = 0; i < 70; i++) { const x = w / 2 + (r() - 0.5) * w * 0.8; const hh = h * (0.35 + r() * 0.6); g.strokeStyle = `hsl(${80 + r() * 30},${40 + r() * 20}%,${22 + r() * 20}%)`; g.lineWidth = 3 + r() * 3; g.beginPath(); g.moveTo(x, h); g.quadraticCurveTo(x + (r() - 0.5) * 40, h - hh * 0.6, x + (r() - 0.5) * 70, h - hh); g.stroke(); } });
-  { const tm = new THREE.MeshStandardMaterial({ map: tuftT, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.9 }); const N = 9000; const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.6, 0.36).translate(0, 0.17, 0), tm, N); const r = rng(11); const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(); let n = 0;
+  { const tm = new THREE.MeshStandardMaterial({ map: tuftT, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.9 }); const N = 9000; const im = new THREE.InstancedMesh(mergeGeometries([new THREE.PlaneGeometry(0.6, 0.36).translate(0, 0.17, 0), new THREE.PlaneGeometry(0.6, 0.36).translate(0, 0.17, 0).rotateY(Math.PI / 2)]), tm, N); const r = rng(11); const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(); let n = 0;
     for (let i = 0; i < N * 3 && n < N; i++) { const x = -40 + r() * 26, z = 20 + r() * 70; const h = terrainH(x, z); const [L] = riverEdges(z); if (x > L - 2.5 || h < 0) continue; if (x > HOUSE.x - 4.5 && x < PORCH_X + 4 && Math.abs(z - HOUSE.z) < 4.6) continue; if (Math.abs(x - XF.x) < 3.4 && Math.abs(z - XF.z) < 2.6) continue;
       q.setFromAxisAngle(UP, r() * Math.PI); const k = 0.6 + r() * 0.7; s.set(k, k, k); m.compose(V(x, h, z), q, s); im.setMatrixAt(n++, m); } im.count = n; im.receiveShadow = true; scene.add(im); hideInCut.push(im); }
 
@@ -594,6 +593,21 @@ export async function init(renderer, W, H) {
   }
   const hudCam = cam.clone(); const hud = new HydroHUD();
   await Promise.all([realReady(), modelReady()]);
+  // ---------- заливка срезов: у разрезанных сплошных деталей видна изнанка — красим её как сечение материала ----------
+  { const hidden = new Set(hideInCut); const isHidden = (o) => { for (let p = o; p; p = p.parent) if (hidden.has(p)) return true; return false; };
+    const concSet = new Set([concM, concCutM, concDarkM, floorM]); const capCache = new Map(); const frontCache = new Map();
+    const capFor = (m) => { if (capCache.has(m)) return capCache.get(m); let c;
+      if (concSet.has(m)) c = new THREE.MeshBasicMaterial({ map: cutT, color: 0xcfc6b8, side: THREE.BackSide });
+      else if (m === statorM) c = new THREE.MeshBasicMaterial({ map: statorT, color: 0x8a949c, side: THREE.BackSide });
+      else { const col = (m.color ? m.color.clone() : new THREE.Color(0x888888)).multiplyScalar(m.metalness > 0.5 ? 0.62 : 0.78); c = new THREE.MeshBasicMaterial({ color: col, side: THREE.BackSide }); }
+      c.clippingPlanes = CLIP; capCache.set(m, c); return c; };
+    const front = (m) => { if (m.side !== THREE.DoubleSide) return m; if (!frontCache.has(m)) { const f = m.clone(); f.side = THREE.FrontSide; f.clippingPlanes = CLIP; frontCache.set(m, f); } return frontCache.get(m); };
+    const skipGeo = new Set(['TubeGeometry', 'PlaneGeometry', 'ShapeGeometry', 'ExtrudeGeometry', 'RingGeometry']);
+    const todo = []; scene.traverse((o) => { if (!o.isMesh || Array.isArray(o.material) || !clipMats.has(o.material) && !(o.material.clippingPlanes === CLIP)) return; const m = o.material;
+      if (m.transparent || m.isShaderMaterial || skipGeo.has(o.geometry.type) || o.geometry.parameters?.openEnded || isHidden(o)) return; todo.push(o); });
+    for (const o of todo) { const m = o.material; o.material = front(m); const cap = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, capFor(m), o.count) : new THREE.Mesh(o.geometry, capFor(m));
+      if (o.isInstancedMesh) { cap.instanceMatrix = o.instanceMatrix; cap.count = o.count; cap.frustumCulled = false; } cap.castShadow = cap.receiveShadow = false; o.add(cap); }
+    console.log('[caps]', todo.length); }
 
   // ---------- кадр ----------
   const tmpV = V(0, 0, 0);
