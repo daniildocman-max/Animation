@@ -172,7 +172,7 @@ export async function init(renderer, W, Hh, Q) {
   // ---------- ground (section) ----------
   const G = new THREE.Group(); scene.add(G);
   const holes = Object.values(H);
-  { const X0 = -30, X1 = 30, Y0 = -14, Y1 = 0, ZB = -16;
+  { const X0 = -30, X1 = 30, Y0 = -24, Y1 = 0, ZB = -16;
     const xs = [...new Set([X0, X1, ...holes.flatMap((h) => h.x)])].sort((a, b) => a - b), ys = [...new Set([Y0, Y1, -5.25, -4.4, -6.7, ...holes.flatMap((h) => h.y)])].sort((a, b) => a - b);
     const geos = [];
     for (let j = 0; j < ys.length - 1; j++) { let run = null; const my = (ys[j] + ys[j + 1]) / 2;
@@ -182,6 +182,9 @@ export async function init(renderer, W, Hh, Q) {
       flush(); }
     const soil = new THREE.Mesh(mergeGeometries(geos), soilM); soil.castShadow = true; soil.receiveShadow = true; G.add(soil); }
   { const g = new THREE.PlaneGeometry(80, 60); g.rotateX(-Math.PI / 2); g.translate(0, 0.003, -30); const uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 3, p.getZ(i) / 3); const m = new THREE.Mesh(g, grassM); m.receiveShadow = true; G.add(m); }
+  // far ground to the horizon (the road runs 140 m away — it must not hang over the sky) + trees along the road
+  { const g = new THREE.PlaneGeometry(600, 600); g.rotateX(-Math.PI / 2); g.translate(0, -0.004, -300.5); const uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 3, p.getZ(i) / 3); const m = new THREE.Mesh(g, grassM); m.receiveShadow = true; G.add(m);
+    const r = rng(77); for (let i = 0; i < 36; i++) { const side = i % 2 ? 1 : -1; const z = -16 - i * 3.6 - r() * 2; const x = LANE + side * (3.2 + r() * 4); const tr = makeTree(5 + r() * 2, 20 + i, 0x3f7a2e); tr.position.set(x, 0, z); G.add(tr); } }
   // garden bed soil (dark), road, forest path
   const bedM = new THREE.MeshStandardMaterial({ map: TX.soil(12, '#6a4a30').map, roughness: 1 });
   { const g = new THREE.PlaneGeometry(6.6, 3.3); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, bedM); m.position.set(-1.2, 0.006, -1.66); m.receiveShadow = true; G.add(m); }
