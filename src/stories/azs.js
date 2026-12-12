@@ -202,10 +202,11 @@ export async function init(renderer, W, Hh, Q) {
   const oilBody = new THREE.Group(); scene.add(oilBody);
   { const O = H.OIL; const sheen = canvasTex(1024, 256, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2a2c34'); gr.addColorStop(0.25, '#101116'); gr.addColorStop(1, '#040405'); c.fillStyle = gr; c.fillRect(0, 0, w, h); const r = rng(8); for (let i = 0; i < 26; i++) { const x = r() * w, y = 30 + r() * (h - 60); const g2 = c.createRadialGradient(x, y, 0, x, y, 40 + r() * 70); g2.addColorStop(0, 'rgba(150,160,190,0.22)'); g2.addColorStop(1, 'rgba(150,160,190,0)'); c.save(); c.translate(x, y); c.scale(2.4, 0.5); c.translate(-x, -y); c.fillStyle = g2; c.fillRect(x - 120, y - 120, 240, 240); c.restore(); } c.strokeStyle = 'rgba(200,210,230,0.35)'; c.lineWidth = 4; c.beginPath(); c.moveTo(0, 8); c.lineTo(w, 8); c.stroke(); });
     const oilFront = new THREE.MeshStandardMaterial({ map: sheen, emissive: 0xffffff, emissiveMap: sheen, emissiveIntensity: 0.55, roughness: 0.2, metalness: 0.2 });
-    const b = new THREE.Mesh(new THREE.BoxGeometry(O.x[1] - O.x[0], 1.0, O.zd), [oilM, oilM, oilM, oilM, oilFront, oilM]); b.position.set(0, O.y[0] + 0.5, -O.zd / 2); oilBody.add(b);
-    const top = new THREE.Mesh(new THREE.PlaneGeometry(O.x[1] - O.x[0], O.zd, 60, 8), oilM); top.rotation.x = -Math.PI / 2; top.position.set(0, O.y[0] + 1.0, -O.zd / 2); oilBody.add(top); oilBody.userData.top = top; }
+    const noFace = new THREE.MeshBasicMaterial({ visible: false }); // top face hidden: the wavy surface plane alone is the top (no z-fighting); box inset from the hole walls
+    const b = new THREE.Mesh(new THREE.BoxGeometry(O.x[1] - O.x[0] - 0.02, 0.99, O.zd - 0.02), [oilM, oilM, noFace, oilM, oilFront, oilM]); b.position.set(0, O.y[0] + 0.01 + 0.495, -(O.zd - 0.02) / 2); oilBody.add(b);
+    const top = new THREE.Mesh(new THREE.PlaneGeometry(O.x[1] - O.x[0], O.zd, 60, 8), oilM); top.rotation.x = -Math.PI / 2; top.position.set(0, O.y[0] + 1.0, -O.zd / 2); top.scale.set((O.x[1] - O.x[0] - 0.02) / (O.x[1] - O.x[0]), (O.zd - 0.02) / O.zd, 1); top.position.z = -(O.zd - 0.02) / 2; oilBody.add(top); oilBody.userData.top = top; }
   // oil column in the vertical slot (gusher channel, before the pipe)
-  const oilCol = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1, 0.6), oilM); oilCol.geometry.translate(0, 0.5, -0.3); scene.add(oilCol);
+  const oilCol = new THREE.Mesh(new THREE.BoxGeometry(0.29, 1, 0.58), oilM); oilCol.geometry.translate(0, 0.5, -0.29); scene.add(oilCol);
   // slot fills (soil) — visible until the pipe/hose is there
   const unitSoil = (y0) => { const m = new THREE.Mesh(boxGeo(0, 1, 0, 1, 0, 1, 0.6, (x, y) => depthCol(0, y0 + y * 0.3)), soilM); m.geometry.translate(-0.5, -0.5, -0.5); m.castShadow = true; m.receiveShadow = true; scene.add(m); return m; };
   const fills = {}; for (const k of ['PV', 'PH', 'VENT', 'EXH', 'EXV', 'HOSE', 'HOSV']) fills[k] = unitSoil(H[k].y[0]);
