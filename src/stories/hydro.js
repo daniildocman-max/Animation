@@ -266,8 +266,12 @@ export async function init(renderer, W, H) {
   const draftFlowM = flowMat(4); const draftFlow = new THREE.Mesh(new THREE.TubeGeometry(draftCurve, 50, 1.12, 20, false), draftFlowM); scene.add(draftFlow);
   // заслонка (плоский затвор) в пазу у водоприёмника + решётка
   // заслонка — перед гранью плотины (в воде, видна в разрезе); половина x ≥ 0 — сплошной брусок, торец в плоскости разреза
-  const gate = new THREE.Group(); { const gm = new THREE.MeshStandardMaterial({ color: 0x6b7a84, roughness: 0.5, metalness: 0.7 }); const plate = new THREE.Mesh(new THREE.BoxGeometry(2.8, PIPE_RV * 2 + 1.0, 0.5), gm); plate.position.x = 1.4; gate.add(plate);
-    for (let i = -2; i <= 2; i++) { const rib = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.18, 0.3), gm); rib.position.set(1.4, i * 1.0, -0.4); gate.add(rib); }
+  const gate = new THREE.Group(); { // толстый крашеный щит (жёлтый на синей воде), торец с рёбрами и рамкой — виден со стороны разреза
+    const GH = PIPE_RV * 2 + 1.0, GT = 1.1; const gm = new THREE.MeshStandardMaterial({ color: 0xe0a81c, roughness: 0.45, metalness: 0.35 }); const edgeM = new THREE.MeshStandardMaterial({ color: 0x3a3f44, roughness: 0.5, metalness: 0.6 });
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(2.8, GH, GT), gm); plate.position.x = 1.4; plate.castShadow = true; gate.add(plate);
+    for (const y of [-GH / 2, GH / 2]) { const e = new THREE.Mesh(new THREE.BoxGeometry(2.84, 0.22, GT + 0.06), edgeM); e.position.set(1.4, y, 0); gate.add(e); }
+    { const e = new THREE.Mesh(new THREE.BoxGeometry(0.06, GH, GT + 0.06), edgeM); e.position.set(-0.01, 0, 0); gate.add(e); const f = new THREE.Mesh(new THREE.BoxGeometry(0.07, GH - 0.5, GT - 0.4), gm); f.position.set(-0.03, 0, 0); gate.add(f); }
+    for (let i = -2; i <= 2; i++) { const rib = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.22, 0.45), edgeM); rib.position.set(1.4, i * 1.0, -GT / 2 - 0.22); gate.add(rib); }
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 30, 8), gm); stem.position.set(0.4, 15 + PIPE_RV + 0.5, 0); gate.add(stem); }
   gate.position.set(0, P_IN.y, Z_UP - 2.6); scene.add(gate); onlyInCut.push(gate);
   const rack = new THREE.Group(); for (let i = 0; i < 9; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.12, PIPE_RV * 2 + 1.6, 0.12), steelM); b.position.set(-2.8 + i * 0.7, 0, 0); rack.add(b); } rack.position.set(0, P_IN.y, Z_UP - 3.6); scene.add(rack);
