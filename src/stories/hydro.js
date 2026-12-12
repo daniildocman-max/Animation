@@ -452,7 +452,7 @@ export async function init(renderer, W, H) {
     const pin = new THREE.Mesh(new THREE.SphereGeometry(s * 0.09, 16, 12), new THREE.MeshStandardMaterial({ color: 0xf4f4f4, roughness: 0.3 })); pin.position.z = s * 0.06; head.add(pin);
     const stick = new THREE.Mesh(new THREE.CylinderGeometry(s * 0.035, s * 0.035, s * 4.2, 10), new THREE.MeshStandardMaterial({ color: 0xe9e2d2, roughness: 0.6 })); stick.position.set(0, -s * 2.1, -s * 0.06); g.add(stick);
     g.userData.head = head; return g; };
-  const PW1 = V(8, CREST + 1.55, Z_CR - 0.29); const pin1 = makePinwheel(0.2); pin1.position.copy(PW1); scene.add(pin1); hideInCut.push(pin1);
+  const PW1 = V(8, CREST + 1.78, Z_CR - 0.29); const pin1 = makePinwheel(0.2); pin1.position.copy(PW1); scene.add(pin1); hideInCut.push(pin1);
   const tape = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.07, 16).scale(0.5, 1, 1), new THREE.MeshStandardMaterial({ color: 0xd8d0b8, roughness: 0.7 })); tape.position.set(PW1.x, CREST + 0.35 + 1.05, Z_CR - 0.326); scene.add(tape); hideInCut.push(tape);
   const pin2 = makePinwheel(0.085); pin2.position.set(TABLE.x + 0.12, TABLE.y + TH + 0.33, TABLE.z + 0.24); pin2.rotation.y = 2.1; scene.add(pin2); hideInCut.push(pin2);
   const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.12, 20), new THREE.MeshPhysicalMaterial({ color: 0xcfe6ea, roughness: 0.05, transmission: 0.0, transparent: true, opacity: 0.55 })); jar.position.set(TABLE.x + 0.12, TABLE.y + TH + 0.06, TABLE.z + 0.22); scene.add(jar); hideInCut.push(jar);
