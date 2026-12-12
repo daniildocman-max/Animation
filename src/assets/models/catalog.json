@@ -4268,5 +4268,133 @@
   ],
   "animated": false,
   "kb": 492
+ },
+ "boulder_01_lod": {
+  "file": "boulder_01_lod.glb",
+  "categories": [
+   "rocks",
+   "nature",
+   "collection: verdant_trail"
+  ],
+  "tags": [
+   "rocks",
+   "boulder",
+   "lichen",
+   "landscape",
+   "rock",
+   "geology",
+   "formation",
+   "weathered",
+   "rock face",
+   "cliff",
+   "lod"
+  ],
+  "size_m": [
+   1.272,
+   1.004,
+   1.83
+  ],
+  "min": [
+   -0.748,
+   -0.074,
+   -0.948
+  ],
+  "animated": false,
+  "kb": 1313
+ },
+ "potted_plant_02_lod": {
+  "file": "potted_plant_02_lod.glb",
+  "categories": [
+   "decorative",
+   "plants",
+   "potted plants",
+   "nature"
+  ],
+  "tags": [
+   "potplant",
+   "plant",
+   "pot",
+   "vase",
+   "medium",
+   "leaf",
+   "green",
+   "terracotta",
+   "lod"
+  ],
+  "size_m": [
+   0.701,
+   0.841,
+   0.657
+  ],
+  "min": [
+   -0.397,
+   0,
+   -0.42
+  ],
+  "animated": false,
+  "kb": 872
+ },
+ "Lantern_01_lod": {
+  "file": "Lantern_01_lod.glb",
+  "categories": [
+   "props",
+   "lighting"
+  ],
+  "tags": [
+   "prop",
+   "metal",
+   "glass",
+   "lantern",
+   "antique",
+   "vintage",
+   "hurricane",
+   "lamp",
+   "bronze",
+   "oldfashioned",
+   "brass",
+   "copper",
+   "lod"
+  ],
+  "size_m": [
+   0.122,
+   0.294,
+   0.097
+  ],
+  "min": [
+   -0.061,
+   0,
+   -0.049
+  ],
+  "animated": false,
+  "kb": 520
+ },
+ "garden_gnome_lod": {
+  "file": "garden_gnome_lod.glb",
+  "categories": [
+   "decorative",
+   "collection: the_shed"
+  ],
+  "tags": [
+   "shed",
+   "outdoor",
+   "garage",
+   "garden",
+   "gardening",
+   "farmhouse",
+   "greenhouse",
+   "lod"
+  ],
+  "size_m": [
+   0.258,
+   0.599,
+   0.21
+  ],
+  "min": [
+   -0.144,
+   0,
+   -0.098
+  ],
+  "animated": false,
+  "kb": 408
  }
 }
