@@ -140,7 +140,7 @@ export async function init(renderer, W, H) {
     for (let i = 0; i < n; i++) { if (r() < 0.55) py += ROW * (0.9 + r() * 0.3); else px += dir * (0.06 + r() * 0.1); pts.push([px + (r() - 0.5) * 0.015, py]); }
     for (let i = 1; i < pts.length; i++) { const u = i / pts.length; const v = Math.round(255 * (1 - lerp(t0, t1, u))); g.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = w0 * (1 - u * 0.6); g.lineCap = 'round';
       g.beginPath(); g.moveTo(...toPx(pts[i - 1])); g.lineTo(...toPx(pts[i])); g.stroke(); } return pts; };
-  const crackMat = (tex) => new THREE.MeshStandardMaterial({ color: 0x1a0f0a, alphaMap: tex, alphaTest: 1.01, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false, transparent: false });
+  const crackMat = (tex) => new THREE.MeshStandardMaterial({ color: 0x1a0f0a, alphaMap: tex, alphaTest: 1.01, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false, transparent: false, clippingPlanes: [clip] });
   const crFront = crackMat(crackTex(1024, 720, (g, W2, H2) => { const toPx = ([x, y]) => [(x + X0) / (2 * X0) * W2, (1 - y / WH) * H2];
     crackPath(g, toPx, DX, DH, 1, 14, 3, 9, 0.0, 0.55); crackPath(g, toPx, -DX, DH, -1, 12, 4, 8, 0.15, 0.7); crackPath(g, toPx, 1.35, 0.02, -1, 16, 5, 10, 0.05, 0.8);
     crackPath(g, toPx, -1.5, 0.02, 1, 10, 6, 7, 0.35, 0.95); crackPath(g, toPx, 0.9, 1.1, 1, 6, 7, 5, 0.5, 1.0); }));
@@ -215,7 +215,8 @@ export async function init(renderer, W, H) {
   const quakeAmp = (s) => 0.075 * smooth(seg(s, 15.1, 15.5)) * (1 - smooth(seg(s, 17.5, 18.2))) + 0.065 * smooth(seg(s, 26.2, 26.45)) * (1 - smooth(seg(s, 27.0, 27.5)));
   const spread = (s) => smooth(seg(s, 15.4, 17.6)) * (1 - smooth(seg(s, 18.45, 19.0)));
   const rainK = (s) => smooth(seg(s, 4.85, 5.4)) * (1 - smooth(seg(s, 9.3, 9.6)));
-  const sectionOn = (t) => (t > 5.0 && t < 7.75) || (t > 9.6 && t < 14.4);
+  // срез уходит вниз/поднимается за ~0.35 с посреди перелёта (без резкого исчезновения)
+  const sectionK = (t) => { const r = (a) => smooth(seg(t, a - 0.18, a + 0.18)); return r(5.0) - r(7.75) + r(9.6) - r(14.4); };
 
   const placeWorld = (s, t) => {
     // землетрясение
@@ -226,12 +227,12 @@ export async function init(renderer, W, H) {
     // траншея
     const dig = s < 9.6 ? 0 : smooth(seg(s, 9.8, 11.0)); for (const m of strips) setStripTop(m, -DEPTH * dig);
     mounds.forEach((m, i) => { const k = Math.max(0.001, smooth(seg(s, 9.9 + i * 0.15, 11.0)) * m.userData.s); m.scale.set(k * 1.1, k * 0.55, k * 0.9); m.visible = k > 0.01 && t < 14.4; });
-    front.visible = !sectionOn(t);
+    const fk = sectionK(t); front.position.y = -2.9 * fk; front.visible = fk < 0.999;
     // фундамент: клетка опускается, бетон поднимается
     const cd = easeOut(seg(s, 10.4, 11.15)); fCageG.visible = s > 10.4; fCageG.position.y = (1 - cd) * 2.2;
     const pour = smooth(seg(s, 11.6, 12.8)); for (const m of fnd) { m.visible = pour > 0.002; m.scale.y = Math.max(0.001, DEPTH * pour); m.position.y = -DEPTH * (1 - pour); }
     // стены
-    const h = wallH(s); const hq = Math.floor(h / ROW + 1e-6) * ROW; clip.constant = (h >= WH - 1e-4 ? WH + 1 : hq) + house.position.y; house.visible = h > 0.01;
+    const h = t < T_HOOK ? wallH(s) * (1 - io(seg(t, 1.12, T_HOOK))) : wallH(s); const hq = Math.floor(h / ROW + 1e-6) * ROW; clip.constant = (h >= WH - 1e-4 ? WH + 1 : hq) + house.position.y; house.visible = h > 0.01;
     // летящие кирпичи
     const [b0, b1] = buildWin(s); const mm = new THREE.Matrix4(), qq = new THREE.Quaternion(), e = new THREE.Euler(); let nVis = 0;
     flySpec.forEach((f, i) => { const ti = b0 + (b1 - b0) * (0.05 + 0.88 * (i + f.d * 0.5) / NFB), u = (s - ti) / 0.34; if (u <= 0 || u >= 1 || h >= WH - 1e-4) { mm.makeScale(0, 0, 0); flyIM.setMatrixAt(i, mm); return; }
@@ -258,7 +259,7 @@ export async function init(renderer, W, H) {
     const xr = smooth(seg(s, 24.3, 24.9)); const tr = xr > 0.001; if (brick.transparent !== tr) { brick.transparent = tr; brick.depthWrite = !tr; brick.needsUpdate = true; }
     brick.opacity = 1 - 0.62 * xr; frameMat.emissiveIntensity = xr * (0.32 + 0.08 * Math.sin(s * 5));
     // мокрая кладка
-    const rk = rainK(s); brick.roughness = 1 - 0.45 * rk; brick.color.setHex(0xffeee6).multiplyScalar(1 - 0.18 * rk);
+    const rk = rainK(s) * (t < T_HOOK ? 1 - smooth(seg(t, 1.1, T_HOOK)) : 1); brick.roughness = 1 - 0.45 * rk; brick.color.setHex(0xffeee6).multiplyScalar(1 - 0.18 * rk);
     placeDust(s);
   };
 
@@ -330,8 +331,8 @@ export async function init(renderer, W, H) {
     render(t) {
       const s = S(t);
       placeWorld(s, t); placeBuilder(s, t);
-      // погода: дождь гасит солнце и небо, туман сереет
-      const rk = rainK(s); sun.intensity = lerp(2.1, 0.6, rk); scene.environmentIntensity = lerp(1.3, 0.8, rk); scene.backgroundIntensity = lerp(1.0, 0.5, rk);
+      // погода: дождь гасит солнце и небо, туман сереет (в конце хука дождь стихает плавно)
+      const rk = rainK(s) * (t < T_HOOK ? 1 - smooth(seg(t, 1.1, T_HOOK)) : 1); sun.intensity = lerp(2.1, 0.6, rk); scene.environmentIntensity = lerp(1.3, 0.8, rk); scene.backgroundIntensity = lerp(1.0, 0.5, rk);
       scene.fog.color.copy(FOG0).lerp(FOG1, rk); scene.fog.near = lerp(80, 25, rk); scene.fog.far = lerp(430, 160, rk);
       grade.uniforms.time.value = t;
       const c = camAt(t, cam, blur);
