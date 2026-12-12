@@ -504,8 +504,8 @@ export async function init(renderer, W, H) {
     { t0: T_D, t1: T_E, cam: smoothCamera([                                                  // D: трансформатор → провода → розетка
       K(32.4, [-9.5, 3.4, 41.5], [XF.x, 2.3, XF.z + 1], 46),
       K(34.2, [-14.0, 3.0, 38.5], [XF.x, 2.2, XF.z + XFD / 2], 44),
-      K(35.6, [-8.5, 7.5, 37], [TOWER.x, 12, TOWER.z], 50),
-      K(36.9, [-12, 5.5, 54], [POLE.x - 1.5, 4.5, 66], 48),
+      K(35.8, [-9, 6.5, 38], [TOWER.x, 9, TOWER.z], 50),
+      K(36.8, [-16.5, 3.0, 67.0], [PORCH_X, 1.8, 68.8], 46),
       K(38.2, [PORCH_X + 1.0, 1.65, SOCKET.z + 0.85], [SOCKET.x, SOCKET.y, SOCKET.z], 42),
       K(39.0, [PORCH_X + 0.9, 1.6, SOCKET.z + 0.75], [SOCKET.x, SOCKET.y, SOCKET.z], 42)]) },
     { t0: T_E, t1: 99, cam: smoothCamera([                                                   // E: вода течёт дальше → телефон
@@ -593,7 +593,7 @@ export async function init(renderer, W, H) {
         const k2 = win(24.12, 24.7); this.text('ВОДА', W2 + 190 * s, y0, 58 * s, '#7fd4ff', { alpha: clamp(k2 * 3), scale: easeOutBack(clamp(k2 * 3), 2) }); this.mark(W2 + 190 * s, y0 + 80 * s, true, k2); }
       if (t > T_GEN && t < 26.9) { const [x, y] = P(V(0, GEN_Y + 4.2, TURB.z)); this.plaque('ГЕНЕРАТОР', x, y, x - 40 * s, y - 300 * s, win(T_GEN, 26.9)); }
       if (t > T_MAG && t < T_COIL - 0.05) { P(TURB); const cp = hudCam.position; const d = V(cp.x - TURB.x, 0, cp.z - TURB.z).normalize(); const [x, y] = P(V(TURB.x + d.x * 3.6, GEN_Y + 1.5, TURB.z + d.z * 3.6)); this.plaque('МАГНИТ', x, y, x + 40 * s, y - 330 * s, win(T_MAG, T_COIL - 0.05)); }
-      if (t > T_COIL && t < 30.6) { const [x, y] = P(V(0.3, GEN_Y + 1.5, TURB.z - 4.12)); this.plaque('МЕДНАЯ КАТУШКА', x, y, x + 20 * s, y - 330 * s, win(T_COIL, 30.6)); }
+      if (t > T_COIL && t < 30.6) { const [x, y] = P(V(1.6, GEN_Y + 1.5, TURB.z - 3.8)); this.plaque('МЕДНАЯ КАТУШКА', x, y, x + 20 * s, y - 330 * s, win(T_COIL, 30.6)); }
       if (t > T_TOK && t < T_D + 0.2) { this.stamp('ТОК!', win(T_TOK, T_D + 0.2, 0.15), '#e8a000', 0.22, 140, -0.08); this.bolt(W2 + 260 * s, this.H * 0.22, 1.1, win(T_TOK, T_D + 0.2, 0.15)); }
       // D
       if (t > 34.0 && t < 34.95) { const [x, y] = P(V(XF.x, 2.2, XF.z + XFD / 2)); this.ringWaves(x, y, t, win(34.0, 34.95)); }
@@ -604,8 +604,8 @@ export async function init(renderer, W, H) {
       if (t > 43.8) { const k = seg(t, 43.8, 44.2); this.title('ГРАВИТАЦИЯ', this.H * 0.105, k, 82, '#ffd21f'); }
       if (t > 44.7) { const k = seg(t, 44.7, 45.1); this.title('+ РЕКА', this.H * 0.17, k, 82, '#7fd4ff'); }
       if (t > 45.88) { const [x, y] = P(V(TABLE.x - 0.05, TABLE.y + TH + 0.01, TABLE.z));  this.ringWaves(x, y, t, win(45.88, 47.2)); }
-      if (t > 44.4) { const [x, y] = P(V(TABLE.x - 0.05, TABLE.y + TH + 0.01, TABLE.z)); this.battery(x + 150 * s, y - 220 * s, smooth(seg(t, 44.4, 47.6)), seg(t, 44.4, 44.8), t); }
-      if (t > 47.6) { const [x, y] = P(V(TABLE.x - 0.05, TABLE.y + TH + 0.01, TABLE.z)); this.mark(x + 265 * s, y - 280 * s, true, seg(t, 47.6, 48.0)); }
+      if (t > 44.4) { const [x, y] = P(V(TABLE.x - 0.05, TABLE.y + TH + 0.01, TABLE.z)); this.battery(clamp(x + 40 * s, 170 * s, this.W - 200 * s), y - 210 * s, smooth(seg(t, 44.4, 47.6)), seg(t, 44.4, 44.8), t); }
+      if (t > 47.6) { const [x, y] = P(V(TABLE.x - 0.05, TABLE.y + TH + 0.01, TABLE.z)); this.mark(clamp(x + 40 * s, 170 * s, this.W - 200 * s) + 40 * s, y - 330 * s, true, seg(t, 47.6, 48.0)); }
       this.subtitles(t); this.end(); }
   }
   const hudCam = cam.clone(); const hud = new HydroHUD();
