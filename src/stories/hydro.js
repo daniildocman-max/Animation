@@ -311,6 +311,12 @@ export async function init(renderer, W, H) {
   const statorM = clipM(new THREE.MeshStandardMaterial({ map: statorT, roughness: 0.45, metalness: 0.75 }));
   const ringSolid = (r0, r1, y0, y1, n = 72) => new THREE.LatheGeometry([new THREE.Vector2(r0, y0), new THREE.Vector2(r1, y0), new THREE.Vector2(r1, y1), new THREE.Vector2(r0, y1), new THREE.Vector2(r0, y0)].reverse(), n); // замкнутое кольцо — срез заполняется
   { const stator = new THREE.Mesh(ringSolid(3.98, 5.0, 0, 3.0), statorM); gen.add(stator);
+    // плоский срез статора: шихтованная сталь + медные стержни в пазах у внутреннего края (u = 1)
+    const secT = canvasTex(256, 768, (g, w, h) => { g.fillStyle = '#4b555c'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 5) { g.fillStyle = `rgba(0,0,0,${0.22 + 0.1 * Math.sin(y * 0.7)})`; g.fillRect(0, y, w, 1.6); g.fillStyle = 'rgba(255,255,255,0.05)'; g.fillRect(0, y + 2, w, 1); }
+      const sx = w - 62; g.fillStyle = '#1c2024'; g.fillRect(sx - 6, 0, 52, h); const gr = g.createLinearGradient(sx, 0, sx + 40, 0); gr.addColorStop(0, '#b8642a'); gr.addColorStop(0.5, '#f0a060'); gr.addColorStop(1, '#a8541e'); g.fillStyle = gr; g.fillRect(sx, 0, 40, h);
+      for (let y = 0; y < h; y += 64) { g.fillStyle = 'rgba(60,25,8,0.55)'; g.fillRect(sx, y, 40, 3); } g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(0, 0, w, 4); g.fillRect(0, h - 4, w, 4); }, [1, 1]);
+    const secM = new THREE.MeshStandardMaterial({ map: secT, roughness: 0.5, metalness: 0.55, side: THREE.DoubleSide });
+    for (const sg of [1, -1]) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 3.0).rotateY(sg * Math.PI / 2), secM); pl.position.set(-0.012, 1.5, sg * 4.49); gen.add(pl); onlyInCut.push(pl); }
     // медные стержни в пазах и лобовые части обмотки
     const N = 72; const barG = new THREE.BoxGeometry(0.13, 3.5, 0.2); const bars = new THREE.InstancedMesh(barG, copperClipM, N);
     for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2; bars.setMatrixAt(i, new THREE.Matrix4().compose(V(Math.sin(a) * 4.12, 1.5, Math.cos(a) * 4.12), new THREE.Quaternion().setFromAxisAngle(UP, a), V(1, 1, 1))); } gen.add(bars);
@@ -394,6 +400,7 @@ export async function init(renderer, W, H) {
   const wireM = new THREE.MeshStandardMaterial({ color: 0x2a2c2e, roughness: 0.5, metalness: 0.5 });
   LINES.forEach((c, i) => { const m = new THREE.Mesh(new THREE.TubeGeometry(c, 400, i === 1 ? 0.035 : 0.03, 5, false), wireM); scene.add(m); hideInCut.push(m); });
   // дом с верандой
+  const PHONE_ROT = -0.35; const PHONE_LOC = (ds) => ds.map((d) => V(TABLE.x - 0.05 + d * Math.sin(PHONE_ROT), 0, TABLE.z + d * Math.cos(PHONE_ROT))); // точки вдоль оси телефона (низ экрана — +d)
   const house = realHouse(makeHouse(8, 6, 3.3, '#efe4cf', '#8a3a2a', 3, 1), '#efe4cf'); house.position.copy(HOUSE); house.rotation.y = Math.PI / 2; scene.add(house); hideInCut.push(house);
   const porch = new THREE.Group(); scene.add(porch); hideInCut.push(porch);
   { const deck = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.35, 8.6), plankM); deck.position.set(PORCH_X + 1.9, 0.175, HOUSE.z); deck.castShadow = deck.receiveShadow = true; porch.add(deck);
@@ -405,18 +412,19 @@ export async function init(renderer, W, H) {
     const plate = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.14, 0.14), new THREE.MeshStandardMaterial({ color: 0xf4f2ee, roughness: 0.35 })); plate.position.copy(SOCKET); porch.add(plate);
     const holes = new THREE.MeshStandardMaterial({ color: 0x222222 }); for (const dz of [-0.025, 0.025]) { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.01, 8).rotateZ(Math.PI / 2), holes); h.position.set(SOCKET.x + 0.017, SOCKET.y, SOCKET.z + dz); porch.add(h); }
     const brick = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.07, 0.06), new THREE.MeshStandardMaterial({ color: 0xf8f8f6, roughness: 0.3 })); brick.position.set(SOCKET.x + 0.045, SOCKET.y - 0.005, SOCKET.z); porch.add(brick);
-    const cable = new THREE.CatmullRomCurve3([V(SOCKET.x + 0.07, SOCKET.y - 0.02, SOCKET.z), V(SOCKET.x + 0.25, 0.5, SOCKET.z + 0.2), V(SOCKET.x + 0.7, 0.37, SOCKET.z + 0.6), V(TABLE.x - 0.45, 0.4, TABLE.z - 0.3), V(TABLE.x - 0.32, TABLE.y + TH - 0.12, TABLE.z - 0.22), V(TABLE.x - 0.1, TABLE.y + TH - 0.005, TABLE.z - 0.14)]);
-    porch.add(new THREE.Mesh(new THREE.TubeGeometry(cable, 60, 0.006, 6, false), new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.4 })));
+    const cable = new THREE.CatmullRomCurve3([V(SOCKET.x + 0.07, SOCKET.y - 0.02, SOCKET.z), V(SOCKET.x + 0.25, 0.5, SOCKET.z + 0.2), V(SOCKET.x + 0.7, 0.37, SOCKET.z + 0.6), V(TABLE.x - 0.45, 0.4, TABLE.z - 0.3), V(TABLE.x - 0.32, TABLE.y + TH - 0.12, TABLE.z - 0.22), V(TABLE.x - 0.31, TABLE.y + TH + 0.0045, TABLE.z - 0.05), V(TABLE.x - 0.2, TABLE.y + TH + 0.0045, TABLE.z + 0.16), ...PHONE_LOC([0.2, 0.135, 0.112]).map((q) => q.setY(TABLE.y + TH + 0.0045))]);
+    const plug = new THREE.Mesh(new THREE.BoxGeometry(0.011, 0.006, 0.024), new THREE.MeshStandardMaterial({ color: 0xf4f4f2, roughness: 0.3 })); plug.position.copy(PHONE_LOC([0.097])[0]).setY(TABLE.y + TH + 0.0045); plug.rotation.y = PHONE_ROT; porch.add(plug);
+    porch.add(new THREE.Mesh(new THREE.TubeGeometry(cable, 90, 0.0042, 6, false), new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.4 })));
     const conduit = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, eave.y - SOCKET.y - 0.3, 8), new THREE.MeshStandardMaterial({ color: 0xd8d4cc, roughness: 0.6 })); conduit.position.set(SOCKET.x + 0.02, (eave.y + SOCKET.y + 0.3) / 2, SOCKET.z - 0.25); porch.add(conduit); }
   // телефон: экран — холст (батарея заполняется)
   const phoneC = document.createElement('canvas'); phoneC.width = 160; phoneC.height = 320; const phoneG = phoneC.getContext('2d'); const phoneT = new THREE.CanvasTexture(phoneC); phoneT.colorSpace = THREE.SRGBColorSpace;
   const phone = new THREE.Group(); { const body = new THREE.Mesh(new THREE.BoxGeometry(0.078, 0.0085, 0.16), new THREE.MeshStandardMaterial({ color: 0x1a1c20, roughness: 0.3, metalness: 0.6 })); phone.add(body);
     const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.072, 0.152).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: phoneT, toneMapped: false })); scr.position.y = 0.0045; phone.add(scr); }
-  phone.position.set(TABLE.x - 0.05, TABLE.y + TH + 0.0045, TABLE.z); phone.rotation.y = -0.35; scene.add(phone); hideInCut.push(phone);
+  phone.position.set(TABLE.x - 0.05, TABLE.y + TH + 0.0045, TABLE.z); phone.rotation.y = PHONE_ROT; scene.add(phone); hideInCut.push(phone);
   const drawPhone = (k, t) => { const g = phoneG, w = 160, h = 320; g.fillStyle = '#0a0c10'; g.fillRect(0, 0, w, h); const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(40,90,140,0.6)'); gr.addColorStop(1, 'rgba(10,20,40,0.2)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
     const pct = Math.round(lerp(23, 100, k)); g.strokeStyle = '#e8eef4'; g.lineWidth = 6; g.beginPath(); g.roundRect(40, 90, 80, 150, 12); g.stroke(); g.fillStyle = '#e8eef4'; g.fillRect(62, 76, 36, 12);
-    const fh = 136 * pct / 100; g.fillStyle = pct >= 100 ? '#3ad46a' : '#43c86a'; g.beginPath(); g.roundRect(47, 233 - fh, 66, fh, 6); g.fill();
-    g.fillStyle = '#fff'; g.font = '800 34px Mont, sans-serif'; g.textAlign = 'center'; g.fillText(pct + '%', w / 2, 285); g.fillStyle = '#ffd21f'; g.strokeStyle = '#111'; g.lineWidth = 3; g.beginPath(); g.moveTo(86, 130); g.lineTo(64, 172); g.lineTo(78, 172); g.lineTo(70, 206); g.lineTo(98, 160); g.lineTo(83, 160); g.lineTo(92, 130); g.closePath(); g.fill(); g.stroke(); phoneT.needsUpdate = true; };
+    const fh = 136 * pct / 100; g.fillStyle = pct >= 100 ? '#3ad46a' : '#43c86a'; g.beginPath(); g.roundRect(47, 233 - fh, 66, fh, 6); g.fill(); if (pct < 100 && fh > 12) { const yy = 233 - (fh - 8) * ((t * 1.2) % 1); g.fillStyle = 'rgba(255,255,255,0.4)'; g.fillRect(49, yy - 7, 62, 6); }
+    g.fillStyle = '#fff'; g.font = '800 34px Mont, sans-serif'; g.textAlign = 'center'; g.fillText(pct + '%', w / 2, 285); g.font = '700 20px Mont, sans-serif'; g.fillStyle = pct >= 100 ? '#3ad46a' : `rgba(255,255,255,${0.6 + 0.4 * Math.sin(t * 6) ** 2})`; g.fillText(pct >= 100 ? 'Заряжено' : 'Зарядка…', w / 2, 46); g.fillStyle = '#ffd21f'; g.strokeStyle = '#111'; g.lineWidth = 3; g.beginPath(); g.moveTo(86, 130); g.lineTo(64, 172); g.lineTo(78, 172); g.lineTo(70, 206); g.lineTo(98, 160); g.lineTo(83, 160); g.lineTo(92, 130); g.closePath(); g.fill(); g.stroke(); phoneT.needsUpdate = true; };
   const table = await loadModel('WoodenTable_01'); table.position.set(TABLE.x, TABLE.y, TABLE.z); table.rotation.y = Math.PI / 2; scene.add(table); hideInCut.push(table);
   const chair = await loadModel('plastic_monobloc_chair_01'); chair.position.set(TABLE.x + 0.15, TABLE.y, TABLE.z + 1.05); chair.rotation.y = Math.PI * 0.95; scene.add(chair); hideInCut.push(chair);
   const pot = await loadModel('potted_plant_02', { height: 0.9 }); pot.position.set(PORCH_X + 0.5, 0.35, HOUSE.z - 3.4); scene.add(pot); hideInCut.push(pot);
@@ -552,6 +560,14 @@ export async function init(renderer, W, H) {
       g.fillStyle = '#111'; g.beginPath(); g.arc(0, 0, r * 0.13, 0, 7); g.fill(); g.restore(); }
     bolt(x, y, size, k) { if (k <= 0) return; const g = this.g, s = this.s * size * easeOutBack(clamp(k * 3), 2.4); g.save(); g.translate(x, y); g.scale(s, s); g.rotate(0.12);
       g.beginPath(); g.moveTo(10, -70); g.lineTo(-34, 8); g.lineTo(-4, 8); g.lineTo(-14, 70); g.lineTo(36, -14); g.lineTo(6, -14); g.lineTo(22, -70); g.closePath(); g.fillStyle = '#ffd21f'; g.strokeStyle = '#111'; g.lineWidth = 9; g.lineJoin = 'round'; g.stroke(); g.fill(); g.restore(); }
+    battery(x, y, lvl, k, t) { if (k <= 0) return; const g = this.g, s = this.s; const sc = easeOutBack(clamp(k), 2) * s; const pct = Math.round(lerp(23, 100, lvl)); const full = pct >= 100;
+      g.save(); g.translate(x, y); g.scale(sc, sc); g.globalAlpha = clamp(k * 3); g.lineJoin = 'round';
+      g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.roundRect(-96, -40, 192, 92, 18); g.fill();
+      g.fillStyle = '#ffffff'; g.strokeStyle = '#111'; g.lineWidth = 8; g.beginPath(); g.roundRect(-100, -46, 186, 92, 18); g.fill(); g.stroke(); g.beginPath(); g.roundRect(86, -18, 16, 36, 5); g.fill(); g.stroke();
+      const fw = 162 * lvl + 12 * (1 - lvl) * 0; g.fillStyle = full ? '#22b14c' : '#43c86a'; g.beginPath(); g.roundRect(-88, -34, Math.max(10, 162 * (pct / 100)), 68, 10); g.fill();
+      if (!full) { const u = (t * 1.3) % 1; g.fillStyle = 'rgba(255,255,255,0.45)'; g.fillRect(-88 + 162 * (pct / 100) * u - 8, -34, 10, 68); }
+      g.font = '800 46px Mont'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 7; g.strokeStyle = '#111'; g.strokeText(pct + '%', -2, 3); g.fillStyle = '#fff'; g.fillText(pct + '%', -2, 3);
+      g.translate(-118, -50); g.scale(0.6, 0.6); g.rotate(0.12); g.beginPath(); g.moveTo(10, -70); g.lineTo(-34, 8); g.lineTo(-4, 8); g.lineTo(-14, 70); g.lineTo(36, -14); g.lineTo(6, -14); g.lineTo(22, -70); g.closePath(); g.fillStyle = '#ffd21f'; g.lineWidth = 9; g.stroke(); g.fill(); g.restore(); }
     mark(x, y, ok, k) { if (k <= 0) return; const g = this.g, s = this.s; const sc = easeOutBack(clamp(k * 3), 2.5); g.save(); g.translate(x, y); g.scale(sc * s, sc * s); g.fillStyle = ok ? '#22b14c' : '#e8302a'; g.strokeStyle = '#111'; g.lineWidth = 7; g.beginPath(); g.arc(0, 0, 40, 0, 7); g.fill(); g.stroke();
       g.strokeStyle = '#fff'; g.lineWidth = 11; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); if (ok) { g.moveTo(-18, 2); g.lineTo(-5, 16); g.lineTo(20, -13); } else { g.moveTo(-14, -14); g.lineTo(14, 14); g.moveTo(14, -14); g.lineTo(-14, 14); } g.stroke(); g.restore(); }
     draw(t, st) { this.begin(); // проекция — камерой своего плана (во время растворения общая cam принадлежит другому плану)
@@ -587,8 +603,9 @@ export async function init(renderer, W, H) {
       if (t > 41.32 && t < 42.2) { const pts = [V(-9, -0.9, 56), V(-10.5, -0.9, 60.5), V(-11.5, -0.9, 65)].map((v) => P(v).slice(0, 2)); this.arrowDashed(pts, t * 2, win(41.32, 42.2)); }
       if (t > 43.8) { const k = seg(t, 43.8, 44.2); this.title('ГРАВИТАЦИЯ', this.H * 0.105, k, 82, '#ffd21f'); }
       if (t > 44.7) { const k = seg(t, 44.7, 45.1); this.title('+ РЕКА', this.H * 0.17, k, 82, '#7fd4ff'); }
-      if (t > 45.88) { const [x, y] = P(V(TABLE.x - 0.05, TABLE.y + TH + 0.01, TABLE.z)); this.bolt(x + 170 * s, y - 230 * s, 0.9, seg(t, 45.88, 46.3)); this.ringWaves(x, y, t, win(45.88, 47.2)); }
-      if (t > 46.6) { const [x, y] = P(V(TABLE.x - 0.05, TABLE.y + TH + 0.01, TABLE.z)); this.mark(x - 170 * s, y - 230 * s, true, seg(t, 46.6, 47.0)); }
+      if (t > 45.88) { const [x, y] = P(V(TABLE.x - 0.05, TABLE.y + TH + 0.01, TABLE.z));  this.ringWaves(x, y, t, win(45.88, 47.2)); }
+      if (t > 44.4) { const [x, y] = P(V(TABLE.x - 0.05, TABLE.y + TH + 0.01, TABLE.z)); this.battery(x + 150 * s, y - 220 * s, smooth(seg(t, 44.4, 47.6)), seg(t, 44.4, 44.8), t); }
+      if (t > 47.6) { const [x, y] = P(V(TABLE.x - 0.05, TABLE.y + TH + 0.01, TABLE.z)); this.mark(x + 265 * s, y - 280 * s, true, seg(t, 47.6, 48.0)); }
       this.subtitles(t); this.end(); }
   }
   const hudCam = cam.clone(); const hud = new HydroHUD();
@@ -598,7 +615,7 @@ export async function init(renderer, W, H) {
     const concSet = new Set([concM, concCutM, concDarkM, floorM]); const capCache = new Map(); const frontCache = new Map();
     const capFor = (m) => { if (capCache.has(m)) return capCache.get(m); let c;
       if (concSet.has(m)) c = new THREE.MeshBasicMaterial({ map: cutT, color: 0xcfc6b8, side: THREE.BackSide });
-      else if (m === statorM) c = new THREE.MeshBasicMaterial({ map: statorT, color: 0x8a949c, side: THREE.BackSide });
+      else if (m === statorM) c = new THREE.MeshBasicMaterial({ color: 0x3a4248, side: THREE.BackSide });
       else { const col = (m.color ? m.color.clone() : new THREE.Color(0x888888)).multiplyScalar(m.metalness > 0.5 ? 0.62 : 0.78); c = new THREE.MeshBasicMaterial({ color: col, side: THREE.BackSide }); }
       c.clippingPlanes = CLIP; capCache.set(m, c); return c; };
     const front = (m) => { if (m.side !== THREE.DoubleSide) return m; if (!frontCache.has(m)) { const f = m.clone(); f.side = THREE.FrontSide; f.clippingPlanes = CLIP; frontCache.set(m, f); } return frontCache.get(m); };
@@ -644,7 +661,7 @@ export async function init(renderer, W, H) {
     // вертушки
     pin1.userData.head.rotation.z = -t * 9.5; pin2.userData.head.rotation.z = -t * 7.5 - 1;
     // телефон
-    drawPhone(smooth(seg(t, 43.0, 46.8)), t);
+    drawPhone(smooth(seg(t, 44.4, 47.6)), t);
     // камера
     const c = camF(T, cam); focusD = Math.hypot(c.pos[0] - c.target[0], c.pos[1] - c.target[1], c.pos[2] - c.target[2]);
     const tg = V(...c.target);
