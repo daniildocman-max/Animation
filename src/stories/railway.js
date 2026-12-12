@@ -213,7 +213,9 @@ export async function init(renderer, W, H) {
   const seated = (t, crank) => ({ p: carLocal(SEAT.lx, SEAT.ly, SEAT.lz).toArray(), yaw: 0, a: ['SittingIdle', t * (crank ? 1.6 : 1)], phone: false, look: crank, seat: true });
   function exitTo(tau, pts, mode, v) { // tau since door opens
     const seatP = carLocal(SEAT.lx, SEAT.ly, SEAT.lz);
-    if (tau < EXD) { const u = smooth(tau / EXD); const [x, z, dx, dz] = pathAt(pts, 0); const y = lerp(seatP.y, groundY(x, z), u); return { p: [lerp(seatP.x, x, u), y + Math.sin(u * Math.PI) * 0.12, lerp(seatP.z, z, u)], yaw: lerpAng(0, yawOf(dx, dz), u), a: [mode, tau * 0.8, { mix: 'SittingIdle', k: 1 - u, mixT: tau }], phone: false }; }
+    if (tau < EXD) { // сначала сидя сдвигается к двери, выпрямляется только снаружи (голова не проходит сквозь крышу)
+      const uL = smooth(clamp(tau / (EXD * 0.6))), uV = smooth(seg(tau, EXD * 0.45, EXD)); const [x, z, dx, dz] = pathAt(pts, 0);
+      const y = lerp(seatP.y, groundY(x, z), uV); return { p: [lerp(seatP.x, x, uL), y, lerp(seatP.z, z, uL)], yaw: lerpAng(0, yawOf(dx, dz), uV), a: [mode, tau * 0.8, { mix: 'SittingIdle', k: 1 - uV, mixT: tau }], phone: false }; }
     return null;
   }
   function heroState(sc, t) {

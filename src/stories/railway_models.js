@@ -267,7 +267,7 @@ export function makeTrain({ wagons = 14, graffitiAt = 3, graffiti = 'ПОДПИ�
 // ---------- the car: compact sedan (local: forward +x, left side -z, y=0 at ground) ----------
 const XW = 1.32, WR = 0.31;
 function beltTop(x) { if (x > 1.05) return lerp(0.95, 0.8, Math.pow((x - 1.05) / 1.1, 1.3)); if (x < -1.5) return lerp(0.95, 0.9, (-1.5 - x) / 0.65); return 0.95; }
-function sill(x) { let y = 0.3; for (const xw of [XW, -XW]) { const d = Math.abs(x - xw); if (d < 0.4) y = Math.max(y, WR + Math.sqrt(0.4 * 0.4 - d * d) * 0.95); } return y; }
+function sill(x) { let y = 0.13; for (const xw of [XW, -XW]) { const d = Math.abs(x - xw); if (d < 0.4) y = Math.max(y, WR + Math.sqrt(0.4 * 0.4 - d * d) * 0.95); } return y; }
 function profileShape(x0, x1, n = 40) { const s = new THREE.Shape(); for (let i = 0; i <= n; i++) { const x = lerp(x0, x1, i / n); i ? s.lineTo(x, beltTop(x)) : s.moveTo(x, beltTop(x)); } for (let i = n; i >= 0; i--) { const x = lerp(x0, x1, i / n); s.lineTo(x, sill(x)); } s.closePath(); return s; }
 function extrudeZ(shape, z0, z1, bevel = 0) { const g = new THREE.ExtrudeGeometry(shape, { depth: z1 - z0 - bevel * 2, bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 3, curveSegments: 6 }); g.translate(0, 0, z0 + bevel); return g; }
 
@@ -276,7 +276,7 @@ export function makeCar({ color = '#8c1d1d' } = {}) {
   const paint = new THREE.MeshStandardMaterial({ color, roughness: 0.28, metalness: 0.55 });
   const plastic = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.7 });
   const chrome = new THREE.MeshStandardMaterial({ color: 0xdddddd, roughness: 0.15, metalness: 1 });
-  const glass = new THREE.MeshStandardMaterial({ color: 0x18222a, roughness: 0.03, metalness: 0.85, transparent: true, opacity: 0.62, depthWrite: false, envMapIntensity: 1.4 });
+  const glass = new THREE.MeshStandardMaterial({ color: 0x26343c, roughness: 0.03, metalness: 0.85, transparent: true, opacity: 0.74, depthWrite: false, envMapIntensity: 1.4 });
   const inner = new THREE.MeshStandardMaterial({ color: 0x2a2826, roughness: 0.9 });
   const seatM = new THREE.MeshStandardMaterial({ map: canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#3a3634'; c.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 24) { c.fillStyle = '#2c2826'; c.fillRect(0, y, w, 6); } }), roughness: 0.95 });
   const crushables = [];
@@ -287,7 +287,7 @@ export function makeCar({ color = '#8c1d1d' } = {}) {
   add(extrudeZ(profileShape(-1.02, 1.02), 0.79, 0.86, 0.0), paint);            // right side
   add(extrudeZ(profileShape(-1.02, -0.01), -0.86, -0.79, 0.0), paint);         // left rear door
   // floor & interior
-  add(new THREE.BoxGeometry(2.1, 0.08, 1.6), inner).position.set(0, 0.32, 0);
+  add(new THREE.BoxGeometry(2.1, 0.08, 1.6), inner).position.set(0, 0.14, 0);   // низкий пол — ноги сидящего не торчат из-под кузова
   add(new THREE.BoxGeometry(0.32, 0.26, 1.58), inner).position.set(0.92, 0.82, 0);   // dashboard
   const dashT = canvasTex(512, 128, (c, w, h) => { c.fillStyle = '#121212'; c.fillRect(0, 0, w, h); for (const x of [90, 200]) { c.strokeStyle = '#ddd'; c.lineWidth = 4; c.beginPath(); c.arc(x, 64, 46, 0, 7); c.stroke(); for (let k = 0; k < 9; k++) { const a = Math.PI * 0.8 + k / 8 * Math.PI * 1.4; c.beginPath(); c.moveTo(x + Math.cos(a) * 38, 64 + Math.sin(a) * 38); c.lineTo(x + Math.cos(a) * 46, 64 + Math.sin(a) * 46); c.stroke(); } c.strokeStyle = '#ff4020'; c.beginPath(); c.moveTo(x, 64); c.lineTo(x - 30, 80); c.stroke(); } });
   const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 0.11), new THREE.MeshStandardMaterial({ map: dashT, emissive: 0xffffff, emissiveMap: dashT, emissiveIntensity: 0.25, roughness: 0.4 })); dash.position.set(0.755, 0.88, -0.38); dash.rotation.y = -Math.PI / 2; g.add(dash);
