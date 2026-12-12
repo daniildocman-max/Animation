@@ -14,7 +14,7 @@ import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, lerp, seg, smooth, smoother, easeIn, easeOut, easeOutBack, rng, hash, canvasTex } from '../lib.js';
 import { HUDBase } from '../hud2d.js';
-import { realEnv, pbr, realReady, makeRealTree, realHouse, RealGrade, WhipShader, keyCamera } from '../real.js';
+import { realEnv, pbr, realReady, makeRealTree, realHouse, RealGrade, WhipShader, smoothCamera, makeDissolve } from '../real.js';
 import { makeHouse } from './tornado_models.js';
 import { castMember } from '../cast.js';
 import { charactersReady } from '../characters.js';
@@ -316,7 +316,7 @@ export async function init(renderer, W, H) {
   crate.position.set(-3.6, 0, 5.3); crate.rotation.y = 0.08; scene.add(crate);
   bag1.position.set(-5.6, 0, 3.2); bag1.rotation.y = 0.2; scene.add(bag1); bag2.position.set(-5.57, 0.18, 3.22); bag2.rotation.y = Math.PI / 2 - 0.15; scene.add(bag2);
   { const t = canvasTex(512, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.font = '800 62px Mont'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(200,40,30,0.92)'; g.fillText('ПОДПИШИСЬ', w / 2, h / 2 + 6); const r = rng(3); g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(0,0,0,${r() * 0.6})`; g.fillRect(r() * w, r() * h, 2 + r() * 6, 2 + r() * 4); } });
-    const st = new THREE.Mesh(new THREE.PlaneGeometry(0.74, 0.185), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2 })); st.position.set(0, 0.17, 0.207); crate.add(st); }
+    const st = new THREE.Mesh(new THREE.PlaneGeometry(0.74, 0.185), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2 })); st.position.set(0, 0.17, 0.207); st.visible = false; crate.add(st); }   // надпись «ПОДПИШИСЬ» — для длинной версии
   toolbox.position.set(6.3, 0, 0.6); toolbox.rotation.y = -0.5; scene.add(toolbox); hammer.position.set(6.4, 0, 1.3); hammer.rotation.set(0, 0.3, 1.45); hammer.position.y = 0.05; scene.add(hammer);
   truck.position.set(5.4, 0, 2.6); truck.rotation.y = -0.9; scene.add(truck); crate2.position.set(-5.6, 0, -2.4); crate2.rotation.y = 0.6; scene.add(crate2);
   for (const x of [-8.1, 0, 8.1]) { const f = fence.clone(); f.position.set(x, 0, -8.5); scene.add(f); }
@@ -384,41 +384,49 @@ export async function init(renderer, W, H) {
   // ---------- камера ----------
   const C = (t0, t1, p0, p1, g0, g1, f0, f1 = f0, o = {}) => ({ t0, t1, f: (u) => { const e = (o.ease || easeOut)(u); return { p: L3(p0, p1, e), tg: L3(g0, g1, o.tgEase ? o.tgEase(u) : e), fov: lerp(f0, f1, u), roll: lerp(o.r0 || 0, o.r1 ?? o.r0 ?? 0, u) }; } });
   const orbit = (t0, t1, a0, a1, rad, h0, h1, tg, f0, f1 = f0) => ({ t0, t1, f: (u) => { const a = lerp(a0, a1, smooth(u)); return { p: [tg[0] + Math.sin(a) * rad, lerp(h0, h1, u), tg[2] + Math.cos(a) * rad], tg, fov: lerp(f0, f1, u) }; } });
-  // ---------- камера: ключи как в стиле 1 — план 3–6 с, между планами перелёт 'whip' ----------
-  // моменты смены состояния мира (T_FLASH1, T_CUT0, T_CUT1, T_FLASH2) приходятся на середину перелёта — их скрывает motion blur
-  const sky = (p, dz = -4) => [p[0] * 0.6, p[1] + 14, p[2] + dz];         // взгляд в небо — в этот миг переключается мир
-  const CK = [
-    [0.0, [4.6, 0.16, 4.9], [1.6, 0.9, 2.3], 62],                       // кирпичи бьют в землю у объектива
-    [1.1, [5.6, 2.6, 8.6], [0.4, 1.0, 1.2], 54],                        // кран вверх: стены растут
-    [2.95, [7.6, 6.4, 11.2], [0, 0.9, 0.2], 48],                        // дом без фундамента
-    [3.4, [-8.6, 1.5, 10.2], [-2.4, 1.5, 1.2], 46, 'whip'],             // герой и «дом»
-    [6.0, [-7.0, 1.5, 8.6], [-2.0, 2.3, 1.2], 44],                      // небо темнеет
-    [6.5, [3.9, 0.7, 7.2], [2.3, 0.7, 2.5], 48, 'whip'],                // ливень, грунт проседает
-    [7.7, [3.5, 1.4, 5.7], [2.1, 1.3, 2.5], 44],                        // стены трескаются
-    [8.95, [2.75, 2.1, 3.8], [1.85, 2.0, 2.5], 38],                     // трещина крупно
-    [T_FLASH1, [3.2, 2.6, 4.6], sky([2.75, 2.1, 3.8]), 50, 'whip'],     // перелёт в небо…
-    [9.7, [5.8, 6.2, 8.4], [-0.3, -0.4, 0.3], 50, 'whip'],              // …и вниз: попытка №2, траншея
-    [11.3, [4.7, 3.3, 6.2], [0.8, -0.4, 2.38], 48],                     // заливка бетона
-    [11.9, [4.4, 2.9, 5.7], [0.8, -0.45, 2.38], 48],
-    [T_CUT0, [4.6, 3.6, 6.4], sky([4.4, 2.9, 5.7]), 50, 'whip'],
-    [12.65, [-1.0, -0.15, 5.8], [-2.2, -0.45, 0], 46, 'whip'],          // разрез грунта: 1,2 м
-    [14.5, [-2.3, -0.2, 3.0], [-2.875, -0.5, 0], 42],                   // арматура крупно
-    [T_CUT1, [-1.8, 0.6, 4.2], sky([-2.3, -0.2, 3.0], -2), 50, 'whip'],
-    [15.3, [7.6, 2.1, 9.8], [0, 1.4, 0], 44, 'whip'],                   // дом на фундаменте → землетрясение
-    [16.5, [6.8, 3.6, 9.4], [0, 1.2, 0], 44],
-    [18.05, [5.2, 8.8, 9.6], [0, 0.7, 0], 48],                          // стены разъезжаются (сверху)
-    [T_FLASH2, [5.6, 9.4, 10.2], sky([5.2, 8.8, 9.6]), 52, 'whip'],
-    [18.85, [8.8, 7.0, 8.8], [0, 1.2, 0], 48, 'whip'],                  // попытка №3: каркасы по углам
-    [20.7, [5.5, 2.0, 5.5], [2.8, 1.5, 2.3], 46],                       // колонна растёт
-    [22.4, [5.4, 6.8, 6.6], [0, 2.6, 0.5], 46],                         // арматура пояса
-    [23.8, [3.8, 4.4, 4.6], [-0.6, 2.9, 2.35], 50],                     // заливка армопояса
-    [24.3, [8.6, 4.6, 10.6], [0, 1.6, 0], 44, 'whip'],                  // рентген каркаса
-    [26.0, [6.2, 2.0, 8.8], [0, 1.8, 0], 46],                           // проверка толчком
-    [28.2, [2.4, 2.4, 10.8], [0, 1.8, 0], 46],                          // финал
+  // ---------- камера ----------
+  // Внутри «попытки» — один непрерывный пролёт по сплайну (smoothCamera: скорость меняется плавно, без остановок и рывков);
+  // цель камеры всегда на главном действии — оно в центре кадра. Смена «попытки» (мир перестраивается) —
+  // мягкое растворение 0.7 с (makeDissolve), обе камеры в это время продолжают двигаться.
+  const K = (t, pos, target, fov, hold) => ({ t, pos, target, fov, hold });
+  const SEGS = [
+    { t0: -1, t1: T_FLASH1, cam: smoothCamera([                                       // попытка №1: дом на голой земле
+      K(0.0, [4.6, 0.2, 4.9], [1.6, 0.9, 2.3], 60),                                     // кирпичи бьют в землю у объектива
+      K(1.3, [6.3, 3.0, 8.8], [0.3, 1.0, 0.6], 52),                                     // кран вверх: стены растут
+      K(2.7, [5.6, 3.8, 10.2], [-0.6, 1.1, 1.0], 48),                                   // дом без фундамента
+      K(4.1, [-7.9, 1.8, 8.6], [-4.1, 1.35, 4.0], 44),                                  // строитель в центре, дом за ним
+      K(5.5, [-7.3, 1.9, 7.9], [-3.9, 1.6, 3.8], 44),                                   // небо темнеет
+      K(6.9, [5.0, 1.3, 8.0], [2.4, 0.8, 2.5], 46),                                     // ливень, угол дома проседает
+      K(8.6, [3.3, 2.2, 5.2], [1.75, 2.25, 2.5], 40),                                   // трещина в центре
+      K(9.8, [3.0, 2.3, 4.6], [1.75, 2.35, 2.5], 38)]) },
+    { t0: T_FLASH1, t1: T_CUT0, cam: smoothCamera([                                     // попытка №2: траншея и бетон
+      K(8.8, [6.4, 6.8, 9.4], [0, -0.3, 0.4], 50),
+      K(10.6, [5.4, 5.2, 8.2], [0.5, -0.3, 1.0], 48),                                   // траншея копается
+      K(11.7, [4.1, 2.2, 5.8], [1.9, -0.2, 2.375], 46),                                 // бетон льётся в траншею
+      K(12.8, [3.7, 1.8, 5.2], [1.9, -0.3, 2.375], 46)]) },
+    { t0: T_CUT0, t1: T_CUT1, cam: smoothCamera([                                       // разрез: глубина и арматура
+      K(11.8, [-1.5, 0.3, 6.4], [-2.8, -0.45, 0], 46),
+      K(13.3, [-2.1, 0.0, 4.6], [-2.85, -0.55, 0], 44),
+      K(15.3, [-2.4, -0.15, 3.3], [-2.8, -0.75, 0], 42)]) },
+    { t0: T_CUT1, t1: T_FLASH2, cam: smoothCamera([                                     // попытка №2: землетрясение
+      K(14.4, [8.2, 2.4, 10.6], [0, 1.3, 0], 44),
+      K(16.2, [7.0, 3.2, 9.6], [0, 1.3, 0], 44),
+      K(17.6, [5.8, 6.6, 9.0], [0, 0.9, 0], 46),                                        // стены разъезжаются
+      K(18.9, [5.2, 8.2, 8.6], [0, 0.8, 0], 48)]) },
+    { t0: T_FLASH2, t1: 99, cam: smoothCamera([                                         // попытка №3: каркас
+      K(18.0, [7.4, 6.2, 9.0], [0, 1.2, 0], 48),
+      K(19.5, [6.6, 4.6, 8.0], [0.6, 1.2, 0.6], 48),                                    // каркасы колонн по углам
+      K(20.7, [5.4, 2.1, 5.6], [2.8, 1.5, 2.3], 46),                                    // колонна растёт — в центре
+      K(21.5, [5.4, 2.8, 5.8], [2.6, 2.0, 2.2], 46),
+      K(22.5, [5.6, 6.4, 7.0], [0, 2.8, 0.4], 46),                                      // арматура пояса сверху
+      K(23.6, [4.6, 5.0, 6.0], [0, 2.9, 1.0], 46),                                      // заливка армопояса
+      K(24.9, [7.8, 4.2, 10.0], [0, 1.7, 0], 44),                                       // рентген каркаса
+      K(26.2, [6.6, 2.6, 9.8], [0, 1.7, 0], 44),                                        // проверка толчком
+      K(28.2, [3.0, 2.6, 11.0], [0, 1.7, 0], 44)]) },
   ];
-  const camAt = keyCamera(CK, { beats: [T_SINK, T_QUAKE, T_SPLIT, T_TEST] });
+  const segAt = (T) => SEGS.findIndex((g) => T >= g.t0 && T < g.t1);
   let focusD = 5;
-  const setCam = (t) => { const c = camAt(t, cam, whip); focusD = Math.hypot(c.pos[0] - c.target[0], c.pos[1] - c.target[1], c.pos[2] - c.target[2]); return { tg: c.target }; };
+  const setCam = (T, camF) => { const c = camF(T, cam); focusD = Math.hypot(c.pos[0] - c.target[0], c.pos[1] - c.target[1], c.pos[2] - c.target[2]); whip.enabled = false; return { tg: c.target }; };
 
   // ---------- пост-обработка ----------
   const rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4 });
@@ -430,6 +438,7 @@ export async function init(renderer, W, H) {
   const bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 0.22, 0.5, 0.88); composer.addPass(bloom);
   const whip = new ShaderPass(WhipShader); whip.uniforms.aspect.value = W / H; composer.addPass(whip);
   composer.addPass(new OutputPass());
+  const dissolve = makeDissolve(renderer, composer, W, H);
   const grade = new ShaderPass(RealGrade); grade.uniforms.res.value.set(W, H); composer.addPass(grade);
 
   // ---------- HUD ----------
@@ -498,7 +507,16 @@ export async function init(renderer, W, H) {
   const leafCol = new THREE.Color(0xffffff), leafFrost = new THREE.Color(0xc8ccd4);
   return {
     render(T) {
-      const t = Math.min(T, T_END);
+      const DH = 0.35; let i = segAt(T); const Ts = SEGS[i].t0, Tn = SEGS[i].t1;
+      // растворение вокруг смены «попытки»: A — прошлый мир и его камера, B — новый
+      if (i > 0 && T < Ts + DH) dissolve(smooth(seg(T, Ts - DH, Ts + DH)), () => body(T, Math.min(T, Ts - 1e-3), SEGS[i - 1].cam), () => body(T, T, SEGS[i].cam));
+      else if (i < SEGS.length - 1 && T > Tn - DH) dissolve(smooth(seg(T, Tn - DH, Tn + DH)), () => body(T, T, SEGS[i].cam), () => body(T, Math.max(T, Tn + 1e-3), SEGS[i + 1].cam));
+      else { body(T, T, SEGS[i].cam); composer.render(); }
+      hud.draw(T);
+    },
+  };
+  function body(T, tw, camF) {
+      const t = Math.min(tw, T_END);
       const st = stormK(t), wk = winterK(t), ok = overK(t), gk = goldK(t), bk = boltK(t);
       const cut = t >= T_CUT0 && t < T_CUT1; renderer.clippingPlanes = cut ? [cutPlane] : NOCUT; for (const m of soil) if (m.userData.cutOnly) m.visible = cut; dots.visible = cut;
       // --- дом: матрицы деформаций
@@ -562,7 +580,7 @@ export async function init(renderer, W, H) {
       scene.backgroundIntensity = lerp(1.0, 0.25, st) * lerp(1, 0.85, ok) * lerp(1, 0.85, gk) + bk * 0.5; scene.environmentIntensity = lerp(1.0, 0.4, st) * lerp(1, 0.8, ok) + bk * 0.8 + (cut ? 0.2 : 0);
       scene.fog.color.copy(fogClear).lerp(fogStorm, st).lerp(fogWinter, Math.max(ok, wk * 0.5)).lerp(fogGold, gk * 0.3); scene.fog.near = lerp(70, 30, Math.max(st, ok)); scene.fog.far = lerp(520, 260, Math.max(st, ok));
       // частицы
-      const fx = setCam(T); const tc = V(fx.tg[0], 0, fx.tg[2]);
+      const fx = setCam(T, camF); const tc = V(fx.tg[0], 0, fx.tg[2]);
       placePuffs(t); placeClods(t); placeRain(t, tc); placeSnow(t, tc); placeHero(t);
       for (const tr of trees) { const c = tr.userData.crown; c.rotation.z = Math.sin(t * 1.3 + tr.position.x) * (0.015 + 0.04 * st) + (shakeK(t) > 0.3 ? Math.sin(t * 19 + tr.position.z) * 0.03 : 0); }
       // переходы
@@ -573,7 +591,5 @@ export async function init(renderer, W, H) {
       grade.uniforms.tint.value.set(lerp(1, 0.95, st) * lerp(1, 1.04, gk), 1, lerp(1, 1.02, st) * lerp(1, 0.94, gk) * lerp(1, 1.03, ok));
       grade.uniforms.vignette.value = lerp(0.22, 0.4, st); grade.uniforms.fade.value = 0;
       if (bokeh) { bokeh.uniforms.focus.value = focusD; bokeh.uniforms.aperture.value = focusD < 2.5 ? 0.0006 : focusD > 12 ? 0.0001 : 0.0003; }
-      composer.render(); hud.draw(T);
-    },
-  };
+  }
 }
