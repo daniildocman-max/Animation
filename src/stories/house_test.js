@@ -1,6 +1,6 @@
 // «Дом — жёсткий каркас» (тест, стиль 3): анимация, модели и текстуры — из ролика «Дом» (house.js, ветка vigilant-maxwell),
-// монтаж спокойнее: план держится 3–6 с, между планами — перелёт камеры 'whip' с motion blur (keyCamera, как в стиле 1),
-// внутри плана — медленный наезд/облёт. Без белых вспышек, молний-мерцаний и тряски камеры (трясётся только дом).
+// ЭТАЛОН КАМЕРЫ СТИЛЯ 3: план держится 3–6 с и снят одним непрерывным пролётом smoothCamera (главное действие в центре),
+// смена места/состояния — мягкое растворение 0,7 с (renderShots + makeDissolve). Без белых вспышек, мерцаний и тряски камеры.
 // Озвучка — audio/brick_voice.mp3 (26 с), сцена заканчивается проверкой каркаса.
 // Рендер: node render.js video --story stories/house_test --from 0 --to 28.2 --w 1080 --h 1920 --q final --workers 4 --audio frames/house_test_mix.wav --out renders/house_test.mp4
 import * as THREE from 'three';
@@ -14,7 +14,7 @@ import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, lerp, seg, smooth, smoother, easeIn, easeOut, easeOutBack, rng, hash, canvasTex } from '../lib.js';
 import { HUDBase } from '../hud2d.js';
-import { realEnv, pbr, realReady, makeRealTree, realHouse, RealGrade, WhipShader, smoothCamera, makeDissolve } from '../real.js';
+import { realEnv, pbr, realReady, makeRealTree, realHouse, RealGrade, WhipShader, smoothCamera, makeDissolve, renderShots } from '../real.js';
 import { makeHouse } from './tornado_models.js';
 import { castMember } from '../cast.js';
 import { charactersReady } from '../characters.js';
@@ -507,11 +507,7 @@ export async function init(renderer, W, H) {
   const leafCol = new THREE.Color(0xffffff), leafFrost = new THREE.Color(0xc8ccd4);
   return {
     render(T) {
-      const DH = 0.35; let i = segAt(T); const Ts = SEGS[i].t0, Tn = SEGS[i].t1;
-      // растворение вокруг смены «попытки»: A — прошлый мир и его камера, B — новый
-      if (i > 0 && T < Ts + DH) dissolve(smooth(seg(T, Ts - DH, Ts + DH)), () => body(T, Math.min(T, Ts - 1e-3), SEGS[i - 1].cam), () => body(T, T, SEGS[i].cam));
-      else if (i < SEGS.length - 1 && T > Tn - DH) dissolve(smooth(seg(T, Tn - DH, Tn + DH)), () => body(T, T, SEGS[i].cam), () => body(T, Math.max(T, Tn + 1e-3), SEGS[i + 1].cam));
-      else { body(T, T, SEGS[i].cam); composer.render(); }
+      renderShots(T, SEGS, dissolve, body, composer);   // пролёты-планы + растворение на стыках (real.js)
       hud.draw(T);
     },
   };

@@ -151,6 +151,20 @@ export function smoothCamera(keys, { drift = 0.004 } = {}) {
     return { pos: p, target: tg, fov, roll };
   };
 }
+// Планы стиля 3 (эталон — stories/house_test.js). Каждый план — свой непрерывный пролёт smoothCamera длиной 3–6 с,
+// цель камеры — на главном действии (оно в центре кадра). На стыке планов — растворение 2*dh с (оба мира и обе камеры
+// продолжают двигаться), а не подъём камеры в небо и не склейка.
+//   const SHOTS = [{ t0: -1, t1: 9.26, cam: smoothCamera([...]) }, { t0: 9.26, t1: 99, cam: smoothCamera([...]) }];
+//   const dissolve = makeDissolve(renderer, composer, W, H);
+//   в render(T): renderShots(T, SHOTS, dissolve, (T, tw, camF) => { /* мир в момент tw, camF(T, cam) */ }, composer); hud.draw(T);
+// body(T, tw, camF): tw — время мира (у прошлого плана замирает на его конце, чтобы состояние «до» не переключилось раньше).
+export function renderShots(T, shots, dissolve, body, composer, { dh = 0.35 } = {}) {
+  let i = shots.findIndex((g) => T >= g.t0 && T < g.t1); if (i < 0) i = T < shots[0].t0 ? 0 : shots.length - 1;
+  const Ts = shots[i].t0, Tn = shots[i].t1, k = (a) => { const x = Math.min(1, Math.max(0, (T - a + dh) / (2 * dh))); return x * x * (3 - 2 * x); };
+  if (i > 0 && T < Ts + dh) dissolve(k(Ts), () => body(T, Math.min(T, Ts - 1e-3), shots[i - 1].cam), () => body(T, T, shots[i].cam));
+  else if (i < shots.length - 1 && T > Tn - dh) dissolve(k(Tn), () => body(T, T, shots[i].cam), () => body(T, Math.max(T, Tn + 1e-3), shots[i + 1].cam));
+  else { body(T, T, shots[i].cam); composer.render(); }
+}
 // Растворение (dissolve) между двумя планами — мягкая смена места вместо свипа и вспышки.
 //   const dissolve = makeDissolve(renderer, composer, W, H);
 //   в render(t): dissolve(k, () => camA(t, cam), () => camB(t, cam));  // k 0..1 (например smooth(seg(t, T - 0.4, T + 0.4)))
