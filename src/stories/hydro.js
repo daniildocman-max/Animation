@@ -99,7 +99,7 @@ export async function init(renderer, W, H) {
   const scene = new THREE.Scene();
   await realEnv(renderer, scene, { bg: 'sky_partly_cloudy_2k.hdr', bgIntensity: 1.0, exposure: 1.0 });
   renderer.localClippingEnabled = true;
-  scene.fog = new THREE.Fog(0xc4d0dc, 160, 1400);
+  scene.fog = new THREE.Fog(0xc4d0dc, 260, 1800);
   const cam = new THREE.PerspectiveCamera(50, W / H, 0.03, 5000);
   const sun = new THREE.DirectionalLight(0xfff1dc, 2.5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
   scene.add(sun); scene.add(sun.target);
@@ -134,8 +134,8 @@ export async function init(renderer, W, H) {
     g.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
   const mkWater = (rep, col = 0x2b5d68) => { const n = waterNor.clone(); n.needsUpdate = true; n.repeat.set(rep[0], rep[1]);
     const m = new THREE.MeshStandardMaterial({ color: col, roughness: 0.07, metalness: 0.15, normalMap: n, envMapIntensity: 1.25 }); m.normalScale.set(0.55, 0.55); return m; };
-  const resWaterM = clipM(mkWater([90, 160], 0x2a5866));
-  const riverWaterM = clipM(mkWater([40, 90], 0x2e6470));
+  const resWaterM = clipM(mkWater([90, 160], 0x1c7a94));
+  const riverWaterM = clipM(mkWater([40, 90], 0x1f88a2));
 
   // пена/поток: текстуры с полосами
   const foamT = canvasTex(256, 512, (g, w, h) => { g.fillStyle = 'rgba(214,232,240,0.86)'; g.fillRect(0, 0, w, h); const r = rng(41);
@@ -154,13 +154,14 @@ export async function init(renderer, W, H) {
     tg.computeVertexNormals(); const nn = tg.attributes.normal;
     for (let i = 0; i < p.count; i++) { const ny = nn.getY(i), y = p.getY(i); const steep = smooth((0.93 - ny) / 0.25); const wet = 1 - smooth((y + 0.2) / 1.4); rk[i] = Math.max(steep, wet * 0.85); }
     tg.setAttribute('rk', new THREE.BufferAttribute(rk, 1)); }
-  const grassM = clipM(pbr('leafy_grass', [TW / 4.5, TD / 4.5], { normalScale: 1.4, color: 0x9cc884 }));
+  const grassM = clipM(pbr('leafy_grass', [TW / 4.5, TD / 4.5], { normalScale: 1.4, color: 0x8fdc62 }));
   const rockMap = pbr('forest_ground_04', [1, 1]).map;
-  grassM.onBeforeCompile = (sh) => { sh.uniforms.rockMap = { value: rockMap };
+  const terrU = { uCut: { value: 0 }, uWL: { value: WL } };
+  grassM.onBeforeCompile = (sh) => { sh.uniforms.rockMap = { value: rockMap }; sh.uniforms.uCut = terrU.uCut; sh.uniforms.uWL = terrU.uWL;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float rk; varying float vRk;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRk = rk;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D rockMap; varying float vRk;')
       .replace('#include <map_fragment>', '#include <map_fragment>\n{ vec3 rc = texture2D(rockMap, vMapUv * 0.55).rgb * vec3(0.95, 0.85, 0.74); float rv = texture2D(rockMap, vMapUv * 0.13).g; diffuseColor.rgb = mix(diffuseColor.rgb, rc * (0.75 + 0.5 * rv), clamp(vRk, 0.0, 1.0)); }')
-      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n if (vWP.x > PHX0 && vWP.x < PHX1 && vWP.z > PHZ0 && vWP.z < PHZ1) discard; if (abs(vWP.x) < 77.0 && vWP.z > DZ0 && vWP.z < DZ1) discard;').replace('varying float vRk;', 'varying float vRk; varying vec3 vWP; const float PHX0 = ' + (PH.x0 + 0.5).toFixed(2) + ', PHX1 = ' + (PH.x1 - 0.5).toFixed(2) + ', PHZ0 = ' + (PH.z0 + 0.5).toFixed(2) + ', PHZ1 = ' + (PH.z1 - 0.5).toFixed(2) + ', DZ0 = ' + (Z_UP + 0.3).toFixed(2) + ', DZ1 = ' + (Z_TOE - 0.3).toFixed(2) + ';');
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n if (vWP.x > PHX0 && vWP.x < PHX1 && vWP.z > PHZ0 && vWP.z < PHZ1) discard; if (abs(vWP.x) < 77.0 && vWP.z > DZ0 && vWP.z < DZ1 && vWP.y < (vWP.z < ZCR ? CRY : CRY * (DZ1 - vWP.z) / (DZ1 - ZCR)) - 0.4) discard; if (uCut > 0.5 && vWP.x < 3.7 && ((vWP.z < DZ0 && vWP.y < uWL) || (vWP.z > DZ1 && vWP.y < -0.9))) discard;').replace('varying float vRk;', 'varying float vRk; varying vec3 vWP; const float PHX0 = ' + (PH.x0 + 0.5).toFixed(2) + ', PHX1 = ' + (PH.x1 - 0.5).toFixed(2) + ', PHZ0 = ' + (PH.z0 + 0.5).toFixed(2) + ', PHZ1 = ' + (PH.z1 - 0.5).toFixed(2) + ', DZ0 = ' + (Z_UP + 0.3).toFixed(2) + ', DZ1 = ' + (Z_TOE - 0.3).toFixed(2) + ', ZCR = ' + Z_CR.toFixed(2) + ', CRY = ' + CREST.toFixed(2) + '; uniform float uCut, uWL;');
     sh.vertexShader = sh.vertexShader.replace('varying float vRk;', 'varying float vRk; varying vec3 vWP;').replace('vRk = rk;', 'vRk = rk; vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;'); };
   grassM.customProgramCacheKey = () => 'terrainRock';
   const terrain = new THREE.Mesh(tg, grassM); terrain.receiveShadow = true; scene.add(terrain);
@@ -178,7 +179,7 @@ export async function init(renderer, W, H) {
     vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }',
     fragmentShader: `uniform float wl, time, press; varying vec3 vW; ${NOISE}
       void main(){ float d = wl - vW.y; if (d < 0.0) discard;
-        vec3 top = vec3(0.16, 0.50, 0.60), deep = vec3(0.02, 0.13, 0.24); vec3 c = mix(top, deep, smoothstep(0.0, 34.0, d));
+        vec3 top = vec3(0.08, 0.58, 0.78), deep = vec3(0.01, 0.16, 0.38); vec3 c = mix(top, deep, smoothstep(0.0, 34.0, d));
         float ray = vn(vec2(vW.z * 0.12 + vW.y * 0.05, time * 0.25)); c += vec3(0.05, 0.10, 0.11) * ray * exp(-d * 0.08);
         float cau = vn(vec2(vW.z * 0.9, vW.y * 0.9 + time * 0.8)); c += vec3(0.03, 0.05, 0.05) * smoothstep(0.7, 0.95, cau) * exp(-d * 0.15);
         float b = hs(floor(vec2(vW.z * 3.0, vW.y * 3.0 + time * 4.0))); c += vec3(0.25) * step(0.996, b) * (1.0 - smoothstep(0.0, 40.0, d));
@@ -188,7 +189,7 @@ export async function init(renderer, W, H) {
   const resSec = new THREE.Mesh(new THREE.PlaneGeometry(420, 60).rotateY(Math.PI / 2), secWaterMat()); resSec.position.set(3.4, -12 + 30, Z_UP - 210); scene.add(resSec); onlyInCut.push(resSec);
   const dnSec = new THREE.Mesh(new THREE.PlaneGeometry(300, 16).rotateY(Math.PI / 2), secWaterMat()); dnSec.material.uniforms.wl.value = -1; dnSec.position.set(3.0, -9, PH.z1 + 150); scene.add(dnSec); onlyInCut.push(dnSec);
   // срез грунта (x = 0)
-  { const pts = [[-440, -4], [Z_UP, -4], [Z_UP, Y_BASE], [Z_TOE, Y_BASE], [Z_TOE, -13], [PH.z1, -13], [PH.z1, -10.5], [60, -10.5], [70, -7], [80, -4], [320, -4], [320, -40], [-440, -40]];
+  { const pts = [[-440, -4], [Z_UP, -4], [Z_UP, Y_BASE], [Z_TOE, Y_BASE], [Z_TOE, -13], [PH.z1, -13], [PH.z1, -10.5], [60, -10.5], [70, -7], [80, -4]]; for (let z = 84; z <= 320; z += 4) pts.push([z, Math.max(-4, terrainH(0, z) - 0.05)]); pts.push([320, -40], [-440, -40]);
     const s = new THREE.Shape(); s.moveTo(-pts[0][0], pts[0][1]); for (const [z, y] of pts.slice(1)) s.lineTo(-z, y); s.closePath();
     const soilT = canvasTex(512, 512, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#6a5038'); gr.addColorStop(0.3, '#5a4434'); gr.addColorStop(1, '#3a2e26'); g.fillStyle = gr; g.fillRect(0, 0, w, h); const r = rng(5);
       for (let i = 0; i < 1600; i++) { const v = 60 + r() * 90; g.fillStyle = `rgba(${v},${v * 0.85},${v * 0.7},${0.25 + r() * 0.4})`; const q = 2 + r() * 9; g.beginPath(); g.ellipse(r() * w, r() * h, q, q * (0.5 + r() * 0.5), r() * 3, 0, 7); g.fill(); } });
@@ -254,7 +255,7 @@ export async function init(renderer, W, H) {
 
   // ---------- водовод, заслонка, спиральная камера, турбина, отсасывающая труба ----------
   const CASE_R0 = 5.0, CASE_R1 = 4.3, CASE_TR = 1.3; // спираль: радиус витка (начало → конец) и трубы — не задевает лопатки (r ≤ 2.9)
-  const pipeEnd = P_OUT.clone().lerp(P_IN, (P_OUT.z - (TURB.z - CASE_R0)) / (P_OUT.z - P_IN.z));
+  const pipeEnd = V(0, pipeY(16.6), 16.6); const pipeDir = P_OUT.clone().sub(P_IN).normalize(); const RED_L = 1.9; const redEnd = pipeEnd.clone().addScaledVector(pipeDir, RED_L);
   const pipeStart = V(0, pipeY(Z_UP - 0.1), Z_UP - 0.1); // водовод начинается на напорной грани (вход закрывает щит)
   const pipeCurve = new THREE.LineCurve3(pipeStart, pipeEnd);
   const pipe = new THREE.Mesh(new THREE.TubeGeometry(pipeCurve, 40, PIPE_R, 32, false), steelM); pipe.castShadow = pipe.receiveShadow = true; scene.add(pipe);
@@ -263,7 +264,7 @@ export async function init(renderer, W, H) {
   const cutPaintM = new THREE.MeshStandardMaterial({ color: 0x5f8eab, roughness: 0.45, metalness: 0.35, side: THREE.DoubleSide });
   const wallStrips = (curve, rOut, rIn, mat, n = 60) => { // для кривой в плоскости x = 0: две полосы стенки по обе стороны оси
     const pos = [], idx = []; for (let i = 0; i <= n; i++) { const u = i / n; const c = curve.getPoint(u), tg = curve.getTangent(u); const nr = V(0, -tg.z, tg.y).normalize();
-      for (const sg of [1, -1]) for (const r of [rIn, rOut]) { const q = c.clone().addScaledVector(nr, sg * r); pos.push(-0.01, q.y, q.z); } }
+      for (const sg of [1, -1]) for (const r of [rIn, rOut]) { const rr = typeof r === 'function' ? r(u) : r; const q = c.clone().addScaledVector(nr, sg * rr); pos.push(-0.01, q.y, q.z); } }
     for (let i = 0; i < n; i++) for (let k = 0; k < 2; k++) { const a = i * 4 + k * 2, b = a + 4; idx.push(a, b, a + 1, a + 1, b, b + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); scene.add(m); onlyInCut.push(m); return m; };
   const innerTube = (curve, r, mat, seg = 40) => { const m = new THREE.Mesh(new THREE.TubeGeometry(curve, seg, r, 28, false), mat); scene.add(m); return m; };
@@ -271,10 +272,15 @@ export async function init(renderer, W, H) {
   const ringsG = []; for (let i = 0; i <= 14; i++) { const p = pipeCurve.getPoint(i / 14); const r = new THREE.Mesh(new THREE.TorusGeometry(PIPE_R + 0.06, 0.08, 6, 40), steelM); r.position.copy(p); r.lookAt(p.clone().add(pipeCurve.getTangent(0))); scene.add(r); ringsG.push(r); }
   const pipeLen = pipeCurve.getLength();
   const pipeFlowM = flowMat(pipeLen / 7); const pipeFlow = new THREE.Mesh(new THREE.TubeGeometry(pipeCurve, 60, PIPE_R - 0.3, 24, false), pipeFlowM); scene.add(pipeFlow);
-  const caseCurve = new THREE.CatmullRomCurve3(Array.from({ length: 24 }, (_, i) => { const a = Math.PI + i / 24 * Math.PI * 2; const R = CASE_R0 - (CASE_R0 - CASE_R1) * i / 24; return V(TURB.x + Math.sin(a) * R, TURB.y, TURB.z + Math.cos(a) * R); }), false);
+  const CA0 = 3 * Math.PI - 0.5, CA1 = Math.PI + 0.6; const caseR = (a) => CASE_R0 + (CASE_R1 - CASE_R0) * (CA0 - a) / (CA0 - CA1); // спираль: от переходника вокруг колеса (конец — в срезанной половине)
+  const caseCurve = new THREE.CatmullRomCurve3([redEnd.clone().addScaledVector(pipeDir, -0.3), redEnd, V(0.9, TURB.y + 0.35, 19.7), ...Array.from({ length: 22 }, (_, i) => { const a = CA0 - i / 21 * (CA0 - CA1); const R = caseR(a); return V(TURB.x + Math.sin(a) * R, TURB.y, TURB.z + Math.cos(a) * R); })], false, 'centripetal');
   const scase = new THREE.Mesh(new THREE.TubeGeometry(caseCurve, 80, CASE_TR, 28, false), paintM); scase.castShadow = true; scene.add(scase);
   innerTube(caseCurve, CASE_TR - 0.17, paintM, 80);
-  for (const u of [0, 0.5, 1]) { const p = caseCurve.getPoint(u); const r = new THREE.Mesh(new THREE.RingGeometry(CASE_TR - 0.17, CASE_TR, 40).rotateY(Math.PI / 2), cutPaintM); r.position.set(-0.01, p.y, p.z); scene.add(r); onlyInCut.push(r); }
+  { const r = new THREE.Mesh(new THREE.RingGeometry(CASE_TR - 0.17, CASE_TR, 40).rotateY(Math.PI / 2), cutPaintM); r.position.set(-0.01, TURB.y, TURB.z + caseR(2 * Math.PI)); scene.add(r); onlyInCut.push(r); } // единственное сечение спирали (со стороны выхода)
+  // переходник водовод → спираль (конус), со стенкой в разрезе
+  { const q = new THREE.Quaternion().setFromUnitVectors(UP, pipeDir); const mid = pipeEnd.clone().addScaledVector(pipeDir, RED_L / 2);
+    for (const [r0, r1] of [[PIPE_R, CASE_TR], [PIPE_R - 0.24, CASE_TR - 0.17]]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, RED_L, 32, 1, true), steelM); c.quaternion.copy(q); c.position.copy(mid); scene.add(c); }
+    wallStrips(new THREE.LineCurve3(pipeEnd, redEnd), (u) => lerp(PIPE_R, CASE_TR, u), (u) => lerp(PIPE_R - 0.24, CASE_TR - 0.17, u), cutSteelM, 6); }
   const caseFlowM = flowMat(5); const caseFlow = new THREE.Mesh(new THREE.TubeGeometry(caseCurve, 80, CASE_TR - 0.22, 20, false), caseFlowM); scene.add(caseFlow);
   const draftCurve = new THREE.CatmullRomCurve3([V(0, TURB.y - 0.6, TURB.z), V(0, TURB.y - 2.2, TURB.z + 0.2), V(0, -8.3, TURB.z + 2.6), V(0, -8.3, 30), V(0, -8.3, PH.z1 + 0.8)]);
   const draft = new THREE.Mesh(new THREE.TubeGeometry(draftCurve, 50, 1.25, 24, false), steelM); scene.add(draft); innerTube(draftCurve, 1.07, steelM, 50); wallStrips(draftCurve, 1.25, 1.07, cutSteelM, 80);
@@ -292,7 +298,12 @@ export async function init(renderer, W, H) {
   { const gdM = new THREE.MeshStandardMaterial({ color: 0x4a5056, roughness: 0.5, metalness: 0.7 }); const y0 = P_IN.y - PIPE_RV - 1.2, y1 = CREST; // пазовые направляющие щита на грани плотины
     const gd = new THREE.Mesh(new THREE.BoxGeometry(0.45, y1 - y0, 1.5), gdM); gd.position.set(3.02, (y0 + y1) / 2, Z_UP - 0.75); scene.add(gd); onlyInCut.push(gd);
     const sill = new THREE.Mesh(new THREE.BoxGeometry(3.25, 0.35, 1.5), gdM); sill.position.set(1.62, y0 + 0.17, Z_UP - 0.75); scene.add(sill); onlyInCut.push(sill); }
-  const rack = new THREE.Group(); for (let i = 0; i < 9; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.12, PIPE_RV * 2 + 1.6, 0.12), steelM); b.position.set(-2.8 + i * 0.7, 0, 0); rack.add(b); } rack.position.set(0, P_IN.y, Z_UP - 2.6); scene.add(rack);
+  const rack = new THREE.Group(); { // сороудерживающая решётка: рама на консолях от грани плотины, частые прутья (половина x ≥ 0 — сплошная)
+    const rm = new THREE.MeshStandardMaterial({ color: 0x5c656c, roughness: 0.45, metalness: 0.75 }); const RH = PIPE_RV * 2 + 2.0;
+    for (let i = 0; i < 8; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.14, RH, 0.22), rm); b.position.set(0.2 + i * 0.38, 0, 0); b.castShadow = true; rack.add(b); }
+    for (const y of [-RH / 2, RH / 2, 0]) { const h = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.24, 0.3), rm); h.position.set(1.5, y, 0); rack.add(h); const arm = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 1.95), rm); arm.position.set(2.9, y, 0.98); rack.add(arm); }
+    { const e = new THREE.Mesh(new THREE.BoxGeometry(0.06, RH, 0.3), rm); e.position.set(0.01, 0, 0); rack.add(e); } }
+  rack.position.set(0, P_IN.y, Z_UP - 2.6); scene.add(rack); onlyInCut.push(rack);
   // турбина: рабочее колесо (крышка + обод + 13 изогнутых лопастей), направляющий аппарат
   const runner = new THREE.Group(); { const crown = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 2.1, 0.5, 40), runnerM); crown.position.y = 0.55; runner.add(crown);
     const cone = new THREE.Mesh(new THREE.ConeGeometry(0.9, 1.5, 24), runnerM); cone.rotation.x = Math.PI; cone.position.y = -0.3; runner.add(cone);
@@ -310,6 +321,8 @@ export async function init(renderer, W, H) {
   statorT.wrapS = statorT.wrapT = THREE.RepeatWrapping; statorT.repeat.set(30, 1);
   const statorM = clipM(new THREE.MeshStandardMaterial({ map: statorT, roughness: 0.45, metalness: 0.75 }));
   const ringSolid = (r0, r1, y0, y1, n = 72) => new THREE.LatheGeometry([new THREE.Vector2(r0, y0), new THREE.Vector2(r1, y0), new THREE.Vector2(r1, y1), new THREE.Vector2(r0, y1), new THREE.Vector2(r0, y0)].reverse(), n); // замкнутое кольцо — срез заполняется
+  { const stayM = clipM(new THREE.MeshStandardMaterial({ color: 0x7d8a93, roughness: 0.4, metalness: 0.75 })); // кольца статора турбины: лопатки закреплены между ними, стык со спиралью
+    for (const [y0, y1] of [[0.85, 1.1], [-1.1, -0.85]]) { const m = new THREE.Mesh(ringSolid(2.2, 3.05, y0, y1, 64), stayM); m.position.copy(TURB); scene.add(m); } }
   { const stator = new THREE.Mesh(ringSolid(3.98, 5.0, 0, 3.0), statorM); gen.add(stator);
     // плоский срез статора: шихтованная сталь + медные стержни в пазах у внутреннего края (u = 1)
     const secT = canvasTex(256, 768, (g, w, h) => { g.fillStyle = '#4b555c'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 5) { g.fillStyle = `rgba(0,0,0,${0.22 + 0.1 * Math.sin(y * 0.7)})`; g.fillRect(0, y, w, 1.6); g.fillStyle = 'rgba(255,255,255,0.05)'; g.fillRect(0, y + 2, w, 1); }
@@ -323,8 +336,8 @@ export async function init(renderer, W, H) {
     for (const y of [-0.35, 3.35]) { const loopG = new THREE.TorusGeometry(0.42, 0.075, 8, 16, Math.PI); const loops = new THREE.InstancedMesh(loopG, copperClipM, 36); for (let i = 0; i < 36; i++) { const a = i / 36 * Math.PI * 2; const q = new THREE.Quaternion().setFromAxisAngle(UP, a + Math.PI / 2); const q2 = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), y < 0 ? Math.PI : 0); loops.setMatrixAt(i, new THREE.Matrix4().compose(V(Math.sin(a) * 4.12, y + (y < 0 ? 0.32 : -0.32), Math.cos(a) * 4.12), q.multiply(q2), V(1, 1, 1))); } gen.add(loops);
       const band = new THREE.Mesh(new THREE.TorusGeometry(4.35, 0.16, 10, 72).rotateX(Math.PI / 2), copperClipM); band.position.y = y + (y < 0 ? -0.08 : 0.08); gen.add(band); }
     // кожух: корпус и крышка (режутся)
-    const shell = new THREE.Mesh(ringSolid(5.62, 5.9, -0.7, 3.72), paintM.clone()); shell.material.side = THREE.FrontSide; shell.material.clippingPlanes = CLIP; gen.add(shell);
-    const lid = new THREE.Mesh(new THREE.CylinderGeometry(5.9, 5.9, 0.35, 64), yellowM); lid.position.y = 3.9; gen.add(lid);
+    const base = new THREE.Mesh(ringSolid(4.7, 5.35, -0.55, 0.0), concDarkM); gen.add(base); // опорное кольцо статора (без тонкого кожуха — срез чище)
+    
     const cap = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.9, 1.3, 40), new THREE.MeshStandardMaterial({ color: 0x3f6f8c, roughness: 0.55, metalness: 0.3 })); cap.position.y = 4.7; gen.add(cap); }
   const rotor = new THREE.Group(); gen.add(rotor); rotor.position.y = 1.5;
   { const core = new THREE.Mesh(new THREE.CylinderGeometry(2.95, 2.95, 3.0, 48), new THREE.MeshStandardMaterial({ color: 0x40464c, roughness: 0.4, metalness: 0.8 })); rotor.add(core);
@@ -451,16 +464,17 @@ export async function init(renderer, W, H) {
       const [L, R] = riverEdges(z); if (z > Z_TOE && x > L - 4 && x < R + 4) continue; if (z < Z_UP && h < WL + 1) continue; spots.push([x, z, h]); }
     spots.push([HOUSE.x - 7, HOUSE.z + 7, 0], [HOUSE.x - 6, HOUSE.z - 8, 0], [HOUSE.x + 2, HOUSE.z + 11, 0]);
     spots.forEach(([x, z], i) => { const t = makeRealTree(6 + r() * 4, i + 3); t.position.set(x, terrainH(x, z) - 0.1, z); t.rotation.y = i * 1.7; scene.add(t); trees.push(t); if (x < 1) hideInCut.push(t); }); }
+  { const seen = new Set(); for (const tr of trees) tr.traverse((o) => { const m = o.material; if (o.isMesh && m && !Array.isArray(m) && !seen.has(m)) { seen.add(m); if (m.alphaTest > 0) m.color.setRGB(0.92, 1.18, 0.72); else m.color.multiplyScalar(1.0); } }); }
   // лес на склонах (дальний план) — инстансы
   { const r = rng(14); const N = 2600; const mat = new THREE.MeshStandardMaterial({ color: 0x3f6a32, roughness: 1 }); const im = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), mat, N); const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(); let n = 0;
     for (let i = 0; i < N * 4 && n < N; i++) { const x = (r() - 0.5) * 340, z = -440 + r() * 760; const h = terrainH(x, z); if (Math.abs(x) < 68) continue; if (h < 3) continue; if (z < Z_UP && h < WL + 2) continue; if (Math.abs(z) < 30 && Math.abs(x) < 80) continue;
-      const hh = 3 + r() * 4; s.set(hh * (0.5 + r() * 0.3), hh * 0.8, hh * (0.5 + r() * 0.3)); m.compose(V(x, h + hh * 0.6, z), q, s); im.setMatrixAt(n, m); im.setColorAt(n, new THREE.Color().setHSL(0.24 + r() * 0.07, 0.42, 0.17 + r() * 0.1)); n++; }
+      const hh = 3 + r() * 4; s.set(hh * (0.5 + r() * 0.3), hh * 0.8, hh * (0.5 + r() * 0.3)); m.compose(V(x, h + hh * 0.6, z), q, s); im.setMatrixAt(n, m); im.setColorAt(n, new THREE.Color().setHSL(0.25 + r() * 0.07, 0.62, 0.2 + r() * 0.1)); n++; }
     im.count = n; im.castShadow = false; im.receiveShadow = true; scene.add(im); }
   const rocks = []; { const b = await loadModel('boulder_01', { height: 1.6 }); const r7 = await loadModel('rock_07', { height: 1.2 }); const r = rng(77);
     for (let i = 0; i < 40; i++) { const z = Z_TOE + 4 + r() * 120; const [L, R] = riverEdges(z); const side = r() < 0.5 ? L - 1.5 - r() * 3 : R + 1.5 + r() * 3; if (Math.abs(side - HOUSE.x) < 6 && Math.abs(z - HOUSE.z) < 8) continue; if (side > PH.x0 - 3 && side < PH.x1 + 3 && z < PH.z1 + 2) continue; if (side < -6 && side > -30 && z < 64) continue;
       const m = (i % 2 ? b : r7).clone(); const sc = 0.6 + r() * 1.4; m.scale.setScalar(sc); m.position.set(side, terrainH(side, z) - 0.3, z); m.rotation.y = r() * 6; scene.add(m); rocks.push(m); if (side < 1) hideInCut.push(m); } }
   // трава пучками у дома и трансформатора
-  const tuftT = canvasTex(256, 256, (g, w, h) => { const r = rng(5); for (let i = 0; i < 70; i++) { const x = w / 2 + (r() - 0.5) * w * 0.8; const hh = h * (0.35 + r() * 0.6); g.strokeStyle = `hsl(${80 + r() * 30},${40 + r() * 20}%,${22 + r() * 20}%)`; g.lineWidth = 3 + r() * 3; g.beginPath(); g.moveTo(x, h); g.quadraticCurveTo(x + (r() - 0.5) * 40, h - hh * 0.6, x + (r() - 0.5) * 70, h - hh); g.stroke(); } });
+  const tuftT = canvasTex(256, 256, (g, w, h) => { const r = rng(5); for (let i = 0; i < 70; i++) { const x = w / 2 + (r() - 0.5) * w * 0.8; const hh = h * (0.35 + r() * 0.6); g.strokeStyle = `hsl(${85 + r() * 30},${62 + r() * 20}%,${26 + r() * 20}%)`; g.lineWidth = 3 + r() * 3; g.beginPath(); g.moveTo(x, h); g.quadraticCurveTo(x + (r() - 0.5) * 40, h - hh * 0.6, x + (r() - 0.5) * 70, h - hh); g.stroke(); } });
   { const tm = new THREE.MeshStandardMaterial({ map: tuftT, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.9 }); const N = 9000; const im = new THREE.InstancedMesh(mergeGeometries([new THREE.PlaneGeometry(0.6, 0.36).translate(0, 0.17, 0), new THREE.PlaneGeometry(0.6, 0.36).translate(0, 0.17, 0).rotateY(Math.PI / 2)]), tm, N); const r = rng(11); const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(); let n = 0;
     for (let i = 0; i < N * 3 && n < N; i++) { const x = -40 + r() * 26, z = 20 + r() * 70; const h = terrainH(x, z); const [L] = riverEdges(z); if (x > L - 2.5 || h < 0) continue; if (x > HOUSE.x - 4.5 && x < PORCH_X + 4 && Math.abs(z - HOUSE.z) < 4.6) continue; if (Math.abs(x - XF.x) < 3.4 && Math.abs(z - XF.z) < 2.6) continue;
       q.setFromAxisAngle(UP, r() * Math.PI); const k = 0.6 + r() * 0.7; s.set(k, k, k); m.compose(V(x, h, z), q, s); im.setMatrixAt(n++, m); } im.count = n; im.receiveShadow = true; scene.add(im); hideInCut.push(im); }
@@ -642,7 +656,7 @@ export async function init(renderer, W, H) {
     for (const o of hideInCut) o.visible = !cut; for (const o of onlyInCut) o.visible = cut;
     foamSpill.visible = spillA.visible = spillB.visible = camF.shot === 0; foamOut.material.opacity = cut ? 0.45 : 0.45 * (1 - seg(t, 39.6, 40.4)); foamOut.visible = foamOut.material.opacity > 0.01;
     // вода: уровень, рябь, течения
-    const wl = wlAt(t, cut); resWater.position.y = wl; resSec.material.uniforms.wl.value = wl; resSec.material.uniforms.time.value = t; dnSec.material.uniforms.time.value = t;
+    const wl = wlAt(t, cut); resWater.position.y = wl; terrU.uCut.value = cut ? 1 : 0; terrU.uWL.value = wl - 0.05; resSec.material.uniforms.wl.value = wl; resSec.material.uniforms.time.value = t; dnSec.material.uniforms.time.value = t;
     resSec.material.uniforms.press.value = cut ? smooth(seg(t, T_PRESS, T_PRESS + 0.8)) * (1 - smooth(seg(t, 15.6, 16.4))) : 0;
     resWaterM.normalMap.offset.set(t * 0.004, t * 0.006); riverWaterM.normalMap.offset.set(t * 0.003, -t * 0.03);
     spillMats[0].map.offset.y = -t * 0.9; spillMats[1].map.offset.y = -t * 1.25; spillMats[1].map.offset.x = Math.sin(t * 0.7) * 0.03;
@@ -690,7 +704,7 @@ export async function init(renderer, W, H) {
     scene.environmentIntensity = cut ? 1.1 : 1.0; sun.intensity = cut ? 2.3 : 2.5; if (QS.get('nosh')) sun.castShadow = false;
     scene.fog.near = cut ? 400 : 160; scene.fog.far = cut ? 2400 : 1400;
     grade.uniforms.time.value = T; grade.uniforms.flash.value = 0; grade.uniforms.fade.value = 0;
-    grade.uniforms.sat.value = 1.32; grade.uniforms.contrast.value = 1.1; grade.uniforms.vignette.value = 0.24; grade.uniforms.tint.value.set(1, 1, 1);
+    grade.uniforms.sat.value = 1.5; grade.uniforms.contrast.value = 1.13; grade.uniforms.vignette.value = 0.18; grade.uniforms.tint.value.set(1, 1, 1);
     if (bokeh) { bokeh.uniforms.focus.value = focusD; bokeh.uniforms.aperture.value = focusD < 1.5 ? 0.0012 : focusD < 3 ? 0.0006 : focusD > 20 ? 0.00008 : 0.0002; }
   }
 }
