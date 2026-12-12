@@ -159,7 +159,9 @@ export async function init(renderer, W, H) {
   grassM.onBeforeCompile = (sh) => { sh.uniforms.rockMap = { value: rockMap };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float rk; varying float vRk;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRk = rk;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D rockMap; varying float vRk;')
-      .replace('#include <map_fragment>', '#include <map_fragment>\n{ vec3 rc = texture2D(rockMap, vMapUv * 0.55).rgb * vec3(0.95, 0.85, 0.74); float rv = texture2D(rockMap, vMapUv * 0.13).g; diffuseColor.rgb = mix(diffuseColor.rgb, rc * (0.75 + 0.5 * rv), clamp(vRk, 0.0, 1.0)); }'); };
+      .replace('#include <map_fragment>', '#include <map_fragment>\n{ vec3 rc = texture2D(rockMap, vMapUv * 0.55).rgb * vec3(0.95, 0.85, 0.74); float rv = texture2D(rockMap, vMapUv * 0.13).g; diffuseColor.rgb = mix(diffuseColor.rgb, rc * (0.75 + 0.5 * rv), clamp(vRk, 0.0, 1.0)); }')
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n if (vWP.x > PHX0 && vWP.x < PHX1 && vWP.z > PHZ0 && vWP.z < PHZ1) discard; if (abs(vWP.x) < 77.0 && vWP.z > DZ0 && vWP.z < DZ1) discard;').replace('varying float vRk;', 'varying float vRk; varying vec3 vWP; const float PHX0 = ' + (PH.x0 + 0.5).toFixed(2) + ', PHX1 = ' + (PH.x1 - 0.5).toFixed(2) + ', PHZ0 = ' + (PH.z0 + 0.5).toFixed(2) + ', PHZ1 = ' + (PH.z1 - 0.5).toFixed(2) + ', DZ0 = ' + (Z_UP + 0.3).toFixed(2) + ', DZ1 = ' + (Z_TOE - 0.3).toFixed(2) + ';');
+    sh.vertexShader = sh.vertexShader.replace('varying float vRk;', 'varying float vRk; varying vec3 vWP;').replace('vRk = rk;', 'vRk = rk; vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;'); };
   grassM.customProgramCacheKey = () => 'terrainRock';
   const terrain = new THREE.Mesh(tg, grassM); terrain.receiveShadow = true; scene.add(terrain);
   // дальние холмы
@@ -253,17 +255,30 @@ export async function init(renderer, W, H) {
   // ---------- водовод, заслонка, спиральная камера, турбина, отсасывающая труба ----------
   const CASE_R0 = 5.0, CASE_R1 = 4.3, CASE_TR = 1.3; // спираль: радиус витка (начало → конец) и трубы — не задевает лопатки (r ≤ 2.9)
   const pipeEnd = P_OUT.clone().lerp(P_IN, (P_OUT.z - (TURB.z - CASE_R0)) / (P_OUT.z - P_IN.z));
-  const pipeCurve = new THREE.LineCurve3(P_IN.clone().add(V(0, 0, -1.2)), pipeEnd);
+  const pipeStart = V(0, pipeY(Z_UP - 0.1), Z_UP - 0.1); // водовод начинается на напорной грани (вход закрывает щит)
+  const pipeCurve = new THREE.LineCurve3(pipeStart, pipeEnd);
   const pipe = new THREE.Mesh(new THREE.TubeGeometry(pipeCurve, 40, PIPE_R, 32, false), steelM); pipe.castShadow = pipe.receiveShadow = true; scene.add(pipe);
+  // толщина стенок труб в разрезе: внутренняя труба + торцы (полосы/кольца) в плоскости разреза x = 0
+  const cutSteelM = new THREE.MeshStandardMaterial({ color: 0xc4cacf, roughness: 0.32, metalness: 0.75, side: THREE.DoubleSide });
+  const cutPaintM = new THREE.MeshStandardMaterial({ color: 0x5f8eab, roughness: 0.45, metalness: 0.35, side: THREE.DoubleSide });
+  const wallStrips = (curve, rOut, rIn, mat, n = 60) => { // для кривой в плоскости x = 0: две полосы стенки по обе стороны оси
+    const pos = [], idx = []; for (let i = 0; i <= n; i++) { const u = i / n; const c = curve.getPoint(u), tg = curve.getTangent(u); const nr = V(0, -tg.z, tg.y).normalize();
+      for (const sg of [1, -1]) for (const r of [rIn, rOut]) { const q = c.clone().addScaledVector(nr, sg * r); pos.push(-0.01, q.y, q.z); } }
+    for (let i = 0; i < n; i++) for (let k = 0; k < 2; k++) { const a = i * 4 + k * 2, b = a + 4; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); scene.add(m); onlyInCut.push(m); return m; };
+  const innerTube = (curve, r, mat, seg = 40) => { const m = new THREE.Mesh(new THREE.TubeGeometry(curve, seg, r, 28, false), mat); scene.add(m); return m; };
+  innerTube(pipeCurve, PIPE_R - 0.24, steelM); wallStrips(pipeCurve, PIPE_R, PIPE_R - 0.24, cutSteelM, 8);
   const ringsG = []; for (let i = 0; i <= 14; i++) { const p = pipeCurve.getPoint(i / 14); const r = new THREE.Mesh(new THREE.TorusGeometry(PIPE_R + 0.06, 0.08, 6, 40), steelM); r.position.copy(p); r.lookAt(p.clone().add(pipeCurve.getTangent(0))); scene.add(r); ringsG.push(r); }
   const pipeLen = pipeCurve.getLength();
-  const pipeFlowM = flowMat(pipeLen / 7); const pipeFlow = new THREE.Mesh(new THREE.TubeGeometry(pipeCurve, 60, PIPE_R - 0.12, 24, false), pipeFlowM); scene.add(pipeFlow);
+  const pipeFlowM = flowMat(pipeLen / 7); const pipeFlow = new THREE.Mesh(new THREE.TubeGeometry(pipeCurve, 60, PIPE_R - 0.3, 24, false), pipeFlowM); scene.add(pipeFlow);
   const caseCurve = new THREE.CatmullRomCurve3(Array.from({ length: 24 }, (_, i) => { const a = Math.PI + i / 24 * Math.PI * 2; const R = CASE_R0 - (CASE_R0 - CASE_R1) * i / 24; return V(TURB.x + Math.sin(a) * R, TURB.y, TURB.z + Math.cos(a) * R); }), false);
   const scase = new THREE.Mesh(new THREE.TubeGeometry(caseCurve, 80, CASE_TR, 28, false), paintM); scase.castShadow = true; scene.add(scase);
-  const caseFlowM = flowMat(5); const caseFlow = new THREE.Mesh(new THREE.TubeGeometry(caseCurve, 80, CASE_TR - 0.13, 20, false), caseFlowM); scene.add(caseFlow);
+  innerTube(caseCurve, CASE_TR - 0.17, paintM, 80);
+  for (const u of [0, 0.5, 1]) { const p = caseCurve.getPoint(u); const r = new THREE.Mesh(new THREE.RingGeometry(CASE_TR - 0.17, CASE_TR, 40).rotateY(Math.PI / 2), cutPaintM); r.position.set(-0.01, p.y, p.z); scene.add(r); onlyInCut.push(r); }
+  const caseFlowM = flowMat(5); const caseFlow = new THREE.Mesh(new THREE.TubeGeometry(caseCurve, 80, CASE_TR - 0.22, 20, false), caseFlowM); scene.add(caseFlow);
   const draftCurve = new THREE.CatmullRomCurve3([V(0, TURB.y - 0.6, TURB.z), V(0, TURB.y - 2.2, TURB.z + 0.2), V(0, -8.3, TURB.z + 2.6), V(0, -8.3, 30), V(0, -8.3, PH.z1 + 0.8)]);
-  const draft = new THREE.Mesh(new THREE.TubeGeometry(draftCurve, 50, 1.25, 24, false), steelM); scene.add(draft);
-  const draftFlowM = flowMat(4); const draftFlow = new THREE.Mesh(new THREE.TubeGeometry(draftCurve, 50, 1.12, 20, false), draftFlowM); scene.add(draftFlow);
+  const draft = new THREE.Mesh(new THREE.TubeGeometry(draftCurve, 50, 1.25, 24, false), steelM); scene.add(draft); innerTube(draftCurve, 1.07, steelM, 50); wallStrips(draftCurve, 1.25, 1.07, cutSteelM, 80);
+  const draftFlowM = flowMat(4); const draftFlow = new THREE.Mesh(new THREE.TubeGeometry(draftCurve, 50, 1.02, 20, false), draftFlowM); scene.add(draftFlow);
   // заслонка (плоский затвор) в пазу у водоприёмника + решётка
   // заслонка — перед гранью плотины (в воде, видна в разрезе); половина x ≥ 0 — сплошной брусок, торец в плоскости разреза
   const gate = new THREE.Group(); { // толстый крашеный щит (жёлтый на синей воде), торец с рёбрами и рамкой — виден со стороны разреза
@@ -273,8 +288,11 @@ export async function init(renderer, W, H) {
     { const e = new THREE.Mesh(new THREE.BoxGeometry(0.06, GH, GT + 0.06), edgeM); e.position.set(-0.01, 0, 0); gate.add(e); const f = new THREE.Mesh(new THREE.BoxGeometry(0.07, GH - 0.5, GT - 0.4), gm); f.position.set(-0.03, 0, 0); gate.add(f); }
     for (let i = -2; i <= 2; i++) { const rib = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.22, 0.45), edgeM); rib.position.set(1.4, i * 1.0, -GT / 2 - 0.22); gate.add(rib); }
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 30, 8), gm); stem.position.set(0.4, 15 + PIPE_RV + 0.5, 0); gate.add(stem); }
-  gate.position.set(0, P_IN.y, Z_UP - 2.6); scene.add(gate); onlyInCut.push(gate);
-  const rack = new THREE.Group(); for (let i = 0; i < 9; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.12, PIPE_RV * 2 + 1.6, 0.12), steelM); b.position.set(-2.8 + i * 0.7, 0, 0); rack.add(b); } rack.position.set(0, P_IN.y, Z_UP - 3.6); scene.add(rack);
+  gate.position.set(0, P_IN.y, Z_UP - 0.7); scene.add(gate); onlyInCut.push(gate);
+  { const gdM = new THREE.MeshStandardMaterial({ color: 0x4a5056, roughness: 0.5, metalness: 0.7 }); const y0 = P_IN.y - PIPE_RV - 1.2, y1 = CREST; // пазовые направляющие щита на грани плотины
+    const gd = new THREE.Mesh(new THREE.BoxGeometry(0.45, y1 - y0, 1.5), gdM); gd.position.set(3.02, (y0 + y1) / 2, Z_UP - 0.75); scene.add(gd); onlyInCut.push(gd);
+    const sill = new THREE.Mesh(new THREE.BoxGeometry(3.25, 0.35, 1.5), gdM); sill.position.set(1.62, y0 + 0.17, Z_UP - 0.75); scene.add(sill); onlyInCut.push(sill); }
+  const rack = new THREE.Group(); for (let i = 0; i < 9; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.12, PIPE_RV * 2 + 1.6, 0.12), steelM); b.position.set(-2.8 + i * 0.7, 0, 0); rack.add(b); } rack.position.set(0, P_IN.y, Z_UP - 2.6); scene.add(rack);
   // турбина: рабочее колесо (крышка + обод + 13 изогнутых лопастей), направляющий аппарат
   const runner = new THREE.Group(); { const crown = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 2.1, 0.5, 40), runnerM); crown.position.y = 0.55; runner.add(crown);
     const cone = new THREE.Mesh(new THREE.ConeGeometry(0.9, 1.5, 24), runnerM); cone.rotation.x = Math.PI; cone.position.y = -0.3; runner.add(cone);
@@ -319,7 +337,7 @@ export async function init(renderer, W, H) {
   const FOUND_U = [[PH.z0, 0], [PH.z1, 0], [PH.z1, -7], [31.8, -7], [31.8, -1], [PH.z0, -1]];
   const FOUND_L = [[PH.z0, -7], [23.0, -7], [23.0, -9.6], [PH.z1, -9.6], [PH.z1, -13], [PH.z0, -13]];
   const phL = [extrudeX(FOUND_U, PH.x0, 0, damMats), extrudeX(FOUND_L, PH.x0, 0, damMats)];
-  const phR = [extrudeX(FOUND_U, 0, PH.x1, damMats), extrudeX(FOUND_L, 0, PH.x1, damMats)]; hideInCut.push(...phL);
+  const phR = [extrudeX(FOUND_U, 0, PH.x1, damMats), extrudeX(FOUND_L, 0, PH.x1, damMats), extrudeX([[PH.z0, -1], [31.8, -1], [31.8, -7], [PH.z1, -7], [PH.z1, -9.6], [23.0, -9.6], [23.0, -7], [PH.z0, -7]], 9.0, PH.x1, damMats)]; hideInCut.push(...phL); // глухая стена камеры турбины (за ней — не грунт)
   // днище камеры под спиралью — бетон с нишей (низ камеры)
   const floorM = clipM(pbr('rectangular_paving', [1 / 2, 1 / 2], { color: 0xb8b4ac }));
   const walls = []; const wall = (x0, x1, y0, y1, z0, z1, mat = concM) => { const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), mat); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); m.castShadow = m.receiveShadow = true; scene.add(m); walls.push(m); return m; };
@@ -467,7 +485,7 @@ export async function init(renderer, W, H) {
       K(9.2, [-72, 27, -12], [0, 19, -14], 50),
       K(11.8, [-58, 22, -18], [0, 16, -18], 50),
       K(14.4, [-40, 16, -24], [0, 14, -22], 50),
-      K(16.6, [-19, 12.5, -18], [0, P_IN.y + 0.5, Z_UP - 1], 48),
+      K(16.6, [-19, 12.5, -16], [0, P_IN.y + 0.5, Z_UP - 0.5], 48),
       K(17.9, [-22, 9, -3], (t) => pipeP(clamp(easeIn(seg(t, T_GATE1, T_JET1)) * 0.85 + 0.05)), 48),
       K(19.3, [-17, 0.5, 14.5], [0, -4.5, 23], 48),
       K(21.6, [-10.5, -2.0, 32.5], [0, -5, 25.2], 46),
@@ -552,7 +570,7 @@ export async function init(renderer, W, H) {
         const [dx, dy] = P(V(0, wl + 2, -48)), [ex, ey] = P(V(0, wl - 14, -48)); this.arrow(dx, dy, ex, ey, seg(t, 13.3, 13.8) * (1 - seg(t, 15.5, 15.7)), 22, '#ffd21f');
         if (t < 14.2) { const [x, y] = P(V(0, 22, Z_UP - 7)); this.plaque('ДАВЛЕНИЕ', x, y, x - 30 * s, y + 250 * s, seg(t, 12.4, 12.6) * (1 - seg(t, 14.05, 14.2))); } }
       if (t > T_SPRING && t < 15.75) { const [ax, ay] = P(V(0, 31, Z_UP - 0.6)), [bx] = P(V(0, 31, Z_UP - 15)); const comp = smooth(seg(t, 14.5, 15.1)) - 0.25 * Math.sin(seg(t, 15.1, 15.75) * Math.PI) * 0.4; this.spring(bx, ay, ax, win(T_SPRING, 15.75), comp); }
-      if (t > 16.42 && t < 17.8) { const [x, y] = P(V(0.2, gate.position.y + 0.8, Z_UP - 2.6)); this.plaque('ЗАСЛОНКА', x, y, x + 40 * s, y - 300 * s, win(16.42, 17.8)); this.ringWaves(x, y, t, win(16.5, 17.5)); }
+      if (t > 16.42 && t < 17.8) { const [x, y] = P(V(0.2, gate.position.y + 0.8, Z_UP - 0.7)); this.plaque('ЗАСЛОНКА', x, y, x + 40 * s, y - 300 * s, win(16.42, 17.8)); this.ringWaves(x, y, t, win(16.5, 17.5)); }
       if (t > 17.84 && t < 19.1) { const u = clamp(easeIn(seg(t, T_GATE1, T_JET1))); const pts = []; for (let i = 0; i <= 12; i++) pts.push(P(pipeCurve.getPoint(clamp(u - 0.25 + i / 12 * 0.25))).slice(0, 2)); this.arrowDashed(pts, t * 3, win(17.84, 19.1), '#ffffff'); }
       if (t > 19.22 && t < 20.4) { const [x, y] = P(V(0, -4.4, TURB.z)); this.plaque('ТУРБИНА', x, y, x + 40 * s, y - 320 * s, win(19.22, 20.4)); }
       if (t > 20.84 && t < 23.3) { const [x, y] = P(V(0, -4.6, TURB.z)); this.plaque('≈ ВЕНТИЛЯТОР', x, y, x, y - 340 * s, win(20.84, 23.3)); this.fan(W2 + 250 * s, this.H * 0.17, 70 * s, t * 9, win(21.0, 23.3)); }
@@ -600,7 +618,7 @@ export async function init(renderer, W, H) {
     foamSpill.material.map.offset.y = t * 0.12; foamOut.material.map.offset.y = t * 0.08;
     // заслонка и поток в водоводе
     const gk = cut ? smoother(seg(t, T_GATE0, T_GATE1)) : 1; gate.position.y = P_IN.y + gk * (PIPE_RV * 2 + 0.8);
-    const pu = cut ? easeIn(seg(t, T_GATE1 - 0.05, T_JET1)) : 1; const ci = pipeFlow.geometry.index.count; pipeFlow.visible = pu > 0.003; pipeFlow.geometry.setDrawRange(0, Math.ceil(ci * pu / 6) * 6);
+    const pu = cut ? smooth(seg(t, T_GATE1 - 0.05, T_JET1 - 0.25)) : 1; const ci = pipeFlow.geometry.index.count; pipeFlow.visible = pu > 0.003; pipeFlow.geometry.setDrawRange(0, Math.ceil(ci * pu / 6) * 6);
     const cu = cut ? seg(t, T_JET1 - 0.15, T_JET1 + 0.45) : 1; caseFlow.visible = cu > 0.003; caseFlow.geometry.setDrawRange(0, Math.ceil(caseFlow.geometry.index.count * cu / 6) * 6);
     const du = cut ? seg(t, T_JET1 + 0.3, T_JET1 + 1.1) : 1; draftFlow.visible = du > 0.003; draftFlow.geometry.setDrawRange(0, Math.ceil(draftFlow.geometry.index.count * du / 6) * 6);
     if (!cut) pipeFlow.visible = caseFlow.visible = draftFlow.visible = false;
