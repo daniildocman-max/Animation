@@ -227,9 +227,17 @@ export function makeArrow() { const g = new THREE.Group(); const W = sm(0xb88a50
   const tip = mk(new THREE.ConeGeometry(0.022, 0.08, 4), I, g, 0, 0, -0.035); tip.rotation.x = Math.PI / 2;
   for (let i = 0; i < 3; i++) { const f = mk(new THREE.PlaneGeometry(0.045, 0.12), F, g, 0, 0, -0.7); f.rotation.set(0, Math.PI / 2, 0); const p = new THREE.Group(); p.rotation.z = i * Math.PI * 2 / 3; p.position.z = -0.7; g.add(p); f.position.set(0, 0.024, 0); p.add(f); }
   return shadowAll(g); }
-export function makeBow() { const g = new THREE.Group(); const W = sm(0x6a3a1a, { roughness: 0.7 });
-  const t = mk(new THREE.TorusGeometry(0.42, 0.016, 6, 24, Math.PI * 0.8), W, g); t.rotation.z = Math.PI / 2 - Math.PI * 0.4;
-  const str = mk(new THREE.CylinderGeometry(0.003, 0.003, 0.8, 4), sm(0xeeeeee), g, 0, 0, 0); g.userData.string = str; g.userData.R = 0.42;
+export function makeBow() { // local frame: grip at origin, +z = shooting direction, limbs bend back toward -z; setDraw(d) pulls the string to z = -(BRACE + d)
+  const g = new THREE.Group(); const W = sm(0x6a3a1a, { roughness: 0.7 }); const R = 0.62, HA = 0.72; const BRACE = R * (1 - Math.cos(HA));
+  const pts = []; for (let i = 0; i <= 24; i++) { const a = -HA + (2 * HA * i) / 24; pts.push(V3(0, R * Math.sin(a), R * Math.cos(a) - R)); }
+  const limb = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.014, 8), W); g.add(limb);
+  mk(new THREE.CylinderGeometry(0.022, 0.022, 0.12, 10), sm(0x3a2414, { roughness: 0.9 }), g, 0, 0, 0);
+  const tipY = R * Math.sin(HA), tipZ = -BRACE; const SM = sm(0xeeeeee);
+  const strs = [1, -1].map(() => { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 1, 4), SM); g.add(c); return c; });
+  const seg = (m, a, b) => { m.position.copy(a).add(b).multiplyScalar(0.5); m.scale.set(1, a.distanceTo(b), 1); m.quaternion.setFromUnitVectors(V3(0, 1, 0), b.clone().sub(a).normalize()); };
+  g.userData.BRACE = BRACE;
+  g.userData.setDraw = (d) => { const n = V3(0, 0, tipZ - Math.max(0, d)); seg(strs[0], V3(0, tipY, tipZ), n); seg(strs[1], V3(0, -tipY, tipZ), n); return n; };
+  g.userData.setDraw(0);
   return shadowAll(g); }
 export function makeHammer() { const g = new THREE.Group(); mk(new THREE.CylinderGeometry(0.018, 0.02, 0.36, 10), sm(0x7a4e2a, { roughness: 0.85 }), g, 0, 0.08, 0); mk(RB(0.16, 0.07, 0.07, 0.015), metal(0x4a4e56, 0.35), g, 0, 0.27, 0); return shadowAll(g); }
 export function makeAnvil() { const g = new THREE.Group(); const I = metal(0x3a3d44, 0.45), W = sm(0x6a4424, { roughness: 0.9 });

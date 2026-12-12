@@ -185,12 +185,12 @@ export async function init(renderer, W, Hh, Q) {
   // weapons & props
   const sword = makeSword(); knight.hands[0].add(sword); sword.rotation.set(Math.PI, 0, 0); sword.position.set(0, -0.05, 0.0);
   const mace = makeMace(); brute.hands[0].add(mace); mace.rotation.set(Math.PI, 0, 0); mace.position.set(0, -0.02, 0); mace.scale.setScalar(1.15);
-  const bow = makeBow(); archer.hands[1].add(bow); bow.rotation.set(0, 0, 0); bow.position.set(0, -0.06, 0.0);
+  const bow = makeBow(); scene.add(bow);
   const hammer = makeHammer(); hero.hands[0].add(hammer); hammer.rotation.set(Math.PI, 0, 0); hammer.position.set(0, -0.0, 0); hammer.scale.setScalar(1.35);
   const allySwords = allies.map((a) => { const s = makeSword(); a.hands[0].add(s); s.rotation.set(Math.PI, 0, 0); s.position.set(0, -0.05, 0); return s; });
   const runnerSwords = runners.map((a) => { const s = makeSword(); a.hands[0].add(s); s.rotation.set(Math.PI / 2, 0, 0); s.position.set(0, -0.05, 0.02); return s; });
   const arrows = [0, 1, 2, 3].map(() => { const a = makeArrow(); scene.add(a); return a; }); // 0: hook, 1: pierce, 2: bounce, 3: helmet
-  const nockArrow = makeArrow(); archer.hands[0].add(nockArrow);
+  const nockArrow = makeArrow(); bow.add(nockArrow);
   const volley = new THREE.InstancedMesh((() => { const g = new THREE.CylinderGeometry(0.012, 0.012, 0.8, 5); g.rotateX(Math.PI / 2); return g; })(), sm(0x3a2a1a), 60); volley.frustumCulled = false; scene.add(volley);
   for (const p of people) p.group.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   // apply the plasticine material to people (skip faces, metals, transparent, emissive, basic)
@@ -211,7 +211,8 @@ export async function init(renderer, W, Hh, Q) {
   const composer = new EffectComposer(renderer, rt); composer.setPixelRatio(1); composer.setSize(W, Hh);
   composer.addPass(new RenderPass(scene, cam));
   if (!QS.get('noao')) { const ao = new GTAOPass(scene, cam, W, Hh); ao.updateGtaoMaterial({ radius: 0.25, distanceExponent: 1.5, thickness: 1.0, scale: 1.0, samples: 8 }); ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 8 }); ao.blendIntensity = 0.6; composer.addPass(ao);
-    const aoRender = ao.render.bind(ao); const hid = []; ao.render = (...args) => { scene.traverse((o) => { if (!o.visible || o === scene) return; const m = o.material; if (o.isSprite || o.isPoints || (m && !Array.isArray(m) && (m.transparent || m.depthWrite === false))) { o.visible = false; hid.push(o); } }); aoRender(...args); for (const o of hid) o.visible = true; hid.length = 0; }; }
+    const aoRender = ao.render.bind(ao); const hid = []; ao.render = (...args) => { scene.traverse((o) => { if (!o.visible || o === scene) return; const m = o.material; if (o.isSprite || o.isPoints || (m && !Array.isArray(m) && (m.transparent || m.depthWrite === false))) { o.visible = false; hid.push(o); } }); const bg = scene.background; scene.background = null; aoRender(...args); scene.background = bg; for (const o of hid) o.visible = true; hid.length = 0; }; }
+  // (the sky texture is drawn by three as a 2x2 plane; under GTAO's override material it became a dark quad at the origin)
   const bloom = new UnrealBloomPass(new THREE.Vector2(W, Hh), 0.25, 0.5, 0.92); composer.addPass(bloom);
   const blur = new ShaderPass(BlurShader); composer.addPass(blur); composer.addPass(new OutputPass());
   const grade = new ShaderPass(GradeShader); grade.uniforms.res.value.set(W, Hh); composer.addPass(grade);
@@ -347,9 +348,13 @@ export async function init(renderer, W, Hh, Q) {
     // ---- runners in the hook (charging in the background) ----
     runners.forEach((r, i) => { r.group.visible = t < 5.2; if (!r.group.visible) return; const sp = 2.2 + i * 0.3; const x0 = [-3.5, 2.5, 5.5][i], z0 = [-16, -18, -14][i]; place(r, x0 + Math.sin(t + i) * 0.3, 0, z0 + t * sp, 0.15 * (i - 1)); r.pose({ ...walkPose(t * 13 + i, 0.75, 1), armR: [1.6, 0.2, 0], elbowR: 0.4 }); face(r, { eyes: 'open', mouth: 'scream', brow: 'angry' }, t, i); });
     // ---- archer ----
-    archer.group.visible = (t > 10.0 && t < 12.1) || (t > 16.0 && t < 17.1); place(archer, ARCHER.x, 0, ARCHER.z, Math.PI - 0.18);
+    archer.group.visible = ((t > 10.0 && t < 12.1) || (t > 16.0 && t < 17.1)) && !(t > T.SHOT + 0.01 && t < T.PIERCE); /* hidden while the camera chases the arrow (it starts inside him) */ place(archer, ARCHER.x, 0, ARCHER.z, Math.PI - 0.18);
     { const draw = t < T.SHOT ? smooth(seg(t, 10.45, 10.95)) : 1 - smooth(seg(t, T.SHOT, T.SHOT + 0.08)); archer.pose({ armL: [1.5, 0.05, 0], elbowL: 0.05, armR: [1.45, -0.25, 0], elbowR: lerp(0.6, 2.4, draw), spine: [0, 0.2, 0], head: [0, -0.15, 0] }); face(archer, { eyes: t < T.SHOT ? 'half' : 'open', mouth: t < T.SHOT ? 'flat' : 'smile', brow: 'angry' }, t);
-      bow.rotation.set(0, Math.PI / 2, 0); nockArrow.visible = t < T.SHOT && t > 10.4; nockArrow.position.set(0, -0.06, 0.06); nockArrow.rotation.set(0, 0, 0); }
+      // bow in the left (front) hand, belly toward the target, string pulled to the right (draw) hand; arrow on the string, tip forward
+      bow.visible = archer.group.visible; archer.group.updateMatrixWorld(true); const pb = archer.hands[1].localToWorld(V3(0, -0.04, 0)), pd = archer.hands[0].localToWorld(V3(0, -0.04, 0));
+      const fw = V3(0, 0, 1).applyQuaternion(archer.group.quaternion); fw.y = 0; fw.normalize(); bow.position.copy(pb); bow.up.set(0, 1, 0); bow.lookAt(pb.clone().add(fw));
+      const pull = Math.max(0, pb.clone().sub(pd).dot(fw) - bow.userData.BRACE); const nk = bow.userData.setDraw(t < T.SHOT ? pull : 0);
+      nockArrow.visible = t < T.SHOT && t > 10.4; nockArrow.position.set(0.012, 0.01, nk.z + 0.76); nockArrow.rotation.set(0, 0, 0); }
     // ---- brute with a mace ----
     brute.group.visible = (t > T.MACE - 0.2 && t < T.FORGE + 0.3) || (t > 24.9 && t < 26.4); if (brute.group.visible) { const BX = 1.28, BZ = 0.36; const ry = -Math.PI / 2;
       const maceTip = V3(0, -0.02 - 0.62 * 1.15, 0);
