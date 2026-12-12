@@ -209,7 +209,7 @@ export async function init(renderer, W, Hh, Q) {
   const oilCol = new THREE.Mesh(new THREE.BoxGeometry(0.29, 1, 0.58), oilM); oilCol.geometry.translate(0, 0.5, -0.29); scene.add(oilCol);
   // slot fills (soil) — visible until the pipe/hose is there
   const unitSoil = (y0) => { const m = new THREE.Mesh(boxGeo(0, 1, 0, 1, 0, 1, 0.6, (x, y) => depthCol(0, y0 + y * 0.3)), soilM); m.geometry.translate(-0.5, -0.5, -0.5); m.castShadow = true; m.receiveShadow = true; scene.add(m); return m; };
-  const fills = {}; for (const k of ['PV', 'PH', 'VENT', 'EXH', 'EXV', 'HOSE', 'HOSV']) fills[k] = unitSoil(H[k].y[0]);
+  const fills = {}; for (const k of ['PV', 'PH', 'VENT', 'EXH', 'EXV', 'HOSE', 'HOSV']) fills[k] = unitSoil(H[k].y[0]); fills.HOSE2 = unitSoil(H.HOSE.y[0]);
 
   // yard: house, fences, trees, bushes
   const house = makeHouse(4.6, 4.0, '#f2e2c2', '#8a3a2a', 3); house.position.set(6.0, 0, -4.4); G.add(house);
@@ -483,9 +483,10 @@ export async function init(renderer, W, Hh, Q) {
       // ---- slot fills / pipes ----
       const showPV = ts > 0.36, showPipeV = ts > T_PUMP - 0.15, showPH = ts > T_BUILD + 0.85, showVent = ts > 13.6, showExh = ts > 18.75, showHose = ts > T_HOSE;
       const SB = (m, h, on) => { m.visible = !on; if (!on) setBox(m, h.x[0], h.x[1], h.y[0], h.y[1], -h.zd, 0); };
-      SB(fills.PV, H.PV, showPV); SB(fills.PH, H.PH, showPH); SB(fills.VENT, H.VENT, showVent);
-      { const k = smooth(seg(ts, 18.75, 19.3)); const h = H.EXH; if (k >= 1) fills.EXH.visible = false; else setBox(fills.EXH, h.x[0], lerp(h.x[1], h.x[0], k), h.y[0], h.y[1], -h.zd, 0); SB(fills.EXV, H.EXV, ts > 19.25); }
-      { const hx = hoseAt(hoseD(ts)).x; const h = H.HOSE; if (!showHose) setBox(fills.HOSE, h.x[0], h.x[1], h.y[0], h.y[1], -h.zd, 0); else if (hx <= h.x[0] + 0.01) fills.HOSE.visible = false; else setBox(fills.HOSE, h.x[0], Math.min(hx, h.x[1]), h.y[0], h.y[1], -h.zd, 0); SB(fills.HOSV, H.HOSV, hoseD(ts) > hoseLens[4] - 0.05); }
+      SB(fills.PV, H.PV, showPV); SB(fills.PH, { ...H.PH, x: [H.PV.x[1], H.PH.x[1]] }, showPH); // starts right of the vertical slot (no overlap -> no z-fighting) SB(fills.VENT, H.VENT, showVent);
+      { const k = smooth(seg(ts, 18.75, 19.3)); const h = H.EXH; if (k >= 1) fills.EXH.visible = false; else setBox(fills.EXH, h.x[0], lerp(h.x[1], h.x[0], k), h.y[0], h.y[1], -h.zd, 0); SB(fills.EXV, { ...H.EXV, y: [H.EXH.y[1], H.EXV.y[1]] }, ts > 19.25); }
+      { const hx = showHose ? hoseAt(hoseD(ts)).x : 1e9; const h = H.HOSE; // two pieces either side of the vertical slot
+        setBox(fills.HOSE, H.PV.x[1], Math.min(hx, h.x[1]), h.y[0], h.y[1], -h.zd, 0); setBox(fills.HOSE2, h.x[0], Math.min(hx, H.PV.x[0]), h.y[0], h.y[1], -h.zd, 0); SB(fills.HOSV, { ...H.HOSV, y: [H.HOSE.y[1], H.HOSV.y[1]] }, hoseD(ts) > hoseLens[4] - 0.05); }
       oilCol.visible = showPV && !showPipeV; oilCol.position.set(0, -5.25, 0); oilCol.scale.set(1, lerp(0.01, 5.25, smooth(seg(ts, 0.3, 0.42))) * (ts < 3.75 ? 1 : 1), 1);
       pipeV.visible = showPipeV; pipeH.visible = showPH; vent.visible = showVent; ventTop.visible = showVent && ts < 18.75; exh.visible = ts > 18.75;
       if (ts > 18.75 && ts < 19.3) { const k = smooth(seg(ts, 18.75, 19.3)); exh.userData.tube.geometry.setDrawRange(0, Math.floor(k * 40) * 10 * 6); } else exh.userData.tube.geometry.setDrawRange(0, Infinity);
