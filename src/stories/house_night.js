@@ -43,8 +43,7 @@ export async function init(renderer, W, H) {
   const rim = addRimLight(scene, sun, { intensity: 0.45, color: 0xe4ecff });
 
   // ---------- небо сумерек и ночи: сфера поверх HDRI, прозрачность растёт с nightK ----------
-  const starT = canvasTex(2048, 1024, (g, w, h) => { const r = rng(17); g.clearRect(0, 0, w, h); for (let i = 0; i < 2600; i++) { const y = Math.pow(r(), 1.6) * h * 0.5; const a = 0.25 + r() * 0.75; const s = r() < 0.06 ? 2.2 : 1.1; g.fillStyle = `rgba(255,${235 + r() * 20},${215 + r() * 40},${a})`; g.beginPath(); g.arc(r() * w, y, s, 0, 7); g.fill(); } }, [1, 1], false);
-  const SKY = { n: { value: 0 }, stars: { value: starT } };
+  const SKY = { n: { value: 0 } };
   const sky = new THREE.Mesh(new THREE.SphereGeometry(2500, 48, 24), new THREE.ShaderMaterial({ uniforms: SKY, side: THREE.BackSide, transparent: true, depthWrite: false, fog: false,
     vertexShader: 'varying vec3 vD; varying vec2 vUv; void main(){ vD = normalize(position); vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
     fragmentShader: `uniform float n; uniform sampler2D stars; varying vec3 vD; varying vec2 vUv;
@@ -52,7 +51,9 @@ export async function init(renderer, W, H) {
         vec3 dusk = mix(vec3(1.0, 0.55, 0.28), mix(vec3(0.55, 0.42, 0.62), vec3(0.16, 0.22, 0.42), smoothstep(0.08, 0.45, y)), smoothstep(0.0, 0.18, y));
         vec3 night = mix(vec3(0.07, 0.10, 0.18), vec3(0.012, 0.02, 0.05), smoothstep(0.0, 0.6, y));
         float k = smoothstep(0.45, 1.0, n); vec3 c = mix(dusk * (1.0 - 0.6 * k), night, k);
-        c += texture2D(stars, vUv).rgb * texture2D(stars, vUv).a * smoothstep(0.75, 1.0, n) * smoothstep(0.03, 0.2, y) * 0.9;
+        vec3 d = normalize(vD) * 900.0; vec3 cell = floor(d); vec3 h = fract(sin(vec3(dot(cell, vec3(127.1, 311.7, 74.7)), dot(cell, vec3(269.5, 183.3, 246.1)), dot(cell, vec3(113.5, 271.9, 124.6)))) * 43758.5453);
+        float st = step(0.993, h.x) * (1.0 - smoothstep(0.1, 0.36, length(d - cell - 0.2 - 0.6 * h))) * (0.35 + 0.65 * h.y * h.y);
+        c += vec3(1.0, 0.95 + 0.05 * h.z, 0.88 + 0.12 * h.z) * st * smoothstep(0.75, 1.0, n) * smoothstep(0.05, 0.25, y) * 1.1;
         gl_FragColor = vec4(c, smoothstep(0.0, 0.55, n)); }` }));
   sky.renderOrder = -1; scene.add(sky);
 
@@ -67,7 +68,10 @@ export async function init(renderer, W, H) {
       const gr = g.createLinearGradient(0, h, 0, ty); gr.addColorStop(0, `hsl(${hue},${sat}%,${lit * 0.55}%)`); gr.addColorStop(0.6, `hsl(${hue},${sat}%,${lit + 8}%)`); gr.addColorStop(1, `hsl(${hue - 6},${sat - 8}%,${lit + 22}%)`);
       g.fillStyle = gr; g.beginPath(); g.moveTo(x - bw, h); g.quadraticCurveTo(cx - bw * 0.5, cy, tx, ty); g.quadraticCurveTo(cx + bw * 0.5, cy, x + bw, h); g.closePath(); g.fill(); } });
   // трава пучками — только у дома густо у дома и плавно реже/мельче к краю (до 19 м): издалека пучки выглядят «комками»
-  const tufts = (() => { const N = 22000; const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.55, 0.34).translate(0, 0.16, 0), new THREE.MeshStandardMaterial({ map: tuftT, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.85 }), N);
+  const tufts = (() => { const N = 22000; const tg = new THREE.PlaneGeometry(0.55, 0.34).translate(0, 0.16, 0); { const nn = tg.attributes.normal; for (let i = 0; i < nn.count; i++) nn.setXYZ(i, 0, 0.96, 0.28); }
+    const tm = new THREE.MeshStandardMaterial({ map: tuftT, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 1 });   // нормали вверх и одинаковые с обеих сторон: трава освещается мягко, без бликов от фар и фонаря
+    tm.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); };
+    const im = new THREE.InstancedMesh(tg, tm, N);
     const r = rng(11); const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = V(0, 0, 0), col = new THREE.Color();
     for (let i = 0; i < N; i++) { let x, z; do { const a = r() * Math.PI * 2, d = 7 * Math.sqrt(-2 * Math.log(1 - r() * 0.9995)); x = Math.cos(a) * d; z = Math.sin(a) * d + 4; } while (Math.hypot(x, z - 4) > 19 || (Math.abs(x) < 5.2 && Math.abs(z) < 4.2) || (Math.abs(x) < 1.1 && z > 3.4 && z < 13.4) || (Math.abs(x - 4.3) < 1.5 && Math.abs(z - 7.2) < 3.2));
       q.setFromAxisAngle(UP, r() * Math.PI); const dd = Math.hypot(x, z - 4); const k = (0.55 + r() * 0.75) * (1 - 0.65 * smooth(seg(dd, 9, 19))); s.set(k, k * (0.8 + r() * 0.5), k); m.compose(V(x, 0, z), q, s); im.setMatrixAt(i, m); im.setColorAt(i, col.setHSL(0.22 + r() * 0.07, 0.25 + r() * 0.2, 0.5 + r() * 0.25)); }
@@ -177,7 +181,7 @@ export async function init(renderer, W, H) {
     // фонарь: короткое «разгорание» с лёгким подрагиванием, затем ровный свет
     const lk = smooth(seg(t, T_LAMP, T_LAMP + 0.5)) * (t < T_LAMP + 0.5 ? 0.75 + 0.25 * Math.abs(Math.sin(t * 37)) : 1);
     lampSpot.intensity = 24 * lk; lampFill.intensity = 1.2 * lk; lampGlow.material.emissiveIntensity = 3 * lk;
-    car.setLights(smooth(seg(t, T_LAMP + 0.5, T_LAMP + 0.8)));
+    { const hk = smooth(seg(t, T_LAMP + 0.5, T_LAMP + 0.8)); car.setLights(hk, hk, 0.35); }   // лучи слабее: перед машиной трава, а не асфальт
     // герой: спокойно стоит, ночью чуть поворачивает голову к окнам (через смешение Idle)
     man.anim('Idle', t);
     for (const tr of trees) tr.userData.crown.rotation.z = Math.sin(t * 1.3 + tr.position.x) * 0.012;

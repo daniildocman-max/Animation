@@ -1,7 +1,7 @@
 // Реалистичный легковой автомобиль (седан) для стиля 3 — собирается кодом, без внешних моделей.
 //   import { makeRealCar } from './car.js';
 //   const car = makeRealCar({ color: '#8a1c1c' }); car.position.set(x, 0, z); car.rotation.y = a; scene.add(car);
-//   car.setLights(k)            — фары и габариты 0..1 (ночью 1): светятся линзы + мягкие конусы SpotLight
+//   car.setLights(k, tail, beam) — фары и габариты 0..1 (ночью 1): светятся линзы + мягкие конусы SpotLight (beam — сила лучей, 1 = асфальт)
 //   car.setDoor('FL', k)        — открыть дверь 0..1 ('FL','FR','RL','RR'; L — левая, сторона водителя)
 //   car.roll(dist)              — повернуть колёса на пройденное расстояние (м), car.steer(a) — руль и передние колёса
 //   car.userData.seats.driver   — точка таза водителя в координатах машины (passenger, rearL, rearR) — туда сажать персонажа
@@ -310,7 +310,7 @@ export function makeRealCar({ color = '#8a1c1c', interior = '#2e2c2a', lights = 
     seats: { driver: V(0.2, 0.52, -0.37), passenger: V(0.2, 0.52, 0.37), rearL: V(-0.6, 0.52, -0.4), rearR: V(-0.6, 0.52, 0.4) },
     size: { length: 4.57, width: 2 * HW, height: ROOF + 0.06, wheelbase: 2 * WB },
   };
-  car.setLights = (k = 1, tail = k) => { headM.emissiveIntensity = 5 * k; projM.emissiveIntensity = 6 * k; tailM.emissiveIntensity = 3.5 * tail; for (const s of spots) s.intensity = 70 * k; if (tailGlow) tailGlow.intensity = 1.2 * tail; car.userData.dials.material.emissiveIntensity = 0.6 * k; };
+  car.setLights = (k = 1, tail = k, beam = 1) => { headM.emissiveIntensity = 5 * k; projM.emissiveIntensity = 6 * k; tailM.emissiveIntensity = 3.5 * tail; for (const s of spots) s.intensity = 70 * k * beam; if (tailGlow) tailGlow.intensity = 1.2 * tail; car.userData.dials.material.emissiveIntensity = 0.6 * k; };
   car.setDoor = (name, k) => { const d = doors[name]; d.rotation.y = d.userData.side * d.userData.max * k; };   // левые двери открываются в −z, правые в +z
   car.roll = (dist) => { for (const w of wheels) w.w.rotation.z = -dist / WR; };
   car.steer = (a) => { for (const w of wheels) if (w.front) w.steer.rotation.y = a; steering.rotation.x = -a * 6; };
