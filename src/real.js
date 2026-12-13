@@ -297,14 +297,32 @@ export function makeRealTree(h = 4.5, seed = 1) {
 
 // ---------------- house restyle ----------------
 let roofM = null;
+// Материалы дома (2k-текстуры Poly Haven, CC0):
+//   крыша — глиняная черепица в реальном масштабе (≈2,8 м на текстуру; у ExtrudeGeometry UV в метрах), ряды — вниз по скату;
+//   фронтоны — штукатурка (не черепица); стены — штукатурка с лёгким загрязнением к низу; цоколь — камень; труба — кирпич.
+function grime(m) {   // стена темнее у земли (брызги, сырость) и чуть темнее под самым карнизом
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = 'varying float vGy;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vGy = (modelMatrix * vec4(transformed, 1.0)).y;');
+    sh.fragmentShader = 'varying float vGy;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= mix(0.74, 1.0, smoothstep(0.15, 1.3, vGy));');
+  };
+  m.customProgramCacheKey = () => 'plasterGrime'; return m;
+}
+let gableC = new Map();
 export function realHouse(house, wallCol) {
-  roofM = roofM || pbr('clay_roof_tiles_02', [3, 2], { normalScale: 1.2 });
+  if (!roofM) { roofM = pbr('clay_roof_tiles_02', [1 / 2.8, 1 / 2.8], { normalScale: 1.8, res: '2k', roughness: 0.95 });
+    for (const k of ['map', 'normalMap', 'roughnessMap']) { roofM[k].rotation = Math.PI / 2; } }
+  const wc = new THREE.Color(wallCol).lerp(new THREE.Color(0xffffff), 0.25);
+  if (!gableC.has(wallCol)) gableC.set(wallCol, grime(pbr('painted_plaster_wall', [1 / 2.5, 1 / 2.5], { color: wc, normalScale: 1.4, res: '2k' })));
+  const gable = gableC.get(wallCol);
   const glass = new THREE.MeshPhysicalMaterial({ color: 0x223038, roughness: 0.05, metalness: 0.0, ior: 1.5, reflectivity: 0.6, envMapIntensity: 1.4 });
   house.traverse((m) => {
     if (!m.isMesh) return; const mat = m.material;
-    if (m.geometry.type === 'ExtrudeGeometry') { m.material = roofM; return; }
-    if (mat.map && m.geometry.parameters) { const P = m.geometry.parameters; const pm = pbr('painted_plaster_wall', [Math.max(1, P.width / 2.5), Math.max(1, P.height / 2.5)], { color: new THREE.Color(wallCol).lerp(new THREE.Color(0xffffff), 0.25) }); m.material = pm; return; }
+    if (m.geometry.type === 'ExtrudeGeometry') { m.material = [gable, roofM]; return; }   // группы ExtrudeGeometry: 0 — торцы (фронтоны), 1 — скаты
+    const P = m.geometry.parameters;
+    if (mat.map && P) { m.material = grime(pbr('painted_plaster_wall', [Math.max(1, P.width / 2.5), Math.max(1, P.height / 2.5)], { color: wc, normalScale: 1.4, res: '2k' })); return; }
     if (mat.emissive && mat.color.getHex() === 0x8ab8e8) { m.material = glass; return; }
+    if (P && mat.color && mat.color.getHex() === 0x8a8478) { m.material = pbr('castle_wall_slates', [Math.max(1, P.width / 1.4), Math.max(0.25, P.height / 1.4)], { color: 0xd8d0c4, normalScale: 1.5, res: '2k' }); return; }   // цоколь
+    if (P && mat.color && mat.color.getHex() === 0x8a4a3a) { m.material = pbr('red_brick_03', [P.width / 1.0, P.height / 1.0], { normalScale: 1.3 }); return; }   // труба
     if (mat.isMeshStandardMaterial) { mat.roughness = Math.max(mat.roughness, 0.6); }
   });
   return house;

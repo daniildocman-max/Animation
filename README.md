@@ -616,7 +616,8 @@ doctor, soldier, zombie` или любое имя модели. В `render(t)`: 
 - `makeRealTree(h, seed)` — дерево: ствол/ветви с корой + ~950 мелких карточек листвы; `userData {crown, roots, h}` как у `makeTree`.
   Листва освещается как цельная крона (нормали «от центра кроны», внутренние листья темнее, мягкие края — alpha-to-coverage):
   спокойная, без ряби и мерцания (сравнение — `docs/style3_quality/leaves_*.jpg`). Не возвращать веточки в текстуру листа.
-- `realHouse(house, wallColor)` — дом из `makeHouse` → штукатурка, черепица, стекло.
+- `realHouse(house, wallColor)` — дом из `makeHouse` → 2k-штукатурка с лёгким загрязнением к низу, глиняная черепица в реальном
+  масштабе (ряды вниз по скату), оштукатуренные фронтоны, каменный цоколь, кирпичная труба, стекло (сравнение — `docs/style3_quality/house_tex_*.jpg`).
 - `RealGrade` — цветокоррекция (те же uniforms, что у `GradeShader`: `tint, sat, contrast, flash, vhs, fade`) + `sharpen`, `clarity`, `vibrance` (чёткость и сочность, включены по умолчанию).
 - Глубина резкости: `BokehPass` (`aperture 0.00035, maxblur 0.005`), фокус каждый кадр — расстояние от камеры до головы героя.
   Отключение для отладки — `nodof=1`.
