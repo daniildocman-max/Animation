@@ -27,7 +27,8 @@ export const T = {
 const HS = 0.82; // soldier scale
 const HB = V3(1.0, 0, -1.3);     // hero spot (inside the corner)
 const AP = V3(0.38, 0, -0.78);   // hero aiming spot (rifle along the wall, bent tip around the corner)
-const CA = V3(1.95, 0, -2.15), C1 = V3(0.32, 0, -0.5), C2 = V3(0.2, 0, 0.12); // comrade A: rest, at the corner, peeking out
+const CA = V3(1.95, 0, -2.15), C1 = V3(0.56, 0, -0.5), C2 = V3(0.4, 0, 0.32); // comrade A: rest, at the corner, peeking out (past the wall end)
+const CS = V3(0.56, 0, -1.85);   // comrade A in the flashback: starts in the free gap between the wall and the hero // comrade A: rest, at the corner, peeking out
 const CB = V3(2.85, 0, -1.65);   // comrade B (hose)
 const SG = V3(2.05, 0, -0.95);   // sergeant
 const TAP = V3(3.3, 0.85, -4.98);
@@ -69,9 +70,9 @@ const CK = [
   // sergeant tells (flashback): wide, then the peeking comrade from the street side
   [11.85, [3.0, 1.9, 2.3], [1.2, 1.15, -1.3], 46, 'whip'],
   [13.55, [2.8, 1.85, 2.0], [0.9, 1.15, -1.1], 46],
-  [13.9, [-1.35, 1.55, 2.15], [0.15, 1.35, -0.2], 42, 'whip'],
-  [15.6, [-1.2, 1.52, 1.9], [0.18, 1.38, -0.12], 40],
-  [16.3, [-1.15, 1.5, 1.85], [0.28, 1.15, -0.25], 40],
+  [13.9, [-1.95, 1.62, 2.75], [0.35, 1.35, 0.1], 40, 'whip'],
+  [15.6, [-1.8, 1.58, 2.55], [0.38, 1.38, 0.16], 38],
+  [16.3, [-0.55, 1.6, 2.6], [0.6, 1.0, -0.4], 42],
   // the machine-gunner
   [16.65, [-8.3, 2.05, 0.75], [-10.55, 1.95, -1.5], 42, 'whip'],
   [17.45, [-7.95, 2.15, 0.95], [-10.6, 1.95, -1.5], 44],
@@ -281,6 +282,7 @@ export async function init(renderer, W, Hh, Q) {
       rp = P_AIM.clone().lerp(P_HOLD(1.25), a).lerp(V3(-0.6, 1.58, 0.45), up); rq = Q_AIM.clone().slerp(Q_HOLD, a); f = { eyes: 'happy', mouth: 'grin' }; blinkOK = false;
       if (t > T.CONG) { const j = Math.abs(Math.sin((t - T.CONG) * 4.6)); y = j * 0.16 * (t < 43.8 ? 1 : 0); p = { legR: [0.25 * j, 0.1], legL: [0.25 * j, 0.1], kneeR: 0.4 * j, kneeL: 0.4 * j }; } }
     if (!p.spine) p.spine = [0, 0, 0]; p.spine = [p.spine[0] + br * 0.3, p.spine[1], p.spine[2]];
+    if (t > T.TELL && t < 17.55) { x = 1.4; z = -2.05; } /* flashback: hero stands back so comrade A can pass to the corner */
     H.group.position.set(x, y, z); H.group.rotation.set(0, ry, 0); H.pose(p);
     rifle.position.copy(rp); rifle.quaternion.copy(rq); rifle.userData.setBend(t < T.PUZZ ? Math.min(1, bendAt(t)) : 1, xrayOn(t));
     H.group.updateMatrixWorld(true);
@@ -296,10 +298,10 @@ export async function init(renderer, W, Hh, Q) {
 
   function comAUpdate(t) {
     const c = comA; let x = CA.x, z = CA.z, ry = -0.35, y = 0, p = { armR: [0.15, 0.1, 0], armL: [0.15, 0.1, 0] }, f = { eyes: 'open', mouth: 'flat' }; c.group.visible = true;
-    if (t < T.WALK1) { p.head = [0, 0, 0];
+    if (t < T.WALK1) { p.head = [0, 0, 0]; if (t > T.TELL) { x = CS.x; z = CS.z; ry = angTo(CS, C1); }
       if (t > T.PUZZ + 0.1 && t < T.SGT + 0.2) { p = { armR: [0.4, 0.2, 0], elbowR: 1.9, armL: [0.15, 0.1, 0], head: [0, -0.3, 0.2] }; f = { eyes: 'open', mouth: 'o', brow: 'worried' }; }
       if (t > T.YELL && t < T.WAIT) { p = { armR: [0.3, 0.5, 0], elbowR: 1.2, armL: [0.3, 0.5, 0], elbowL: 1.2, head: [0, -0.4, 0] }; f = { eyes: 'wide', mouth: 'o', brow: 'up' }; } }
-    else if (t < T.PEEK) { const u = smooth(seg(t, T.WALK1, T.PEEK - 0.1)); x = lerp(CA.x, C1.x, u); z = lerp(CA.z, C1.z, u); ry = t < T.PEEK - 0.15 ? angTo(CA, C1) : -0.9; p = walkPose(t * 9.5, 0.42); f = { eyes: 'open', mouth: 'flat', brow: 'worried' }; }
+    else if (t < T.PEEK) { const u = smooth(seg(t, T.WALK1, T.PEEK - 0.1)); x = lerp(CS.x, C1.x, u); z = lerp(CS.z, C1.z, u); ry = t < T.PEEK - 0.15 ? angTo(CS, C1) : -0.9; p = walkPose(t * 9.5, 0.42); f = { eyes: 'open', mouth: 'flat', brow: 'worried' }; }
     else if (t < T.HIT1) { const u = smooth(seg(t, T.PEEK, T.PEEK + 0.45)); x = lerp(C1.x, C2.x, u); z = lerp(C1.z, C2.z, u); ry = -0.9;
       p = { spine: [0.05, 0, 0.32 * u], head: [0.05, -0.45 * u + 0.1 * Math.sin(t * 2) * u, -0.1 * u], armR: [0.2, 0.1, 0], armL: [0.4, 0.4, 0], elbowL: 0.8, legR: [0.05, 0.25 * u], kneeR: 0.1 }; f = { eyes: 'half', mouth: 'flat', brow: 'angry' }; }
     else if (t < 21.0) { const u = easeOut(seg(t, T.HIT1, T.HIT1 + 0.3)); const sit = smooth(seg(t, T.HIT1 + 0.35, T.HIT1 + 0.7)); x = lerp(C2.x, C1.x + 0.15, u); z = lerp(C2.z, C1.z - 0.05, u); ry = lerp(-0.9, -0.2, u);
