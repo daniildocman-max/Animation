@@ -8,7 +8,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, lerp, seg, smooth, smoother, easeIn, easeOut, easeOutBack, wobble, hash, rng, canvasTex } from '../lib.js';
 import { Char3D, walkPose } from '../char3d.js';
-import { BlockyChar, addSemiComic, block, makeBlockyTree, makeBlockyBush, cubifyFoliage, cubifyWorld } from '../blocky.js';
+import { BlockyChar, addSemiComic, sharpenTextures, block, makeBlockyTree, makeBlockyBush, cubifyFoliage, cubifyWorld } from '../blocky.js';
 import * as TX from '../tex.js';
 import { AzsHUD } from './azs_hud.js';
 import { makeHouse, makeFence, makeTree } from './bus_models.js';
@@ -362,6 +362,7 @@ export async function init(renderer, W, Hh, Q) {
   const blur = new ShaderPass(BlurShader); composer.addPass(blur); composer.addPass(new OutputPass());
   const grade = new ShaderPass(GradeShader); grade.uniforms.res.value.set(W, Hh); composer.addPass(grade);
   if (BLOCKY && !QS.get('nosemi')) addSemiComic(composer, W, Hh);
+  if (BLOCKY) { sharpenTextures(scene, renderer); grade.uniforms.grain.value = 0.008; } // стиль 4: чёткие текстуры, почти без зерна
   const hud = new AzsHUD(renderer, W, Hh, BLOCKY);
   const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), m4 = new THREE.Matrix4(), qq = new THREE.Quaternion();
 

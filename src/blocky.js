@@ -249,7 +249,7 @@ export function makeBlockyCap(color = 0xe8302a) {
 // шум земли, листва) сглаживается в ровные «нарисованные» мазки, края предметов остаются чёткими и слегка темнеют.
 // Ставить последним проходом композера (после grade): addSemiComic(composer, W, H). Параметры: smooth (радиус, px
 // при ширине 1080; 0 — выкл.), edge (сила тёмных краёв 0..1).
-export function addSemiComic(composer, W, H, { smooth = 8, edge = 0.4 } = {}) {
+export function addSemiComic(composer, W, H, { smooth = 4, edge = 0.12, sharpen = 0.45 } = {}) {
   const pass = new ShaderPass({
     uniforms: { tDiffuse: { value: null }, res: { value: new THREE.Vector2(W, H) }, rad: { value: Math.max(1, Math.round(smooth * W / 1080)) }, edge: { value: edge } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
@@ -266,16 +266,32 @@ export function addSemiComic(composer, W, H, { smooth = 8, edge = 0.4 } = {}) {
           m[0] += a; s2[0] += a * a; m[1] += b; s2[1] += b * b; m[2] += c; s2[2] += c * c; m[3] += e; s2[3] += e * e; }
         vec3 col = px(vec2(0.0)); float best = 1e9; vec3 outc = col;
         for (int k = 0; k < 4; k++) { vec3 mu = m[k] / n; vec3 v = abs(s2[k] / n - mu * mu); float sv = v.r + v.g + v.b; if (sv < best) { best = sv; outc = mu; } }
-        // лёгкое возвращение деталей, чтобы лица/надписи не «плыли»
-        outc = mix(outc, col, 0.18);
+        // чёткость: на контрастных местах (надписи, грани, глаза) сглаживание не применяется
+        float g0 = length(px(vec2(1.0, 0.0)) - px(vec2(-1.0, 0.0))) + length(px(vec2(0.0, 1.0)) - px(vec2(0.0, -1.0)));
+        outc = mix(outc, col, max(0.35, smoothstep(0.06, 0.3, g0)));
         // мягкие края по яркости (Собель, 1.5 px)
         float o = 1.5 * res.x / 1080.0; vec3 L = vec3(0.299, 0.587, 0.114);
         float tl = dot(px(vec2(-o, o)), L), t = dot(px(vec2(0, o)), L), tr = dot(px(vec2(o, o)), L), l = dot(px(vec2(-o, 0)), L), r = dot(px(vec2(o, 0)), L), bl = dot(px(vec2(-o, -o)), L), b = dot(px(vec2(0, -o)), L), br = dot(px(vec2(o, -o)), L);
         float gx = -tl - 2.0 * l - bl + tr + 2.0 * r + br, gy = -bl - 2.0 * b - br + tl + 2.0 * t + tr;
-        float ed = smoothstep(0.18, 0.6, length(vec2(gx, gy)));
+        float ed = smoothstep(0.35, 0.9, length(vec2(gx, gy)));
         outc *= 1.0 - ed * edge;
         gl_FragColor = vec4(outc, 1.0); }` });
-  composer.addPass(pass); return pass;
+  composer.addPass(pass);
+  // лёгкая резкость (unsharp mask 3×3) — надписи и мелкие детали не «мылятся»
+  if (sharpen > 0) composer.addPass(new ShaderPass({
+    uniforms: { tDiffuse: { value: null }, res: { value: new THREE.Vector2(W, H) }, amt: { value: sharpen } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+    fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 res; uniform float amt; varying vec2 vUv;
+      void main(){ vec2 o = 1.0 / res; vec3 c = texture2D(tDiffuse, vUv).rgb;
+        vec3 b = (texture2D(tDiffuse, vUv + vec2(o.x, 0.0)).rgb + texture2D(tDiffuse, vUv - vec2(o.x, 0.0)).rgb + texture2D(tDiffuse, vUv + vec2(0.0, o.y)).rgb + texture2D(tDiffuse, vUv - vec2(0.0, o.y)).rgb) * 0.25;
+        gl_FragColor = vec4(clamp(c + (c - b) * amt, 0.0, 1.0), 1.0); }` }));
+  return pass;
+}
+
+// Чёткие текстуры: анизотропная фильтрация + мип-карты для всех карт сцены (надписи на табличках под углом не размываются).
+export function sharpenTextures(root, renderer) {
+  const an = renderer.capabilities.getMaxAnisotropy(); const seen = new Set();
+  root.traverse((o) => { if (!o.material) return; for (const m of [].concat(o.material)) for (const k of ['map', 'emissiveMap', 'alphaMap']) { const t = m[k]; if (!t || seen.has(t)) continue; seen.add(t); t.anisotropy = an; if (t.isCanvasTexture || t.image) { t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; } t.needsUpdate = true; } });
 }
 
 
