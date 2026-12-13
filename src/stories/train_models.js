@@ -107,7 +107,9 @@ export function makeTrack(z0, z1, roadZ = [-3.6, 3.6]) {
   sl.count = k; sl.receiveShadow = true; sl.castShadow = true; g.add(sl);
   // rails (I-profile approximated: head + web + foot)
   const rM = metal(0x9aa0a6, 0.3), rD = metal(0x5a4a3e, 0.7);
-  for (const s of [-1, 1]) { const x = s * GAUGE / 2; box(g, 0.075, 0.05, len, rM, x, 0.62, zc); box(g, 0.025, 0.1, len, rD, x, 0.545, zc); box(g, 0.15, 0.03, len, rD, x, 0.475, zc); }
+  // short segments: kilometre-long triangles break depth interpolation in the software renderer (rails showed through the car)
+  const SEG = 20, ns = Math.ceil(len / SEG), sl_ = len / ns;
+  for (const s of [-1, 1]) { const x = s * GAUGE / 2; for (let i = 0; i < ns; i++) { const z = z0 + (i + 0.5) * sl_; box(g, 0.075, 0.05, sl_ + 0.002, rM, x, 0.62, z); box(g, 0.025, 0.1, sl_ + 0.002, rD, x, 0.545, z); box(g, 0.15, 0.03, sl_ + 0.002, rD, x, 0.475, z); } }
   shadowAll(g); g.traverse((o) => { if (o.isMesh && o !== sl) o.castShadow = false; });
   return g;
 }
