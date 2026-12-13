@@ -17,7 +17,7 @@ import { V3, sm, metal, box, cyl, shadowAll, GAUGE, LOCO_L, WAG_L, NWAG, TRAIN_L
 
 export const DURATION = 40.5;
 const QS = new URLSearchParams(location.search);
-const DBG = QS.get('cam')?.split(',').map(Number);
+const DBG = QS.get('cam')?.split(',').map(Number); if (QS.has('glass')) window.GLASSDBG = 4;
 const DBT = QS.has('st') ? +QS.get('st') : null; // debug: override story-state time
 
 // ---------- key times (voice) ----------

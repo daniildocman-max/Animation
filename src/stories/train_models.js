@@ -160,7 +160,7 @@ export function makeFamilyCar(col = 0xf2b21f, seed = 1) {
   const g = new THREE.Group(); const W = CAR.W, hw = W / 2;
   const paint = new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.32, clearcoat: 0.9, clearcoatRoughness: 0.15 });
   const dark = sm(0x1a1a1e, { roughness: 0.8 }), chrome = metal(0xd8dce0, 0.22), inner = sm(0x3a3634, { roughness: 0.9 }), seatM = sm(0x5a3a2e, { roughness: 0.85 });
-  const glass = new THREE.MeshStandardMaterial({ color: 0xbfe0f4, roughness: 0.04, metalness: 0.2, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide });
+  const glass = new THREE.MeshStandardMaterial({ color: 0xbfe0f4, roughness: 0.04, metalness: 0.2, transparent: true, opacity: 0.2 * (window.GLASSDBG || 1), depthWrite: false, side: THREE.DoubleSide });
   const mats = { paint, glass, dark, inner, seatM };
   // floor + sills
   box(g, 2.6, 0.12, W - 0.1, inner, -0.2, 0.36, 0);
@@ -182,8 +182,12 @@ export function makeFamilyCar(col = 0xf2b21f, seed = 1) {
   const pillar = (x0, y0, x1, y1, z) => { const a = V3(x0, y0, z), b = V3(x1, y1, z); const m = new THREE.Mesh(RB(0.1, a.distanceTo(b), 0.1, 0.03), paint); m.position.copy(a).add(b).multiplyScalar(0.5); m.rotation.z = Math.atan2(-(x1 - x0), y1 - y0); g.add(m); return m; };
   for (const s of [-1, 1]) { pillar(1.38, 1.0, 0.88, R, s * (hw - 0.06)); pillar(-0.15, 1.0, -0.15, R, s * (hw - 0.06)); pillar(-1.45, 1.0, -1.62, R - 0.02, s * (hw - 0.06)); }
   box(g, 2.62, 0.1, W - 0.04, paint, -0.36, R + 0.03, 0, 0.05);
-  const ws = new THREE.Mesh(new THREE.PlaneGeometry(Math.hypot(0.5, R - 1.0), W - 0.16), glass); ws.position.set(1.13, (1.0 + R) / 2, 0); ws.rotation.set(0, 0, Math.atan2(R - 1.0, 0.5)); ws.rotateY(Math.PI / 2); g.add(ws);
-  const rg = new THREE.Mesh(new THREE.PlaneGeometry(Math.hypot(0.17, R - 1.0), W - 0.16), glass); rg.position.set(-1.53, (1.0 + R) / 2, 0); rg.rotation.set(0, 0, -Math.atan2(R - 1.0, 0.17)); rg.rotateY(Math.PI / 2); g.add(rg);
+  // glass panes: quads whose corners sit on the pillar centre lines (no gaps, nothing sticking out)
+  const quad = (pts) => { const geo = new THREE.BufferGeometry(); const a = []; for (const i of [0, 1, 2, 0, 2, 3]) a.push(...pts[i]); geo.setAttribute('position', new THREE.Float32BufferAttribute(a, 3)); geo.computeVertexNormals(); return new THREE.Mesh(geo, glass); };
+  const gz = hw - 0.06, gy0 = 1.0, gy1 = R - 0.02;
+  const aX = (y) => 1.38 - 0.5 * (y - 1.0) / (R - 1.0), cX = (y) => -1.45 - 0.17 * (y - 1.0) / (R - 0.02 - 1.0);
+  const ws = quad([[aX(gy0), gy0, -gz], [aX(gy0), gy0, gz], [aX(gy1), gy1, gz], [aX(gy1), gy1, -gz]]); g.add(ws);
+  const rg = quad([[cX(gy0), gy0, -gz], [cX(gy0), gy0, gz], [cX(gy1), gy1, gz], [cX(gy1), gy1, -gz]]); g.add(rg);
   // seats
   const seats = [];
   for (const [x, z, kid] of [[CAR.front, -CAR.side, 0], [CAR.front, CAR.side, 0], [CAR.rear, -CAR.side, 1], [CAR.rear, CAR.side, 0]]) {
@@ -202,7 +206,10 @@ export function makeFamilyCar(col = 0xf2b21f, seed = 1) {
   const mkDoor = (x0, x1, s, name) => { const piv = new THREE.Group(); piv.position.set(x1, 0, s * hw); g.add(piv); const len = x1 - x0;
     box(piv, len, 0.66, 0.07, paint, -len / 2, 0.66, 0, 0.03);
     box(piv, 0.18, 0.035, 0.03, chrome, -len + 0.25, 0.86, s * 0.045, 0.01); // handle
-    const wg = new THREE.Mesh(new THREE.PlaneGeometry(len - 0.12, R - 1.06), glass); wg.position.set(-len / 2, (1.0 + R) / 2 - 0.02, 0); piv.add(wg);
+    const front = x1 > 0, y0 = 1.02, y1 = R - 0.02, z = -s * 0.06; // window frame: B-pillar centre + slanted A/C pillar
+    const pts = front ? [[-0.15 - x1, y0], [aX(y0) - x1, y0], [aX(y1) - x1, y1], [-0.15 - x1, y1]] : [[cX(y0) - x1, y0], [0, y0], [0, y1], [cX(y1) - x1, y1]];
+    const wg = quad(pts.map(([x, y]) => [x, y, z])); piv.add(wg);
+    if (front) box(piv, aX(1.0) - x1 + 0.02, 0.04, 0.06, dark, (aX(1.0) - x1) / 2, 1.0, 0); // seal up to the A-pillar foot
     box(piv, len, 0.04, 0.06, dark, -len / 2, 1.0, 0); // window seal
     box(piv, 0.06, 0.6, 0.06, inner, -len + 0.05, 0.68, -s * 0.03); // inside card
     piv.userData.s = s; doors[name] = piv; return piv; };
