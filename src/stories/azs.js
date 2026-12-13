@@ -8,7 +8,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, lerp, seg, smooth, smoother, easeIn, easeOut, easeOutBack, wobble, hash, rng, canvasTex } from '../lib.js';
 import { Char3D, walkPose } from '../char3d.js';
-import { BlockyChar, addSemiComic } from '../blocky.js';
+import { BlockyChar, addSemiComic, addOutline, block } from '../blocky.js';
 import * as TX from '../tex.js';
 import { AzsHUD } from './azs_hud.js';
 import { makeHouse, makeFence, makeTree } from './bus_models.js';
@@ -310,12 +310,12 @@ export async function init(renderer, W, Hh, Q) {
     const pan = new THREE.Group(); const pm = sm(0xf2ead0); const dome = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.33, 0.2, 24), pm); dome.position.y = 0.08; pan.add(dome); const top = new THREE.Mesh(new THREE.SphereGeometry(0.27, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2), pm); top.position.y = 0.18; top.scale.y = 0.35; pan.add(top);
     const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.5, 0.03, 28), pm); brim.position.y = -0.02; brim.rotation.x = 0.06; pan.add(brim); const band = new THREE.Mesh(new THREE.CylinderGeometry(0.335, 0.335, 0.05, 24), sm(0x3a6a3a)); band.position.y = 0.03; pan.add(band);
     pan.position.set(0, 0.52, -0.01); pan.rotation.x = -0.1; hero.head.add(pan);
-    if (BLOCKY) { dome.geometry = new THREE.BoxGeometry(0.54, 0.2, 0.5); top.geometry = new THREE.BoxGeometry(0.5, 0.06, 0.46); top.scale.y = 1; top.position.y = 0.2; brim.geometry = new THREE.BoxGeometry(0.86, 0.03, 0.8); band.geometry = new THREE.BoxGeometry(0.555, 0.05, 0.515); pan.position.y = 0.5; pan.rotation.x = -0.04; } }
+    if (BLOCKY) { dome.geometry = block(0.54, 0.2, 0.5, 0.04); top.geometry = block(0.5, 0.06, 0.46, 0.025); top.scale.y = 1; top.position.y = 0.2; brim.geometry = block(0.86, 0.03, 0.8, 0.014); band.geometry = block(0.555, 0.05, 0.515, 0.02); pan.position.y = 0.5; pan.rotation.x = -0.04; addOutline(pan); } }
   const official = new P3D({ smooth: true, coat: '#2e323c', pants: '#2e323c', coatLen: 0.22, hat: 'peaked', hatColor: '#24306a', buttons: '#d8b040', hair: '#3a2a1e', skin: '#e8b890', shoes: '#151515', cuff: '#2e323c' }); scene.add(official.group); official.group.scale.setScalar(0.84);
   { const tie = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.26, 0.02), sm(0xb02a2a)); tie.position.set(0, 0.48, 0.17); official.spine.add(tie); }
   const granny = new P3D({ smooth: true, coat: '#7a4a9a', skirt: '#4a3a6a', coatLen: 0, hat: 'bonnet', hatColor: '#e8c23a', hair: '#d8d8d8', skin: '#f2c8a8', cuff: '#7a4a9a', shoes: '#5a3a2a' }); scene.add(granny.group); granny.group.scale.setScalar(0.74);
   const grandpa = new P3D({ smooth: true, coat: '#6a7a5a', pants: '#4a4a4e', coatLen: 0, hat: 'flatcap', hatColor: '#5a5a5a', hair: '#cfcfcf', skin: '#e8b890', cuff: '#6a7a5a', shoes: '#3a2a1a' }); scene.add(grandpa.group); grandpa.group.scale.setScalar(0.78);
-  { const ms = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.16, 4, 8), sm(0xe8e8e8)); ms.rotation.z = Math.PI / 2; ms.position.set(0, 0.2, 0.3); if (BLOCKY) { ms.position.set(0, 0.17, 0.245); ms.scale.set(1.1, 1.3, 0.6); } grandpa.head.add(ms); }
+  { const ms = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.16, 4, 8), sm(0xe8e8e8)); ms.rotation.z = Math.PI / 2; ms.position.set(0, 0.2, 0.3); if (BLOCKY) { ms.position.set(0, 0.17, 0.245); ms.scale.set(1.1, 1.3, 0.6); addOutline(ms); } grandpa.head.add(ms); }
   // fuller clay hair (the stock spiky cap hides under the hats -> looked bald): shell over the skull + fringe + temples (+ bun / curls)
   const addHair = (ch, o = {}) => { const M = ch.hair.children[0].material; ch.hair.visible = false; const hg = new THREE.Group(); hg.position.set(0, 0.3, -0.012); ch.head.add(hg);
     const R = V3(0.33, 0.352, 0.322); const at = (pol, az, k = 1) => V3(Math.sin(pol) * Math.sin(az) * R.x * k, Math.cos(pol) * R.y * k, Math.sin(pol) * Math.cos(az) * R.z * k);
