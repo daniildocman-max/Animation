@@ -276,16 +276,21 @@ export function addSemiComic(composer, W, H, { smooth = 4, edge = 0.12, sharpen 
         float ed = smoothstep(0.35, 0.9, length(vec2(gx, gy)));
         outc *= 1.0 - ed * edge;
         gl_FragColor = vec4(outc, 1.0); }` });
-  composer.addPass(pass);
-  // лёгкая резкость (unsharp mask 3×3) — надписи и мелкие детали не «мылятся»
-  if (sharpen > 0) composer.addPass(new ShaderPass({
+  composer.addPass(pass); if (sharpen > 0) addCrisp(composer, W, H, { sharpen });
+  return pass;
+}
+
+// Чёткость стиля 4 (вместо «полу-комикса», который пользователь попросил убрать): резкость unsharp mask 3×3 последним
+// проходом композера, после grade. Надписи, глаза, швы и грани — резкие и выраженные.
+export function addCrisp(composer, W, H, { sharpen = 0.55 } = {}) {
+  const pass = new ShaderPass({
     uniforms: { tDiffuse: { value: null }, res: { value: new THREE.Vector2(W, H) }, amt: { value: sharpen } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
     fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 res; uniform float amt; varying vec2 vUv;
       void main(){ vec2 o = 1.0 / res; vec3 c = texture2D(tDiffuse, vUv).rgb;
         vec3 b = (texture2D(tDiffuse, vUv + vec2(o.x, 0.0)).rgb + texture2D(tDiffuse, vUv - vec2(o.x, 0.0)).rgb + texture2D(tDiffuse, vUv + vec2(0.0, o.y)).rgb + texture2D(tDiffuse, vUv - vec2(0.0, o.y)).rgb) * 0.25;
-        gl_FragColor = vec4(clamp(c + (c - b) * amt, 0.0, 1.0), 1.0); }` }));
-  return pass;
+        gl_FragColor = vec4(clamp(c + (c - b) * amt, 0.0, 1.0), 1.0); }` });
+  composer.addPass(pass); return pass;
 }
 
 // Чёткие текстуры: анизотропная фильтрация + мип-карты для всех карт сцены (надписи на табличках под углом не размываются).

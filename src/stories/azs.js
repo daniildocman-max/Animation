@@ -8,7 +8,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, lerp, seg, smooth, smoother, easeIn, easeOut, easeOutBack, wobble, hash, rng, canvasTex } from '../lib.js';
 import { Char3D, walkPose } from '../char3d.js';
-import { BlockyChar, addSemiComic, sharpenTextures, block, makeBlockyTree, makeBlockyBush, cubifyFoliage, cubifyWorld } from '../blocky.js';
+import { BlockyChar, addCrisp, sharpenTextures, block, makeBlockyTree, makeBlockyBush, cubifyFoliage, cubifyWorld } from '../blocky.js';
 import * as TX from '../tex.js';
 import { AzsHUD } from './azs_hud.js';
 import { makeHouse, makeFence, makeTree } from './bus_models.js';
@@ -361,8 +361,9 @@ export async function init(renderer, W, Hh, Q) {
   composer.addPass(new RenderPass(scene, cam)); const bloom = new UnrealBloomPass(new THREE.Vector2(W, Hh), 0.32, 0.5, 0.86); composer.addPass(bloom);
   const blur = new ShaderPass(BlurShader); composer.addPass(blur); composer.addPass(new OutputPass());
   const grade = new ShaderPass(GradeShader); grade.uniforms.res.value.set(W, Hh); composer.addPass(grade);
-  if (BLOCKY && !QS.get('nosemi')) addSemiComic(composer, W, Hh);
-  if (BLOCKY) { sharpenTextures(scene, renderer); grade.uniforms.grain.value = 0.008; } // стиль 4: чёткие текстуры, почти без зерна
+  // стиль 4: максимально чётко и выразительно — без «полу-комикса», без зерна, слабее свечение, резкость, сочнее цвета,
+  // небольшая виньетка по краям
+  if (BLOCKY) { addCrisp(composer, W, Hh); sharpenTextures(scene, renderer); const G = grade.uniforms; G.grain.value = 0; G.vignette.value = 0.34; G.contrast.value = 1.1; bloom.strength = 0.16; }
   const hud = new AzsHUD(renderer, W, Hh, BLOCKY);
   const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), m4 = new THREE.Matrix4(), qq = new THREE.Quaternion();
 
@@ -571,7 +572,7 @@ export async function init(renderer, W, Hh, Q) {
       { const k = oilK(ts); for (const [m, c] of heroMats) m.color.copy(c).lerp(OILC, k * 0.78); }
       // ---- grade ----
       grade.uniforms.time.value = t; const ik = ifK(t);
-      grade.uniforms.sat.value = 1.1 - ik * 0.8; grade.uniforms.tint.value.set(1 + ik * 0.06 + nk * -0.15, 1 + ik * 0.02 - nk * 0.08, 1 - ik * 0.06 + nk * 0.12);
+      grade.uniforms.sat.value = (BLOCKY ? 1.22 : 1.1) - ik * 0.8; grade.uniforms.tint.value.set(1 + ik * 0.06 + nk * -0.15, 1 + ik * 0.02 - nk * 0.08, 1 - ik * 0.06 + nk * 0.12);
       grade.uniforms.flash.value = Math.max(0, 1 - Math.abs(ts - T_GUSH - 0.05) / 0.12) * 0.35 + Math.max(0, 1 - Math.abs(t - 5.02) / 0.08) * 0.25;
       grade.uniforms.flashCol.value.set(1, 1, 1);
       // ---- camera ----
@@ -585,7 +586,7 @@ export async function init(renderer, W, Hh, Q) {
       if (!DBG) cam.position.y += shake;
       const vel = new THREE.Vector2((b.x - a.x) * 0.5, (b.y - a.y) * 0.5); if (vel.length() > 0.08) vel.setLength(0.08);
       const jump = Math.hypot(cp1[0] - cp0[0], cp1[1] - cp0[1], cp1[2] - cp0[2]); if (jump > 3) vel.set(0, 0); if (t > 27.2 && t < 28.4) vel.multiplyScalar(0.35); if (t > 32.0 && t < 33.4) vel.multiplyScalar(0.4);
-      blur.enabled = !DBG && vel.length() > 0.003; blur.uniforms.vel.value.copy(vel).multiplyScalar(-1.2);
+      blur.enabled = !DBG && vel.length() > 0.003; blur.uniforms.vel.value.copy(vel).multiplyScalar(BLOCKY ? -0.6 : -1.2);
       composer.render();
       hud.draw(t, cam, { ts, hero, official, granny, grandpa, gushH: gushH(ts), still, canister, mangal, price, hoseHead: hoseAt(hoseD(ts)), HOLLOW, nozzle, queue, fCar, night: nk, ifK: ik });
     },
