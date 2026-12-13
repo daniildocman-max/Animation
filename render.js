@@ -2,6 +2,7 @@
 //  node render.js stills  --times 1,2.5,10 [--w 540 --h 960] [--out dir] [--page test]
 //  add --story stories/<name> to render src/stories/<name>.js instead of src/story.js
 //  node render.js video   --out out.mp4 [--w 1080 --h 1920] [--from 0 --to 35] [--q final] [--workers 2] [--seed N]
+//  --ss 2 — суперсэмплинг: кадр рендерится в 2× размере и уменьшается (гладкие края, без ряби мелких деталей; ≈3–4× дольше)
 //  --seed N — зерно случайных нарядов стиля 3 (по умолчанию новое при каждом запуске, печатается в консоль)
 const http = require('http');
 const fs = require('fs');
@@ -13,6 +14,7 @@ const args = process.argv.slice(2);
 const mode = args[0];
 const opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
 const W = +opt('w', 540), H = +opt('h', 960), FPS = 30;
+const SS = Math.max(1, +opt('ss', 1));   // суперсэмплинг: рендер в W·SS × H·SS, затем уменьшение до W × H
 const Q = opt('q', 'draft');
 // случайные наряды стиля 3: одно зерно на весь запуск (все потоки получают одно и то же) — повторить: --seed N
 const SEED = opt('seed') != null ? +opt('seed') : Math.floor(Math.random() * 100000);
@@ -29,15 +31,21 @@ function serve() {
 }
 
 async function openPage(browser, port) {
-  const page = await browser.newPage({ viewport: { width: W, height: H } });
+  const page = await browser.newPage({ viewport: { width: W * SS, height: H * SS } });
   page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.log('[page]', m.text()); });
   page.on('pageerror', (e) => console.log('[pageerror]', e.message));
-  await page.goto(`http://localhost:${port}/src/index.html?w=${W}&h=${H}&q=${Q}${opt("page") ? "&test=" + opt("page") : ""}${opt("story") ? "&story=" + opt("story") : ""}${opt("extra") ? "&" + opt("extra") : ""}&outfitSeed=${SEED}`);
+  await page.goto(`http://localhost:${port}/src/index.html?w=${W * SS}&h=${H * SS}&q=${Q}${opt("page") ? "&test=" + opt("page") : ""}${opt("story") ? "&story=" + opt("story") : ""}${opt("extra") ? "&" + opt("extra") : ""}&outfitSeed=${SEED}`);
   await page.waitForFunction(() => window.READY === true, null, { timeout: 120000 });
   return page;
 }
 async function grab(page, t, fmt = 'jpeg') {
-  const url = await page.evaluate(async ([t, fmt]) => { await window.renderFrame(t); return document.querySelector('canvas').toDataURL('image/' + fmt, 0.98); }, [t, fmt]);
+  const url = await page.evaluate(async ([t, fmt, W, H, SS]) => { await window.renderFrame(t); const cv = document.querySelector('canvas');
+    if (SS === 1) return cv.toDataURL('image/' + fmt, 0.98);
+    // уменьшение по шагам ×2 с высоким качеством сглаживания
+    let src = cv, w = cv.width, h = cv.height;
+    while (w > W) { const nw = Math.max(W, Math.round(w / 2)), nh = Math.max(H, Math.round(h / 2)); const c2 = document.createElement('canvas'); c2.width = nw; c2.height = nh;
+      const g = c2.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, nw, nh); src = c2; w = nw; h = nh; }
+    return src.toDataURL('image/' + fmt, 0.98); }, [t, fmt, W, H, SS]);
   return Buffer.from(url.split(',')[1], 'base64');
 }
 

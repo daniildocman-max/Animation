@@ -47,18 +47,34 @@ export const realReady = () => Promise.all(pending).then(() => new Promise((r) =
 // opts: color (tint), normalScale, roughness multiplier
 export function pbr(name, repeat = [1, 1], o = {}) {
   const rp = Array.isArray(repeat) ? repeat : [repeat, repeat];
-  const m = new THREE.MeshStandardMaterial({ map: tracked(`${name}_diff.jpg`, true, rp), normalMap: tracked(`${name}_nor_gl.jpg`, false, rp), roughnessMap: tracked(`${name}_rough.jpg`, false, rp),
+  const sx = o.res ? '_' + o.res : '';   // res: '2k' — файлы <name>_diff_2k.jpg и т. д. (чётче вблизи)
+  const m = new THREE.MeshStandardMaterial({ map: tracked(`${name}_diff${sx}.jpg`, true, rp), normalMap: tracked(`${name}_nor_gl${sx}.jpg`, false, rp), roughnessMap: tracked(`${name}_rough${sx}.jpg`, false, rp),
     roughness: o.roughness ?? 1, metalness: 0, color: o.color ?? 0xffffff, side: o.side ?? THREE.FrontSide });
   m.normalScale.setScalar(o.normalScale ?? 1); return m;
+}
+
+// ---------------- свет и погода ----------------
+// Контровой свет: отделяет героя и предметы от фона яркой каймой. Ставится напротив солнца (без теней).
+// const rim = addRimLight(scene, sun); … в render(t): rim.update(k)  (k — множитель силы, напр. 1 - гроза)
+export function addRimLight(scene, sun, { color = 0xcfe0ff, intensity = 0.9 } = {}) {
+  const rim = new THREE.DirectionalLight(color, intensity); scene.add(rim); scene.add(rim.target);
+  rim.update = (k = 1) => { const t = sun.target.position; rim.target.position.copy(t);
+    rim.position.set(2 * t.x - sun.position.x, Math.max(3, sun.position.y * 0.6), 2 * t.z - sun.position.z); rim.intensity = intensity * k; };
+  rim.update(); return rim;
+}
+// Мокрые поверхности в дождь: темнее и глянцевее (появляются блики и отражения неба). k 0..1, исходные значения запоминаются.
+export function setWet(materials, k) {
+  for (const m of materials) { const u = m.userData; if (!u.dry) u.dry = { r: m.roughness, c: m.color.clone() };
+    m.roughness = u.dry.r * (1 - 0.65 * k); m.color.copy(u.dry.c).multiplyScalar(1 - 0.18 * k); }
 }
 
 // ---------------- colour grade ----------------
 export const RealGrade = {
   uniforms: { tDiffuse: { value: null }, time: { value: 0 }, res: { value: new THREE.Vector2(1, 1) }, vignette: { value: 0.18 }, grain: { value: 0.007 }, sat: { value: 0.96 }, contrast: { value: 1.04 },
-    sharpen: { value: 0.55 }, clarity: { value: 0.22 }, vibrance: { value: 0.35 },
+    sharpen: { value: 0.55 }, clarity: { value: 0.22 }, vibrance: { value: 0.35 }, split: { value: 0.5 },
     lift: { value: new THREE.Vector3(0.004, 0.005, 0.01) }, gain: { value: new THREE.Vector3(1.02, 1.0, 0.97) }, ca: { value: 0.0003 }, flash: { value: 0 }, fade: { value: 0 }, flashCol: { value: new THREE.Vector3(1, 1, 1) }, vhs: { value: 0 }, tint: { value: new THREE.Vector3(1, 1, 1) } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float time, vignette, grain, sat, contrast, ca, flash, fade, vhs, sharpen, clarity, vibrance; uniform vec2 res; uniform vec3 lift, gain, flashCol, tint; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float time, vignette, grain, sat, contrast, ca, flash, fade, vhs, sharpen, clarity, vibrance, split; uniform vec2 res; uniform vec3 lift, gain, flashCol, tint; varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + floor(time*12.0)*13.17) * 43758.5453); } // зерно меняется 12 раз/с, а не каждый кадр — без мерцания
     void main(){ vec2 uv = vUv; vec2 d = uv - 0.5;
       if (vhs > 0.0) { float band = smoothstep(0.06, 0.0, abs(fract(uv.y * 0.7 - time * 1.3) - 0.5)); uv.x += vhs * (0.004 * sin(uv.y * 180.0 + time * 60.0) + band * 0.03 * sin(time * 90.0)); }
@@ -80,6 +96,8 @@ export const RealGrade = {
       float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b)); float cs = (mx - mn) / max(mx, 1e-4);
       c = mix(vec3(l), c, 1.0 + vibrance * (1.0 - cs) * (1.0 - cs));
       c = (c - 0.5) * contrast + 0.5; c = c * gain + lift * (1.0 - c); c *= tint;
+      // киношная тонировка: тени чуть в бирюзу, света — в тепло (split 0 — выключить)
+      float sl = dot(c, Y); c += split * (vec3(-0.035, 0.006, 0.03) * (1.0 - smoothstep(0.0, 0.45, sl)) + vec3(0.03, 0.008, -0.03) * smoothstep(0.45, 1.0, sl));
       // виньетка: центр нетронут, мягкое затемнение к краям, углы ≈ vignette × 1.4 (0.18 → −25 %), не больше −45 %
       float vr = length(d * vec2(0.85, 1.0)) / 0.656; float vk = smoothstep(0.25, 1.05, vr);
       c *= 1.0 - min(vignette * 1.4 * vk * vk, 0.45);
