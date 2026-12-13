@@ -105,7 +105,8 @@ const CK = [
   // the drag into the city
   [22.62, [-4.8, 5.0, 21.5], [0, 3.8, 8], 54, 'cut'],
   [23.6, [-4.5, 6.0, 18.5], [0, 3.8, 4], 54],
-  [24.95, [-3.2, 14.6, 4.5], [0, 3.0, -10], 56],
+  [24.3, [-4.0, 13.5, 14.0], [0, 3.0, -4], 56],
+  [24.95, [-2.8, 21.0, 5.0], [0, 2.0, -10], 56],
   // night in the city
   [25.1, [10.5, 4.4, -3.5], [0, 3.2, -11.5], 52, 'cut'],
   [25.86, [10.0, 4.6, -4.2], [0, 3.4, -11.5], 52],
@@ -143,8 +144,8 @@ const tri = (x) => 1 - Math.abs(((x % 2) + 2) % 2 - 1); // 0..1 triangle wave
 const isHook = (t) => t < T.TEN;
 const isSiege = (t) => t >= T.TEN && t < T.THEN;
 const isPlan = (t) => t >= T.THEN && t < T.BUILD;
-const isBuild = (t) => t >= T.BUILD && t < 17.72;
-const isRetreat = (t) => t >= 17.72 && t < T.TROJANS;
+const isBuild = (t) => t >= T.BUILD && t < 17.74;
+const isRetreat = (t) => t >= 17.74 && t < T.TROJANS;
 const isMorning = (t) => t >= T.TROJANS && t < 25.08;
 const isNight = (t) => t >= 25.08;
 
@@ -266,7 +267,7 @@ export async function init(renderer, W, Hh, Q) {
   const horseZ = (t) => (t < 22.85 ? HZ0 : t < 25.0 ? lerp(HZ0, HZ1, smoother(seg(t, 22.85, 25.0))) : HZ1);
   // build progress per part (0 hidden … 1 done)
   const buildK = (t, t0, d = 0.32) => (t < T.TEN ? 1 : t < T.BUILD ? 0 : easeOutBack(seg(t, t0, t0 + d), 1.6));
-  const cutOn = (t) => (t > T.HOLLOW && t < 15.0) || (t > 16.95 && t < 17.72) || (t > 26.05 && t < 26.98);
+  const cutOn = (t) => (t > T.HOLLOW && t < 15.0) || (t > 16.95 && t < 17.74) || (t > 26.05 && t < 26.98);
   function horseUpdate(t) {
     const vis = t < T.TEN || t >= T.BUILD; horse.visible = vis; if (!vis) return;
     const z = horseZ(t); horse.position.set(0, 0, z);
@@ -443,7 +444,7 @@ export async function init(renderer, W, Hh, Q) {
       c.pose(p); ground(c, 0); face(c, f, t); return; }
     if (isBuild(t)) {
       // boss supervises
-      { const c = boss; c.group.visible = t < 17.72; place(c, 5.2, 0, 16.0, -2.2); const k = Math.sin(t * 5); c.pose(t < CLIMB0 ? { armR: [1.5, 0.1 + 0.1 * k, 0], elbowR: 0.1, armL: [0.2, 0.3, 0], elbowL: 0.6, head: [-0.2, 0, 0] } : { armR: [1.8 + 0.4 * k, 0.6, 0], elbowR: 0.5, armL: [0.2, 0.3, 0], elbowL: 0.6, head: [-0.1, 0.3, 0] }); ground(c, 0); face(c, { eyes: 'open', mouth: 'grin' }, t, 2); }
+      { const c = boss; c.group.visible = t < 17.74; place(c, 5.2, 0, 16.0, -2.2); const k = Math.sin(t * 5); c.pose(t < CLIMB0 ? { armR: [1.5, 0.1 + 0.1 * k, 0], elbowR: 0.1, armL: [0.2, 0.3, 0], elbowL: 0.6, head: [-0.2, 0, 0] } : { armR: [1.8 + 0.4 * k, 0.6, 0], elbowR: 0.5, armL: [0.2, 0.3, 0], elbowL: 0.6, head: [-0.1, 0.3, 0] }); ground(c, 0); face(c, { eyes: 'open', mouth: 'grin' }, t, 2); }
       const SPOT = [[2.6, HZ0 - 0.9, -Math.PI / 2], [2.6, HZ0 + 1.4, -Math.PI / 2], [3.4, HZ0 - 2.4, -Math.PI / 2], [-2.5, HZ0 + 1.0, Math.PI / 2], [-2.5, HZ0 - 1.0, Math.PI / 2]];
       elite.forEach((c, i) => { const ti = CLIMB0 + i * CLIMBD; const climbEnd = ti + 0.62; c.group.visible = true;
         if (t < ti - 0.5) { // hammering
@@ -453,7 +454,7 @@ export async function init(renderer, W, Hh, Q) {
         if (t < ti + 0.18) { const u = seg(t, ti, ti + 0.18); place(c, lerp(2.1, 0.0, u), 0, HZ0 + 0.25, lerp(-Math.PI / 2, Math.PI, u)); c.pose({ legR: [0.8, 0.1], legL: [0.3, 0.1], kneeR: 1.0, kneeL: 0.6, armR: [1.8, 0.3, 0], armL: [1.8, 0.3, 0] }); ground(c, 0); c.group.position.y += lerp(0, HB.PL, u) + Math.sin(Math.PI * u) * 0.5; face(c, { eyes: 'open', mouth: 'grin' }, t, i); return; }
         if (t < climbEnd) { const u = seg(t, ti + 0.18, climbEnd); place(c, 0, 0, HZ0 + 0.26, Math.PI); c.pose(climbPose(u * 6)); ground(c, 0); c.group.position.y += lerp(HB.PL, HB.BY - HB.R - 0.1, u); face(c, { eyes: 'open', mouth: 'grin' }, t, i); if (c.group.position.y > HB.BY - HB.R - 0.35) c.group.visible = false; return; }
         // seated inside (seen only in the cutaway)
-        c.group.visible = cutOn(t) && t < 17.72; if (!c.group.visible) return; place(c, -0.8, 0, HZ0 - 1.6 + i * 0.8, Math.PI / 2); c.pose({ ...SIT, armR: [0.6, 0.2, 0], elbowR: 1.5, armL: [0.6, 0.2, 0], elbowL: 1.5, spine: [0.05, 0, 0] }); seatOn(c, HB.DECK + 0.42);
+        c.group.visible = cutOn(t) && t < 17.74; if (!c.group.visible) return; place(c, -0.8, 0, HZ0 - 1.6 + i * 0.8, Math.PI / 2); c.pose({ ...SIT, armR: [0.6, 0.2, 0], elbowR: 1.5, armL: [0.6, 0.2, 0], elbowL: 1.5, spine: [0.05, 0, 0] }); seatOn(c, HB.DECK + 0.42);
         face(c, { eyes: i === 2 ? 'happy' : 'open', mouth: 'grin', brow: i % 2 ? 'angry' : null }, t, i); });
       return; }
     if (isRetreat(t)) { // on the ships: wave goodbye; the boss waves a white flag

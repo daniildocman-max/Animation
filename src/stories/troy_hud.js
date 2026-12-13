@@ -109,7 +109,7 @@ export class TroyHUD extends HUDBase {
     { const k = win(28.1, 28.7, 0.1); if (k > 0) this.text('СКРИ-И-ИП', W * 0.5, Hh * 0.2, 80 * s, '#ffffff', { scale: easeOutBack(clamp(k * 3), 2), stroke: 0.2, rot: -0.06 }); }
     { const k = win(29.24, 29.6, 0.1); if (k > 0) this.stamp('ЦЕЛАЯ АРМИЯ!', k, '#e8302a', 0.15, 90, -0.06); }
     // ---- the fall ----
-    { const k = win(30.4, 30.95, 0.12); if (k > 0) this.stamp('ТРОЯ ПАЛА', k, '#e8302a', 0.2, 104, -0.08); }
+    { const k = win(30.4, 30.95, 0.12); if (k > 0) this.stamp('ТРОЯ ПАЛА', k, '#e8302a', 0.31, 104, -0.08); }
     { const k = seg(t, 30.87, 31.4); if (k > 0 && k < 1 && vis(c.plaqueDown)) this.boom('БАХ!', c.plaqueDown[0], c.plaqueDown[1] - 140 * s, k, 130); }
     { const k = win(30.66, 31.78, 0.15); if (k > 0) { this.ladderIcon(W * 0.3, Hh * 0.17, seg(t, 30.66, 30.9), seg(t, 30.95, 31.15)); this.ramIcon(W * 0.7, Hh * 0.17, seg(t, 30.8, 31.05), seg(t, 31.3, 31.5)); } }
     // ---- creepy horse ----
