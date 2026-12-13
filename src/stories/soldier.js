@@ -228,7 +228,7 @@ export async function init(renderer, W, Hh, Q) {
   // helmet following a head (helmets live in the scene so they can be knocked off)
   const knock = [];
   function helmetFree(ch, tHit, vel, spin) { const h = ch.helm; ch.head.remove(h); scene.add(h); h.scale.setScalar(ch.group.scale.x); knock.push({ ch, h, tHit, vel, spin, M: null }); }
-  helmetFree(comA, T.HIT1, V3(1.3, 3.0, -1.1), [9, 5, 3]); helmetFree(gunner, T.KO, V3(-1.6, 3.4, 0.7), [8, 4, 6]);
+  helmetFree(comA, T.HIT1, V3(1.3, 3.0, -1.1), [9, 5, 3]); helmetFree(gunner, T.KO, V3(2.9, 3.4, 1.1), [8, 4, 6]); // lands on the street in front of the nest (not inside the mound / back wall)
   const tmpM = new THREE.Matrix4(), tp = V3(), tq = new THREE.Quaternion(), ts = V3();
   function helmetsUpdate(t) { for (const K of knock) { const { ch, h, tHit, vel, spin } = K; const reattach = ch === comA && t > 21.0;
       if (t < tHit || reattach || !K.M) { ch.group.updateMatrixWorld(true); h.matrixAutoUpdate = true; ch.head.matrixWorld.decompose(tp, tq, ts); h.position.copy(tp); h.quaternion.copy(tq); h.scale.copy(ts); h.visible = ch.group.visible; ch.bangs.visible = true; continue; }
@@ -277,7 +277,7 @@ export async function init(renderer, W, Hh, Q) {
     else { // finale: step out, rifle overhead
       const u = smooth(seg(t, T.FIN, T.FIN + 0.5)); x = lerp(AP.x, HB.x, u); z = lerp(AP.z, -1.05, u); ry = 0.1;
       const a = smooth(seg(t, T.FIN, T.FIN + 0.35)); const up = easeOutBack(seg(t, 40.2, 40.7), 1.6);
-      rp = P_AIM.clone().lerp(P_HOLD(1.25), a).lerp(V3(-0.6, 2.32, 0.12), up); rq = Q_AIM.clone().slerp(Q_HOLD, a); f = { eyes: 'happy', mouth: 'grin' }; blinkOK = false;
+      rp = P_AIM.clone().lerp(P_HOLD(1.25), a).lerp(V3(-0.6, 1.58, 0.45), up); rq = Q_AIM.clone().slerp(Q_HOLD, a); f = { eyes: 'happy', mouth: 'grin' }; blinkOK = false;
       if (t > T.CONG) { const j = Math.abs(Math.sin((t - T.CONG) * 4.6)); y = j * 0.16 * (t < 43.8 ? 1 : 0); p = { legR: [0.25 * j, 0.1], legL: [0.25 * j, 0.1], kneeR: 0.4 * j, kneeL: 0.4 * j }; } }
     if (!p.spine) p.spine = [0, 0, 0]; p.spine = [p.spine[0] + br * 0.3, p.spine[1], p.spine[2]];
     H.group.position.set(x, y, z); H.group.rotation.set(0, ry, 0); H.pose(p);
@@ -356,7 +356,7 @@ export async function init(renderer, W, Hh, Q) {
     if (t > T.NOTICE - 0.2 && t < T.KO) { // bored: yawns, looks around, never notices the tip
       const yawn = t > 36.4 && t < 37.5; p.head = [-0.05, yawn ? 0 : 0.5 * Math.sin((t - 36) * 2.2), 0]; handsOn = !yawn;
       if (yawn) { p.armL = [2.9, 0.35, 0]; p.elbowL = 0.6; p.armR = [0.5, 0.3, 0]; p.elbowR = 0.8; p.spine = [0.05, 0, 0]; f = { eyes: 'closed', mouth: 'scream' }; } else f = { eyes: 'open', mouth: 'flat' }; }
-    if (t > T.KO) { const u = easeIn(seg(t, T.KO, T.KO + 0.45)); c.group.rotation.x = -1.25 * u + bump(t, T.KO + 0.45, 0.06, 20, 8); c.group.position.x = x - 0.25 * u; handsOn = false;
+    if (t > T.KO) { const u = easeIn(seg(t, T.KO, T.KO + 0.45)); c.group.rotation.x = -0.9 * u + bump(t, T.KO + 0.45, 0.04, 20, 8); c.group.position.x = x - 0.05 * u; // slumps against the back wall, head stays outside the bricks handsOn = false;
       p = { spine: [-0.1, 0, 0], head: [-0.3, 0, 0.2], armR: [1.4, 0.9, 0], elbowR: 0.3, armL: [1.4, 0.9, 0], elbowL: 0.3, legR: [1.0 * u, 0.1], legL: [0.6 * u, 0.15], kneeR: 0.3, kneeL: 0.5, hipY: -0.05 }; f = { eyes: t < T.KO + 0.12 ? 'wide' : 'x', mouth: 'wavy' }; }
     c.pose(p); c.group.updateMatrixWorld(true);
     if (handsOn) { mg.updateMatrixWorld(true); let b = reach(c, 0, p, mg.localToWorld(V3(0, -0.06, -0.02)), FIST, 1); reach(c, 1, b, mg.localToWorld(V3(0.0, 0.08, 0.16)), FIST, 1); }
@@ -376,7 +376,7 @@ export async function init(renderer, W, Hh, Q) {
     if (j % 3 === 0) return V3(WALL.x0 + 0.02, WALL.h - 0.06 - h2 * 0.15, lerp(-2.6, -0.2, h1)); // hits the wall top
     return V3(lerp(1, 5, h1), lerp(2.6, 3.0, h2), lerp(-3.0, -0.6, hash(j * 7.7))); };
   const hoseCurve = (t) => { const L = hoseOn(t) ? hoseLift(t) : 0; comB.group.updateMatrixWorld(true); const hand = comB.hands[0].localToWorld(V3(0, -0.05, 0.02)); const rest = V3(CB.x - 0.2, 0.04, CB.z + 0.35); const end = rest.clone().lerp(hand, L);
-    const pts = [TAP.clone().add(V3(0, -0.05, 0.12)), V3(TAP.x, 0.04, TAP.z + 0.35), V3(TAP.x - 0.3, 0.04, -3.6), V3(CB.x + 0.3, 0.04, -2.6), V3(CB.x - 0.1, 0.04, CB.z - 0.2), V3().lerpVectors(V3(CB.x - 0.25, 0.04, CB.z + 0.1), end.clone().add(V3(0, -0.35, -0.05)), L), end];
+    const pts = [TAP.clone().add(V3(0, -0.05, 0.12)), V3(TAP.x, 0.3, TAP.z + 0.38), V3(TAP.x - 0.03, 0.26, TAP.z + 0.58), V3(TAP.x - 0.12, 0.04, TAP.z + 0.9), V3(TAP.x - 0.3, 0.04, -3.6), V3(CB.x + 0.3, 0.04, -2.6), V3(CB.x - 0.1, 0.04, CB.z - 0.2), V3().lerpVectors(V3(CB.x - 0.25, 0.04, CB.z + 0.1), end.clone().add(V3(0, -0.35, -0.05)), L), end];
     return { curve: new THREE.CatmullRomCurve3(pts), end }; };
   const nozzleDir = (t) => { const fw = V3(-0.35, 0.18, -1).normalize(); const bend = smooth(seg(t, T.BENDH, T.BENDH + 0.25)); const { end } = hoseCurve(t); const toS = sargeFace().sub(end).normalize(); return fw.lerp(toS, bend).normalize(); };
 

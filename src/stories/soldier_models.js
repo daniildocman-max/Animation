@@ -38,7 +38,7 @@ export function makeWorld(scene) {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), new THREE.MeshStandardMaterial({ map: S.map, bumpMap: S.bump, bumpScale: 1.5, roughness: 1 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; G.add(ground);
   // cobbled street strip (the open «killing zone») along x in front of the wall
   const cob = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#6e665c'; g.fillRect(0, 0, w, h); const r = rng(3); for (let y = 0; y < h; y += 32) for (let x = (y / 32 % 2) * 16; x < w; x += 32) { g.fillStyle = `hsl(${28 + r() * 10},${8 + r() * 8}%,${38 + r() * 18}%)`; g.beginPath(); g.roundRect(x + 2, y + 2, 28, 28, 8); g.fill(); } }, [20, 3]);
-  const street = new THREE.Mesh(new THREE.PlaneGeometry(60, 6), new THREE.MeshStandardMaterial({ map: cob, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1 })); street.rotation.x = -Math.PI / 2; street.position.set(-4, 0.003, 2.6); street.receiveShadow = true; G.add(street);
+  const street = new THREE.Mesh(new THREE.PlaneGeometry(60, 5.6), new THREE.MeshStandardMaterial({ map: cob, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1 })); street.rotation.x = -Math.PI / 2; street.position.set(-4, 0.003, 2.8); street.receiveShadow = true; G.add(street);
   // ---- cover: side wall (corner at z = 0) + back wall + right stub ----
   const W = WALL;
   ruinWall(G, 'z', W.z0, W.z1, W.x0, W.x1, (u, a) => W.h - (u < 0.15 ? 0 : 0) - 0.18 * Math.abs(Math.sin(a * 3.1)) - (u > 0.93 ? 0.35 * (u - 0.93) / 0.07 : 0), 0.2);
@@ -76,7 +76,7 @@ export function makeWorld(scene) {
   // ---- machine-gun nest: rubble mound + sandbag ring ----
   const nest = new THREE.Group(); nest.position.set(GUN.x, 0, GUN.z); G.add(nest);
   { const mg = new THREE.Mesh(new THREE.SphereGeometry(2.6, 40, 16, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ map: S.map, bumpMap: S.bump, bumpScale: 1.5, roughness: 1, color: 0xbba590 })); mg.scale.y = MOUND_H / 2.6; mg.receiveShadow = true; nest.add(mg);
-    const top = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.05, 32), mg.material); top.position.y = MOUND_H - 0.03; top.receiveShadow = true; nest.add(top);
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.05, 32), mg.material); top.position.y = MOUND_H - 0.012; top.receiveShadow = true; nest.add(top);
     for (let k = 0; k < 2; k++) for (let i = 0; i < 14; i++) { const a = (i + k * 0.5) / 14 * Math.PI * 2; if (Math.cos(a) < -0.55) continue; const b = mk(RB(0.5, 0.2, 0.28, 0.09), bagM, nest, Math.cos(a) * 0.9, MOUND_H + 0.1 + k * 0.19, Math.sin(a) * 0.9); b.rotation.y = -a + Math.PI / 2; }
     // ruined wall behind the gunner
     const bw = new THREE.Group(); bw.userData.brickM = G.userData.brickM; nest.add(bw); ruinWall(bw, 'z', -2.5, 1.5, -2.1, -1.75, (u, a) => 2.2 + 0.9 * Math.sin(u * 3.0) - 0.3 * Math.abs(Math.sin(a * 4)), 0.25); }
