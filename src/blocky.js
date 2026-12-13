@@ -73,9 +73,13 @@ export class BlockyChar {
     this.spine = new THREE.Group(); this.hips.add(this.spine);
     // туловище — широкий плоский брусок (как у игровых аватаров), пояс — полоса цвета штанов
     mesh(block(0.56, 0.66, 0.3, 0.04), M.coat, this.spine, 0, 0.36, 0);
-    mesh(block(0.56, 0.16, 0.3, 0.04), M.pants, this.hips, 0, 0.0, 0);
-    if (o.skirt) mesh(block(0.62, 0.6, 0.36, 0.04, true), pl(o.skirt), this.hips, 0, 0.06, 0);
-    if (o.coatLen > 0) mesh(block(0.58, o.coatLen, 0.32, 0.03, true), M.coat, this.hips, 0, 0.07, 0).scale.z = 1.0;
+    mesh(block(0.575, 0.16, 0.315, 0.045), M.pants, this.hips, 0, 0.0, 0); // пояс чуть шире туловища — без общих граней (мигание)
+    // юбка / длинные полы — две половины (перед и зад) на шарнире у пояса: в pose() отклоняются вслед за ногами,
+    // чтобы ноги не проходили сквозь ткань при шаге, приседании, сидении
+    const flaps = (len, w, d, mat, y) => { this.flaps = []; for (const s of [1, -1]) { const f = new THREE.Group(); f.position.set(0, y, s * 0.002); this.hips.add(f);
+      const m = mesh(block(w, len, d / 2, 0.035, true), mat, f, 0, 0, s * d / 4); f.userData.side = s; this.flaps.push(f); } };
+    if (o.skirt) flaps(0.6, 0.62, 0.38, pl(o.skirt), 0.06);
+    else if (o.coatLen > 0) flaps(o.coatLen, 0.59, 0.34, M.coat, 0.07);
     if (o.scarf) mesh(block(0.42, 0.1, 0.34, 0.04), pl(o.scarf), this.spine, 0, 0.7, 0);
     if (o.buttons) for (let i = 0; i < 3; i++) mesh(block(0.05, 0.05, 0.02, 0.01), pl(o.buttons), this.spine, 0, 0.55 - i * 0.14, 0.155);
     for (const p of o.patches) { const m = mesh(new THREE.BoxGeometry(p[2], p[3], 0.02), pl(p[4]), this.spine, p[0], p[1], 0.155); m.rotation.z = p[5] || 0; }
@@ -88,7 +92,7 @@ export class BlockyChar {
     // волосы: блочная «шапка» сверху + чёлка + затылок
     const hairG = this.hair = new THREE.Group(); hairG.position.y = 0.3; this.head.add(hairG);
     if (o.hair && o.hairStyle !== 'none') {
-      mesh(block(0.54, 0.13, 0.5, 0.05), M.hair, hairG, 0, 0.21, -0.01);
+      this.hairCap = mesh(block(0.54, 0.13, 0.5, 0.05), M.hair, hairG, 0, 0.21, -0.01);
       mesh(block(0.54, 0.3, 0.12, 0.04), M.hair, hairG, 0, 0.05, -0.2);
       for (const s of [-1, 1]) mesh(block(0.07, 0.22, 0.4, 0.03), M.hair, hairG, s * 0.255, 0.08, -0.04);
       const fr = mesh(block(0.34, 0.08, 0.1, 0.03), M.hair, hairG, -0.07, 0.15, 0.21); fr.rotation.z = 0.12;
@@ -98,7 +102,6 @@ export class BlockyChar {
     if (o.hat === 'flatcap' || o.hat === 'peaked') {
       mesh(block(0.56, 0.14, 0.52, 0.05), M.hat, this.head, 0, 0.56, -0.01);
       mesh(block(0.4, 0.04, 0.2, 0.015), o.hat === 'peaked' ? M.dark : M.hat, this.head, 0, 0.51, 0.31);
-      hairG.scale.y = 0.75;
     } else if (o.hat === 'tophat') {
       mesh(block(0.66, 0.04, 0.62, 0.015), M.hat, this.head, 0, 0.55, 0);
       mesh(block(0.42, 0.42, 0.4, 0.03), M.hat, this.head, 0, 0.78, 0);
@@ -113,10 +116,10 @@ export class BlockyChar {
     // руки: плечо (рукав) → локоть → предплечье (рукав) → кисть-кубик цвета кожи
     this.arms = []; this.elbows = []; this.hands = [];
     for (const s of [-1, 1]) {
-      const sh = new THREE.Group(); sh.position.set(s * 0.37, 0.6, 0); this.spine.add(sh);
-      mesh(block(0.2, 0.38, 0.22, 0.04, true), M.coat, sh, 0, 0.09, 0);
+      const sh = new THREE.Group(); sh.position.set(s * 0.385, 0.6, 0); this.spine.add(sh);
+      mesh(block(0.2, 0.37, 0.22, 0.04, true), M.coat, sh, 0, 0.075, 0); // верх плеча ниже верха туловища (не в одной плоскости)
       const el = new THREE.Group(); el.position.y = -0.33; sh.add(el);
-      mesh(block(0.185, 0.2, 0.205, 0.05), M.coat, el, 0, 0, 0); // колено-сустав, чтобы сгиб не давал щели
+      mesh(block(0.175, 0.2, 0.195, 0.05), M.coat, el, 0, 0, 0); // колено-сустав, чтобы сгиб не давал щели
       mesh(block(0.19, 0.26, 0.21, 0.04, true), o.cuff ? pl(o.cuff) : M.coat, el, 0, 0.0, 0);
       const hd = new THREE.Group(); hd.position.y = -0.33; el.add(hd);
       mesh(block(0.18, 0.16, 0.2, 0.04), M.skin, hd, 0, 0.04, 0);
@@ -128,8 +131,8 @@ export class BlockyChar {
       const th = new THREE.Group(); th.position.set(s * 0.14, -0.02, 0); this.hips.add(th);
       mesh(block(0.26, 0.48, 0.28, 0.04, true), M.pants, th, 0, 0.02, 0);
       const kn = new THREE.Group(); kn.position.y = -0.46; th.add(kn);
-      mesh(block(0.25, 0.2, 0.27, 0.06), M.pants, kn, 0, 0, 0);
-      mesh(block(0.25, 0.4, 0.27, 0.04, true), M.pants, kn, 0, 0.0, 0);
+      mesh(block(0.235, 0.2, 0.255, 0.06), M.pants, kn, 0, 0, 0); // сустав уже голени — иначе общие грани мигают
+      mesh(block(0.25, 0.43, 0.27, 0.04, true), M.pants, kn, 0, 0.0, 0); // до ботинка без щели
       const ft = new THREE.Group(); ft.position.y = -0.44; kn.add(ft);
       mesh(block(0.26, 0.12, 0.34, 0.04), M.shoes, ft, 0, -0.03, 0.04);
       mesh(block(0.27, 0.04, 0.35, 0.015), M.sole, ft, 0, -0.095, 0.04);
@@ -138,7 +141,11 @@ export class BlockyChar {
     }
     if (o.patchLeg) mesh(new THREE.BoxGeometry(0.1, 0.1, 0.02), pl(o.patchLeg), this.knees[0], 0.01, -0.08, 0.14);
     this.face = { eyes: 'open', mouth: 'smile', brow: null }; this.setFace({}); this.pose({});
+    this.setHatMode(!!o.hat);
   }
+  // Шапка на голове (своя o.hat или повешенная историей на head): верх причёски прячется, чтобы не проходить сквозь
+  // шапку и не мигать общими гранями; пряди по бокам, сзади и чёлка остаются. Снимают шапку — setHatMode(false).
+  setHatMode(on) { if (this.hairCap) this.hairCap.visible = !on; }
   setFace(f) { Object.assign(this.face, f); this.faceMat.map = faceTex(this.face, this.o); this.faceMat.needsUpdate = true; }
   // те же углы, что у Char3D.pose
   pose(p) {
@@ -155,6 +162,8 @@ export class BlockyChar {
     this.spine.rotation.set(d.spine[0], d.spine[1], d.spine[2]);
     this.head.rotation.set(d.head[0], d.head[1], d.head[2]);
     this.hips.position.y = 0.98 + d.hipY;
+    if (this.flaps) { const fw = Math.max(L[0][0], L[1][0], 0), bw = Math.max(-L[0][0], -L[1][0], 0);
+      for (const f of this.flaps) f.rotation.x = f.userData.side > 0 ? -fw * 1.05 : bw * 1.05; }
   }
 }
 

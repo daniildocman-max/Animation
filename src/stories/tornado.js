@@ -369,7 +369,7 @@ export async function init(renderer, W, Hh, Q) {
     const done = new Set(); for (const p of people) if (!(REAL && p === hero) && !p.noClay) p.group.traverse((o) => { if (!o.isMesh || o === p.faceMesh || done.has(o.material) || o.material.transparent || o.material.isMeshPhysicalMaterial) return; const m = o.material; done.add(m); if (!m.map) m.map = clayTone; m.bumpMap = clayBump; m.bumpScale = 6.0; m.roughness = 0.5; m.metalness = 0; m.needsUpdate = true; });
     for (const p of people) p.group.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     hero.clayBump = clayBump; hero.clayTone = clayTone; }
-  const capHome = REAL ? makeRealCap(0xc8282a) : BLOCKY ? makeBlockyCap(0xe8302a) : makeCap(0xe8302a); if (BLOCKY) { hero.head.add(capHome); hero.hair.scale.y = 0.75; } else if (REAL) { capHome.position.set(0, 0.33, -0.01); capHome.rotation.x = -0.14; hero.head.add(capHome); } else { capHome.traverse((o) => { if (o.isMesh) { o.material.bumpMap = hero.clayBump; o.material.bumpScale = 6; o.material.map = hero.clayTone; } }); capHome.position.set(0, 0.45, 0.0); capHome.rotation.x = -0.1; capHome.scale.set(1.07, 1.0, 1.07); hero.head.add(capHome); }
+  const capHome = REAL ? makeRealCap(0xc8282a) : BLOCKY ? makeBlockyCap(0xe8302a) : makeCap(0xe8302a); if (BLOCKY) { hero.head.add(capHome); } else if (REAL) { capHome.position.set(0, 0.33, -0.01); capHome.rotation.x = -0.14; hero.head.add(capHome); } else { capHome.traverse((o) => { if (o.isMesh) { o.material.bumpMap = hero.clayBump; o.material.bumpScale = 6; o.material.map = hero.clayTone; } }); capHome.position.set(0, 0.45, 0.0); capHome.rotation.x = -0.1; capHome.scale.set(1.07, 1.0, 1.07); hero.head.add(capHome); }
   const capFly = REAL ? makeRealCap(0xc8282a) : BLOCKY ? makeBlockyCap(0xe8302a) : makeCap(0xe8302a); if (BLOCKY) { capFly.children.forEach((c) => (c.position.y -= 0.56)); capFly.scale.setScalar(0.74); } else if (REAL) capFly.scale.setScalar(hero.headK); else { capFly.traverse((o) => { if (o.isMesh) { o.material.bumpMap = hero.clayBump; o.material.bumpScale = 6; o.material.map = hero.clayTone; } }); capFly.scale.setScalar(0.74); } capFly.visible = false; scene.add(capFly);
   const holdIn = (obj, ch, i, rx = -Math.PI / 2) => { ch.hands[i].add(obj); obj.rotation.set(rx, 0, 0); obj.position.set(0, -0.06, 0.02); };
   const ice = makeIceCream(); holdIn(ice, hero, 0, Math.PI); ice.scale.setScalar(REAL ? 0.8 : 1.3);
@@ -606,6 +606,7 @@ export async function init(renderer, W, Hh, Q) {
       blur.enabled = !DBG && ve > 0.0015; blur.uniforms.vel.value.copy(vel).multiplyScalar(-0.9);
       if (QS.get('noshadow')) sun.castShadow = false; if (QS.get('nobloom')) bloom.enabled = false;
       if (bokeh) { hero.group.updateMatrixWorld(true); const hp = new THREE.Vector3(0, 0.3, 0); hero.head.localToWorld(hp); bokeh.uniforms.focus.value = cam.position.distanceTo(hp); }
+      if (BLOCKY) hero.setHatMode(capHome.visible); // кепка слетает → причёска снова целиком
       const PT1 = performance.now(); composer.render(); const PT2 = performance.now();
       hud.draw(t, cam, { ts, hero, tor: torAt(ts), street, escY, FLOOR, HX, HZ, ST, cars, houses, pav, pSign });
       if (QS.get('prof')) console.error('prof', t, (PT1 - PT0).toFixed(0), (PT2 - PT1).toFixed(0), renderer.info.render.calls, renderer.info.render.triangles);
