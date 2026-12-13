@@ -228,10 +228,11 @@ export async function init(renderer, W, Hh, Q) {
   // helmet following a head (helmets live in the scene so they can be knocked off)
   const knock = [];
   function helmetFree(ch, tHit, vel, spin) { const h = ch.helm; ch.head.remove(h); scene.add(h); h.scale.setScalar(ch.group.scale.x); knock.push({ ch, h, tHit, vel, spin, M: null }); }
-  helmetFree(comA, T.HIT1, V3(1.3, 3.0, -1.1), [9, 5, 3]); helmetFree(gunner, T.KO, V3(2.9, 3.4, 1.1), [8, 4, 6]); // lands on the street in front of the nest (not inside the mound / back wall)
+  helmetFree(comA, T.HIT1, V3(1.3, 3.0, -1.1), [9, 5, 3]); helmetFree(gunner, T.KO, V3(0.5, 3.6, 2.5), [8, 4, 6]); /* lands beside the nest, not inside the mound / wall */
   const tmpM = new THREE.Matrix4(), tp = V3(), tq = new THREE.Quaternion(), ts = V3();
   function helmetsUpdate(t) { for (const K of knock) { const { ch, h, tHit, vel, spin } = K; const reattach = ch === comA && t > 21.0;
-      if (t < tHit || reattach || !K.M) { ch.group.updateMatrixWorld(true); h.matrixAutoUpdate = true; ch.head.matrixWorld.decompose(tp, tq, ts); h.position.copy(tp); h.quaternion.copy(tq); h.scale.copy(ts); h.visible = ch.group.visible; ch.bangs.visible = true; continue; }
+      if (t < tHit || reattach || !K.M) { ch.group.updateMatrixWorld(true); h.matrixAutoUpdate = true; ch.head.matrixWorld.decompose(tp, tq, ts); h.position.copy(tp); h.quaternion.copy(tq); h.scale.copy(ts); h.visible = ch.group.visible; ch.bangs.visible = true; ch.hair.visible = false; continue; }
+      ch.hair.visible = true; ch.bangs.visible = false; /* helmet knocked off: real hair, not a bald head */
       const u = t - tHit; K.M.decompose(tp, tq, ts); const tland = (vel.y + Math.sqrt(vel.y * vel.y + 2 * 9.8 * Math.max(0, tp.y - 0.42 * ts.y))) / 9.8; const uu = Math.min(u, tland);
       h.position.set(tp.x + vel.x * uu, Math.max(0.05, tp.y + vel.y * uu - 4.9 * uu * uu), tp.z + vel.z * uu); h.quaternion.copy(tq); h.rotateX(spin[0] * uu); h.rotateY(spin[1] * uu); h.rotateZ(spin[2] * uu);
       if (u > tland) { h.rotation.set(0.12, spin[1] * tland, 0.1); h.position.y = -0.42 * ts.y + 0.03 + Math.abs(bump(u, tland, 0.05, 18, 8)); }
@@ -248,11 +249,11 @@ export async function init(renderer, W, Hh, Q) {
     const H = hero; let x = HB.x, z = HB.z, y = 0, ry = 0.25; let p = {}; let f = { eyes: 'open', mouth: 'smile' }; let blinkOK = true;
     let rp = P_HOLD(1.22), rq = Q_HOLD.clone(), k = 1, hands = [1, 1], leftT = null, rightT = null; const br = Math.sin(t * 2.2) * 0.02;
     if (t < T.PUZZ) { // hook: bending the barrel with all his might
-      ry = 0.55; k = bendAt(t); rp = P_HOLD(1.5 + (t < T.SNAP ? Math.sin(t * 37) * 0.006 : 0));
+      ry = 0.55; k = bendAt(t); rp = V3(-0.95, 1.3 + (t < T.SNAP ? Math.sin(t * 37) * 0.006 : 0), 0.48); /* bend point centred in front of the chest */
       p = { spine: [0.06 + (t < T.SNAP ? Math.sin(t * 31) * 0.02 : 0), 0, t < T.SNAP ? Math.sin(t * 23) * 0.03 : 0], legR: [0.15, 0.12], legL: [-0.1, 0.12], kneeR: 0.15, hipY: -0.02, head: [0.12, 0.1, 0] };
       f = t < T.SNAP ? { eyes: 'squeeze', mouth: 'grin', brow: 'angry' } : { eyes: 'happy', mouth: 'grin' }; blinkOK = false;
       if (t > T.SNAP + 0.5) { f = { eyes: 'open', mouth: 'smile' }; p.head = [0, 0.3 * Math.sin((t - 1.4) * 2), 0]; blinkOK = true; }
-    } else if (t < T.SGT) { ry = 0.35; rp = P_HOLD(lerp(1.5, 1.3, seg(t, T.PUZZ, T.PUZZ + 0.4)) + 0.03 * Math.sin(t * 3)); p = { head: [0, 0.45, 0.05] }; f = { eyes: 'happy', mouth: 'grin' }; if (t > 3.2) { p.head = [0.05, 0.25, 0]; f = { eyes: 'open', mouth: 'smile' }; } }
+    } else if (t < T.SGT) { ry = 0.35; rp = V3(-0.95, 1.3, 0.48).lerp(P_HOLD(lerp(1.5, 1.3, seg(t, T.PUZZ, T.PUZZ + 0.4)) + 0.03 * Math.sin(t * 3)), smooth(seg(t, T.PUZZ, T.PUZZ + 0.4))); p = { head: [0, 0.45, 0.05] }; f = { eyes: 'happy', mouth: 'grin' }; if (t > 3.2) { p.head = [0.05, 0.25, 0]; f = { eyes: 'open', mouth: 'smile' }; } }
     else if (t < T.WAIT) { ry = lerp(0.35, 0.75, smooth(seg(t, T.SGT + 0.3, T.SGT + 0.9))); rp = P_HOLD(1.2);
       const yk = t > T.YELL ? 1 : 0; p = { spine: [-0.12 * yk - (t > T.LAST ? 0.04 : 0), 0, 0], head: [-0.08 * yk, 0.1, 0.06 * yk * Math.sin(t * 9)] };
       f = t < T.YELL ? { eyes: 'wide', mouth: 'o', brow: 'up' } : { eyes: 'squeeze', mouth: 'wavy', brow: 'worried' }; blinkOK = false; if (t > 4.6 && t < T.YELL) { p.head = [0, 0.6, 0]; } }
@@ -285,9 +286,9 @@ export async function init(renderer, W, Hh, Q) {
     H.group.updateMatrixWorld(true);
     // hands on the rifle
     const aim = t > 31.4 && t < T.FIN + 0.3;
-    const gR = rifle.localToWorld(V3(0, -0.035, RIFLE.gripZ)); let base = p;
+    const hb = smooth(seg(t, T.PUZZ, T.PUZZ + 0.4)); /* hook grip -> normal grip */ const gR = rifle.localToWorld(V3(0, -0.035, lerp(0.82, RIFLE.gripZ, hb))); /* hook: right fist on the forestock just before the bend */ let base = p;
     if (hands[0]) base = reach(H, 0, base, gR, FIST, 1);
-    if (hands[1]) { const gL = t < T.PUZZ ? rifle.localToWorld(barrelPoint(bendAt(t) > 1 ? 1 : bendAt(t), 0.8)[0].add(V3(0, -0.02, 0))) : rifle.localToWorld(V3(0, -0.03, aim ? 0.56 : RIFLE.foreZ)); base = reach(H, 1, base, gL, FIST, 1); }
+    if (hands[1]) { const gL0 = rifle.localToWorld(V3(0, -0.03, aim ? 0.56 : RIFLE.foreZ)); const gL = hb < 1 ? rifle.localToWorld(barrelPoint(t < T.PUZZ ? Math.min(1, bendAt(t)) : 1, 0.42)[0].add(V3(0, -0.02, 0))).lerp(gL0, hb) : gL0; base = reach(H, 1, base, gL, FIST, 1); }
     if (blinkOK && f.eyes === 'open' && blink(t, 0.3)) f = { ...f, eyes: 'closed' }; H.setFace({ brow: null, ...f });
     // red face from the effort (hook) / sergeant's anger
     heroSkin.color.copy(heroSkin0).lerp(new THREE.Color(0xf07a6a), t < T.SNAP ? 0.35 * smooth(seg(t, 0, 0.5)) : 0.35 * (1 - seg(t, T.SNAP, T.SNAP + 0.4)));
@@ -356,7 +357,7 @@ export async function init(renderer, W, Hh, Q) {
     if (t > T.NOTICE - 0.2 && t < T.KO) { // bored: yawns, looks around, never notices the tip
       const yawn = t > 36.4 && t < 37.5; p.head = [-0.05, yawn ? 0 : 0.5 * Math.sin((t - 36) * 2.2), 0]; handsOn = !yawn;
       if (yawn) { p.armL = [2.9, 0.35, 0]; p.elbowL = 0.6; p.armR = [0.5, 0.3, 0]; p.elbowR = 0.8; p.spine = [0.05, 0, 0]; f = { eyes: 'closed', mouth: 'scream' }; } else f = { eyes: 'open', mouth: 'flat' }; }
-    if (t > T.KO) { const u = easeIn(seg(t, T.KO, T.KO + 0.45)); c.group.rotation.x = -0.9 * u + bump(t, T.KO + 0.45, 0.04, 20, 8); c.group.position.x = x - 0.05 * u; // slumps against the back wall, head stays outside the bricks handsOn = false;
+    if (t > T.KO) { const u = easeIn(seg(t, T.KO, T.KO + 0.45)); c.group.rotation.x = -0.9 * u + bump(t, T.KO + 0.45, 0.04, 20, 8); c.group.position.x = x - 0.05 * u; /* slumps against the back wall, head stays outside the bricks */ handsOn = false;
       p = { spine: [-0.1, 0, 0], head: [-0.3, 0, 0.2], armR: [1.4, 0.9, 0], elbowR: 0.3, armL: [1.4, 0.9, 0], elbowL: 0.3, legR: [1.0 * u, 0.1], legL: [0.6 * u, 0.15], kneeR: 0.3, kneeL: 0.5, hipY: -0.05 }; f = { eyes: t < T.KO + 0.12 ? 'wide' : 'x', mouth: 'wavy' }; }
     c.pose(p); c.group.updateMatrixWorld(true);
     if (handsOn) { mg.updateMatrixWorld(true); let b = reach(c, 0, p, mg.localToWorld(V3(0, -0.06, -0.02)), FIST, 1); reach(c, 1, b, mg.localToWorld(V3(0.0, 0.08, 0.16)), FIST, 1); }
