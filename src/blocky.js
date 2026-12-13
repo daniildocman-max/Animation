@@ -232,10 +232,19 @@ export function makeBlockyBush(seed = 1, s = 1, leafCol = 0x4f7d32) {
 }
 // квадратный ствол со сквозным дуплом-проёмом на передней грани (+z): half — полуширина, th — высота,
 // (hw, hh) — полуоси эллипса дупла, hy — высота центра дупла. Мягкие рёбра (bevel).
+// скруглённый прямоугольник (полуразмеры hx, hy, радиус r, центр cx, cy) как Path/Shape; cw — обход по часовой (для дыр)
+export function roundRectPath(hx, hy, r, cx = 0, cy = 0, cw = false, P = THREE.Path) {
+  const p = new P(); const pts = [[hx, -hy], [hx, hy], [-hx, hy], [-hx, -hy]]; if (cw) pts.reverse();
+  const L = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  for (let i = 0; i < 4; i++) { const c = pts[i], prev = pts[(i + 3) % 4], next = pts[(i + 1) % 4];
+    const lp = Math.hypot(c[0] - prev[0], c[1] - prev[1]), ln = Math.hypot(next[0] - c[0], next[1] - c[1]);
+    const a = L(c, prev, r / lp), b = L(c, next, r / ln); if (i === 0) p.moveTo(a[0] + cx, a[1] + cy); else p.lineTo(a[0] + cx, a[1] + cy); p.quadraticCurveTo(c[0] + cx, c[1] + cy, b[0] + cx, b[1] + cy); }
+  p.closePath(); return p;
+}
 export function squareTrunkWithHole(half, th, hw, hh, hy, mat) {
   const b = Math.min(0.07, half * 0.2); const w = half - b; const sh = new THREE.Shape();
   const c = b * 1.2; sh.moveTo(-w + c, b); sh.lineTo(w - c, b); sh.quadraticCurveTo(w, b, w, b + c); sh.lineTo(w, th - b - c); sh.quadraticCurveTo(w, th - b, w - c, th - b); sh.lineTo(-w + c, th - b); sh.quadraticCurveTo(-w, th - b, -w, th - b - c); sh.lineTo(-w, b + c); sh.quadraticCurveTo(-w, b, -w + c, b);
-  const hole = new THREE.Path(); hole.absellipse(0, hy, hw + b, hh + b, 0, Math.PI * 2, true); sh.holes.push(hole);
+  sh.holes.push(roundRectPath(hw + b, hh + b, Math.min(hw, hh) * 0.55 + b, 0, hy, true));
   const geo = new THREE.ExtrudeGeometry(sh, { depth: 2 * half - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 3, curveSegments: 24 });
   geo.translate(0, 0, -(half - b)); geo.computeVertexNormals(); const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; return m;
 }
@@ -250,5 +259,42 @@ export function cubifyFoliage(root) {
     const p = o.geometry.parameters || {}; if (t === 'SphereGeometry' && (p.phiLength < 6.2 || p.thetaLength < 3.1)) return;
     const s = (p.radius || 1) * 1.6; o.geometry = block(s, s, s, s * 0.2); if (o.material.flatShading) { o.material = o.material.clone(); o.material.flatShading = false; o.material.needsUpdate = true; }
     o.rotation.set(0, (Math.sin(++i * 7.3) * 0.5), 0); });
+  return root;
+}
+
+// ---------- «кубизация» всей сцены стиля 4 ----------
+// Ящики → скруглённые рёбра; цилиндры (бочки, канистры, столбы, трубы) → квадратные бруски с мягкими углами;
+// шары/икосаэдры/капсулы → мягкие кубы; горизонтальные кольца-торы (обручи бочек) → квадратные рамки.
+// Не трогает: шейдерные материалы, InstancedMesh (капли, брызги, листопад), огромные объекты (небо), открытые цилиндры
+// и сегменты (плёнка теплицы, трубы-полуарки), уже скруглённые бруски, плоскости и экструзии (крыши, срезы).
+// skip — объекты, чьё поддерево не трогать (например, люди или предмет, который должен остаться круглым).
+// скруглённый брусок без верхней грани (открытая бочка, ведро): треугольники крышки выкинуты
+export function openBlock(w, h, d, r) {
+  const g = new RoundedBoxGeometry(w, h, d, 3, r).toNonIndexed(); const P = g.attributes.position, N = g.attributes.normal; const keep = [];
+  for (let i = 0; i < P.count; i += 3) { let top = true; for (let k = 0; k < 3; k++) if (N.getY(i + k) < 0.5 || P.getY(i + k) < h / 2 - r * 1.01) top = false; if (!top) keep.push(i); }
+  const out = new THREE.BufferGeometry(); for (const name of ['position', 'normal', 'uv']) { const A = g.attributes[name]; if (!A) continue; const arr = new Float32Array(keep.length * 3 * A.itemSize); let o = 0; for (const i of keep) for (let k = 0; k < 3; k++) for (let c = 0; c < A.itemSize; c++) arr[o++] = A.array[(i + k) * A.itemSize + c]; out.setAttribute(name, new THREE.BufferAttribute(arr, A.itemSize)); }
+  return out;
+}
+export function cubifyWorld(root, skip = []) {
+  const no = new Set(); for (const o of skip) o.traverse((c) => no.add(c));
+  const R = (w, h, d, k = 0.18, cap = 0.1) => block(w, h, d, Math.min(cap, Math.min(w, h, d) * k));
+  const todo = []; root.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && !no.has(o) && !(o.material && o.material.isShaderMaterial)) todo.push(o); });
+  for (const o of todo) {
+    const g = o.geometry, p = g.parameters || {}, t = g.type; let n = null;
+    const mt = o.material; if (!mt || Array.isArray(mt) || !mt.color || mt.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) continue; // свои шейдеры (слои грунта и т. п.)
+    if (t === 'BoxGeometry' && p.width === 1 && p.height === 1 && p.depth === 1) continue; // единичный ящик, который растягивают scale-ом по ходу ролика (щели, заливки)
+    if (t === 'BoxGeometry') { const bb = new THREE.Box3().setFromObject(o); if (bb.min.y < -0.05 && Math.abs(bb.max.z) < 0.03) continue; } // срез земли: грани в плоскости разреза, скругление дало бы щели
+    if (t === 'BoxGeometry' && p.widthSegments === 1 && p.heightSegments === 1 && p.depthSegments === 1 && Math.max(p.width, p.height, p.depth) < 40) n = R(p.width, p.height, p.depth);
+    else if (t === 'CylinderGeometry' && !p.openEnded && p.thetaLength > 6.2 && p.radialSegments >= 6 && p.height < 40) { const r = Math.max(p.radiusTop, p.radiusBottom) * 0.92; if (r > 0.004) n = block(2 * r, p.height, 2 * r, Math.min(r * 0.45, p.height * 0.25)); }
+    else if (t === 'CylinderGeometry' && p.openEnded && p.thetaLength > 6.2 && p.radialSegments >= 12 && p.height < 10 && !(mt.transparent)) { const r = Math.max(p.radiusTop, p.radiusBottom) * 0.92; n = openBlock(2 * r, p.height, 2 * r, r * 0.4); }
+    else if (t === 'CircleGeometry' && p.thetaLength > 6.2 && p.radius < 0.6) { const r = p.radius * 0.92; n = new THREE.ShapeGeometry(roundRectPath(r, r, r * 0.4, 0, 0, false, THREE.Shape), 6); }
+    else if ((t === 'SphereGeometry' || t === 'IcosahedronGeometry' || t === 'DodecahedronGeometry') && (p.phiLength ?? 7) > 6.2 && (p.thetaLength ?? 4) > 3.1 && (p.radius ?? 1) < 30) { const s = (p.radius ?? 1) * 1.62; n = block(s, s, s, s * 0.22); }
+    else if (t === 'CapsuleGeometry') { const r = p.radius, h = p.length + 2 * r; n = block(2 * r, h, 2 * r, r * 0.6); }
+    else if (t === 'TorusGeometry' && Math.abs(Math.abs(o.rotation.x) - Math.PI / 2) < 0.2 && p.arc > 6.2) { const s = 2 * (p.radius + p.tube) * 0.94; n = block(s, s, 2 * p.tube, p.tube * 0.9); } // кольцо лежит в XY, поворот меша кладёт его горизонтально
+    if (!n) continue;
+    // геометрию могли сдвинуть (geometry.translate) — переносим тот же сдвиг (центр рамки исходной геометрии)
+    g.computeBoundingBox(); const c = g.boundingBox.getCenter(new THREE.Vector3()); if (t === 'TorusGeometry' || c.lengthSq() < 1e-8) o.geometry = n; else { o.geometry = n.clone(); o.geometry.translate(c.x, c.y, c.z); }
+    const m = o.material; if (m && !Array.isArray(m) && m.flatShading) { o.material = m.clone(); o.material.flatShading = false; o.material.needsUpdate = true; }
+  }
   return root;
 }

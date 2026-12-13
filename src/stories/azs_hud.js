@@ -7,7 +7,7 @@ const WORDS = [[0.0, "Если"], [0.38, "копая"], [0.66, "картошку
 const KEY = new Set(['картошку', 'огороде,', 'нефть', 'разбогатеете!', 'власти', 'узнают,', 'лишитесь', 'участка', 'маскируете', 'скважину', 'теплицей', 'качаете', 'насосом', 'маскировка', 'сырую', 'купит', 'подвале', 'перегонный', 'аппарат,', 'бензин', 'чёрного', 'дыма', 'вони', 'трубку', 'мангал', 'круглосуточно', 'шашлыки', 'дешёвым', 'бензином', 'очереди', 'машин,', 'соседи', 'подозревать', 'шланг', 'лес', 'прячете', 'пистолет', 'дупле', 'дерева', 'поздравляю,', 'скрытую', 'домашнюю', 'АЗС!']);
 
 export class AzsHUD extends HUDBase {
-  constructor(renderer, W, H) { super(renderer, W, H, { words: WORDS, keys: KEY, group: new Set(), end: 35.5, subY: 0.785 }); }
+  constructor(renderer, W, H, blocky = false) { super(renderer, W, H, { words: WORDS, keys: KEY, group: new Set(), end: 35.5, subY: 0.785 }); if (blocky) this.enableBlocky(); }
   stamp(str, k, col = '#e8302a', y = 0.3, size = 120, rot = -0.14) {
     if (k <= 0) return; const g = this.g, s = this.s; const sc = k < 0.25 ? lerp(2.4, 1, easeOut(k / 0.25)) : 1; const S = size * s;
     g.save(); g.translate(this.W / 2, this.H * y); g.rotate(rot); g.scale(sc, sc); g.globalAlpha = clamp(k * 5); g.font = `800 ${S}px Mont`; const w = g.measureText(str).width + S * 0.5;

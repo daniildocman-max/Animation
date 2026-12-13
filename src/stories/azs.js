@@ -8,7 +8,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, lerp, seg, smooth, smoother, easeIn, easeOut, easeOutBack, wobble, hash, rng, canvasTex } from '../lib.js';
 import { Char3D, walkPose } from '../char3d.js';
-import { BlockyChar, addSemiComic, block, makeBlockyTree, makeBlockyBush, cubifyFoliage } from '../blocky.js';
+import { BlockyChar, addSemiComic, block, makeBlockyTree, makeBlockyBush, cubifyFoliage, cubifyWorld } from '../blocky.js';
 import * as TX from '../tex.js';
 import { AzsHUD } from './azs_hud.js';
 import { makeHouse, makeFence, makeTree } from './bus_models.js';
@@ -356,13 +356,13 @@ export async function init(renderer, W, Hh, Q) {
 
   // ---------- post ----------
   const rt = new THREE.WebGLRenderTarget(W, Hh, { type: THREE.HalfFloatType, samples: 4 });
-  if (BLOCKY) cubifyFoliage(scene); // «стиль 4»: круглая зелень → мягкие кубы
+  if (BLOCKY) { cubifyFoliage(scene); cubifyWorld(scene); } // «стиль 4»: зелень, ящики, бочки, шары → мягкие кубы
   const composer = new EffectComposer(renderer, rt); composer.setPixelRatio(1); composer.setSize(W, Hh);
   composer.addPass(new RenderPass(scene, cam)); const bloom = new UnrealBloomPass(new THREE.Vector2(W, Hh), 0.32, 0.5, 0.86); composer.addPass(bloom);
   const blur = new ShaderPass(BlurShader); composer.addPass(blur); composer.addPass(new OutputPass());
   const grade = new ShaderPass(GradeShader); grade.uniforms.res.value.set(W, Hh); composer.addPass(grade);
   if (BLOCKY && !QS.get('nosemi')) addSemiComic(composer, W, Hh);
-  const hud = new AzsHUD(renderer, W, Hh);
+  const hud = new AzsHUD(renderer, W, Hh, BLOCKY);
   const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), m4 = new THREE.Matrix4(), qq = new THREE.Quaternion();
 
   // ---------- helpers ----------
@@ -484,7 +484,7 @@ export async function init(renderer, W, Hh, Q) {
     render(t) {
       const ts = stateT(t); const [, cpos] = camAt(t); const underground = cpos[1] < 0.0; const nk = nightK(ts);
       // ---- sky + lights ----
-      skyMat.uniforms.top.value.setHex(0x5a9ee0).lerp(new THREE.Color(0x0c1638), nk); skyMat.uniforms.hor.value.setHex(0xdbe8f0).lerp(new THREE.Color(0x2a3a6a), nk); skyMat.uniforms.night.value = nk;
+      skyMat.uniforms.top.value.setHex(BLOCKY ? 0x3f9cff : 0x5a9ee0).lerp(new THREE.Color(0x0c1638), nk); skyMat.uniforms.hor.value.setHex(BLOCKY ? 0xc9ecff : 0xdbe8f0).lerp(new THREE.Color(0x2a3a6a), nk); skyMat.uniforms.night.value = nk;
       scene.fog.color.copy(skyMat.uniforms.hor.value); moon.visible = nk > 0.05;
       sun.intensity = lerp(2.5, 0.25, nk); hemi.intensity = lerp(1.15, 0.35, nk); hemi.color.setHex(0xe6f0ff).lerp(new THREE.Color(0x6a7ab8), nk); fill.intensity = lerp(0.55, 0.3, nk);
       frontFill.intensity = underground ? 0.7 : 0.15;

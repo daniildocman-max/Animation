@@ -40,6 +40,7 @@ export class HUDBase {
     const S = 84 * this.s; const g = this.g; g.font = `800 ${S}px Mont`;
     const parts = p.words.map((w) => ({ w, wd: g.measureText(w).width })); const sp = S * 0.28; const tot = parts.reduce((a, b) => a + b.wd, 0) + sp * (parts.length - 1);
     if (this.comic) { this.comicWord(p.words.join(' ').replace(/[.,!]+$/, '').toUpperCase(), this.W / 2, this.H * this.subY, S * 0.85, p.words.some((w) => this.KEY.has(w)) ? '#ffd21f' : '#ffffff', sc); return; }
+    if (this.blocky) { this.blockyWord(p.words.join(' ').replace(/[.,!]+$/, ''), this.W / 2, this.H * this.subY, S * 0.8, p.words.some((w) => this.KEY.has(w)), sc); return; }
     let x = this.W / 2 - tot / 2 * sc; const y = this.H * this.subY;
     for (const q of parts) { this.text(q.w, x + q.wd / 2 * sc, y, S, this.KEY.has(q.w) ? '#ffd21f' : '#ffffff', { scale: sc }); x += (q.wd + sp) * sc; }
   }
@@ -126,6 +127,18 @@ export class HUDBase {
     g.font = `800 ${size * s}px Mont`; const w = g.measureText(str).width * 0.62 + 90 * s, hh = size * 1.05 * s; g.beginPath(); for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, r = i % 2 ? 0.72 : 1.0; g.lineTo(Math.cos(a) * w * r, Math.sin(a) * hh * r); } g.closePath();
     g.fillStyle = bg; g.fill(); g.lineWidth = 8 * s; g.strokeStyle = '#111'; g.stroke(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 18 * s; g.strokeText(str, 0, 6 * s); g.fillStyle = col; g.fillText(str, 0, 6 * s); g.restore(); }
   comicFrame() { const g = this.g, s = this.s, W = this.W, H = this.H, m = 26 * s; g.save(); g.fillStyle = '#f7f1e3'; g.fillRect(0, 0, W, m); g.fillRect(0, H - m, W, m); g.fillRect(0, 0, m, H); g.fillRect(W - m, 0, m, H); g.lineWidth = 9 * s; g.strokeStyle = '#111'; g.strokeRect(m, m, W - 2 * m, H - 2 * m); g.restore(); }
+  // ---------- «Стиль 4» — блочные персонажи (см. src/blocky.js) ----------
+  // enableBlocky(): субтитр — слово на мягкой «кнопке-кубике»: скруглённая белая плашка с толстой нижней гранью
+  // (объём), тёмный текст; ключевое слово — жёлтая плашка. blockyTile(str, x, y, k, bg, fg, size) — та же плашка для заголовков.
+  enableBlocky() { this.blocky = true; }
+  blockyTile(str, x, y, sc, bg = '#ffffff', fg = '#1d2230', S = 64, side = null) { const g = this.g, s = this.s; g.save(); g.translate(x, y); g.scale(sc, sc); g.font = `800 ${S}px Mont`;
+    const w = g.measureText(str).width + S * 0.9, h = S * 1.32, r = h * 0.3, dz = S * 0.16; const sideC = side || (bg === '#ffffff' ? '#b9c3d6' : '#d49a12');
+    g.fillStyle = 'rgba(0,0,0,0.28)'; g.beginPath(); g.roundRect(-w / 2 + 4 * s, -h / 2 + dz + 10 * s, w, h, r); g.fill();
+    g.fillStyle = sideC; g.beginPath(); g.roundRect(-w / 2, -h / 2 + dz, w, h, r); g.fill();
+    g.fillStyle = bg; g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, r); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.45)'; g.beginPath(); g.roundRect(-w / 2 + r * 0.6, -h / 2 + 5 * s, w - r * 1.2, h * 0.16, h * 0.08); g.fill();
+    g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(str, 0, S * 0.06); g.restore(); }
+  blockyWord(str, x, y, S, key, sc) { this.blockyTile(str, x, y, sc, key ? '#ffd21f' : '#ffffff', '#1d2230', S); }
   end() {
     if (this.comic) this.comicFrame();
     this.tex.needsUpdate = true;

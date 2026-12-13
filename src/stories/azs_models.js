@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { rng, hash, canvasTex } from '../lib.js';
 import { V3, sm, metal, RB, box, cyl, shadowAll } from './bus_models.js';
-import { squareTrunkWithHole, makeBlockyCrown, block } from '../blocky.js';
+import { squareTrunkWithHole, makeBlockyCrown, block, roundRectPath } from '../blocky.js';
 export { V3, sm, metal, RB, box, cyl, shadowAll };
 
 // ---- greenhouse (arched polycarbonate) centered at origin, x in [-W/2, W/2], z in [-D/2, D/2] ----
@@ -208,6 +208,11 @@ export function makeOak(h = 4.4, ang = 0, blocky = false) {
   const rim = new THREE.Mesh(new THREE.TorusGeometry(1, 0.05, 10, 32), sm(0x7a5434, { roughness: 0.9 })); rim.scale.set(HW + 0.02, HH + 0.03, 1); rim.position.z = -0.005; hol.add(rim);
   // thicker bark lip (lumpy) around the opening
   if (!blocky) for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; const l = new THREE.Mesh(new THREE.IcosahedronGeometry(0.05 + 0.015 * Math.sin(i * 2.3), 1), bm); l.position.set(Math.cos(a) * (HW + 0.04), Math.sin(a) * (HH + 0.05), 0.0); l.scale.z = 0.6; hol.add(l); }
+  if (blocky) { // прямоугольное дупло со скруглёнными углами: стенки проёма — сам ствол, сзади — тёмная стенка, вокруг — рамка-валик
+    tun.visible = false; floor.visible = false; const cr = Math.min(HW, HH) * 0.55;
+    backW.geometry = new THREE.ShapeGeometry(roundRectPath(HW + 0.03, HH + 0.03, cr + 0.03, 0, 0, false, THREE.Shape)); backW.scale.set(1, 1, 1);
+    const fr = roundRectPath(HW + 0.07, HH + 0.07, cr + 0.07, 0, 0, false, THREE.Shape); fr.holes.push(roundRectPath(HW, HH, cr, 0, 0, true));
+    rim.geometry = new THREE.ExtrudeGeometry(fr, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.02, bevelSegments: 3, curveSegments: 12 }); rim.scale.set(1, 1, 1); rim.position.z = -0.01; }
   shadowAll(g); for (const m of [tun, backW, floor]) { m.castShadow = false; m.receiveShadow = false; }
   const n = V3(Math.sin(ang), 0, Math.cos(ang));
   g.userData = { hollow: hol, hollowLocal: V3(n.x * rr, hy, n.z * rr), hollowN: n, hollowInside: V3(n.x * (rr - 0.17), hy - 0.02, n.z * (rr - 0.17)), hollowBack: V3(n.x * (rr - DEPTH + 0.04), hy - 0.12, n.z * (rr - DEPTH + 0.04)) };
