@@ -12,9 +12,10 @@
     непрерывный пролёт `smoothCamera` по 3–5 ключам, главное действие/предмет/персонаж в центре кадра; смена места или состояния —
     растворение 0,7 с (`renderShots` + `makeDissolve`, real.js). Камера не взлетает в небо и не падает обратно между планами;
     без склеек, белых вспышек, тряски и мерцания. Окружение и модели — стиль 3. Быстрый монтаж — только по прямой просьбе (`style3_demo_fast.js`).
-  - графика (свет, небо, трава, листва, текстуры домов, машина, день → ночь, мягкий ночной свет) — эталон `src/stories/house_night.js`
-    (`renders/house_night_web.mp4`), раздел «★ Эталон графики стиля 3» в README: собирать сцену на этих блоках; машина — `makeRealCar` (`src/car.js`),
-    деревья — `makeRealTree`, дома — `realHouse`.
+  - графика (свет, небо, трава, листва, текстуры домов, машина, день → ночь, мягкий ночной свет) — готовые функции
+    `src/real_scene.js` (`realComposer`, `realDaySetup`, `makeGround`, `makeGrassTufts`, `makeNightSky`, `makeDayNight`, `makeWindowGlow`,
+    `makeLampLight`…), эталон подключения — `src/stories/house_night.js` (`renders/house_night_web.mp4`), раздел «★ Эталон графики стиля 3» в README;
+    машина — `makeRealCar` (`src/car.js`), деревья — `makeRealTree`, дома — `realHouse`. Окружение заново не писать.
   - персонажи — только готовые 3D-модели со скелетом через `src/cast.js` (`castMember('hero')`), анимации `hero.anim('Walk', t)`;
     192 анимации Mixamo для любого реалистичного персонажа — список в `docs/mixamo_animations.md`.
     Пользователь может заменить модели: новый `.glb` в `src/assets/characters/` + поменять `model` у роли в `src/cast.js`.
