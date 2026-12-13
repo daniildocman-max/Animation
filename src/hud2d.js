@@ -40,12 +40,13 @@ export class HUDBase {
     const S = 84 * this.s; const g = this.g; g.font = `800 ${S}px Mont`;
     const parts = p.words.map((w) => ({ w, wd: g.measureText(w).width })); const sp = S * 0.28; const tot = parts.reduce((a, b) => a + b.wd, 0) + sp * (parts.length - 1);
     if (this.comic) { this.comicWord(p.words.join(' ').replace(/[.,!]+$/, '').toUpperCase(), this.W / 2, this.H * this.subY, S * 0.85, p.words.some((w) => this.KEY.has(w)) ? '#ffd21f' : '#ffffff', sc); return; }
+    if (this.blocky) { this.blockyWord(p.words.join(' ').replace(/[.,!]+$/, ''), this.W / 2, this.H * this.subY, S * 0.95, p.words.some((w) => this.KEY.has(w)), sc); return; }
     let x = this.W / 2 - tot / 2 * sc; const y = this.H * this.subY;
     for (const q of parts) { this.text(q.w, x + q.wd / 2 * sc, y, S, this.KEY.has(q.w) ? '#ffd21f' : '#ffffff', { scale: sc }); x += (q.wd + sp) * sc; }
   }
   // yellow plaque with a leader line from (ax,ay) anchor
   callout(str, ax, ay, bx, by, k, { size = 40, color = '#ffd21f', textCol = '#111', dot = true } = {}) {
-    if (k <= 0) return; const g = this.g; const s = this.s; const S = size * s;
+    if (k <= 0) return; if (this.blocky) return this.blockyCallout(str, ax, ay, bx, by, k, size, color); const g = this.g; const s = this.s; const S = size * s;
     g.font = `800 ${S}px Mont`; { const w0 = g.measureText(str).width + S * 0.9; bx = clamp(bx, w0 / 2 + 24 * s, this.W - w0 / 2 - 24 * s); }
     const a = clamp(k * 3);
     // leader line
@@ -126,6 +127,42 @@ export class HUDBase {
     g.font = `800 ${size * s}px Mont`; const w = g.measureText(str).width * 0.62 + 90 * s, hh = size * 1.05 * s; g.beginPath(); for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, r = i % 2 ? 0.72 : 1.0; g.lineTo(Math.cos(a) * w * r, Math.sin(a) * hh * r); } g.closePath();
     g.fillStyle = bg; g.fill(); g.lineWidth = 8 * s; g.strokeStyle = '#111'; g.stroke(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 18 * s; g.strokeText(str, 0, 6 * s); g.fillStyle = col; g.fillText(str, 0, 6 * s); g.restore(); }
   comicFrame() { const g = this.g, s = this.s, W = this.W, H = this.H, m = 26 * s; g.save(); g.fillStyle = '#f7f1e3'; g.fillRect(0, 0, W, m); g.fillRect(0, H - m, W, m); g.fillRect(0, 0, m, H); g.fillRect(W - m, 0, m, H); g.lineWidth = 9 * s; g.strokeStyle = '#111'; g.strokeRect(m, m, W - 2 * m, H - 2 * m); g.restore(); }
+  // ---------- «Стиль 4» — блочные персонажи (см. src/blocky.js) ----------
+  // enableBlocky(): субтитр — слово на мягкой «кнопке-кубике»: скруглённая белая плашка с толстой нижней гранью
+  // (объём), тёмный текст; ключевое слово — жёлтая плашка. blockyTile(str, x, y, k, bg, fg, size) — та же плашка для заголовков.
+  enableBlocky() { this.blocky = true; }
+  blockyTile(str, x, y, sc, bg = '#ffffff', fg = '#1d2230', S = 64, side = null) { const g = this.g, s = this.s; g.save(); g.translate(x, y); g.scale(sc, sc); g.font = `800 ${S}px Mont`;
+    const w = g.measureText(str).width + S * 1.0, h = S * 1.36, r = h * 0.3, dz = S * 0.16; /* +ширина под утолщённые буквы */ const sideC = side || (bg === '#ffffff' ? '#b9c3d6' : '#d49a12');
+    g.fillStyle = 'rgba(0,0,0,0.28)'; g.beginPath(); g.roundRect(-w / 2 + 4 * s, -h / 2 + dz + 10 * s, w, h, r); g.fill();
+    g.fillStyle = sideC; g.beginPath(); g.roundRect(-w / 2, -h / 2 + dz, w, h, r); g.fill();
+    g.fillStyle = bg; g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, r); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.45)'; g.beginPath(); g.roundRect(-w / 2 + r * 0.6, -h / 2 + 5 * s, w - r * 1.2, h * 0.16, h * 0.08); g.fill();
+    g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = fg; g.lineWidth = S * 0.045; g.strokeText(str, 0, S * 0.06); g.fillText(str, 0, S * 0.06); g.restore(); }
+  // Подпись предмета стиля 4 — «бумажная наклейка»: небольшой кремовый листок с бумажной фактурой, слегка повёрнут,
+  // сверху полоска скотча, мягкая тень; к предмету — короткая тёмная стрелочка с лёгким изгибом. Не перебивает внимание:
+  // мелкий тёмный текст, без рамок и свечения. Листок ставится ближе к предмету (не дальше ~170 px при 1080).
+  paperTex() { if (this._paper) return this._paper; const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+    g.fillStyle = '#fbf5e6'; g.fillRect(0, 0, 128, 128); for (let i = 0; i < 1400; i++) { const v = hash(i * 3.1) ; g.fillStyle = v > 0.5 ? 'rgba(255,255,255,0.35)' : 'rgba(120,100,60,0.07)'; g.fillRect(hash(i) * 128, hash(i * 7.7) * 128, 1 + hash(i * 1.3) * 2, 1); }
+    this._paper = this.g.createPattern(c, 'repeat'); return this._paper; }
+  blockyCallout(str, ax, ay, bx, by, k, size = 56, color = '#ffd21f') { const g = this.g, s = this.s; const S = Math.min(48, size * 0.78) * s;
+    { const dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy) || 1, M = 170 * s; if (L > M) { bx = ax + dx / L * M; by = ay + dy / L * M; } }
+    g.font = `800 ${S}px Mont`; const w = g.measureText(str).width + S * 1.1, h = S * 1.55; bx = clamp(bx, w / 2 + 24 * s, this.W - w / 2 - 24 * s);
+    const rot = (hash(str.length * 3.7 + str.charCodeAt(0)) - 0.5) * 0.09; const ak = smooth(seg(k, 0.25, 0.7));
+    // стрелочка: из-под листка к предмету, останавливается чуть раньше точки
+    if (ak > 0) { const dx = ax - bx, dy = ay - by, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L; const x0 = bx + ux * h * 0.55, y0 = by + uy * h * 0.55;
+      const x1 = lerp(x0, ax - ux * 10 * s, ak), y1 = lerp(y0, ay - uy * 10 * s, ak); const cx = (x0 + x1) / 2 - uy * 18 * s, cy = (y0 + y1) / 2 + ux * 18 * s;
+      g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; const path = () => { g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(cx, cy, x1, y1); };
+      g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 10 * s; path(); g.stroke(); g.strokeStyle = '#2b2f3a'; g.lineWidth = 5 * s; path(); g.stroke();
+      if (ak > 0.9) { const tx = x1 - cx, ty = y1 - cy, tl = Math.hypot(tx, ty) || 1, vx = tx / tl, vy = ty / tl, A = 16 * s; g.beginPath(); g.moveTo(x1 + vx * 4 * s, y1 + vy * 4 * s); g.lineTo(x1 - vx * A - vy * A * 0.6, y1 - vy * A + vx * A * 0.6); g.lineTo(x1 - vx * A + vy * A * 0.6, y1 - vy * A - vx * A * 0.6); g.closePath(); g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 5 * s; g.stroke(); g.fillStyle = '#2b2f3a'; g.fill(); }
+      g.restore(); }
+    const sc = easeOutBack(seg(k, 0, 0.4), 1.8); if (sc <= 0) return;
+    g.save(); g.translate(bx, by); g.rotate(rot); g.scale(sc, sc);
+    g.fillStyle = 'rgba(60,40,20,0.22)'; g.beginPath(); g.roundRect(-w / 2 + 3 * s, -h / 2 + 6 * s, w, h, 8 * s); g.fill();
+    g.fillStyle = this.paperTex(); g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 8 * s); g.fill();
+    g.fillStyle = color === '#ffffff' ? '#d9cfb8' : color; g.fillRect(-w / 2, h / 2 - 7 * s, w, 7 * s); // тонкая цветная кромка снизу — цвет подписи
+    g.save(); g.rotate(-0.06); g.fillStyle = 'rgba(240,232,200,0.75)'; g.fillRect(-S * 0.9, -h / 2 - 9 * s, S * 1.8, 18 * s); g.restore(); // скотч
+    g.fillStyle = '#2b2f3a'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(str, 0, -2 * s); g.restore(); }
+  blockyWord(str, x, y, S, key, sc) { this.blockyTile(str, x, y, sc, key ? '#ffd21f' : '#ffffff', '#1d2230', S); }
   end() {
     if (this.comic) this.comicFrame();
     this.tex.needsUpdate = true;

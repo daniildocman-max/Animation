@@ -7,7 +7,7 @@ const WORDS = [[0.0, "Если"], [0.38, "копая"], [0.66, "картошку
 const KEY = new Set(['картошку', 'огороде,', 'нефть', 'разбогатеете!', 'власти', 'узнают,', 'лишитесь', 'участка', 'маскируете', 'скважину', 'теплицей', 'качаете', 'насосом', 'маскировка', 'сырую', 'купит', 'подвале', 'перегонный', 'аппарат,', 'бензин', 'чёрного', 'дыма', 'вони', 'трубку', 'мангал', 'круглосуточно', 'шашлыки', 'дешёвым', 'бензином', 'очереди', 'машин,', 'соседи', 'подозревать', 'шланг', 'лес', 'прячете', 'пистолет', 'дупле', 'дерева', 'поздравляю,', 'скрытую', 'домашнюю', 'АЗС!']);
 
 export class AzsHUD extends HUDBase {
-  constructor(renderer, W, H) { super(renderer, W, H, { words: WORDS, keys: KEY, group: new Set(), end: 35.5, subY: 0.785 }); }
+  constructor(renderer, W, H, blocky = false) { super(renderer, W, H, { words: WORDS, keys: KEY, group: new Set(), end: 35.5, subY: 0.785 }); if (blocky) this.enableBlocky(); }
   stamp(str, k, col = '#e8302a', y = 0.3, size = 120, rot = -0.14) {
     if (k <= 0) return; const g = this.g, s = this.s; const sc = k < 0.25 ? lerp(2.4, 1, easeOut(k / 0.25)) : 1; const S = size * s;
     g.save(); g.translate(this.W / 2, this.H * y); g.rotate(rot); g.scale(sc, sc); g.globalAlpha = clamp(k * 5); g.font = `800 ${S}px Mont`; const w = g.measureText(str).width + S * 0.5;
@@ -15,7 +15,8 @@ export class AzsHUD extends HUDBase {
     g.strokeStyle = col; g.lineWidth = 14 * s; g.beginPath(); g.roundRect(-w / 2, -S * 0.68, w, S * 1.36, 18 * s); g.stroke(); g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(str, 0, S * 0.06); g.restore();
   }
   tag(str, k, col = '#ffffff', bg = '#e8302a', y = 300) {
-    if (k <= 0) return; const g = this.g, s = this.s, S = 52 * s; g.save(); g.font = `800 ${S}px Mont`; const w = g.measureText(str).width + S; const x = 44 * s; const sc = easeOutBack(clamp(k * 3), 2);
+    if (k <= 0 || this.blocky) return; // стиль 4: плашек без предмета нет — только подписи предметов (callout)
+    const g = this.g, s = this.s, S = 52 * s; g.save(); g.font = `800 ${S}px Mont`; const w = g.measureText(str).width + S; const x = 44 * s; const sc = easeOutBack(clamp(k * 3), 2);
     g.translate(x + w / 2, y * s); g.rotate(-0.05); g.scale(sc, sc); g.fillStyle = bg; g.strokeStyle = '#111'; g.lineWidth = 5 * s; g.beginPath(); g.roundRect(-w / 2, -S * 0.75, w, S * 1.5, S * 0.4); g.fill(); g.stroke(); g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(str, 0, S * 0.04); g.restore();
   }
   checklist(items, ts, t, x, y) { const s = this.s; items.forEach((it, i) => { if (t < ts[i]) return; const k = seg(t, ts[i], ts[i] + 0.3); const yy = y + i * 78 * s; const sc = easeOutBack(clamp(k * 2), 2); const g = this.g; g.save(); g.translate(x, yy); g.scale(sc, sc);
@@ -55,7 +56,7 @@ export class AzsHUD extends HUDBase {
       if (t > 11.98) { this.cross(x, y - 40 * s, seg(t, 11.98, 12.2), 60); this.tag('НИКТО НЕ КУПИТ', seg(t, 12.0, 12.25), '#ffffff', '#e8302a', 260); } }
     // ---- basement still ----
     if (t > 13.68 && t < 15.1) { c.still.updateMatrixWorld(true); const [x, y] = P(c.still.localToWorld(V(0, 1.0, 0.3))); this.callout('ПЕРЕГОННЫЙ АППАРАТ', x, y, x + 120 * s, y - 330 * s, seg(t, 13.68, 14.0), { size: 50 }); }
-    if (t > 14.2 && t < 15.0) { const [x, y] = P(V(4.2, -0.6, -0.42)); this.callout('НЕФТЬ', x, y, x - 60 * s, y - 150 * s, seg(t, 14.2, 14.5), { size: 48, color: '#ffffff' }); }
+    if (t > 14.2 && t < 15.0 && !this.blocky) { const [x, y] = P(V(4.2, -0.6, -0.42)); this.callout('НЕФТЬ', x, y, x - 60 * s, y - 150 * s, seg(t, 14.2, 14.5), { size: 48, color: '#ffffff' }); }
     if (t > 15.1 && t < 15.85) { const [x, y] = P(V(6.7, -2.2, -1.25)); this.callout('БЕНЗИН!', x, y, x - 150 * s, y - 330 * s, seg(t, 15.1, 15.4), { size: 64 }); const [hx, hy] = Hd(c.hero, 0.2); this.money(hx, hy, t, seg(t, 15.2, 15.5) * 0.8); }
     // ---- smoke & stink ----
     if (t > 16.68 && t < 18.25) { const [x, y] = P(V(5.4, 3.0, -1.0)); this.callout('ЧЁРНЫЙ ДЫМ', x, y, x - 160 * s, y - 160 * s, seg(t, 16.8, 17.1), { size: 56, color: '#ffffff' }); }
