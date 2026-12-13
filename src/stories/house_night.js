@@ -20,6 +20,7 @@ import { makeHouse } from './tornado_models.js';
 import { castMember } from '../cast.js';
 import { charactersReady } from '../characters.js';
 import { loadModel, modelReady } from '../models.js';
+import { makeRealCar } from '../car.js';
 
 export const DURATION = 15;
 const QS = new URLSearchParams(location.search);
@@ -68,7 +69,7 @@ export async function init(renderer, W, H) {
   // трава пучками — только у дома густо у дома и плавно реже/мельче к краю (до 19 м): издалека пучки выглядят «комками»
   const tufts = (() => { const N = 22000; const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.55, 0.34).translate(0, 0.16, 0), new THREE.MeshStandardMaterial({ map: tuftT, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.85 }), N);
     const r = rng(11); const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = V(0, 0, 0), col = new THREE.Color();
-    for (let i = 0; i < N; i++) { let x, z; do { const a = r() * Math.PI * 2, d = 7 * Math.sqrt(-2 * Math.log(1 - r() * 0.9995)); x = Math.cos(a) * d; z = Math.sin(a) * d + 4; } while (Math.hypot(x, z - 4) > 19 || (Math.abs(x) < 5.2 && Math.abs(z) < 4.2) || (Math.abs(x) < 1.1 && z > 3.4 && z < 13.4));
+    for (let i = 0; i < N; i++) { let x, z; do { const a = r() * Math.PI * 2, d = 7 * Math.sqrt(-2 * Math.log(1 - r() * 0.9995)); x = Math.cos(a) * d; z = Math.sin(a) * d + 4; } while (Math.hypot(x, z - 4) > 19 || (Math.abs(x) < 5.2 && Math.abs(z) < 4.2) || (Math.abs(x) < 1.1 && z > 3.4 && z < 13.4) || (Math.abs(x - 4.3) < 1.5 && Math.abs(z - 7.2) < 3.2));
       q.setFromAxisAngle(UP, r() * Math.PI); const dd = Math.hypot(x, z - 4); const k = (0.55 + r() * 0.75) * (1 - 0.65 * smooth(seg(dd, 9, 19))); s.set(k, k * (0.8 + r() * 0.5), k); m.compose(V(x, 0, z), q, s); im.setMatrixAt(i, m); im.setColorAt(i, col.setHSL(0.22 + r() * 0.07, 0.25 + r() * 0.2, 0.5 + r() * 0.25)); }
     im.receiveShadow = true; scene.add(im); return im; })();
 
@@ -99,10 +100,13 @@ export async function init(renderer, W, H) {
   if (QS.get('lampinfo')) console.warn('[lamp] head', head.toArray().map((v) => v.toFixed(2)).join(','));
 
   // ---------- двор: кусты, скамейка, цветы в горшках ----------
-  const bench = await loadModel('painted_wooden_bench'); bench.position.set(3.4, 0, 5.2); bench.rotation.y = -0.25; scene.add(bench);
+  const bench = await loadModel('painted_wooden_bench'); bench.position.set(-3.9, 0, 5.3); bench.rotation.y = 0.25; scene.add(bench);
   for (const [x, z] of [[-1.3, 4.0], [1.3, 4.0]]) { const p = await loadModel('potted_plant_01', { height: 0.9 }); p.position.set(x, 0, z); scene.add(p); }
   for (const [x, z, ry, h] of [[-4.2, 4.4, 0.3, 0.9], [4.6, 3.9, 2.0, 0.8], [-5.8, -1, 1.2, 1.1], [5.9, 0.5, 2.6, 1.0]]) { const b = await loadModel('shrub_01', { height: h }); b.position.set(x, 0, z); b.rotation.y = ry; scene.add(b); }
 
+  // ---------- машина у дома: носом к улице, ночью включены фары ----------
+  const car = makeRealCar({ color: '#1f3f6e' }); car.position.set(4.3, 0, 7.0); car.rotation.y = -Math.PI / 2 + 0.06; scene.add(car);
+  { const pad = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 6.2), pbr('rectangular_paving', [2, 4], { color: 0xc8c0b4 })); pad.rotation.x = -Math.PI / 2; pad.position.set(4.3, 0.011, 7.2); pad.receiveShadow = true; scene.add(pad); }   // площадка под машину
   // ---------- мужчина у дома ----------
   const man = await castMember('hero'); man.position.set(1.55, 0, 6.3); man.rotation.y = 0.5; scene.add(man);
   man.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
@@ -171,6 +175,7 @@ export async function init(renderer, W, H) {
     // фонарь: короткое «разгорание» с лёгким подрагиванием, затем ровный свет
     const lk = smooth(seg(t, T_LAMP, T_LAMP + 0.5)) * (t < T_LAMP + 0.5 ? 0.75 + 0.25 * Math.abs(Math.sin(t * 37)) : 1);
     lampSpot.intensity = 24 * lk; lampFill.intensity = 1.2 * lk; lampGlow.material.emissiveIntensity = 3 * lk;
+    car.setLights(smooth(seg(t, T_LAMP + 0.5, T_LAMP + 0.8)));
     // герой: спокойно стоит, ночью чуть поворачивает голову к окнам (через смешение Idle)
     man.anim('Idle', t);
     for (const tr of trees) tr.userData.crown.rotation.z = Math.sin(t * 1.3 + tr.position.x) * 0.012;
