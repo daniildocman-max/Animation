@@ -11,10 +11,10 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, lerp, seg, smooth, smoother, easeIn, easeOut, easeOutBack, rng, hash, canvasTex } from '../lib.js';
 import { HUDBase } from '../hud2d.js';
-import { realEnv, pbr, realReady, makeRealTree, realHouse, RealGrade, WhipShader, smoothCamera, makeDissolve, renderShots } from '../real.js';
+import { realEnv, pbr, realReady, makeRealTree, realHouse, RealGrade, WhipShader, smoothCamera, makeDissolve, renderShots, addRimLight, setWet } from '../real.js';
 import { makeHouse } from './tornado_models.js';
 import { castMember } from '../cast.js';
 import { charactersReady } from '../characters.js';
@@ -94,17 +94,18 @@ export async function init(renderer, W, H) {
   const scene = new THREE.Scene();
   await realEnv(renderer, scene, { bg: 'sky_partly_cloudy_2k.hdr', bgIntensity: 1.0, exposure: 1.0 });
   renderer.localClippingEnabled = true;
-  scene.fog = new THREE.Fog(0xc4d0dc, 70, 520);
+  scene.fog = new THREE.Fog(0xb2c6dc, 45, 520);   // голубоватая воздушная дымка — глубина дальнего плана
   const cam = new THREE.PerspectiveCamera(50, W / H, 0.05, 3000);
-  const sun = new THREE.DirectionalLight(0xfff1dc, 2.6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
+  const sun = new THREE.DirectionalLight(0xffe9cc, 2.6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
   Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 80 }); scene.add(sun); scene.add(sun.target);
+  const rim = addRimLight(scene, sun, { intensity: 0.45, color: 0xe4ecff });   // контровой свет напротив солнца
   const R = rng(3);
 
   // ---------- материалы ----------
   const boxUV = (geo, w, h, d, tile = 1) => { const uv = geo.attributes.uv; const dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]]; for (let f = 0; f < 6; f++) for (let k = 0; k < 4; k++) { const i = f * 4 + k; uv.setXY(i, uv.getX(i) * dims[f][0] / tile, uv.getY(i) * dims[f][1] / tile); } return geo; };
   const boxW = (w, h, d, tile, base = false, sg = 1) => { const g = sg > 1 ? new THREE.BoxGeometry(w, h, d, sg, 1, sg) : boxUV(new THREE.BoxGeometry(w, h, d), w, h, d, tile); if (base) g.translate(0, h / 2, 0); return g; };
-  const grassM = pbr('leafy_grass', [1 / 4.5, 1 / 4.5], { normalScale: 1.5, color: 0xa8d488 });
-  const dirtM = pbr('forest_ground_04', [1, 1], { normalScale: 1.4, color: 0xb09070 });
+  const grassM = pbr('leafy_grass', [1 / 4.5, 1 / 4.5], { normalScale: 1.5, color: 0xa8d488, res: '2k' });
+  const dirtM = pbr('forest_ground_04', [1, 1], { normalScale: 1.4, color: 0xb09070, res: '2k' });
   const concM = pbr('concrete_floor_worn_001', [1, 1], { color: 0xc4c0b8, normalScale: 1.2 });
   const frameM = concM.clone(); frameM.emissive = new THREE.Color(0xff8a1a); frameM.emissiveIntensity = 0;
   const woodM = pbr('brown_planks_03', [1, 1], { color: 0xd8b088 });
@@ -136,11 +137,15 @@ export async function init(renderer, W, H) {
     for (const [x, z, sx, sz] of [[-0.9, 3.7, 1.2, 0.5], [4.1, -1.4, 0.45, 1.0], [0.2, -3.45, 1.6, 0.45], [-3.95, -0.6, 0.45, 1.4]]) {
       const m = new THREE.Mesh(pg, dirtM); m.position.set(x, 0, z); m.userData.s = [sx, sz]; m.castShadow = m.receiveShadow = true; scene.add(m); piles.push(m); } }
   // трава пучками
-  const tuftT = canvasTex(256, 256, (g, w, h) => { const r = rng(5); for (let i = 0; i < 70; i++) { const x = w / 2 + (r() - 0.5) * w * 0.8; const hh = h * (0.35 + r() * 0.6); g.strokeStyle = `hsl(${80 + r() * 30},${40 + r() * 20}%,${22 + r() * 20}%)`; g.lineWidth = 3 + r() * 3; g.beginPath(); g.moveTo(x, h); g.quadraticCurveTo(x + (r() - 0.5) * 40, h - hh * 0.6, x + (r() - 0.5) * 70, h - hh); g.stroke(); } });
-  const tuftM = new THREE.MeshStandardMaterial({ map: tuftT, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.9 });
-  const tufts = (() => { const N = 12000; const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.5, 0.3).translate(0, 0.21, 0), tuftM, N); const r = rng(11); const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3();
-    for (let i = 0; i < N; i++) { let x, z; do { const a = r() * Math.PI * 2, d = 3 + Math.pow(r(), 0.8) * 36; x = Math.cos(a) * d; z = Math.sin(a) * d; } while ((Math.abs(x) < 4.4 && Math.abs(z) < 3.9) || (Math.abs(x + 4.0) < 1.4 && Math.abs(z - 4.9) < 1.5));
-      q.setFromAxisAngle(UP, r() * Math.PI); const k = 0.55 + r() * 0.7; s.set(k, k, k); m.compose(V(x, 0, z), q, s); im.setMatrixAt(i, m); } im.receiveShadow = true; scene.add(im); return im; })();
+  // трава: плотные пучки сужающихся травинок (тёмное основание → светлый кончик), у каждого пучка свой оттенок
+  const tuftT = canvasTex(512, 512, (g, w, h) => { const r = rng(5); for (let i = 0; i < 150; i++) { const x = w / 2 + (r() - 0.5) * w * 0.85; const hh = h * (0.3 + r() * 0.65); const bw = 3 + r() * 4;
+      const tx = x + (r() - 0.5) * 110, ty = h - hh, cx = x + (r() - 0.5) * 50, cy = h - hh * 0.55; const hue = 78 + r() * 32, sat = 42 + r() * 22, lit = 20 + r() * 14;
+      const gr = g.createLinearGradient(0, h, 0, ty); gr.addColorStop(0, `hsl(${hue},${sat}%,${lit * 0.55}%)`); gr.addColorStop(0.6, `hsl(${hue},${sat}%,${lit + 8}%)`); gr.addColorStop(1, `hsl(${hue - 6},${sat - 8}%,${lit + 22}%)`);
+      g.fillStyle = gr; g.beginPath(); g.moveTo(x - bw, h); g.quadraticCurveTo(cx - bw * 0.5, cy, tx, ty); g.quadraticCurveTo(cx + bw * 0.5, cy, x + bw, h); g.closePath(); g.fill(); } });
+  const tuftM = new THREE.MeshStandardMaterial({ map: tuftT, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.85 });
+  const tufts = (() => { const N = 26000; const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.55, 0.34).translate(0, 0.16, 0), tuftM, N); const r = rng(11); const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(); const col = new THREE.Color();
+    for (let i = 0; i < N; i++) { let x, z; do { const a = r() * Math.PI * 2, d = 3 + Math.pow(r(), 1.1) * 36; x = Math.cos(a) * d; z = Math.sin(a) * d; } while ((Math.abs(x) < 4.4 && Math.abs(z) < 3.9) || (Math.abs(x + 4.0) < 1.4 && Math.abs(z - 4.9) < 1.5));
+      q.setFromAxisAngle(UP, r() * Math.PI); const k = 0.55 + r() * 0.75; s.set(k, k * (0.8 + r() * 0.5), k); m.compose(V(x, 0, z), q, s); im.setMatrixAt(i, m); im.setColorAt(i, col.setHSL(0.22 + r() * 0.07, 0.25 + r() * 0.2, 0.5 + r() * 0.25)); } im.receiveShadow = true; scene.add(im); return im; })();
   // снег на земле: проявляется пятнами (alphaTest по шуму)
   const snowAlpha = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); const r = rng(9); for (let i = 0; i < 900; i++) { const x = r() * w, y = r() * h, rr = 8 + r() * 60; const gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, `rgba(255,255,255,${0.25 + r() * 0.3})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2); } }, [1, 1], false);
   snowAlpha.wrapS = snowAlpha.wrapT = THREE.RepeatWrapping; snowAlpha.repeat.set(60, 60);
@@ -158,8 +163,14 @@ export async function init(renderer, W, H) {
   [[-22, -24, 0.4, '#e8dcc0', 1], [21, -28, -0.5, '#d8e4e8', 2], [-34, -40, 0.2, '#f0e0d0', 3], [30, -46, -0.3, '#e0d8c8', 4], [-46, 10, 1.6, '#e8e0d0', 5], [44, 14, -1.4, '#d8d0c0', 6], [-8, -52, 0.1, '#e8e4d8', 7]]
     .forEach(([x, z, ry, wc, sd]) => { const h = realHouse(makeHouse(7 + (sd % 2) * 1.5, 6, 3.3, wc, '#8a3a2a', sd, 1), wc); h.position.set(x, 0, z); h.rotation.y = ry; scene.add(h); });
   { const hm = pbr('leafy_grass', [60, 30], { color: 0x7aa060 }); const r = rng(9); for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2 + r() * 0.3, d = 250 + r() * 120; const hl = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), hm); hl.scale.set(90 + r() * 80, 10 + r() * 16, 60 + r() * 50); hl.position.set(Math.cos(a) * d, -2, Math.sin(a) * d); hl.rotation.y = r() * 3; hl.userData.hill = true; scene.add(hl); } }
-  const beltM = new THREE.MeshStandardMaterial({ color: 0x3f6a32, roughness: 1 });
-  { const r = rng(14); const N = 900; const im = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), beltM, N); const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3();
+  const beltM = new THREE.MeshStandardMaterial({ color: 0x3f6a32, roughness: 1, vertexColors: true });
+  // крона дальнего дерева: 4 бугристых «облака» листвы, низ темнее (самозатенение) — вместо гладких шаров
+  const beltGeo = (() => { const r = rng(21); const parts = []; for (const [ox, oy, oz, rr] of [[0, 0, 0, 1], [0.45, 0.35, 0.2, 0.7], [-0.4, 0.3, -0.25, 0.72], [0.05, 0.75, 0.05, 0.6]]) {
+      const g0 = new THREE.IcosahedronGeometry(rr, 3); g0.deleteAttribute('normal'); g0.deleteAttribute('uv'); const g = mergeVertices(g0); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = V(p.getX(i), p.getY(i), p.getZ(i)); const n = 1 + 0.16 * Math.sin(v.x * 9 + v.y * 7) * Math.sin(v.z * 8 - v.y * 5) + 0.1 * (r() - 0.5); v.multiplyScalar(n); p.setXYZ(i, v.x + ox, v.y + oy, v.z + oz); }
+      parts.push(g); }
+    const g = mergeGeometries(parts); g.computeVertexNormals(); const p = g.attributes.position; const c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const k = 0.45 + 0.55 * clamp((p.getY(i) + 0.9) / 2.0) + (r() - 0.5) * 0.12; c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = k; }
+    g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; })();
+  { const r = rng(14); const N = 900; const im = new THREE.InstancedMesh(beltGeo, beltM, N); const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3();
     for (let i = 0; i < N; i++) { const a = r() * Math.PI * 2, d = 95 + r() * 150; const h = 4 + r() * 5; s.set(h * (0.5 + r() * 0.3), h * 0.75, h * (0.5 + r() * 0.3)); m.compose(V(Math.cos(a) * d, h * 0.7, Math.sin(a) * d), q, s); im.setMatrixAt(i, m); im.setColorAt(i, new THREE.Color().setHSL(0.25 + r() * 0.06, 0.4, 0.2 + r() * 0.1)); } scene.add(im); }
 
   // ---------- облачная «палуба» (гроза / зима) ----------
@@ -433,8 +444,9 @@ export async function init(renderer, W, H) {
   const composer = new EffectComposer(renderer, rt); composer.setPixelRatio(1); composer.setSize(W, H);
   composer.addPass(new RenderPass(scene, cam));
   if (!QS.get('noao')) { const ao = new GTAOPass(scene, cam, W, H); ao.updateGtaoMaterial({ radius: 0.3, distanceExponent: 1.5, thickness: 1.5, scale: 1.0, samples: 8 }); ao.blendIntensity = 0.7; composer.addPass(ao);
-    const aoRender = ao.render.bind(ao); const hid = []; ao.render = (...a) => { scene.traverse((o) => { if (o.visible && (o.isSprite || o.isPoints || o.isLineSegments || (o.material && o.material.transparent))) { o.visible = false; hid.push(o); } }); aoRender(...a); for (const o of hid) o.visible = true; hid.length = 0; }; }
-  const bokeh = QS.get('nodof') ? null : new BokehPass(scene, cam, { focus: 3, aperture: 0.0003, maxblur: 0.008 }); if (bokeh) composer.addPass(bokeh);
+    const aoRender = ao.render.bind(ao); const hid = []; ao.render = (...a) => { scene.traverse((o) => { if (o.visible && (o.isSprite || o.isPoints || o.isLineSegments || (o.material && (o.material.transparent || o.material.alphaTest > 0)))) { o.visible = false; hid.push(o); } }); aoRender(...a); for (const o of hid) o.visible = true; hid.length = 0; }; }
+  const bokeh = QS.get('nodof') ? null : new BokehPass(scene, cam, { focus: 3, aperture: 0.0003, maxblur: 0.005 }); if (bokeh) { composer.addPass(bokeh);   // трава с вырезом по альфе не пишет в глубину боке (иначе вокруг пучков — размытые прямоугольники)
+    const bkR = bokeh.render.bind(bokeh); bokeh.render = (...a) => { const v = tufts.visible; tufts.visible = false; bkR(...a); tufts.visible = v; }; }
   const bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 0.22, 0.5, 0.88); composer.addPass(bloom);
   const whip = new ShaderPass(WhipShader); whip.uniforms.aspect.value = W / H; composer.addPass(whip);
   composer.addPass(new OutputPass());
@@ -503,7 +515,7 @@ export async function init(renderer, W, H) {
 
   // ---------- кадр ----------
   const cutPlane = new THREE.Plane(V(0, 0, -1), 0.006); const NOCUT = [];
-  const fogClear = new THREE.Color(0xc4d0dc), fogStorm = new THREE.Color(0x5a6066), fogWinter = new THREE.Color(0xd8dde4), fogGold = new THREE.Color(0xe8c8a8), tmpC = new THREE.Color();
+  const fogClear = new THREE.Color(0xb2c6dc), fogStorm = new THREE.Color(0x5a6066), fogWinter = new THREE.Color(0xd8dde4), fogGold = new THREE.Color(0xe8c8a8), tmpC = new THREE.Color();
   const leafCol = new THREE.Color(0xffffff), leafFrost = new THREE.Color(0xc8ccd4);
   return {
     render(T) {
@@ -571,10 +583,11 @@ export async function init(renderer, W, H) {
       puddles.forEach((m) => { const k = smooth(seg(t, 6.3, 7.4)) * (t < T_FLASH1 ? 1 : 0); m.visible = k > 0.01; m.scale.set(m.userData.s[0] * k, m.userData.s[1] * k, 1); });
       gsnow.visible = wk > 0.001; gsnowM.alphaTest = lerp(0.98, 0.02, wk); for (const lm of leafMats) lm.visible = wk < 0.5; beltM.color.setHex(0x3f6a32).lerp(tmpC.setHex(0xd0d4da), wk * 0.7);
       SU.time.value = t; SU.amt.value = Math.max(st, ok * 0.92); SU.col.value.setHex(st > ok ? 0x34383c : 0x9aa0a8); SU.flash.value = bk;
-      sun.position.set(lerp(-8, -14, gk), lerp(14, 6, gk), lerp(12, 10, gk)); sun.target.position.set(0, 0, 0);
-      sun.intensity = lerp(2.3, 0.4, Math.max(st, ok * 0.85)) + bk * 1.5 + gk * 0.6; sun.color.setHex(0xfff1dc).lerp(tmpC.setHex(0xffb878), gk).lerp(tmpC.setHex(0xb8c4cc), st);
+      sun.position.set(lerp(-10, -14, gk), lerp(10, 6, gk), lerp(13, 10, gk)); sun.target.position.set(0, 0, 0);   // солнце ниже — длиннее тени, объёмнее свет
+      rim.update(1 - Math.max(st, ok)); setWet([brickM, mortM, concM, dirtM], st * (t < T_FLASH1 ? 1 : 0));
+      sun.intensity = lerp(2.9, 0.4, Math.max(st, ok * 0.85)) + bk * 1.5 + gk * 0.6; sun.color.setHex(0xfff1dc).lerp(tmpC.setHex(0xffb878), gk).lerp(tmpC.setHex(0xb8c4cc), st);
       scene.backgroundIntensity = lerp(1.0, 0.25, st) * lerp(1, 0.85, ok) * lerp(1, 0.85, gk) + bk * 0.5; scene.environmentIntensity = lerp(1.0, 0.4, st) * lerp(1, 0.8, ok) + bk * 0.8 + (cut ? 0.2 : 0);
-      scene.fog.color.copy(fogClear).lerp(fogStorm, st).lerp(fogWinter, Math.max(ok, wk * 0.5)).lerp(fogGold, gk * 0.3); scene.fog.near = lerp(70, 30, Math.max(st, ok)); scene.fog.far = lerp(520, 260, Math.max(st, ok));
+      scene.fog.color.copy(fogClear).lerp(fogStorm, st).lerp(fogWinter, Math.max(ok, wk * 0.5)).lerp(fogGold, gk * 0.3); scene.fog.near = lerp(45, 30, Math.max(st, ok)); scene.fog.far = lerp(520, 260, Math.max(st, ok));
       // частицы
       const fx = setCam(T, camF); const tc = V(fx.tg[0], 0, fx.tg[2]);
       placePuffs(t); placeClods(t); placeRain(t, tc); placeSnow(t, tc); placeHero(t);
