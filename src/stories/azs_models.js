@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { rng, hash, canvasTex } from '../lib.js';
 import { V3, sm, metal, RB, box, cyl, shadowAll } from './bus_models.js';
+import { squareTrunkWithHole, makeBlockyCrown, block } from '../blocky.js';
 export { V3, sm, metal, RB, box, cyl, shadowAll };
 
 // ---- greenhouse (arched polycarbonate) centered at origin, x in [-W/2, W/2], z in [-D/2, D/2] ----
@@ -173,12 +174,18 @@ export function makeNozzle() {
 }
 
 // ---- oak with a real hollow (hole in the trunk + cavity) facing direction `ang` (rad around y, 0 = +z). Origin at trunk base ----
-export function makeOak(h = 4.4, ang = 0) {
+export function makeOak(h = 4.4, ang = 0, blocky = false) {
   const g = new THREE.Group(); const bark = canvasTex(256, 512, (c, W, H) => { c.fillStyle = '#6a4a2e'; c.fillRect(0, 0, W, H); const r = rng(3); for (let i = 0; i < 90; i++) { c.strokeStyle = `rgba(40,25,12,${0.3 + r() * 0.3})`; c.lineWidth = 3 + r() * 5; c.beginPath(); const x = r() * W; c.moveTo(x, 0); c.bezierCurveTo(x + (r() - 0.5) * 30, H * 0.3, x + (r() - 0.5) * 30, H * 0.7, x + (r() - 0.5) * 20, H); c.stroke(); } }, [2, 1]);
   const bm = new THREE.MeshStandardMaterial({ map: bark, roughness: 0.95 });
   const hy = 1.25, th = h * 0.6, r0 = 0.5, r1 = 0.34; const rAt = (y) => r0 + (r1 - r0) * (y / th); const rr = rAt(hy);
   const HW = 0.16, HH = 0.24; // hole half-width / half-height (on the bark)
-  { // trunk with the hole cut out (triangles near the hollow are removed)
+  if (blocky) { // «стиль 4»: квадратный ствол (передняя грань смотрит на дупло), корни-кубики, крона из мягких кубов
+    const tg = new THREE.Group(); tg.rotation.y = ang; g.add(tg); const bmB = new THREE.MeshStandardMaterial({ color: 0x6b4426, roughness: 0.9 });
+    tg.add(squareTrunkWithHole(rr, th, HW, HH, hy, bmB));
+    for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const k = new THREE.Mesh(block(0.32, 0.26, 0.32, 0.07), bmB); k.position.set(x * (rr + 0.06), 0.13, z * (rr + 0.06)); tg.add(k); }
+    for (const [x, y, l] of [[-1, h * 0.52, 0.9], [1, h * 0.58, 0.8]]) { const br = new THREE.Mesh(block(l, 0.2, 0.2, 0.06), bmB); br.position.set(x * (rr + l * 0.4), y, 0); br.rotation.z = x * 0.5; tg.add(br); }
+    const crown = makeBlockyCrown(1.7, 11, 0x3f7a2e); crown.position.y = th - 0.35; g.add(crown);
+  } else { // trunk with the hole cut out (triangles near the hollow are removed)
     const cg = new THREE.CylinderGeometry(r1, r0, th, 48, 40, true).toNonIndexed(); cg.translate(0, th / 2, 0); const P = cg.attributes.position, U = cg.attributes.uv;
     const keepP = [], keepU = []; const cA = Math.sin(ang), cB = Math.cos(ang);
     for (let i = 0; i < P.count; i += 3) { let cx = 0, cy = 0, cz = 0; for (let k = 0; k < 3; k++) { cx += P.getX(i + k) / 3; cy += P.getY(i + k) / 3; cz += P.getZ(i + k) / 3; }
@@ -187,10 +194,10 @@ export function makeOak(h = 4.4, ang = 0) {
     const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(keepP, 3)); tg.setAttribute('uv', new THREE.Float32BufferAttribute(keepU, 2)); tg.computeVertexNormals();
     const tr = new THREE.Mesh(tg, bm); g.add(tr);
     const capT = new THREE.Mesh(new THREE.CircleGeometry(r1, 24), bm); capT.rotation.x = -Math.PI / 2; capT.position.y = th; g.add(capT); }
-  for (let i = 0; i < 5; i++) { const a = i / 5 * 6.28 + 0.4; const rt = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.7, 6), bm); rt.position.set(Math.cos(a) * 0.45, 0.12, Math.sin(a) * 0.45); rt.rotation.set(Math.sin(a) * 1.2, 0, -Math.cos(a) * 1.2); g.add(rt); }
+  if (!blocky) { for (let i = 0; i < 5; i++) { const a = i / 5 * 6.28 + 0.4; const rt = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.7, 6), bm); rt.position.set(Math.cos(a) * 0.45, 0.12, Math.sin(a) * 0.45); rt.rotation.set(Math.sin(a) * 1.2, 0, -Math.cos(a) * 1.2); g.add(rt); }
   for (const [a, y, l] of [[0.5, h * 0.55, 1.4], [2.6, h * 0.5, 1.2], [4.2, h * 0.6, 1.3]]) { const br = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, l, 8), bm); br.position.set(Math.cos(a) * 0.5, y + 0.3, Math.sin(a) * 0.5); br.rotation.set(Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9); g.add(br); }
   const crown = new THREE.Group(); crown.position.y = h * 0.62; g.add(crown); const r = rng(11);
-  for (let k = 0; k < 9; k++) { const s = 0.9 + r() * 0.6; const b = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 1), sm(new THREE.Color(0x3f7a2e).offsetHSL(0, 0, (r() - 0.5) * 0.1).getHex(), { flatShading: true })); b.position.set((r() - 0.5) * 2.4, 0.4 + r() * 1.4, (r() - 0.5) * 2.0); crown.add(b); }
+  for (let k = 0; k < 9; k++) { const s = 0.9 + r() * 0.6; const b = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 1), sm(new THREE.Color(0x3f7a2e).offsetHSL(0, 0, (r() - 0.5) * 0.1).getHex(), { flatShading: true })); b.position.set((r() - 0.5) * 2.4, 0.4 + r() * 1.4, (r() - 0.5) * 2.0); crown.add(b); } }
   // hollow: group at the bark surface, local +z = outward normal
   const hol = new THREE.Group(); hol.position.set(Math.sin(ang) * rr, hy, Math.cos(ang) * rr); hol.rotation.y = ang; g.add(hol);
   const DEPTH = 0.36, CW = HW + 0.04, CH = HH + 0.05;
@@ -200,7 +207,7 @@ export function makeOak(h = 4.4, ang = 0) {
   const floor = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), inner); floor.scale.set(CW * 0.95, 0.06, DEPTH * 0.5); floor.position.set(0, -CH + 0.06, -DEPTH / 2); hol.add(floor); // rotten-wood floor lip
   const rim = new THREE.Mesh(new THREE.TorusGeometry(1, 0.05, 10, 32), sm(0x7a5434, { roughness: 0.9 })); rim.scale.set(HW + 0.02, HH + 0.03, 1); rim.position.z = -0.005; hol.add(rim);
   // thicker bark lip (lumpy) around the opening
-  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; const l = new THREE.Mesh(new THREE.IcosahedronGeometry(0.05 + 0.015 * Math.sin(i * 2.3), 1), bm); l.position.set(Math.cos(a) * (HW + 0.04), Math.sin(a) * (HH + 0.05), 0.0); l.scale.z = 0.6; hol.add(l); }
+  if (!blocky) for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; const l = new THREE.Mesh(new THREE.IcosahedronGeometry(0.05 + 0.015 * Math.sin(i * 2.3), 1), bm); l.position.set(Math.cos(a) * (HW + 0.04), Math.sin(a) * (HH + 0.05), 0.0); l.scale.z = 0.6; hol.add(l); }
   shadowAll(g); for (const m of [tun, backW, floor]) { m.castShadow = false; m.receiveShadow = false; }
   const n = V3(Math.sin(ang), 0, Math.cos(ang));
   g.userData = { hollow: hol, hollowLocal: V3(n.x * rr, hy, n.z * rr), hollowN: n, hollowInside: V3(n.x * (rr - 0.17), hy - 0.02, n.z * (rr - 0.17)), hollowBack: V3(n.x * (rr - DEPTH + 0.04), hy - 0.12, n.z * (rr - DEPTH + 0.04)) };

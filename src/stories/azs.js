@@ -8,7 +8,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, lerp, seg, smooth, smoother, easeIn, easeOut, easeOutBack, wobble, hash, rng, canvasTex } from '../lib.js';
 import { Char3D, walkPose } from '../char3d.js';
-import { BlockyChar, addSemiComic, addOutline, block } from '../blocky.js';
+import { BlockyChar, addSemiComic, block, makeBlockyTree, makeBlockyBush, cubifyFoliage } from '../blocky.js';
 import * as TX from '../tex.js';
 import { AzsHUD } from './azs_hud.js';
 import { makeHouse, makeFence, makeTree } from './bus_models.js';
@@ -20,6 +20,8 @@ export const DURATION = 35.5;
 const QS = new URLSearchParams(location.search);
 const BLOCKY = QS.get('style') === '4' || QS.get('look') === 'blocky'; // «Стиль 4» — мир стиля 1 + блочные люди (src/blocky.js)
 const P3D = BLOCKY ? BlockyChar : Char3D;
+const mkTree = (h, seed, col) => BLOCKY ? makeBlockyTree(h, seed, col) : makeTree(h, seed, col);
+const mkBush = (seed, s) => BLOCKY ? makeBlockyBush(seed, s) : makeBush(seed, s);
 const DBG = QS.get('cam')?.split(',').map(Number);
 const DBT = +QS.get('st') || 0; // debug: override story-state time
 
@@ -187,7 +189,7 @@ export async function init(renderer, W, Hh, Q) {
   { const g = new THREE.PlaneGeometry(80, 60); g.rotateX(-Math.PI / 2); g.translate(0, 0.003, -30); const uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 3, p.getZ(i) / 3); const m = new THREE.Mesh(g, grassM); m.receiveShadow = true; G.add(m); }
   // far ground to the horizon (the road runs 140 m away — it must not hang over the sky) + trees along the road
   { const g = new THREE.PlaneGeometry(600, 600); g.rotateX(-Math.PI / 2); g.translate(0, -0.004, -300.5); const uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 3, p.getZ(i) / 3); const m = new THREE.Mesh(g, grassM); m.receiveShadow = true; G.add(m);
-    const r = rng(77); for (let i = 0; i < 36; i++) { const side = i % 2 ? 1 : -1; const z = -16 - i * 3.6 - r() * 2; const x = LANE + side * (3.2 + r() * 4); const tr = makeTree(5 + r() * 2, 20 + i, 0x3f7a2e); tr.position.set(x, 0, z); G.add(tr); } }
+    const r = rng(77); for (let i = 0; i < 36; i++) { const side = i % 2 ? 1 : -1; const z = -16 - i * 3.6 - r() * 2; const x = LANE + side * (3.2 + r() * 4); const tr = mkTree(5 + r() * 2, 20 + i, 0x3f7a2e); tr.position.set(x, 0, z); G.add(tr); } }
   // garden bed soil (dark), road, forest path
   const bedM = new THREE.MeshStandardMaterial({ map: TX.soil(12, '#6a4a30').map, roughness: 1 });
   { const g = new THREE.PlaneGeometry(6.6, 3.3); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, bedM); m.position.set(-1.2, 0.006, -1.66); m.receiveShadow = true; G.add(m); }
@@ -217,9 +219,9 @@ export async function init(renderer, W, Hh, Q) {
   // yard: house, fences, trees, bushes
   const house = makeHouse(4.6, 4.0, '#f2e2c2', '#8a3a2a', 3); house.position.set(6.0, 0, -4.4); G.add(house);
   G.add(makeFence(-6.5, -7.2, 10.2, -7.2)); G.add(makeFence(10.2, -7.2, 10.2, -3.6));
-  for (const [x, z, h, s] of [[-11.5, -4.0, 6.0, 2], [-13.5, -8.5, 6.5, 4], [-9.6, -9.5, 5.5, 6], [-15.5, -2.8, 6.2, 7], [-12.0, -12.5, 6.8, 9], [-7.0, -12.0, 5.8, 3], [-16.5, -6.5, 6.4, 5], [-10.5, -1.6, 5.0, 8], [3.0, -14.5, 6.5, 5], [-2.5, -12.5, 6.0, 10]]) { const tr = makeTree(h, s, 0x3f7a2e); tr.position.set(x, 0, z); G.add(tr); }
-  for (const [x, z, s, sd] of [[-5.6, -1.4, 0.8, 11], [-4.8, -6.4, 0.9, 12], [9.3, -6.5, 1.0, 13], [16.0, -4.0, 1.1, 14], [-7.2, -3.4, 0.7, 15]]) { const b = makeBush(sd, s); b.position.set(x, 0, z); G.add(b); }
-  const oak = makeOak(4.4, OAK_ANG); oak.position.copy(OAK); G.add(oak); oak.updateMatrixWorld(true); const HOLLOW = oak.localToWorld(oak.userData.hollowLocal.clone()); const HOLLOW_N = oak.userData.hollowN.clone(), HOLLOW_L = V3(Math.cos(OAK_ANG), 0, -Math.sin(OAK_ANG)), HOLLOW_BACK = oak.localToWorld(oak.userData.hollowBack.clone()), HOLLOW_IN = oak.localToWorld(oak.userData.hollowInside.clone());
+  for (const [x, z, h, s] of [[-11.5, -4.0, 6.0, 2], [-13.5, -8.5, 6.5, 4], [-9.6, -9.5, 5.5, 6], [-15.5, -2.8, 6.2, 7], [-12.0, -12.5, 6.8, 9], [-7.0, -12.0, 5.8, 3], [-16.5, -6.5, 6.4, 5], [-10.5, -1.6, 5.0, 8], [3.0, -14.5, 6.5, 5], [-2.5, -12.5, 6.0, 10]]) { const tr = mkTree(h, s, 0x3f7a2e); tr.position.set(x, 0, z); G.add(tr); }
+  for (const [x, z, s, sd] of [[-5.6, -1.4, 0.8, 11], [-4.8, -6.4, 0.9, 12], [9.3, -6.5, 1.0, 13], [16.0, -4.0, 1.1, 14], [-7.2, -3.4, 0.7, 15]]) { const b = mkBush(sd, s); b.position.set(x, 0, z); G.add(b); }
+  const oak = makeOak(4.4, OAK_ANG, BLOCKY); oak.position.copy(OAK); G.add(oak); oak.updateMatrixWorld(true); const HOLLOW = oak.localToWorld(oak.userData.hollowLocal.clone()); const HOLLOW_N = oak.userData.hollowN.clone(), HOLLOW_L = V3(Math.cos(OAK_ANG), 0, -Math.sin(OAK_ANG)), HOLLOW_BACK = oak.localToWorld(oak.userData.hollowBack.clone()), HOLLOW_IN = oak.localToWorld(oak.userData.hollowInside.clone());
   // nozzle resting in the hollow: spout down (tilted), housing top facing out, side to the viewer
   const HOLLOW_Q = (() => { const L = V3(Math.cos(OAK_ANG), 0, -Math.sin(OAK_ANG)), Z = V3(0, -1, 0); const m = new THREE.Matrix4().makeBasis(L, HOLLOW_N, Z); return new THREE.Quaternion().setFromAxisAngle(HOLLOW_N, 0.55).multiply(new THREE.Quaternion().setFromRotationMatrix(m)); })();
   const HOLLOW_NZ = HOLLOW_IN.clone().sub(V3(0, 0, 0.125 * 0.82).applyQuaternion(HOLLOW_Q));
@@ -310,12 +312,12 @@ export async function init(renderer, W, Hh, Q) {
     const pan = new THREE.Group(); const pm = sm(0xf2ead0); const dome = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.33, 0.2, 24), pm); dome.position.y = 0.08; pan.add(dome); const top = new THREE.Mesh(new THREE.SphereGeometry(0.27, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2), pm); top.position.y = 0.18; top.scale.y = 0.35; pan.add(top);
     const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.5, 0.03, 28), pm); brim.position.y = -0.02; brim.rotation.x = 0.06; pan.add(brim); const band = new THREE.Mesh(new THREE.CylinderGeometry(0.335, 0.335, 0.05, 24), sm(0x3a6a3a)); band.position.y = 0.03; pan.add(band);
     pan.position.set(0, 0.52, -0.01); pan.rotation.x = -0.1; hero.head.add(pan);
-    if (BLOCKY) { dome.geometry = block(0.54, 0.2, 0.5, 0.04); top.geometry = block(0.5, 0.06, 0.46, 0.025); top.scale.y = 1; top.position.y = 0.2; brim.geometry = block(0.86, 0.03, 0.8, 0.014); band.geometry = block(0.555, 0.05, 0.515, 0.02); pan.position.y = 0.5; pan.rotation.x = -0.04; addOutline(pan); } }
+    if (BLOCKY) { dome.geometry = block(0.54, 0.2, 0.5, 0.04); top.geometry = block(0.5, 0.06, 0.46, 0.025); top.scale.y = 1; top.position.y = 0.2; brim.geometry = block(0.86, 0.03, 0.8, 0.014); band.geometry = block(0.555, 0.05, 0.515, 0.02); pan.position.y = 0.5; pan.rotation.x = -0.04; } }
   const official = new P3D({ smooth: true, coat: '#2e323c', pants: '#2e323c', coatLen: 0.22, hat: 'peaked', hatColor: '#24306a', buttons: '#d8b040', hair: '#3a2a1e', skin: '#e8b890', shoes: '#151515', cuff: '#2e323c' }); scene.add(official.group); official.group.scale.setScalar(0.84);
   { const tie = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.26, 0.02), sm(0xb02a2a)); tie.position.set(0, 0.48, 0.17); official.spine.add(tie); }
   const granny = new P3D({ smooth: true, coat: '#7a4a9a', skirt: '#4a3a6a', coatLen: 0, hat: 'bonnet', hatColor: '#e8c23a', hair: '#d8d8d8', skin: '#f2c8a8', cuff: '#7a4a9a', shoes: '#5a3a2a' }); scene.add(granny.group); granny.group.scale.setScalar(0.74);
   const grandpa = new P3D({ smooth: true, coat: '#6a7a5a', pants: '#4a4a4e', coatLen: 0, hat: 'flatcap', hatColor: '#5a5a5a', hair: '#cfcfcf', skin: '#e8b890', cuff: '#6a7a5a', shoes: '#3a2a1a' }); scene.add(grandpa.group); grandpa.group.scale.setScalar(0.78);
-  { const ms = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.16, 4, 8), sm(0xe8e8e8)); ms.rotation.z = Math.PI / 2; ms.position.set(0, 0.2, 0.3); if (BLOCKY) { ms.position.set(0, 0.17, 0.245); ms.scale.set(1.1, 1.3, 0.6); addOutline(ms); } grandpa.head.add(ms); }
+  { const ms = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.16, 4, 8), sm(0xe8e8e8)); ms.rotation.z = Math.PI / 2; ms.position.set(0, 0.2, 0.3); if (BLOCKY) { ms.position.set(0, 0.17, 0.245); ms.scale.set(1.1, 1.3, 0.6); } grandpa.head.add(ms); }
   // fuller clay hair (the stock spiky cap hides under the hats -> looked bald): shell over the skull + fringe + temples (+ bun / curls)
   const addHair = (ch, o = {}) => { const M = ch.hair.children[0].material; ch.hair.visible = false; const hg = new THREE.Group(); hg.position.set(0, 0.3, -0.012); ch.head.add(hg);
     const R = V3(0.33, 0.352, 0.322); const at = (pol, az, k = 1) => V3(Math.sin(pol) * Math.sin(az) * R.x * k, Math.cos(pol) * R.y * k, Math.sin(pol) * Math.cos(az) * R.z * k);
@@ -354,6 +356,7 @@ export async function init(renderer, W, Hh, Q) {
 
   // ---------- post ----------
   const rt = new THREE.WebGLRenderTarget(W, Hh, { type: THREE.HalfFloatType, samples: 4 });
+  if (BLOCKY) cubifyFoliage(scene); // «стиль 4»: круглая зелень → мягкие кубы
   const composer = new EffectComposer(renderer, rt); composer.setPixelRatio(1); composer.setSize(W, Hh);
   composer.addPass(new RenderPass(scene, cam)); const bloom = new UnrealBloomPass(new THREE.Vector2(W, Hh), 0.32, 0.5, 0.86); composer.addPass(bloom);
   const blur = new ShaderPass(BlurShader); composer.addPass(blur); composer.addPass(new OutputPass());

@@ -116,7 +116,7 @@ export class BlockyChar {
       const sh = new THREE.Group(); sh.position.set(s * 0.37, 0.6, 0); this.spine.add(sh);
       mesh(block(0.2, 0.38, 0.22, 0.04, true), M.coat, sh, 0, 0.09, 0);
       const el = new THREE.Group(); el.position.y = -0.33; sh.add(el);
-      mesh(block(0.185, 0.2, 0.205, 0.05), M.coat, el, 0, 0, 0).userData.noOutline = true; // колено-сустав, чтобы сгиб не давал щели
+      mesh(block(0.185, 0.2, 0.205, 0.05), M.coat, el, 0, 0, 0); // колено-сустав, чтобы сгиб не давал щели
       mesh(block(0.19, 0.26, 0.21, 0.04, true), o.cuff ? pl(o.cuff) : M.coat, el, 0, 0.0, 0);
       const hd = new THREE.Group(); hd.position.y = -0.33; el.add(hd);
       mesh(block(0.18, 0.16, 0.2, 0.04), M.skin, hd, 0, 0.04, 0);
@@ -128,7 +128,7 @@ export class BlockyChar {
       const th = new THREE.Group(); th.position.set(s * 0.14, -0.02, 0); this.hips.add(th);
       mesh(block(0.26, 0.48, 0.28, 0.04, true), M.pants, th, 0, 0.02, 0);
       const kn = new THREE.Group(); kn.position.y = -0.46; th.add(kn);
-      mesh(block(0.25, 0.2, 0.27, 0.06), M.pants, kn, 0, 0, 0).userData.noOutline = true;
+      mesh(block(0.25, 0.2, 0.27, 0.06), M.pants, kn, 0, 0, 0);
       mesh(block(0.25, 0.4, 0.27, 0.04, true), M.pants, kn, 0, 0.0, 0);
       const ft = new THREE.Group(); ft.position.y = -0.44; kn.add(ft);
       mesh(block(0.26, 0.12, 0.34, 0.04), M.shoes, ft, 0, -0.03, 0.04);
@@ -138,7 +138,6 @@ export class BlockyChar {
     }
     if (o.patchLeg) mesh(new THREE.BoxGeometry(0.1, 0.1, 0.02), pl(o.patchLeg), this.knees[0], 0.01, -0.08, 0.14);
     this.face = { eyes: 'open', mouth: 'smile', brow: null }; this.setFace({}); this.pose({});
-    if (o.outline !== false) addOutline(this.group, o.outlineWidth);
   }
   setFace(f) { Object.assign(this.face, f); this.faceMat.map = faceTex(this.face, this.o); this.faceMat.needsUpdate = true; }
   // те же углы, что у Char3D.pose
@@ -167,7 +166,7 @@ export function makeBlockyCap(color = 0xe8302a) {
   mesh(block(0.55, 0.16, 0.51, 0.06), m, g, 0, 0.56, -0.005);
   mesh(block(0.44, 0.035, 0.24, 0.015), m, g, 0, 0.5, 0.33);
   mesh(block(0.08, 0.04, 0.08, 0.015), m, g, 0, 0.655, 0);
-  addOutline(g); return g;
+  return g;
 }
 
 // ---------- «полу-комикс» для стиля 4: сглаживание фактур (фильтр Кувахары) + мягкие тонкие края ----------
@@ -204,22 +203,52 @@ export function addSemiComic(composer, W, H, { smooth = 8, edge = 0.4 } = {}) {
   composer.addPass(pass); return pass;
 }
 
-// ---------- контур персонажа (outline, приём «inverted hull») ----------
-// За каждой деталью рисуется её чёрная копия, раздутая вдоль нормалей и повёрнутая изнанкой (BackSide): видна только
-// по краям силуэта и там, где деталь перекрывает другую (рука на фоне туловища). Толщина постоянна на экране
-// (умножается на глубину), поэтому контур одинаковый с любого ракурса и расстояния. width — доля глубины (0.0035 ≈ 3 px
-// при 1080 px по ширине на типичной дистанции). Плоские детали (лицо-наклейка) и userData.noOutline пропускаются.
-// Повторный вызов на том же объекте ничего не добавляет. Для шапок/аксессуаров, добавленных историей: addOutline(obj).
-const inkMats = new Map();
-function inkMat(width, color) {
-  const key = width + '|' + color; if (inkMats.has(key)) return inkMats.get(key);
-  const m = new THREE.MeshBasicMaterial({ color, side: THREE.BackSide, fog: false, toneMapped: false });
-  m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `vec4 mvPosition = modelViewMatrix * vec4(transformed, 1.0); vec3 nrm = normalize(normalMatrix * normal); mvPosition.xyz += nrm * (${width.toFixed(5)} * -mvPosition.z); gl_Position = projectionMatrix * mvPosition;`); };
-  m.customProgramCacheKey = () => 'ink' + key; inkMats.set(key, m); return m;
+
+// ---------- кубический мир стиля 4: мягкие скруглённые кубы вместо шаров (НЕ острые блоки) ----------
+// Скругление рёбер ≈ 18–22 % размера куба, гладкие нормали. Деревья: квадратный ствол + крона из 5–8 кубов.
+const wm = new Map(); const wmat = (c, rough = 0.85) => { const k = c + '|' + rough; if (!wm.has(k)) wm.set(k, new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: 0 })); return wm.get(k); };
+const shade = (c, d) => new THREE.Color(c).offsetHSL(0, 0, d).getHex();
+function rr(seed) { let x = Math.sin(seed * 91.7 + 13.1) * 43758.5; return () => { x = Math.sin(x * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); }; }
+export function softCube(s, col, rough) { const m = new THREE.Mesh(block(s, s, s, s * 0.2), wmat(col, rough)); m.castShadow = true; m.receiveShadow = true; return m; }
+// крона из мягких кубов (центр группы — низ кроны); size — характерный размер
+export function makeBlockyCrown(size, seed = 1, leafCol = 0x4f8a3a) {
+  const g = new THREE.Group(); const r = rr(seed); const add = (s, x, y, z) => { const c = softCube(s, shade(leafCol, (r() - 0.5) * 0.09)); c.position.set(x, y, z); c.rotation.y = (r() - 0.5) * 0.5; g.add(c); return c; };
+  add(size, 0, size * 0.55, 0);
+  const n = 4 + Math.floor(r() * 2); for (let i = 0; i < n; i++) { const a = i / n * 6.283 + r() * 0.8; const s = size * (0.55 + r() * 0.15); add(s, Math.cos(a) * size * 0.5, size * (0.3 + r() * 0.25), Math.sin(a) * size * 0.45); }
+  add(size * (0.55 + r() * 0.1), (r() - 0.5) * size * 0.3, size * 1.05, (r() - 0.5) * size * 0.3);
+  for (let i = 0; i < 3; i++) { const a = i / 3 * 6.283 + 0.5 + r(); add(size * (0.45 + r() * 0.1), Math.cos(a) * size * 0.4, size * (0.85 + r() * 0.15), Math.sin(a) * size * 0.4); }
+  return g;
 }
-export function addOutline(root, width = 0.006, color = 0x111111) {
-  const list = []; root.traverse((o) => { if (o.isMesh && !o.userData.isOutline && !o.userData.noOutline && !o.userData.hasOutline && o.geometry.attributes.normal && o.geometry.type !== 'PlaneGeometry' && !(o.material && o.material.transparent)) list.push(o); });
-  const m = inkMat(width, color);
-  for (const o of list) { const h = new THREE.Mesh(o.geometry, m); h.userData.isOutline = true; h.castShadow = false; h.receiveShadow = false; h.raycast = () => {}; o.add(h); o.userData.hasOutline = true; }
+// дерево: h — полная высота (как у makeTree)
+export function makeBlockyTree(h, seed = 1, leafCol = 0x4f8a3a, trunkCol = 0x6b4426) {
+  const g = new THREE.Group(); const tw = Math.max(0.22, h * 0.07);
+  const tr = new THREE.Mesh(block(tw, h * 0.6, tw, tw * 0.22), wmat(trunkCol, 0.9)); tr.position.y = h * 0.3; tr.castShadow = tr.receiveShadow = true; g.add(tr);
+  const crown = makeBlockyCrown(h * 0.3, seed, leafCol); crown.position.y = h * 0.42; g.add(crown); g.userData.crown = crown; return g;
+}
+export function makeBlockyBush(seed = 1, s = 1, leafCol = 0x4f7d32) {
+  const g = new THREE.Group(); const r = rr(seed + 50);
+  for (let k = 0; k < 4; k++) { const sz = (0.38 + r() * 0.22) * s; const c = softCube(sz, shade(leafCol, (r() - 0.5) * 0.1)); c.position.set((r() - 0.5) * 0.7 * s, sz * 0.45 + (k === 3 ? sz * 0.4 : 0), (r() - 0.5) * 0.45 * s); c.rotation.y = r() * 0.6; g.add(c); }
+  return g;
+}
+// квадратный ствол со сквозным дуплом-проёмом на передней грани (+z): half — полуширина, th — высота,
+// (hw, hh) — полуоси эллипса дупла, hy — высота центра дупла. Мягкие рёбра (bevel).
+export function squareTrunkWithHole(half, th, hw, hh, hy, mat) {
+  const b = Math.min(0.07, half * 0.2); const w = half - b; const sh = new THREE.Shape();
+  const c = b * 1.2; sh.moveTo(-w + c, b); sh.lineTo(w - c, b); sh.quadraticCurveTo(w, b, w, b + c); sh.lineTo(w, th - b - c); sh.quadraticCurveTo(w, th - b, w - c, th - b); sh.lineTo(-w + c, th - b); sh.quadraticCurveTo(-w, th - b, -w, th - b - c); sh.lineTo(-w, b + c); sh.quadraticCurveTo(-w, b, -w + c, b);
+  const hole = new THREE.Path(); hole.absellipse(0, hy, hw + b, hh + b, 0, Math.PI * 2, true); sh.holes.push(hole);
+  const geo = new THREE.ExtrudeGeometry(sh, { depth: 2 * half - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 3, curveSegments: 24 });
+  geo.translate(0, 0, -(half - b)); geo.computeVertexNormals(); const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; return m;
+}
+
+// вся круглая зелень (шары/икосаэдры зелёного цвета: листья, ботва, кусты) → мягкие кубы того же размера.
+// Вызывать на группе мира после постройки (людей не передавать). Повернуть кубы слегка случайно, чтобы не было «сетки».
+export function cubifyFoliage(root) {
+  const hsl = {}; let i = 0;
+  root.traverse((o) => { if (!o.isMesh || o.isInstancedMesh || !o.material || Array.isArray(o.material) || !o.material.color) return; const t = o.geometry.type;
+    if (t !== 'IcosahedronGeometry' && t !== 'SphereGeometry' && t !== 'DodecahedronGeometry' && t !== 'OctahedronGeometry') return;
+    o.material.color.getHSL(hsl); if (hsl.h < 0.17 || hsl.h > 0.45 || hsl.s < 0.25) return;
+    const p = o.geometry.parameters || {}; if (t === 'SphereGeometry' && (p.phiLength < 6.2 || p.thetaLength < 3.1)) return;
+    const s = (p.radius || 1) * 1.6; o.geometry = block(s, s, s, s * 0.2); if (o.material.flatShading) { o.material = o.material.clone(); o.material.flatShading = false; o.material.needsUpdate = true; }
+    o.rotation.set(0, (Math.sin(++i * 7.3) * 0.5), 0); });
   return root;
 }
