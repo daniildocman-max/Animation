@@ -63,6 +63,61 @@ function faceTex(f, o) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; faceCache.set(key, t); return t;
 }
 
+
+// ---------- нарисованные детали одежды (как у Лего-человечков): прозрачные наклейки на грани деталей ----------
+// Рисуются полупрозрачными тёмными линиями/светлыми бликами — подходят к любому цвету ткани. Наклейка лежит в 4 мм
+// перед плоской частью грани (внутри скруглений), depthWrite: false + polygonOffset — без мигания.
+const decalCache = new Map();
+function decalTex(key, w, h, draw) {
+  if (decalCache.has(key)) return decalCache.get(key);
+  const k = 512 / Math.max(w, h); const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k); const g = c.getContext('2d');
+  g.lineCap = 'round'; g.lineJoin = 'round'; draw(g, c.width, c.height, c.width / 100);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; decalCache.set(key, t); return t;
+}
+const DK = 'rgba(0,0,0,0.42)', DK2 = 'rgba(0,0,0,0.22)', LT = 'rgba(255,255,255,0.38)';
+function decal(parent, w, h, x, y, z, key, draw, rx = 0, ry = 0) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: decalTex(key, w, h, draw), transparent: true, alphaTest: 0.02, depthWrite: false, roughness: 0.45, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  m.position.set(x, y, z); m.rotation.set(rx, ry, 0); m.renderOrder = 1; m.receiveShadow = true; m.userData.decal = true; parent.add(m); return m;
+}
+const rr2 = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+const line = (g, pts) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); };
+// верх одежды: shirt — рубашка (воротник, пуговицы, 2 кармана с клапанами), jacket — куртка (молния, косые карманы,
+// воротник-стойка), hoodie — худи (шнурки капюшона, «кенгуру»-карман), uniform — китель (воротник, карманы; пуговицы объёмные)
+function drawTop(type) { return (g, W, H, u) => {
+  g.strokeStyle = DK; g.lineWidth = 3.52 * u;
+  // нижний край / резинка и боковые тени
+  g.fillStyle = DK2; g.fillRect(0, H - 7 * u, W, 7 * u); g.strokeStyle = LT; g.lineWidth = 1.92 * u; line(g, [[3 * u, H - 7.5 * u], [W - 3 * u, H - 7.5 * u]]); g.strokeStyle = DK; g.lineWidth = 3.52 * u;
+  if (type === 'jacket') {
+    line(g, [[W / 2, 12 * u], [W / 2, H - 2 * u]]); g.strokeStyle = LT; g.lineWidth = 1.92 * u; for (let y = 16 * u; y < H - 8 * u; y += 5 * u) line(g, [[W / 2 - 1.5 * u, y], [W / 2 + 1.5 * u, y]]); // молния
+    g.fillStyle = 'rgba(210,210,215,0.95)'; rr2(g, W / 2 - 2.2 * u, 22 * u, 4.4 * u, 7 * u, 1.2 * u); g.fill(); g.strokeStyle = DK; g.lineWidth = 3.52 * u;
+    line(g, [[W / 2 - 22 * u, 0], [W / 2 - 5 * u, 13 * u], [W / 2, 12 * u]]); line(g, [[W / 2 + 22 * u, 0], [W / 2 + 5 * u, 13 * u], [W / 2, 12 * u]]); // воротник
+    for (const s of [-1, 1]) { line(g, [[W / 2 + s * 14 * u, H * 0.62], [W / 2 + s * 30 * u, H * 0.48]]); g.strokeStyle = LT; g.lineWidth = 1.92 * u; line(g, [[W / 2 + s * 14 * u, H * 0.62 + 2 * u], [W / 2 + s * 30 * u, H * 0.48 + 2 * u]]); g.strokeStyle = DK; g.lineWidth = 3.52 * u; }
+  } else if (type === 'hoodie') {
+    g.beginPath(); g.ellipse(W / 2, 0, 24 * u, 13 * u, 0, 0, Math.PI); g.stroke(); // ворот капюшона
+    g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = 3.20 * u; for (const s of [-1, 1]) line(g, [[W / 2 + s * 8 * u, 11 * u], [W / 2 + s * 9 * u, 34 * u]]); // шнурки
+    g.fillStyle = 'rgba(255,255,255,0.85)'; for (const s of [-1, 1]) { g.beginPath(); g.arc(W / 2 + s * 9 * u, 35 * u, 2 * u, 0, 7); g.fill(); }
+    g.strokeStyle = DK; g.lineWidth = 3.52 * u; g.beginPath(); g.moveTo(W / 2 - 26 * u, H - 10 * u); g.lineTo(W / 2 - 20 * u, H * 0.6); g.lineTo(W / 2 + 20 * u, H * 0.6); g.lineTo(W / 2 + 26 * u, H - 10 * u); g.stroke(); // карман-кенгуру
+    g.fillStyle = DK2; g.beginPath(); g.moveTo(W / 2 - 20 * u, H * 0.6); g.lineTo(W / 2 - 26 * u, H - 10 * u); g.lineTo(W / 2 - 20 * u, H - 10 * u); g.closePath(); g.fill();
+  } else {
+    line(g, [[W / 2 - 20 * u, 0], [W / 2, 14 * u], [W / 2 + 20 * u, 0]]); // воротник-уголки
+    g.fillStyle = LT; g.beginPath(); g.moveTo(W / 2 - 20 * u, 0); g.lineTo(W / 2 - 4 * u, 12 * u); g.lineTo(W / 2 - 12 * u, 0); g.fill(); g.beginPath(); g.moveTo(W / 2 + 20 * u, 0); g.lineTo(W / 2 + 4 * u, 12 * u); g.lineTo(W / 2 + 12 * u, 0); g.fill();
+    if (type !== 'uniform') { line(g, [[W / 2, 14 * u], [W / 2, H - 7 * u]]); g.fillStyle = 'rgba(255,255,255,0.85)'; for (let y = 22 * u; y < H - 10 * u; y += 13 * u) { g.beginPath(); g.arc(W / 2 + 3.5 * u, y, 2.2 * u, 0, 7); g.fill(); } } // планка и пуговицы (у кителя пуговицы объёмные)
+    for (const s of [-1, 1]) { const px = W / 2 + s * 24 * u - 10 * u; rr2(g, px, 24 * u, 20 * u, 22 * u, 2.5 * u); g.stroke(); g.fillStyle = DK2; g.fillRect(px, 24 * u, 20 * u, 6 * u); g.strokeStyle = DK; line(g, [[px, 30 * u], [px + 20 * u, 30 * u]]); g.fillStyle = 'rgba(255,255,255,0.8)'; g.beginPath(); g.arc(px + 10 * u, 27 * u, 1.6 * u, 0, 7); g.fill(); } // карманы с клапаном
+  }
+}; }
+const drawBack = (g, W, H, u) => { g.strokeStyle = DK; g.lineWidth = 3.52 * u; g.beginPath(); g.moveTo(4 * u, 22 * u); g.quadraticCurveTo(W / 2, 30 * u, W - 4 * u, 22 * u); g.stroke(); g.fillStyle = DK2; g.fillRect(0, H - 7 * u, W, 7 * u); };
+const drawBelt = (g, W, H, u) => { g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(0, H * 0.18, W, H * 0.64); g.fillStyle = 'rgba(0,0,0,0.25)'; for (const x of [0.12, 0.3, 0.7, 0.88]) g.fillRect(W * x - 2 * u, 0, 4 * u, H); // ремень и шлёвки
+  g.fillStyle = '#e8c04a'; rr2(g, W / 2 - 9 * u, H * 0.12, 18 * u, H * 0.76, 2 * u); g.fill(); g.fillStyle = 'rgba(0,0,0,0.55)'; rr2(g, W / 2 - 5 * u, H * 0.3, 10 * u, H * 0.4, 1 * u); g.fill(); g.fillStyle = '#fff3c0'; g.fillRect(W / 2 - 8 * u, H * 0.16, 16 * u, 2 * u); };
+// штанина спереди: косой карман сверху (с внешней стороны s), стрелка; сзади — накладной карман
+const drawThigh = (s) => (g, W, H, u) => { g.strokeStyle = DK; g.lineWidth = 4.80 * u; const xo = s > 0 ? W : 0; g.beginPath(); g.moveTo(xo - s * 40 * u, 0); g.quadraticCurveTo(xo - s * 34 * u, 22 * u, xo, 30 * u); g.stroke();
+  g.strokeStyle = LT; g.lineWidth = 2.40 * u; g.beginPath(); g.moveTo(xo - s * 36 * u, 0); g.quadraticCurveTo(xo - s * 30 * u, 19 * u, xo, 26 * u); g.stroke(); g.strokeStyle = DK2; g.lineWidth = 3.20 * u; line(g, [[W / 2, 36 * u], [W / 2, H]]); };
+const drawThighBack = (g, W, H, u) => { g.strokeStyle = DK; g.lineWidth = 4.80 * u; g.beginPath(); g.moveTo(18 * u, 12 * u); g.lineTo(82 * u, 12 * u); g.lineTo(80 * u, 46 * u); g.lineTo(50 * u, 54 * u); g.lineTo(20 * u, 46 * u); g.closePath(); g.stroke(); g.strokeStyle = LT; g.lineWidth = 2.40 * u; line(g, [[20 * u, 18 * u], [80 * u, 18 * u]]); };
+const drawShin = (g, W, H, u) => { g.fillStyle = DK2; g.fillRect(0, H - 22 * u, W, 22 * u); g.strokeStyle = DK; g.lineWidth = 4.00 * u; line(g, [[0, H - 22 * u], [W, H - 22 * u]]); g.strokeStyle = LT; g.lineWidth = 2.40 * u; line(g, [[0, H - 19 * u], [W, H - 19 * u]]); g.strokeStyle = DK2; g.lineWidth = 3.20 * u; line(g, [[W / 2, 0], [W / 2, H - 24 * u]]); };
+const drawCuff = (g, W, H, u) => { g.fillStyle = DK2; g.fillRect(0, H - 28 * u, W, 28 * u); g.strokeStyle = DK; g.lineWidth = 4.80 * u; line(g, [[0, H - 28 * u], [W, H - 28 * u]]); };
+const drawLaces = (g, W, H, u) => { g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 6.40 * u; for (let i = 0; i < 3; i++) { const y = 20 * u + i * 20 * u; line(g, [[30 * u, y], [70 * u, y + 12 * u]]); line(g, [[70 * u, y], [30 * u, y + 12 * u]]); }
+  g.strokeStyle = DK; g.lineWidth = 4.80 * u; line(g, [[8 * u, H - 30 * u], [92 * u, H - 30 * u]]); };
+const TOPS = ['shirt', 'jacket', 'hoodie'];
+
 export class BlockyChar {
   constructor(o = {}) {
     this.o = o = { skin: '#f5c542', hair: '#3a2416', coat: '#2f7fd8', pants: '#2f9a4a', shoes: '#2a2a2e', sole: '#1a1a1c', hat: null, hatColor: '#4b4b4f', coatLen: 0, skirt: null, patches: [], ...o };
@@ -140,6 +195,17 @@ export class BlockyChar {
       this.legs.push(th); this.knees.push(kn); this.feet.push(ft);
     }
     if (o.patchLeg) mesh(new THREE.BoxGeometry(0.1, 0.1, 0.02), pl(o.patchLeg), this.knees[0], 0.01, -0.08, 0.14);
+    // нарисованные детали одежды (o.details: false — без них; o.top: 'shirt' | 'jacket' | 'hoodie', по умолчанию — по цвету)
+    if (o.details !== false) {
+      const top = o.top || (o.buttons ? 'uniform' : null) || TOPS[[...String(o.coat)].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 3];
+      decal(this.spine, 0.47, 0.57, 0, 0.36, 0.154, 'top' + top, drawTop(top));
+      decal(this.spine, 0.47, 0.57, 0, 0.36, -0.154, 'back', drawBack, 0, Math.PI);
+      if (!o.skirt && !(o.coatLen > 0)) decal(this.hips, 0.5, 0.09, 0, 0.0, 0.162, 'belt', drawBelt);
+      this.legs.forEach((th, i) => { const s = i ? 1 : -1; if (!o.skirt) { decal(th, 0.21, 0.4, 0, -0.22, 0.144, 'thigh' + s, drawThigh(s)); decal(th, 0.21, 0.4, 0, -0.22, -0.144, 'thighB', drawThighBack, 0, Math.PI); }
+        decal(this.knees[i], 0.2, 0.34, 0, -0.22, 0.139, 'shin', drawShin);
+        decal(this.feet[i], 0.2, 0.24, 0, 0.032, 0.05, 'laces', drawLaces, -Math.PI / 2); });
+      this.elbows.forEach((el) => { for (const [z, ry] of [[0.109, 0], [-0.109, Math.PI]]) decal(el, 0.15, 0.2, 0, -0.14, z, 'cuff', drawCuff, 0, ry); });
+    }
     this.face = { eyes: 'open', mouth: 'smile', brow: null }; this.setFace({}); this.pose({});
     this.setHatMode(!!o.hat);
   }
