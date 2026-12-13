@@ -54,7 +54,7 @@ export function pbr(name, repeat = [1, 1], o = {}) {
 
 // ---------------- colour grade ----------------
 export const RealGrade = {
-  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, res: { value: new THREE.Vector2(1, 1) }, vignette: { value: 0.22 }, grain: { value: 0.007 }, sat: { value: 0.96 }, contrast: { value: 1.04 },
+  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, res: { value: new THREE.Vector2(1, 1) }, vignette: { value: 0.18 }, grain: { value: 0.007 }, sat: { value: 0.96 }, contrast: { value: 1.04 },
     sharpen: { value: 0.55 }, clarity: { value: 0.22 }, vibrance: { value: 0.35 },
     lift: { value: new THREE.Vector3(0.004, 0.005, 0.01) }, gain: { value: new THREE.Vector3(1.02, 1.0, 0.97) }, ca: { value: 0.0003 }, flash: { value: 0 }, fade: { value: 0 }, flashCol: { value: new THREE.Vector3(1, 1, 1) }, vhs: { value: 0 }, tint: { value: new THREE.Vector3(1, 1, 1) } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
@@ -80,7 +80,9 @@ export const RealGrade = {
       float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b)); float cs = (mx - mn) / max(mx, 1e-4);
       c = mix(vec3(l), c, 1.0 + vibrance * (1.0 - cs) * (1.0 - cs));
       c = (c - 0.5) * contrast + 0.5; c = c * gain + lift * (1.0 - c); c *= tint;
-      c *= mix(1.0 - vignette, 1.0, smoothstep(0.9, 0.3, length(d * vec2(0.85, 1.0))));
+      // виньетка: центр нетронут, мягкое затемнение к краям, углы ≈ vignette × 1.4 (0.18 → −25 %), не больше −45 %
+      float vr = length(d * vec2(0.85, 1.0)) / 0.656; float vk = smoothstep(0.25, 1.05, vr);
+      c *= 1.0 - min(vignette * 1.4 * vk * vk, 0.45);
       float g = h(vUv * res) - 0.5; c += g * (grain + vhs * 0.08) * (1.0 - l * 0.6);
       c = mix(c, flashCol, flash); c = mix(c, vec3(0.0), fade); gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0); }`,
 };
