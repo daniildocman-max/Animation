@@ -24,7 +24,8 @@ export async function realEnv(renderer, scene, { hdr = 'sky_partly_cloudy.hdr', 
   const tex = await new RGBELoader().loadAsync(A + hdr); tex.mapping = THREE.EquirectangularReflectionMapping;
   const pm = new THREE.PMREMGenerator(renderer); const env = pm.fromEquirectangular(tex).texture; tex.dispose(); pm.dispose();
   scene.environment = env; scene.environmentIntensity = intensity;
-  renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = exposure;
+  const TM = { agx: THREE.AgXToneMapping, aces: THREE.ACESFilmicToneMapping, neutral: THREE.NeutralToneMapping };
+  renderer.toneMapping = TM[new URLSearchParams(location.search).get('tm')] ?? THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = exposure;
   for (const f of ['montserrat-cyrillic-800-normal', 'montserrat-latin-800-normal']) { const ff = new FontFace('Mont', `url(./fonts/${f}.woff2)`, { weight: '800' }); await ff.load(); document.fonts.add(ff); }
   return env;
 }
@@ -33,7 +34,7 @@ export async function realEnv(renderer, scene, { hdr = 'sky_partly_cloudy.hdr', 
 const texCache = new Map(); const TL = new THREE.TextureLoader();
 function tex(file, srgb) {
   if (texCache.has(file)) return texCache.get(file);
-  const t = TL.load(A + file); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  const t = TL.load(A + file); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 16; if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   texCache.set(file, t); return t;
 }
 const pending = []; // promises of all textures (await realReady() before the first frame)
@@ -53,17 +54,31 @@ export function pbr(name, repeat = [1, 1], o = {}) {
 
 // ---------------- colour grade ----------------
 export const RealGrade = {
-  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, res: { value: new THREE.Vector2(1, 1) }, vignette: { value: 0.22 }, grain: { value: 0.012 }, sat: { value: 0.96 }, contrast: { value: 1.04 },
-    lift: { value: new THREE.Vector3(0.012, 0.014, 0.022) }, gain: { value: new THREE.Vector3(1.02, 1.0, 0.97) }, ca: { value: 0.0009 }, flash: { value: 0 }, fade: { value: 0 }, flashCol: { value: new THREE.Vector3(1, 1, 1) }, vhs: { value: 0 }, tint: { value: new THREE.Vector3(1, 1, 1) } },
+  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, res: { value: new THREE.Vector2(1, 1) }, vignette: { value: 0.22 }, grain: { value: 0.007 }, sat: { value: 0.96 }, contrast: { value: 1.04 },
+    sharpen: { value: 0.55 }, clarity: { value: 0.22 }, vibrance: { value: 0.35 },
+    lift: { value: new THREE.Vector3(0.004, 0.005, 0.01) }, gain: { value: new THREE.Vector3(1.02, 1.0, 0.97) }, ca: { value: 0.0003 }, flash: { value: 0 }, fade: { value: 0 }, flashCol: { value: new THREE.Vector3(1, 1, 1) }, vhs: { value: 0 }, tint: { value: new THREE.Vector3(1, 1, 1) } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float time, vignette, grain, sat, contrast, ca, flash, fade, vhs; uniform vec2 res; uniform vec3 lift, gain, flashCol, tint; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float time, vignette, grain, sat, contrast, ca, flash, fade, vhs, sharpen, clarity, vibrance; uniform vec2 res; uniform vec3 lift, gain, flashCol, tint; varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + floor(time*12.0)*13.17) * 43758.5453); } // зерно меняется 12 раз/с, а не каждый кадр — без мерцания
     void main(){ vec2 uv = vUv; vec2 d = uv - 0.5;
       if (vhs > 0.0) { float band = smoothstep(0.06, 0.0, abs(fract(uv.y * 0.7 - time * 1.3) - 0.5)); uv.x += vhs * (0.004 * sin(uv.y * 180.0 + time * 60.0) + band * 0.03 * sin(time * 90.0)); }
       float cab = ca + vhs * 0.006;
       vec3 c = vec3(texture2D(tDiffuse, uv + d * cab).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv - d * cab).b);
+      // резкость (unsharp mask, 1 px) и «clarity» (локальный контраст, ~4 px) — по яркости, без цветных ореолов
+      vec3 Y = vec3(0.2126,0.7152,0.0722); vec2 px = 1.0 / res;
+      float l0 = dot(c, Y);
+      float b1 = dot(texture2D(tDiffuse, uv + vec2(px.x, 0.0)).rgb + texture2D(tDiffuse, uv - vec2(px.x, 0.0)).rgb
+                   + texture2D(tDiffuse, uv + vec2(0.0, px.y)).rgb + texture2D(tDiffuse, uv - vec2(0.0, px.y)).rgb, Y) * 0.25;
+      vec2 q = px * 4.0;
+      float b4 = dot(texture2D(tDiffuse, uv + vec2(q.x, q.y)).rgb + texture2D(tDiffuse, uv - vec2(q.x, q.y)).rgb
+                   + texture2D(tDiffuse, uv + vec2(q.x, -q.y)).rgb + texture2D(tDiffuse, uv - vec2(-q.x, q.y)).rgb, Y) * 0.25;
+      float dl = clamp((l0 - b1) * sharpen * 2.0, -0.12, 0.12) + clamp((l0 - b4) * clarity, -0.08, 0.08) * (1.0 - abs(l0 * 2.0 - 1.0));
+      c = max(c + dl, 0.0);
       if (vhs > 0.0) c *= 1.0 - vhs * 0.18 * step(0.5, fract(uv.y * res.y * 0.25));
-      float l = dot(c, vec3(0.2126,0.7152,0.0722)); c = mix(vec3(l), c, sat);
+      float l = dot(c, Y); c = mix(vec3(l), c, sat);
+      // вибранс: подтягивает блёклые цвета сильнее, чем уже насыщенные (кожа и яркие цвета не «горят»)
+      float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b)); float cs = (mx - mn) / max(mx, 1e-4);
+      c = mix(vec3(l), c, 1.0 + vibrance * (1.0 - cs) * (1.0 - cs));
       c = (c - 0.5) * contrast + 0.5; c = c * gain + lift * (1.0 - c); c *= tint;
       c *= mix(1.0 - vignette, 1.0, smoothstep(0.9, 0.3, length(d * vec2(0.85, 1.0))));
       float g = h(vUv * res) - 0.5; c += g * (grain + vhs * 0.08) * (1.0 - l * 0.6);

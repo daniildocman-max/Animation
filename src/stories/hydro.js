@@ -540,7 +540,7 @@ export async function init(renderer, W, H) {
   composer.addPass(new RenderPass(scene, cam));
   if (!QS.get('noao')) { const ao = new GTAOPass(scene, cam, W, H); ao.updateGtaoMaterial({ radius: 0.5, distanceExponent: 1.5, thickness: 1.5, scale: 1.0, samples: 8 }); ao.blendIntensity = 0.6; composer.addPass(ao);
     const aoRender = ao.render.bind(ao); const hid = []; ao.render = (...a) => { scene.traverse((o) => { if (o.visible && (o.isSprite || o.isPoints || (o.material && !Array.isArray(o.material) && o.material.transparent))) { o.visible = false; hid.push(o); } }); aoRender(...a); for (const o of hid) o.visible = true; hid.length = 0; }; }
-  const bokeh = QS.get('nodof') ? null : new BokehPass(scene, cam, { focus: 3, aperture: 0.0003, maxblur: 0.008 }); if (bokeh) composer.addPass(bokeh);
+  const bokeh = QS.get('nodof') ? null : new BokehPass(scene, cam, { focus: 3, aperture: 0.0003, maxblur: 0.005 }); if (bokeh) composer.addPass(bokeh);
   const bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 0.25, 0.5, 0.9); composer.addPass(bloom);
   composer.addPass(new OutputPass());
   const dissolve = makeDissolve(renderer, composer, W, H);
@@ -704,7 +704,7 @@ export async function init(renderer, W, H) {
     scene.environmentIntensity = cut ? 1.1 : 1.0; sun.intensity = cut ? 2.3 : 2.5; if (QS.get('nosh')) sun.castShadow = false;
     scene.fog.near = cut ? 400 : 160; scene.fog.far = cut ? 2400 : 1400;
     grade.uniforms.time.value = T; grade.uniforms.flash.value = 0; grade.uniforms.fade.value = 0;
-    grade.uniforms.sat.value = 1.5; grade.uniforms.contrast.value = 1.13; grade.uniforms.vignette.value = 0.18; grade.uniforms.tint.value.set(1, 1, 1);
+    grade.uniforms.sat.value = 1.3; grade.uniforms.contrast.value = 1.1; grade.uniforms.vignette.value = 0.18; grade.uniforms.tint.value.set(1, 1, 1);
     if (bokeh) { bokeh.uniforms.focus.value = focusD; bokeh.uniforms.aperture.value = focusD < 1.5 ? 0.0012 : focusD < 3 ? 0.0006 : focusD > 20 ? 0.00008 : 0.0002; }
   }
 }

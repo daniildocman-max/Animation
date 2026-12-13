@@ -37,7 +37,7 @@ async function openPage(browser, port) {
   return page;
 }
 async function grab(page, t, fmt = 'jpeg') {
-  const url = await page.evaluate(async ([t, fmt]) => { await window.renderFrame(t); return document.querySelector('canvas').toDataURL('image/' + fmt, 0.95); }, [t, fmt]);
+  const url = await page.evaluate(async ([t, fmt]) => { await window.renderFrame(t); return document.querySelector('canvas').toDataURL('image/' + fmt, 0.98); }, [t, fmt]);
   return Buffer.from(url.split(',')[1], 'base64');
 }
 

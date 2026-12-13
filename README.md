@@ -550,7 +550,11 @@ node render.js video --story stories/tornado3 --from 0 --to 12 --w 1080 --h 1920
 Окружение, модели, свет и цвет — стиль 3. Цвета насыщенные, свет мягкий, зерно слабое.
 
 **Чек-лист качества стиля 3 (замечания пользователя к «Гидроэлектростанции», `src/stories/hydro.js` — образец кода):**
-- **Насыщенность:** пользователь считает блёклой картинку при `RealGrade` `sat ≈ 1.1`. Брать `sat 1.4–1.5`, `contrast ≈ 1.12`, `vignette ≈ 0.18`;
+- **Насыщенность и чёткость** (обновлено): тонмаппинг стиля 3 — **ACES** (`realEnv`; AgX давал блёклую «молочную» картинку,
+  вернуть для сравнения — `--extra "tm=agx"`). В `RealGrade` по умолчанию включены резкость `sharpen 0.55` (unsharp mask 1 px),
+  локальный контраст `clarity 0.22`, вибранс `vibrance 0.35` (поднимает блёклые цвета, не пережигая яркие), слабая аберрация
+  `ca 0.0003`, зерно `0.007`, почти нулевой `lift`. С ACES брать `sat 1.2–1.3` (1.5 уже пережигает красное/синее), `contrast ≈ 1.1`,
+  `vignette ≈ 0.18`; боке — `maxblur ≤ 0.005` (сильнее — передний план «мылится»). Если кадр кажется «звенящим» — `sharpen 0.35`;
   вода — бирюзовая (`0x1c7a94…0x1f88a2`), трава/листва — сочно-зелёные (трава `0x8fdc62`, листьям `color ≈ (0.92, 1.18, 0.72)`),
   туман дальнего плана — не ближе 250 м.
 - **Ничего полупрозрачного без нужды:** вода в разрезе, потоки в трубах, предметы под водой — непрозрачные (`transparent` только у
@@ -587,7 +591,7 @@ doctor, soldier, zombie` или любое имя модели. В `render(t)`: 
 запасной вариант, если пользователь прямо попросит «реалистичного героя».
 
 **Модуль `src/real.js`** (всё подключается в истории флагом `const REAL = true` или `?style=3`):
-- `await realEnv(renderer, scene)` — HDRI-освещение `src/assets/real/sky_partly_cloudy.hdr`, AgX tone mapping, шрифт
+- `await realEnv(renderer, scene)` — HDRI-освещение `src/assets/real/sky_partly_cloudy.hdr`, ACES tone mapping (`?tm=agx|neutral` — другие), шрифт
   Montserrat вместо Nunito (Nunito в этом стиле не загружать). Hemisphere-свет приглушить (×0.25), `scene.environmentIntensity`
   уменьшать в грозу/под землёй.
 - `pbr(name, repeat, {color, normalScale})` — материал из набора `src/assets/real/<name>_{diff,nor_gl,rough}.jpg`
@@ -604,8 +608,8 @@ doctor, soldier, zombie` или любое имя модели. В `render(t)`: 
 - `makeRealCap(color)` — бейсболка (на `hero.head` в `(0, 0.33, -0.01)`, `rotation.x = -0.14`; летящая — `scale = hero.headK`).
 - `makeRealTree(h, seed)` — дерево: ствол/ветви с корой + ~500 карточек листвы; `userData {crown, roots, h}` как у `makeTree`.
 - `realHouse(house, wallColor)` — дом из `makeHouse` → штукатурка, черепица, стекло.
-- `RealGrade` — цветокоррекция (те же uniforms, что у `GradeShader`: `tint, sat, contrast, flash, vhs, fade`); насыщенность ×0.9.
-- Глубина резкости: `BokehPass` (`aperture 0.00035, maxblur 0.008`), фокус каждый кадр — расстояние от камеры до головы героя.
+- `RealGrade` — цветокоррекция (те же uniforms, что у `GradeShader`: `tint, sat, contrast, flash, vhs, fade`) + `sharpen`, `clarity`, `vibrance` (чёткость и сочность, включены по умолчанию).
+- Глубина резкости: `BokehPass` (`aperture 0.00035, maxblur 0.005`), фокус каждый кадр — расстояние от камеры до головы героя.
   Отключение для отладки — `nodof=1`.
 - Пример подключения целиком — поиск по `REAL` в `src/stories/tornado.js`; стенд для проверки героя и материалов —
   `node render.js stills --story stories/realtest --times 0 --extra "cam=x,y,z,tx,ty,tz,fov"`.
