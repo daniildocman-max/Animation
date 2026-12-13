@@ -207,7 +207,7 @@ export async function init(renderer, W, Hh, Q) {
   const confetti = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.06, 0.1), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false }), 120); confetti.frustumCulled = false; { const c = new THREE.Color(); const cc = [0xffd21f, 0xe8302a, 0x3a8ae8, 0x3ac86a, 0xff7ad8]; for (let i = 0; i < 120; i++) confetti.setColorAt(i, c.setHex(cc[i % 5])); } scene.add(confetti);
 
   // ---------- characters ----------
-  const hero = new Char3D({ smooth: true, coat: '#2f6ad0', pants: '#3a4a6a', shoes: '#2a2a2e', sole: '#141414', coatLen: 0, hair: '#5a3a1e', skin: '#f2c49b', cuff: '#2f6ad0' }); scene.add(hero.group); hero.group.scale.setScalar(0.8);
+  const hero = new Char3D({ smooth: true, coat: '#2f6ad0', pants: '#3a4a6a', shoes: '#2a2a2e', sole: '#141414', coatLen: 0, hair: '#5a321c', skin: '#f2c49b', cuff: '#2f6ad0' }); scene.add(hero.group); hero.group.scale.setScalar(0.8);
   const wife = new Char3D({ smooth: true, coat: '#e8508a', pants: '#2e3a5a', shoes: '#e8e4dc', sole: '#bcb6ac', coatLen: 0, hair: '#c8803a', skin: '#f6cfae', cuff: '#e8508a' }); scene.add(wife.group); wife.group.scale.setScalar(0.76);
   const kid = new Char3D({ smooth: true, coat: '#3ac86a', pants: '#2a5ab0', shoes: '#e8302a', sole: '#f4f4f4', coatLen: 0, hair: '#e8b04a', skin: '#f6cfae', cuff: '#3ac86a' }); scene.add(kid.group); kid.group.scale.setScalar(0.55);
   const tesha = new Char3D({ smooth: true, coat: '#7a3a9a', skirt: '#4a3a6a', coatLen: 0, hat: 'bonnet', hatColor: '#d8402a', hair: '#d8d8d8', skin: '#f2c8a8', cuff: '#7a3a9a', shoes: '#5a3a2a' }); scene.add(tesha.group); tesha.group.scale.setScalar(0.74);
@@ -231,7 +231,7 @@ export async function init(renderer, W, Hh, Q) {
     if (o.pony) { const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.08, 0.28, 6, 12), M); b.position.set(0, -0.12, -0.36); b.rotation.x = 0.35; hg.add(b); }
     if (o.curls) for (const s of [-1, 1]) for (const [y, z] of [[0.06, 0.16], [-0.04, 0.13], [0.15, 0.17]]) blob(V3(s * 0.285, y, z), 0.055, 1, 1, 1);
     return hg; };
-  addHair(hero, { fringe: [-0.9, -0.5, -0.1, 0.3, 0.7], fr: 0.078 }); addHair(wife, { pony: true, fp: 0.9 }); addHair(tesha, { curls: true, bun: true, fp: 0.82 });
+  addHair(wife, { pony: true, fp: 0.9 }); addHair(tesha, { curls: true, bun: true, fp: 0.82 });
   const people = [hero, wife, kid, tesha, ff1, ff2];
   { const clayBump = canvasTex(1024, 1024, (g, w, h) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); const r = rng(42);
       for (let i = 0; i < 26; i++) { const x = r() * w, y = r() * h, rad = 40 + r() * 70; const gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, 'rgba(40,40,40,0.55)'); gr.addColorStop(0.7, 'rgba(90,90,90,0.25)'); gr.addColorStop(1, 'rgba(128,128,128,0)'); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); }
