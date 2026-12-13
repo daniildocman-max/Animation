@@ -8,7 +8,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, lerp, seg, smooth, smoother, easeIn, easeOut, easeOutBack, wobble, hash, rng, canvasTex } from '../lib.js';
 import { Char3D, walkPose } from '../char3d.js';
-import { BlockyChar, addCrisp, sharpenTextures, block, makeBlockyTree, makeBlockyBush, cubifyFoliage, cubifyWorld } from '../blocky.js';
+import { BlockyChar, applyStyle4, STYLE4, block, makeBlockyTree, makeBlockyBush, cubifyFoliage, cubifyWorld } from '../blocky.js';
 import * as TX from '../tex.js';
 import { AzsHUD } from './azs_hud.js';
 import { makeHouse, makeFence, makeTree } from './bus_models.js';
@@ -356,15 +356,12 @@ export async function init(renderer, W, Hh, Q) {
 
   // ---------- post ----------
   const rt = new THREE.WebGLRenderTarget(W, Hh, { type: THREE.HalfFloatType, samples: 4 });
-  if (BLOCKY) { cubifyFoliage(scene); cubifyWorld(scene); } // «стиль 4»: зелень, ящики, бочки, шары → мягкие кубы
   const composer = new EffectComposer(renderer, rt); composer.setPixelRatio(1); composer.setSize(W, Hh);
   composer.addPass(new RenderPass(scene, cam)); const bloom = new UnrealBloomPass(new THREE.Vector2(W, Hh), 0.32, 0.5, 0.86); composer.addPass(bloom);
   const blur = new ShaderPass(BlurShader); composer.addPass(blur); composer.addPass(new OutputPass());
   const grade = new ShaderPass(GradeShader); grade.uniforms.res.value.set(W, Hh); composer.addPass(grade);
-  // стиль 4: максимально чётко и выразительно — без «полу-комикса», без зерна, слабее свечение, резкость, сочнее цвета,
-  // небольшая виньетка по краям
-  if (BLOCKY) { addCrisp(composer, W, Hh); sharpenTextures(scene, renderer); const G = grade.uniforms; G.grain.value = 0; G.vignette.value = 0.34; G.contrast.value = 1.1; bloom.strength = 0.16; }
   const hud = new AzsHUD(renderer, W, Hh, BLOCKY);
+  if (BLOCKY) applyStyle4({ scene, renderer, composer, grade, bloom, W, H: Hh, hud }); // стиль 4: кубы, чёткость, виньетка, блочный HUD
   const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), m4 = new THREE.Matrix4(), qq = new THREE.Quaternion();
 
   // ---------- helpers ----------
@@ -486,7 +483,7 @@ export async function init(renderer, W, Hh, Q) {
     render(t) {
       const ts = stateT(t); const [, cpos] = camAt(t); const underground = cpos[1] < 0.0; const nk = nightK(ts);
       // ---- sky + lights ----
-      skyMat.uniforms.top.value.setHex(BLOCKY ? 0x3f9cff : 0x5a9ee0).lerp(new THREE.Color(0x0c1638), nk); skyMat.uniforms.hor.value.setHex(BLOCKY ? 0xc9ecff : 0xdbe8f0).lerp(new THREE.Color(0x2a3a6a), nk); skyMat.uniforms.night.value = nk;
+      skyMat.uniforms.top.value.setHex(BLOCKY ? STYLE4.skyTop : 0x5a9ee0).lerp(new THREE.Color(0x0c1638), nk); skyMat.uniforms.hor.value.setHex(BLOCKY ? STYLE4.skyHor : 0xdbe8f0).lerp(new THREE.Color(0x2a3a6a), nk); skyMat.uniforms.night.value = nk;
       scene.fog.color.copy(skyMat.uniforms.hor.value); moon.visible = nk > 0.05;
       sun.intensity = lerp(2.5, 0.25, nk); hemi.intensity = lerp(1.15, 0.35, nk); hemi.color.setHex(0xe6f0ff).lerp(new THREE.Color(0x6a7ab8), nk); fill.intensity = lerp(0.55, 0.3, nk);
       frontFill.intensity = underground ? 0.7 : 0.15;
@@ -572,7 +569,7 @@ export async function init(renderer, W, Hh, Q) {
       { const k = oilK(ts); for (const [m, c] of heroMats) m.color.copy(c).lerp(OILC, k * 0.78); }
       // ---- grade ----
       grade.uniforms.time.value = t; const ik = ifK(t);
-      grade.uniforms.sat.value = (BLOCKY ? 1.22 : 1.1) - ik * 0.8; grade.uniforms.tint.value.set(1 + ik * 0.06 + nk * -0.15, 1 + ik * 0.02 - nk * 0.08, 1 - ik * 0.06 + nk * 0.12);
+      grade.uniforms.sat.value = (BLOCKY ? STYLE4.sat : 1.1) - ik * 0.8; grade.uniforms.tint.value.set(1 + ik * 0.06 + nk * -0.15, 1 + ik * 0.02 - nk * 0.08, 1 - ik * 0.06 + nk * 0.12);
       grade.uniforms.flash.value = Math.max(0, 1 - Math.abs(ts - T_GUSH - 0.05) / 0.12) * 0.35 + Math.max(0, 1 - Math.abs(t - 5.02) / 0.08) * 0.25;
       grade.uniforms.flashCol.value.set(1, 1, 1);
       // ---- camera ----
@@ -586,7 +583,7 @@ export async function init(renderer, W, Hh, Q) {
       if (!DBG) cam.position.y += shake;
       const vel = new THREE.Vector2((b.x - a.x) * 0.5, (b.y - a.y) * 0.5); if (vel.length() > 0.08) vel.setLength(0.08);
       const jump = Math.hypot(cp1[0] - cp0[0], cp1[1] - cp0[1], cp1[2] - cp0[2]); if (jump > 3) vel.set(0, 0); if (t > 27.2 && t < 28.4) vel.multiplyScalar(0.35); if (t > 32.0 && t < 33.4) vel.multiplyScalar(0.4);
-      blur.enabled = !DBG && vel.length() > 0.003; blur.uniforms.vel.value.copy(vel).multiplyScalar(BLOCKY ? -0.6 : -1.2);
+      blur.enabled = !DBG && vel.length() > 0.003; blur.uniforms.vel.value.copy(vel).multiplyScalar(BLOCKY ? -STYLE4.blurK : -1.2);
       composer.render();
       hud.draw(t, cam, { ts, hero, official, granny, grandpa, gushH: gushH(ts), still, canister, mangal, price, hoseHead: hoseAt(hoseD(ts)), HOLLOW, nozzle, queue, fCar, night: nk, ifK: ik });
     },

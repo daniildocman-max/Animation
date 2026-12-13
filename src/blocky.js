@@ -394,3 +394,27 @@ export function cubifyWorld(root, skip = []) {
   }
   return root;
 }
+
+// ================= СТИЛЬ 4 ОДНОЙ СТРОКОЙ (эталон — «АЗС в огороде»: src/stories/azs.js, renders/azs_style4_1080.mp4) ========
+// Все числа, утверждённые пользователем. Не менять без его просьбы.
+export const STYLE4 = {
+  skyTop: 0x3f9cff, skyHor: 0xc9ecff,   // небо ярче и синее, чем в стиле 1
+  sat: 1.22, contrast: 1.1, vignette: 0.34, grain: 0, // grade: сочно, чётко, небольшая виньетка, без зерна
+  bloom: 0.16,                          // свечение слабое (стиль 1 — 0.32)
+  blurK: 0.6,                           // размытие движения камеры вдвое слабее стиля 1 (1.2)
+  sharpen: 0.55,                        // резкость последним проходом
+  subScale: 0.95,                       // субтитры-«кнопки» (hud.enableBlocky)
+};
+// Вызывать ПОСЛЕ сборки сцены и композера (RenderPass → bloom → blur → OutputPass → grade):
+//   applyStyle4({ scene, renderer, composer, grade, bloom, W, H, hud });
+// Делает: зелень и предметы → мягкие кубы (cubifyFoliage + cubifyWorld), grade/bloom стиля 4, резкость (addCrisp),
+// анизотропию текстур, блочный HUD (субтитры-кнопки, бумажные наклейки). Небо (STYLE4.skyTop/skyHor), sat каждый кадр
+// и размытие движения (STYLE4.blurK) история ставит сама. «Полу-комикс» и контур НЕ добавлять — пользователь отказался.
+export function applyStyle4({ scene, renderer, composer, grade, bloom, W, H, hud, skipCubify = [] }) {
+  cubifyFoliage(scene); cubifyWorld(scene, skipCubify);
+  if (grade) { const G = grade.uniforms; if (G.grain) G.grain.value = STYLE4.grain; if (G.vignette) G.vignette.value = STYLE4.vignette; if (G.contrast) G.contrast.value = STYLE4.contrast; if (G.sat) G.sat.value = STYLE4.sat; }
+  if (bloom) bloom.strength = STYLE4.bloom;
+  if (composer) addCrisp(composer, W, H, { sharpen: STYLE4.sharpen });
+  sharpenTextures(scene, renderer);
+  if (hud && hud.enableBlocky && !hud.blocky) hud.enableBlocky();
+}
