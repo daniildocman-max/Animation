@@ -138,6 +138,8 @@ export async function init(renderer, W, H) {
     { t0: 8.8, t1: 99, cam: smoothCamera([                                   // вид с фонарём: день → ночь
       K(8.5, [6.8, 2.3, 18.0], [-0.7, 2.4, 3.4], 44), K(11.8, [5.6, 2.1, 16.3], [-0.7, 2.3, 3.5], 43), K(15.2, [4.3, 1.9, 14.8], [-0.7, 2.2, 3.6], 42)]) },
   ];
+  // ?still=x,y,z,tx,ty,tz,fov — один неподвижный ракурс на всё время (для кадров-превью дня/ночи)
+  if (QS.get('still')) { const v = QS.get('still').split(',').map(Number); SHOTS.splice(0, SHOTS.length, { t0: -1, t1: 99, cam: smoothCamera([K(0, v.slice(0, 3), v.slice(3, 6), v[6] || 42), K(99, v.slice(0, 3), v.slice(3, 6), v[6] || 42)]) }); }
 
   // ---------- постобработка ----------
   const rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4 });
