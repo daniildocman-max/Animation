@@ -243,15 +243,15 @@ export async function init(renderer, W, Hh, Q) {
   const Q_HOLD = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI / 2, 0)); // muzzle → hero's left, bend up
   const Q_AIM = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI / 2));  // muzzle forward, bend → -x (around the corner)
   const P_HOLD = (y) => V3(-0.55, y, 0.4), P_AIM = V3(-0.12, 1.45, 0.25);
-  const bendAt = (t) => (t < T.SNAP - 0.1 ? lerp(0.12, 0.86, smooth(seg(t, 0, T.SNAP - 0.1))) + Math.sin(t * 40) * 0.012 : t < T.SNAP ? lerp(0.86, 1, easeIn(seg(t, T.SNAP - 0.1, T.SNAP))) : 1 + bump(t, T.SNAP, 0.04, 30, 9));
+  const bendAt = (t) => (t < T.SNAP - 0.1 ? lerp(0.12, 0.86, smooth(seg(t, 0, T.SNAP - 0.1))) : t < T.SNAP ? lerp(0.86, 1, easeIn(seg(t, T.SNAP - 0.1, T.SNAP))) : 1 + bump(t, T.SNAP, 0.04, 30, 9));
   const xrayOn = (t) => (t > T.SEE + 0.12 && t < T.HOSE - 0.15) || (t > T.BUL - 0.15 && t < T.SAID - 0.1);
 
   function heroUpdate(t) {
     const H = hero; let x = HB.x, z = HB.z, y = 0, ry = 0.25; let p = {}; let f = { eyes: 'open', mouth: 'smile' }; let blinkOK = true;
     let rp = P_HOLD(1.22), rq = Q_HOLD.clone(), k = 1, hands = [1, 1], leftT = null, rightT = null; const br = Math.sin(t * 2.2) * 0.02;
     if (t < T.PUZZ) { // hook: bending the barrel with all his might
-      ry = 0.55; k = bendAt(t); rp = V3(-0.95, 1.3 + (t < T.SNAP ? Math.sin(t * 37) * 0.006 : 0), 0.48); /* bend point centred in front of the chest */
-      p = { spine: [0.06 + (t < T.SNAP ? Math.sin(t * 31) * 0.02 : 0), 0, t < T.SNAP ? Math.sin(t * 23) * 0.03 : 0], legR: [0.15, 0.12], legL: [-0.1, 0.12], kneeR: 0.15, hipY: -0.02, head: [0.12, 0.1, 0] };
+      ry = 0.55; k = bendAt(t); rp = V3(-0.95, 1.3, 0.48); /* bend point centred in front of the chest */
+      p = { spine: [0.06 + 0.04 * smooth(seg(t, 0, T.SNAP)), 0, 0], legR: [0.15, 0.12], legL: [-0.1, 0.12], kneeR: 0.15, hipY: -0.02, head: [0.12, 0.1, 0] };
       f = t < T.SNAP ? { eyes: 'squeeze', mouth: 'grin', brow: 'angry' } : { eyes: 'happy', mouth: 'grin' }; blinkOK = false;
       if (t > T.SNAP + 0.5) { f = { eyes: 'open', mouth: 'smile' }; p.head = [0, 0.3 * Math.sin((t - 1.4) * 2), 0]; blinkOK = true; }
     } else if (t < T.SGT) { ry = 0.35; rp = V3(-0.95, 1.3, 0.48).lerp(P_HOLD(lerp(1.5, 1.3, seg(t, T.PUZZ, T.PUZZ + 0.4)) + 0.03 * Math.sin(t * 3)), smooth(seg(t, T.PUZZ, T.PUZZ + 0.4))); p = { head: [0, 0.45, 0.05] }; f = { eyes: 'happy', mouth: 'grin' }; if (t > 3.2) { p.head = [0.05, 0.25, 0]; f = { eyes: 'open', mouth: 'smile' }; } }
