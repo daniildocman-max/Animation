@@ -61,7 +61,7 @@ export class TrainHUD extends HUDBase {
     if (k > 0.5) { const m = (a0 + a1) / 2; this.text(label, c[0] + Math.cos(m) * (r + 70 * s), c[1] + Math.sin(m) * (r + 70 * s), 64 * s, '#ffffff', { scale: easeOutBack(seg(k, 0.5, 0.8), 2) }); } }
   // phone: dial pad "112" then calling screen
   phoneUI(t, k, tDigits, tCall) {
-    if (k <= 0) return; const g = this.g, s = this.s, W = this.W, H = this.H; const sc = easeOutBack(clamp(k * 2.5), 1.8); const cx = W * 0.7, cy = H * 0.36; const pw = 400 * s, ph = 740 * s;
+    if (k <= 0) return; const g = this.g, s = this.s, W = this.W, H = this.H; const sc = easeOutBack(clamp(k * 2.5), 1.8); const cx = W * 0.5, cy = H * 0.585; const pw = 380 * s, ph = 680 * s;
     g.save(); g.translate(cx, cy); g.rotate(0.05); g.scale(sc, sc);
     g.fillStyle = 'rgba(0,0,0,0.4)'; g.beginPath(); g.roundRect(-pw / 2 + 14 * s, -ph / 2 + 18 * s, pw, ph, 60 * s); g.fill();
     g.fillStyle = '#16161a'; g.beginPath(); g.roundRect(-pw / 2, -ph / 2, pw, ph, 60 * s); g.fill(); g.strokeStyle = '#111'; g.lineWidth = 8 * s; g.stroke();
@@ -138,7 +138,7 @@ export class TrainHUD extends HUDBase {
     if (t > 25.3 && t < 26.2) { for (const ch of [c.hero, c.wife, c.kid, c.tesha]) { const [x, y] = Hd(ch, 0.15); this.check(x, y - 30 * s, seg(t, 25.3, 25.55), 30); } this.tag('ВСЕ ЦЕЛЫ!', seg(t, 25.4, 25.65), '#111', '#7ed957', 430); }
     // ---------- step 3: call 112 ----------
     this.step(3, 'ЗВОНИТЕ 112', t, 26.2, 34.45);
-    if (t > 26.7 && t < 29.45) { const k = seg(t, 26.7, 26.95) * (1 - seg(t, 29.25, 29.45)); this.phoneUI(t, k, [27.2, 27.42, 27.62], 27.85); if (t > 28.1) { const [x, y] = Hd(c.hero, 0.1); this.bubble('АЛЛО! ПЕРЕЕЗД!', clamp(x - 60 * s, 260 * s, W * 0.4), y - 60 * s, seg(t, 28.1, 28.3), 1); } }
+    if (t > 26.7 && t < 29.45) { const k = seg(t, 26.7, 26.95) * (1 - seg(t, 29.25, 29.45)); this.phoneUI(t, k, [27.2, 27.42, 27.62], 27.85); if (t > 28.1) { const [x, y] = Hd(c.hero, 0.1); this.bubble('АЛЛО! ПЕРЕЕЗД!', clamp(x + 40 * s, 260 * s, W - 260 * s), clamp(y - 90 * s, 330 * s, H * 0.3), seg(t, 28.1, 28.3), 1); } }
     // ---------- wreck, fire brigade ----------
     if (t > 30.5 && t < 31.6) { const [x, y] = P(c.LAND.clone().add(V(0, 1.6, 0))); this.callout('ВАШ АВТОМОБИЛЬ', x, y, x + 60 * s, y - 330 * s, seg(t, 30.55, 30.85), { size: 52 }); if (t > 30.96) this.stamp('НЕ СПАСТИ', seg(t, 30.96, 31.6), '#555555', 0.27, 92, 0.08); }
     if (t > 31.6 && t < 32.9) { c.truck.updateMatrixWorld(true); const [x, y] = P(c.truck.localToWorld(V(1.0, 3.4, 0))); this.callout('ПОЖАРНЫЕ 112', x, y, x + 60 * s, y - 240 * s, seg(t, 31.62, 31.9), { size: 52, color: '#ff5a3a', textCol: '#fff' }); }

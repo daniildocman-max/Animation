@@ -81,8 +81,8 @@ const CK = [
   [24.2, [-14.6, 3.1, -13.0], [-1.0, 1.4, 0.0], 46],
   [25.2, [-14.8, 3.4, -12.2], [-2.6, 1.1, 5.5], 48],
   [26.05, [-14.8, 3.5, -12.0], [-3.0, 1.0, 7.0], 48],
-  [26.4, [-11.6, 1.75, -3.7], [-7.5, 1.3, -6.9], 42, 'whip'],
-  [29.25, [-11.3, 1.75, -4.1], [-7.4, 1.3, -7.0], 40],
+  [26.4, [-10.0, 1.8, -4.0], [-8.3, 1.05, -7.7], 42, 'whip'],
+  [29.25, [-9.85, 1.75, -4.3], [-8.3, 1.05, -7.7], 39],
   [29.65, [-1.6, 2.6, 18.6], [-5.3, 0.9, 11.2], 40, 'whip'],
   [31.2, [-2.2, 2.7, 18.9], [-5.8, 0.9, 10.5], 40],
   [32.0, [-3.8, 3.2, 20.0], [-7.2, 1.0, 6.0], 46],
@@ -239,7 +239,7 @@ export async function init(renderer, W, Hh, Q) {
       for (let i = 0; i < 2600; i++) { g.fillStyle = r() > 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)'; g.beginPath(); g.arc(r() * w, r() * h, 1 + r() * 3, 0, 7); g.fill(); }
       for (let i = 0; i < 40; i++) { g.strokeStyle = 'rgba(50,50,50,0.35)'; g.lineWidth = 2 + r() * 2; g.beginPath(); const x = r() * w, y = r() * h; g.moveTo(x, y); g.quadraticCurveTo(x + (r() - 0.5) * 80, y + (r() - 0.5) * 80, x + (r() - 0.5) * 140, y + (r() - 0.5) * 140); g.stroke(); } }, [1.5, 1.5], false);
     const clayTone = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#f4f4f4'; g.fillRect(0, 0, w, h); const r = rng(7); for (let i = 0; i < 60; i++) { const x = r() * w, y = r() * h, rad = 30 + r() * 70; const gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, `rgba(${r() > 0.5 ? '255,255,255' : '190,190,190'},0.35)`); gr.addColorStop(1, 'rgba(240,240,240,0)'); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); } }, [1.5, 1.5]);
-    const done = new Set(); for (const p of people) p.group.traverse((o) => { if (!o.isMesh || o === p.faceMesh || done.has(o.material) || o.material.transparent || o.material.emissiveIntensity > 0.1) return; const m = o.material; done.add(m); if (!m.map) m.map = clayTone; m.bumpMap = clayBump; m.bumpScale = 6.0; m.roughness = 0.5; m.metalness = 0; m.needsUpdate = true; });
+    const done = new Set(); for (const p of people) p.group.traverse((o) => { if (!o.isMesh || o === p.faceMesh || done.has(o.material) || o.material.transparent || o.material.isMeshPhysicalMaterial || o.material.emissive?.r > 0.1) return; const m = o.material; done.add(m); if (!m.map) m.map = clayTone; m.bumpMap = clayBump; m.bumpScale = 6.0; m.roughness = 0.5; m.metalness = 0; m.needsUpdate = true; });
     for (const p of people) p.group.traverse((o) => { if (o.isMesh) o.castShadow = true; }); }
   const holdIn = (obj, ch, i, rx = -Math.PI / 2) => { ch.hands[i].add(obj); obj.rotation.set(rx, 0, 0); obj.position.set(0, -0.045, -0.02); return obj; };
   const phone = makePhone(); hero.hands[0].add(phone); phone.position.set(0.02, -0.07, 0.05); phone.rotation.set(-0.2, -0.6, 0);
