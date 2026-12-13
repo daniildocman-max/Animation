@@ -24,7 +24,8 @@ export async function realEnv(renderer, scene, { hdr = 'sky_partly_cloudy.hdr', 
   const tex = await new RGBELoader().loadAsync(A + hdr); tex.mapping = THREE.EquirectangularReflectionMapping;
   const pm = new THREE.PMREMGenerator(renderer); const env = pm.fromEquirectangular(tex).texture; tex.dispose(); pm.dispose();
   scene.environment = env; scene.environmentIntensity = intensity;
-  renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = exposure;
+  const TM = { agx: THREE.AgXToneMapping, aces: THREE.ACESFilmicToneMapping, neutral: THREE.NeutralToneMapping };
+  renderer.toneMapping = TM[new URLSearchParams(location.search).get('tm')] ?? THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = exposure;
   for (const f of ['montserrat-cyrillic-800-normal', 'montserrat-latin-800-normal']) { const ff = new FontFace('Mont', `url(./fonts/${f}.woff2)`, { weight: '800' }); await ff.load(); document.fonts.add(ff); }
   return env;
 }
@@ -33,7 +34,7 @@ export async function realEnv(renderer, scene, { hdr = 'sky_partly_cloudy.hdr', 
 const texCache = new Map(); const TL = new THREE.TextureLoader();
 function tex(file, srgb) {
   if (texCache.has(file)) return texCache.get(file);
-  const t = TL.load(A + file); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  const t = TL.load(A + file); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 16; if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   texCache.set(file, t); return t;
 }
 const pending = []; // promises of all textures (await realReady() before the first frame)
@@ -46,26 +47,60 @@ export const realReady = () => Promise.all(pending).then(() => new Promise((r) =
 // opts: color (tint), normalScale, roughness multiplier
 export function pbr(name, repeat = [1, 1], o = {}) {
   const rp = Array.isArray(repeat) ? repeat : [repeat, repeat];
-  const m = new THREE.MeshStandardMaterial({ map: tracked(`${name}_diff.jpg`, true, rp), normalMap: tracked(`${name}_nor_gl.jpg`, false, rp), roughnessMap: tracked(`${name}_rough.jpg`, false, rp),
+  const sx = o.res ? '_' + o.res : '';   // res: '2k' — файлы <name>_diff_2k.jpg и т. д. (чётче вблизи)
+  const m = new THREE.MeshStandardMaterial({ map: tracked(`${name}_diff${sx}.jpg`, true, rp), normalMap: tracked(`${name}_nor_gl${sx}.jpg`, false, rp), roughnessMap: tracked(`${name}_rough${sx}.jpg`, false, rp),
     roughness: o.roughness ?? 1, metalness: 0, color: o.color ?? 0xffffff, side: o.side ?? THREE.FrontSide });
   m.normalScale.setScalar(o.normalScale ?? 1); return m;
 }
 
+// ---------------- свет и погода ----------------
+// Контровой свет: отделяет героя и предметы от фона яркой каймой. Ставится напротив солнца (без теней).
+// const rim = addRimLight(scene, sun); … в render(t): rim.update(k)  (k — множитель силы, напр. 1 - гроза)
+export function addRimLight(scene, sun, { color = 0xcfe0ff, intensity = 0.9 } = {}) {
+  const rim = new THREE.DirectionalLight(color, intensity); scene.add(rim); scene.add(rim.target);
+  rim.update = (k = 1) => { const t = sun.target.position; rim.target.position.copy(t);
+    rim.position.set(2 * t.x - sun.position.x, Math.max(3, sun.position.y * 0.6), 2 * t.z - sun.position.z); rim.intensity = intensity * k; };
+  rim.update(); return rim;
+}
+// Мокрые поверхности в дождь: темнее и глянцевее (появляются блики и отражения неба). k 0..1, исходные значения запоминаются.
+export function setWet(materials, k) {
+  for (const m of materials) { const u = m.userData; if (!u.dry) u.dry = { r: m.roughness, c: m.color.clone() };
+    m.roughness = u.dry.r * (1 - 0.65 * k); m.color.copy(u.dry.c).multiplyScalar(1 - 0.18 * k); }
+}
+
 // ---------------- colour grade ----------------
 export const RealGrade = {
-  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, res: { value: new THREE.Vector2(1, 1) }, vignette: { value: 0.22 }, grain: { value: 0.012 }, sat: { value: 0.96 }, contrast: { value: 1.04 },
-    lift: { value: new THREE.Vector3(0.012, 0.014, 0.022) }, gain: { value: new THREE.Vector3(1.02, 1.0, 0.97) }, ca: { value: 0.0009 }, flash: { value: 0 }, fade: { value: 0 }, flashCol: { value: new THREE.Vector3(1, 1, 1) }, vhs: { value: 0 }, tint: { value: new THREE.Vector3(1, 1, 1) } },
+  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, res: { value: new THREE.Vector2(1, 1) }, vignette: { value: 0.18 }, grain: { value: 0.007 }, sat: { value: 0.96 }, contrast: { value: 1.04 },
+    sharpen: { value: 0.55 }, clarity: { value: 0.22 }, vibrance: { value: 0.35 }, split: { value: 0.5 },
+    lift: { value: new THREE.Vector3(0.004, 0.005, 0.01) }, gain: { value: new THREE.Vector3(1.02, 1.0, 0.97) }, ca: { value: 0.0003 }, flash: { value: 0 }, fade: { value: 0 }, flashCol: { value: new THREE.Vector3(1, 1, 1) }, vhs: { value: 0 }, tint: { value: new THREE.Vector3(1, 1, 1) } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float time, vignette, grain, sat, contrast, ca, flash, fade, vhs; uniform vec2 res; uniform vec3 lift, gain, flashCol, tint; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float time, vignette, grain, sat, contrast, ca, flash, fade, vhs, sharpen, clarity, vibrance, split; uniform vec2 res; uniform vec3 lift, gain, flashCol, tint; varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + floor(time*12.0)*13.17) * 43758.5453); } // зерно меняется 12 раз/с, а не каждый кадр — без мерцания
     void main(){ vec2 uv = vUv; vec2 d = uv - 0.5;
       if (vhs > 0.0) { float band = smoothstep(0.06, 0.0, abs(fract(uv.y * 0.7 - time * 1.3) - 0.5)); uv.x += vhs * (0.004 * sin(uv.y * 180.0 + time * 60.0) + band * 0.03 * sin(time * 90.0)); }
       float cab = ca + vhs * 0.006;
       vec3 c = vec3(texture2D(tDiffuse, uv + d * cab).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv - d * cab).b);
+      // резкость (unsharp mask, 1 px) и «clarity» (локальный контраст, ~4 px) — по яркости, без цветных ореолов
+      vec3 Y = vec3(0.2126,0.7152,0.0722); vec2 px = 1.0 / res;
+      float l0 = dot(c, Y);
+      float b1 = dot(texture2D(tDiffuse, uv + vec2(px.x, 0.0)).rgb + texture2D(tDiffuse, uv - vec2(px.x, 0.0)).rgb
+                   + texture2D(tDiffuse, uv + vec2(0.0, px.y)).rgb + texture2D(tDiffuse, uv - vec2(0.0, px.y)).rgb, Y) * 0.25;
+      vec2 q = px * 4.0;
+      float b4 = dot(texture2D(tDiffuse, uv + vec2(q.x, q.y)).rgb + texture2D(tDiffuse, uv - vec2(q.x, q.y)).rgb
+                   + texture2D(tDiffuse, uv + vec2(q.x, -q.y)).rgb + texture2D(tDiffuse, uv - vec2(-q.x, q.y)).rgb, Y) * 0.25;
+      float dl = clamp((l0 - b1) * sharpen * 2.0, -0.12, 0.12) + clamp((l0 - b4) * clarity, -0.08, 0.08) * (1.0 - abs(l0 * 2.0 - 1.0));
+      c = max(c + dl, 0.0);
       if (vhs > 0.0) c *= 1.0 - vhs * 0.18 * step(0.5, fract(uv.y * res.y * 0.25));
-      float l = dot(c, vec3(0.2126,0.7152,0.0722)); c = mix(vec3(l), c, sat);
+      float l = dot(c, Y); c = mix(vec3(l), c, sat);
+      // вибранс: подтягивает блёклые цвета сильнее, чем уже насыщенные (кожа и яркие цвета не «горят»)
+      float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b)); float cs = (mx - mn) / max(mx, 1e-4);
+      c = mix(vec3(l), c, 1.0 + vibrance * (1.0 - cs) * (1.0 - cs));
       c = (c - 0.5) * contrast + 0.5; c = c * gain + lift * (1.0 - c); c *= tint;
-      c *= mix(1.0 - vignette, 1.0, smoothstep(0.9, 0.3, length(d * vec2(0.85, 1.0))));
+      // киношная тонировка: тени чуть в бирюзу, света — в тепло (split 0 — выключить)
+      float sl = dot(c, Y); c += split * (vec3(-0.035, 0.006, 0.03) * (1.0 - smoothstep(0.0, 0.45, sl)) + vec3(0.03, 0.008, -0.03) * smoothstep(0.45, 1.0, sl));
+      // виньетка: центр нетронут, мягкое затемнение к краям, углы ≈ vignette × 1.4 (0.18 → −25 %), не больше −45 %
+      float vr = length(d * vec2(0.85, 1.0)) / 0.656; float vk = smoothstep(0.25, 1.05, vr);
+      c *= 1.0 - min(vignette * 1.4 * vk * vk, 0.45);
       float g = h(vUv * res) - 0.5; c += g * (grain + vhs * 0.08) * (1.0 - l * 0.6);
       c = mix(c, flashCol, flash); c = mix(c, vec3(0.0), fade); gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0); }`,
 };
@@ -190,27 +225,46 @@ function leafTex() {
   if (leafTexC) return leafTexC;
   leafTexC = canvasTex(512, 512, (g, w, h) => {
     const r = rng(91); g.clearRect(0, 0, w, h);
-    // twigs
-    g.strokeStyle = '#4a3a28'; g.lineCap = 'round';
-    for (let i = 0; i < 7; i++) { g.lineWidth = 3 + r() * 2; g.beginPath(); g.moveTo(w / 2, h * 0.98); const a = -Math.PI / 2 + (r() - 0.5) * 2.0; g.quadraticCurveTo(w / 2 + Math.cos(a) * 120, h * 0.98 + Math.sin(a) * 160, w / 2 + Math.cos(a) * 220, h * 0.98 + Math.sin(a) * 380); g.stroke(); }
+    // веточек в текстуре нет: на фоне неба они торчали чёрной «паутиной» (ветви у дерева — отдельной геометрией)
     for (let i = 0; i < 150; i++) {
       const a = r() * Math.PI * 2, rr = Math.sqrt(r()) * 215; const x = w / 2 + Math.cos(a) * rr, y = h * 0.47 + Math.sin(a) * rr * 0.95;
       const L = 30 + r() * 26, W = L * (0.42 + r() * 0.12), rot = r() * Math.PI * 2;
-      const hue = 85 + r() * 35, sat = 38 + r() * 25, lit = 20 + r() * 22 + (rr < 120 ? 0 : 6);
+      const hue = 90 + r() * 20, sat = 38 + r() * 16, lit = 23 + r() * 13;   // спокойная оливковая листва, малый разброс яркости
       g.save(); g.translate(x, y); g.rotate(rot);
-      const gr = g.createLinearGradient(-W, 0, W, 0); gr.addColorStop(0, `hsl(${hue},${sat}%,${lit - 6}%)`); gr.addColorStop(0.5, `hsl(${hue},${sat}%,${lit + 6}%)`); gr.addColorStop(1, `hsl(${hue},${sat}%,${lit - 3}%)`);
+      const gr = g.createLinearGradient(-W, 0, W, 0); gr.addColorStop(0, `hsl(${hue},${sat}%,${lit - 3}%)`); gr.addColorStop(0.5, `hsl(${hue},${sat}%,${lit + 3}%)`); gr.addColorStop(1, `hsl(${hue},${sat}%,${lit - 2}%)`);
       g.fillStyle = gr; g.beginPath(); g.moveTo(0, -L / 2); g.bezierCurveTo(W, -L * 0.25, W * 0.8, L * 0.3, 0, L / 2); g.bezierCurveTo(-W * 0.8, L * 0.3, -W, -L * 0.25, 0, -L / 2); g.fill();
-      g.strokeStyle = `hsla(${hue},${sat}%,${lit + 18}%,0.5)`; g.lineWidth = 1.2; g.beginPath(); g.moveTo(0, -L / 2 + 2); g.lineTo(0, L / 2 - 2); g.stroke();
+      g.strokeStyle = `hsla(${hue},${sat}%,${lit + 8}%,0.35)`; g.lineWidth = 1.2; g.beginPath(); g.moveTo(0, -L / 2 + 2); g.lineTo(0, L / 2 - 2); g.stroke();
       g.restore();
     }
   }, [1, 1]);
   leafTexC.premultiplyAlpha = false; return leafTexC;
 }
-let barkM = null, leafM = null;
+let barkM = null;
+// Листва: нормали «от центра кроны» (крона освещается как мягкий объём, без ряби отдельных листьев; 0.62 — доля сферы,
+// остальное — собственная нормаль карточки), обе стороны карточки — одна нормаль, мягкие края листьев (alpha-to-coverage, MSAA)
+function makeLeafMat(center, radii) {
+  const m = new THREE.MeshStandardMaterial({ map: leafTex(), alphaTest: 0.4, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.8, color: 0xffffff });
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.crownC = { value: center }; sh.uniforms.crownR = { value: radii };
+    sh.vertexShader = 'uniform vec3 crownC, crownR; varying float vDepth;\n' + sh.vertexShader.replace('#include <defaultnormal_vertex>', `#include <defaultnormal_vertex>
+      { vec3 lp = (instanceMatrix * vec4(position, 1.0)).xyz; vec3 sn = normalize((lp - crownC) / crownR);
+        vec3 cn = normalize(mat3(instanceMatrix) * objectNormal); cn *= sign(dot(cn, sn) + 1e-4);
+        transformedNormal = normalMatrix * normalize(mix(cn, sn, 0.62)); vDepth = length((lp - crownC) / crownR); }`);
+    sh.fragmentShader = 'varying float vDepth;\n' + sh.fragmentShader.replace('#include <normal_fragment_begin>',
+      'float faceDirection = gl_FrontFacing ? 1.0 : -1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;')
+      // лёгкий «просвет» листвы: теневая сторона кроны не проваливается в черноту
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * 0.02;')
+      // глубина кроны: листья внутри темнее наружных (самозатенение) — объём и глубина вместо плоского пятна
+      .replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\n diffuseColor.rgb *= mix(0.45, 1.0, smoothstep(0.35, 1.0, vDepth));');
+  };
+  m.customProgramCacheKey = () => 'leafCrown';
+  return m;
+}
 export function makeRealTree(h = 4.5, seed = 1) {
   const g = new THREE.Group(); const r = rng(seed * 7 + 3);
   barkM = barkM || pbr('bark_brown_02', [1, 2.5]);
-  leafM = leafM || new THREE.MeshStandardMaterial({ map: leafTex(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.7, color: 0xffffff });
+  const cw = h * 0.34, ch = h * 0.3, cy = h * 0.22;
+  const leafM = makeLeafMat(new THREE.Vector3(0, cy, 0), new THREE.Vector3(cw, ch, cw));
   const crown = new THREE.Group(); crown.position.y = h * 0.4; g.add(crown);
   // trunk: bent tube
   const tPts = []; for (let i = 0; i <= 6; i++) { const u = i / 6; tPts.push(new THREE.Vector3(Math.sin(u * 2.3 + seed) * 0.12 * u, u * h * 0.62, Math.cos(u * 1.7 + seed) * 0.1 * u)); }
@@ -225,13 +279,13 @@ export function makeRealTree(h = 4.5, seed = 1) {
     const b = new THREE.Mesh(tube([p0, p1, p2], trunkR * 0.55, trunkR * 0.15, 7), barkM); b.position.y = -h * 0.4; crown.add(b); tips.push(p2.clone().add(new THREE.Vector3(0, -h * 0.4, 0))); }
   tips.push(new THREE.Vector3(top.x, top.y - h * 0.4, top.z));
   // leaf cards clustered around branch tips + a fuller crown ellipsoid
-  const N = 520; const cards = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), leafM, N); const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), p = new THREE.Vector3();
-  const cw = h * 0.34, ch = h * 0.3, cy = h * 0.22; const col = new THREE.Color();
+  const N = 950; const cards = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), leafM, N); const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), p = new THREE.Vector3();
+  const col = new THREE.Color();
   for (let i = 0; i < N; i++) {
     if (i % 3 === 0) { const t = tips[i % tips.length]; p.set(t.x + (r() - 0.5) * h * 0.22, t.y + (r() - 0.3) * h * 0.16, t.z + (r() - 0.5) * h * 0.22); }
     else { let x, y, z; do { x = r() * 2 - 1; y = r() * 2 - 1; z = r() * 2 - 1; } while (x * x + y * y + z * z > 1); const sh = Math.pow(x * x + y * y + z * z, 0.3); p.set(x / sh * cw * (0.6 + 0.4 * r()), cy + y / sh * ch * (0.6 + 0.4 * r()), z / sh * cw * (0.6 + 0.4 * r())); }
-    e.set(r() * Math.PI * 2, r() * Math.PI * 2, r() * Math.PI * 2); q.setFromEuler(e); const sz = h * (0.16 + r() * 0.08); s.set(sz, sz, sz); m4.compose(p, q, s); cards.setMatrixAt(i, m4);
-    const shade = 0.55 + 0.45 * Math.min(1, Math.max(0, (p.y - cy + ch) / (2 * ch))) * (0.7 + 0.3 * r()); col.setRGB(shade * (0.95 + r() * 0.1), shade, shade * (0.85 + r() * 0.1)); cards.setColorAt(i, col);
+    e.set(r() * Math.PI * 2, r() * Math.PI * 2, r() * Math.PI * 2); q.setFromEuler(e); const sz = h * (0.115 + r() * 0.06); s.set(sz, sz, sz); m4.compose(p, q, s); cards.setMatrixAt(i, m4);
+    const shade = 0.72 + 0.28 * r(); col.setRGB(shade * (0.96 + r() * 0.06), shade, shade * (0.9 + r() * 0.06));   // объём даёт освещение, здесь — только лёгкий разброс cards.setColorAt(i, col);
   }
   cards.castShadow = true; cards.receiveShadow = true; crown.add(cards);
   trunk.castShadow = true; trunk.receiveShadow = true; crown.children.forEach((c) => { c.castShadow = true; c.receiveShadow = true; });
@@ -243,14 +297,32 @@ export function makeRealTree(h = 4.5, seed = 1) {
 
 // ---------------- house restyle ----------------
 let roofM = null;
+// Материалы дома (2k-текстуры Poly Haven, CC0):
+//   крыша — глиняная черепица в реальном масштабе (≈2,8 м на текстуру; у ExtrudeGeometry UV в метрах), ряды — вниз по скату;
+//   фронтоны — штукатурка (не черепица); стены — штукатурка с лёгким загрязнением к низу; цоколь — камень; труба — кирпич.
+function grime(m) {   // стена темнее у земли (брызги, сырость) и чуть темнее под самым карнизом
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = 'varying float vGy;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vGy = (modelMatrix * vec4(transformed, 1.0)).y;');
+    sh.fragmentShader = 'varying float vGy;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= mix(0.74, 1.0, smoothstep(0.15, 1.3, vGy));');
+  };
+  m.customProgramCacheKey = () => 'plasterGrime'; return m;
+}
+let gableC = new Map();
 export function realHouse(house, wallCol) {
-  roofM = roofM || pbr('clay_roof_tiles_02', [3, 2], { normalScale: 1.2 });
+  if (!roofM) { roofM = pbr('clay_roof_tiles_02', [1 / 2.8, 1 / 2.8], { normalScale: 1.8, res: '2k', roughness: 0.95 });
+    for (const k of ['map', 'normalMap', 'roughnessMap']) { roofM[k].rotation = Math.PI / 2; } }
+  const wc = new THREE.Color(wallCol).lerp(new THREE.Color(0xffffff), 0.25);
+  if (!gableC.has(wallCol)) gableC.set(wallCol, grime(pbr('painted_plaster_wall', [1 / 2.5, 1 / 2.5], { color: wc, normalScale: 1.4, res: '2k' })));
+  const gable = gableC.get(wallCol);
   const glass = new THREE.MeshPhysicalMaterial({ color: 0x223038, roughness: 0.05, metalness: 0.0, ior: 1.5, reflectivity: 0.6, envMapIntensity: 1.4 });
   house.traverse((m) => {
     if (!m.isMesh) return; const mat = m.material;
-    if (m.geometry.type === 'ExtrudeGeometry') { m.material = roofM; return; }
-    if (mat.map && m.geometry.parameters) { const P = m.geometry.parameters; const pm = pbr('painted_plaster_wall', [Math.max(1, P.width / 2.5), Math.max(1, P.height / 2.5)], { color: new THREE.Color(wallCol).lerp(new THREE.Color(0xffffff), 0.25) }); m.material = pm; return; }
+    if (m.geometry.type === 'ExtrudeGeometry') { m.material = [gable, roofM]; return; }   // группы ExtrudeGeometry: 0 — торцы (фронтоны), 1 — скаты
+    const P = m.geometry.parameters;
+    if (mat.map && P) { m.material = grime(pbr('painted_plaster_wall', [Math.max(1, P.width / 2.5), Math.max(1, P.height / 2.5)], { color: wc, normalScale: 1.4, res: '2k' })); return; }
     if (mat.emissive && mat.color.getHex() === 0x8ab8e8) { m.material = glass; return; }
+    if (P && mat.color && mat.color.getHex() === 0x8a8478) { m.material = pbr('castle_wall_slates', [Math.max(1, P.width / 1.4), Math.max(0.25, P.height / 1.4)], { color: 0xd8d0c4, normalScale: 1.5, res: '2k' }); return; }   // цоколь
+    if (P && mat.color && mat.color.getHex() === 0x8a4a3a) { m.material = pbr('red_brick_03', [P.width / 1.0, P.height / 1.0], { normalScale: 1.3 }); return; }   // труба
     if (mat.isMeshStandardMaterial) { mat.roughness = Math.max(mat.roughness, 0.6); }
   });
   return house;
