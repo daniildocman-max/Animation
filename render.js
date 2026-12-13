@@ -1,7 +1,7 @@
 // Usage:
 //  node render.js stills  --times 1,2.5,10 [--w 540 --h 960] [--out dir] [--page test]
 //  add --story stories/<name> to render src/stories/<name>.js instead of src/story.js
-//  node render.js video   --out out.mp4 [--w 1080 --h 1920] [--from 0 --to 35] [--q final] [--workers 2] [--seed N]
+//  node render.js video   --out out.mp4 [--w 1080 --h 1920] [--from 0 --to 35] [--q final] [--workers 2] [--seed N] [--frames dir]
 //  --seed N — зерно случайных нарядов стиля 3 (по умолчанию новое при каждом запуске, печатается в консоль)
 const http = require('http');
 const fs = require('fs');
@@ -60,7 +60,7 @@ async function grab(page, t, fmt = 'jpeg') {
     const out = opt('out', path.join(ROOT, 'out.mp4'));
     const from = +opt('from', 0), to = +opt('to', 63.5);
     const workers = +opt('workers', 2);
-    const dir = path.join(ROOT, 'frames', 'seq'); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
+    const dir = opt('frames') ? path.resolve(opt('frames')) : path.join(ROOT, 'frames', 'seq'); /* свой каталог — для параллельных процессов */ fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
     const n0 = Math.round(from * FPS), n1 = Math.round(to * FPS);
     let next = n0; const t0 = Date.now(); let done = 0;
     await Promise.all(Array.from({ length: workers }, async () => {
