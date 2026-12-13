@@ -1,0 +1,168 @@
+// «Стиль 4» — блочные персонажи (в духе игр-конструкторов: квадратное туловище, руки и ноги-брусья,
+// крупная голова-кубик со скруглёнными рёбрами, простое нарисованное лицо). Мир — как в стиле 1 (пластилин).
+// BlockyChar повторяет интерфейс Char3D: те же опции (skin, hair, coat, pants, shoes, sole, hat, hatColor, skirt,
+// cuff, shoeStripe, mustache, beard, scarf, buttons…), те же узлы (group, hips, spine, head, hair, arms, elbows,
+// hands, legs, knees, feet, faceMesh) и методы pose(p) / setFace(f) — поэтому позы, walkPose/mixPose,
+// holdIn(предмет, рука) и шапки из историй работают без изменений. Суставы стоят там же, где у Char3D.
+// Пластилиновую фактуру (clay bump) на блочных людей НЕ накладывать — они гладкие «пластиковые» (flag noClay).
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+const pl = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.42, metalness: 0, ...extra });
+function mesh(geo, mat, parent, x = 0, y = 0, z = 0) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; }
+const geoCache = new Map();
+// скруглённый брусок; down=true — верх бруска в точке крепления (сустав), брусок висит вниз
+function block(w, h, d, r = 0.03, down = false) {
+  const key = [w, h, d, r, down].join(); if (geoCache.has(key)) return geoCache.get(key);
+  const g = new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2 - 0.001, h / 2 - 0.001, d / 2 - 0.001)); if (down) g.translate(0, -h / 2, 0);
+  geoCache.set(key, g); return g;
+}
+
+// ---------- лицо: плоская наклейка на переднюю грань головы ----------
+const faceCache = new Map();
+function faceTex(f, o) {
+  const key = JSON.stringify([f, o.mustache, o.beard]); if (faceCache.has(key)) return faceCache.get(key);
+  const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
+  g.lineCap = 'round'; g.lineJoin = 'round'; const ink = '#141414'; g.fillStyle = ink; g.strokeStyle = ink;
+  const cx = S / 2, ey = S * 0.4, ex = 96; g.translate(cx, S / 2); g.scale(1.45, 1.45); g.translate(-cx, -S / 2);
+  if (o.beard) { g.fillStyle = o.beard; g.beginPath(); g.moveTo(cx - 190, S * 0.58); g.lineTo(cx - 170, S * 0.98); g.lineTo(cx + 170, S * 0.98); g.lineTo(cx + 190, S * 0.58); g.quadraticCurveTo(cx, S * 0.7, cx - 190, S * 0.58); g.fill(); g.fillStyle = ink; }
+  for (const s of [-1, 1]) {
+    const x = cx + s * ex; g.fillStyle = ink; g.strokeStyle = ink;
+    switch (f.eyes) {
+      case 'closed': g.lineWidth = 16; g.beginPath(); g.moveTo(x - 30, ey + 6); g.quadraticCurveTo(x, ey + 26, x + 30, ey + 6); g.stroke(); break;
+      case 'happy': g.lineWidth = 16; g.beginPath(); g.moveTo(x - 30, ey + 12); g.quadraticCurveTo(x, ey - 30, x + 30, ey + 12); g.stroke(); break;
+      case 'x': g.lineWidth = 16; g.beginPath(); g.moveTo(x - 26, ey - 26); g.lineTo(x + 26, ey + 26); g.moveTo(x + 26, ey - 26); g.lineTo(x - 26, ey + 26); g.stroke(); break;
+      case 'squeeze': g.lineWidth = 16; g.beginPath(); g.moveTo(x - s * 30, ey - 24); g.lineTo(x + s * 24, ey); g.lineTo(x - s * 30, ey + 24); g.stroke(); break;
+      case 'dizzy': g.lineWidth = 8; g.beginPath(); for (let k = 0; k < 34; k++) { const a = k * 0.5, r = 2 + k * 0.8; const px = x + Math.cos(a) * r, py = ey + Math.sin(a) * r; k ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke(); break;
+      case 'half': g.fillRect(x - 20, ey, 40, 22); g.lineWidth = 10; g.beginPath(); g.moveTo(x - 30, ey); g.lineTo(x + 30, ey); g.stroke(); break;
+      case 'wide': g.beginPath(); g.ellipse(x, ey, 30, 46, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(x - 9, ey - 16, 10, 13, 0, 0, 7); g.fill(); break;
+      default: g.beginPath(); g.ellipse(x, ey, 22, 36, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(x - 7, ey - 13, 7, 9, 0, 0, 7); g.fill();
+    }
+    g.fillStyle = ink; g.lineWidth = 13; const by = ey - 62; const bw = (x0, y0, x1, y1) => { g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
+    if (f.brow === 'angry') bw(x - s * 32, by - 10, x + s * 22, by + 14);
+    else if (f.brow === 'worried') bw(x - s * 32, by + 10, x + s * 26, by - 10);
+    else if (f.brow === 'up') bw(x - 28, by - 14, x + 28, by - 14);
+    else if (f.brow === 'flat') bw(x - 28, by + 4, x + 28, by + 4);
+  }
+  if (o.mustache) { g.fillStyle = o.mustache; g.fillRect(cx - 80, S * 0.6, 160, 26); g.fillStyle = ink; }
+  const my = S * 0.7; g.lineWidth = 13;
+  const open = (w, h, tongue = true) => { g.fillStyle = '#4a1010'; g.beginPath(); g.ellipse(cx, my, w, h, 0, 0, 7); g.fill(); if (tongue) { g.save(); g.clip(); g.fillStyle = '#e0605a'; g.beginPath(); g.ellipse(cx, my + h * 0.8, w * 0.7, h * 0.55, 0, 0, 7); g.fill(); g.restore(); } };
+  switch (f.mouth) {
+    case 'smile': g.beginPath(); g.moveTo(cx - 70, my - 18); g.quadraticCurveTo(cx, my + 40, cx + 70, my - 18); g.stroke(); break; // фирменная широкая улыбка
+    case 'grin': g.fillStyle = '#4a1010'; g.beginPath(); g.moveTo(cx - 80, my - 20); g.quadraticCurveTo(cx, my + 80, cx + 80, my - 20); g.closePath(); g.fill(); g.fillStyle = '#fff'; g.fillRect(cx - 60, my - 18, 120, 16); break;
+    case 'open': open(32, 28); break;
+    case 'o': open(18, 24, false); break;
+    case 'scream': open(42, 52); break;
+    case 'frown': g.beginPath(); g.moveTo(cx - 50, my + 18); g.quadraticCurveTo(cx, my - 22, cx + 50, my + 18); g.stroke(); break;
+    case 'wavy': g.beginPath(); g.moveTo(cx - 50, my); for (let k = 1; k <= 8; k++) g.lineTo(cx - 50 + k * 12.5, my + (k % 2 ? -9 : 9)); g.stroke(); break;
+    case 'blow': g.beginPath(); g.ellipse(cx + 8, my, 14, 12, 0, 0, 7); g.stroke(); break;
+    default: g.beginPath(); g.moveTo(cx - 40, my); g.lineTo(cx + 40, my); g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; faceCache.set(key, t); return t;
+}
+
+export class BlockyChar {
+  constructor(o = {}) {
+    this.o = o = { skin: '#f5c542', hair: '#3a2416', coat: '#2f7fd8', pants: '#2f9a4a', shoes: '#2a2a2e', sole: '#1a1a1c', hat: null, hatColor: '#4b4b4f', coatLen: 0, skirt: null, patches: [], ...o };
+    this.noClay = true; this.blocky = true;
+    const M = this.M = { skin: pl(o.skin), hair: pl(o.hair, { roughness: 0.55 }), coat: pl(o.coat), pants: pl(o.pants), shoes: pl(o.shoes), sole: pl(o.sole), hat: pl(o.hatColor), dark: pl('#1d1a18'), white: pl('#eeeeee') };
+    const root = this.group = new THREE.Group();
+    this.hips = new THREE.Group(); this.hips.position.y = 0.98; root.add(this.hips);
+    this.spine = new THREE.Group(); this.hips.add(this.spine);
+    // туловище — широкий плоский брусок (как у игровых аватаров), пояс — полоса цвета штанов
+    mesh(block(0.56, 0.66, 0.3, 0.04), M.coat, this.spine, 0, 0.36, 0);
+    mesh(block(0.56, 0.16, 0.3, 0.04), M.pants, this.hips, 0, 0.0, 0);
+    if (o.skirt) mesh(block(0.62, 0.6, 0.36, 0.04, true), pl(o.skirt), this.hips, 0, 0.06, 0);
+    if (o.coatLen > 0) mesh(block(0.58, o.coatLen, 0.32, 0.03, true), M.coat, this.hips, 0, 0.07, 0).scale.z = 1.0;
+    if (o.scarf) mesh(block(0.42, 0.1, 0.34, 0.04), pl(o.scarf), this.spine, 0, 0.7, 0);
+    if (o.buttons) for (let i = 0; i < 3; i++) mesh(block(0.05, 0.05, 0.02, 0.01), pl(o.buttons), this.spine, 0, 0.55 - i * 0.14, 0.155);
+    for (const p of o.patches) { const m = mesh(new THREE.BoxGeometry(p[2], p[3], 0.02), pl(p[4]), this.spine, p[0], p[1], 0.155); m.rotation.z = p[5] || 0; }
+    // голова: крупный кубик со скруглёнными рёбрами + короткая шея
+    mesh(block(0.16, 0.1, 0.16, 0.02), M.skin, this.spine, 0, 0.72, 0);
+    this.head = new THREE.Group(); this.head.position.y = 0.7; this.spine.add(this.head);
+    this.skull = mesh(block(0.5, 0.46, 0.46, 0.1), M.skin, this.head, 0, 0.3, 0);
+    this.faceMat = new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.5, alphaTest: 0.05, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+    this.faceMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.44), this.faceMat); this.faceMesh.position.set(0, 0.29, 0.232); this.faceMesh.renderOrder = 2; this.head.add(this.faceMesh);
+    // волосы: блочная «шапка» сверху + чёлка + затылок
+    const hairG = this.hair = new THREE.Group(); hairG.position.y = 0.3; this.head.add(hairG);
+    if (o.hair && o.hairStyle !== 'none') {
+      mesh(block(0.54, 0.13, 0.5, 0.05), M.hair, hairG, 0, 0.21, -0.01);
+      mesh(block(0.54, 0.3, 0.12, 0.04), M.hair, hairG, 0, 0.05, -0.2);
+      for (const s of [-1, 1]) mesh(block(0.07, 0.22, 0.4, 0.03), M.hair, hairG, s * 0.255, 0.08, -0.04);
+      const fr = mesh(block(0.34, 0.08, 0.1, 0.03), M.hair, hairG, -0.07, 0.15, 0.21); fr.rotation.z = 0.12;
+      if (o.hairStyle === 'long') mesh(block(0.52, 0.5, 0.12, 0.04), M.hair, hairG, 0, -0.18, -0.21);
+    }
+    // шапки (позиции как у Char3D, формы — блочные)
+    if (o.hat === 'flatcap' || o.hat === 'peaked') {
+      mesh(block(0.56, 0.14, 0.52, 0.05), M.hat, this.head, 0, 0.56, -0.01);
+      mesh(block(0.4, 0.04, 0.2, 0.015), o.hat === 'peaked' ? M.dark : M.hat, this.head, 0, 0.51, 0.31);
+      hairG.scale.y = 0.75;
+    } else if (o.hat === 'tophat') {
+      mesh(block(0.66, 0.04, 0.62, 0.015), M.hat, this.head, 0, 0.55, 0);
+      mesh(block(0.42, 0.42, 0.4, 0.03), M.hat, this.head, 0, 0.78, 0);
+      mesh(block(0.43, 0.06, 0.41, 0.02), pl('#7a1f2b'), this.head, 0, 0.6, 0);
+    } else if (o.hat === 'bonnet') {
+      mesh(block(0.58, 0.2, 0.54, 0.08), M.hat, this.head, 0, 0.55, -0.03);
+      mesh(block(0.62, 0.06, 0.2, 0.03), pl('#f0d3e0'), this.head, 0, 0.5, 0.2);
+    } else if (o.hat === 'helmet') {
+      mesh(block(0.6, 0.2, 0.56, 0.08), M.hat, this.head, 0, 0.58, 0); mesh(block(0.68, 0.04, 0.64, 0.02), M.hat, this.head, 0, 0.49, 0); hairG.visible = false;
+    }
+    this.hatGroup = null;
+    // руки: плечо (рукав) → локоть → предплечье (рукав) → кисть-кубик цвета кожи
+    this.arms = []; this.elbows = []; this.hands = [];
+    for (const s of [-1, 1]) {
+      const sh = new THREE.Group(); sh.position.set(s * 0.37, 0.6, 0); this.spine.add(sh);
+      mesh(block(0.2, 0.38, 0.22, 0.04, true), M.coat, sh, 0, 0.09, 0);
+      const el = new THREE.Group(); el.position.y = -0.33; sh.add(el);
+      mesh(block(0.185, 0.2, 0.205, 0.05), M.coat, el, 0, 0, 0); // колено-сустав, чтобы сгиб не давал щели
+      mesh(block(0.19, 0.26, 0.21, 0.04, true), o.cuff ? pl(o.cuff) : M.coat, el, 0, 0.0, 0);
+      const hd = new THREE.Group(); hd.position.y = -0.33; el.add(hd);
+      mesh(block(0.18, 0.16, 0.2, 0.04), M.skin, hd, 0, 0.04, 0);
+      this.arms.push(sh); this.elbows.push(el); this.hands.push(hd);
+    }
+    // ноги: бедро → колено → голень → ступня (ботинок)
+    this.legs = []; this.knees = []; this.feet = [];
+    for (const s of [-1, 1]) {
+      const th = new THREE.Group(); th.position.set(s * 0.14, -0.02, 0); this.hips.add(th);
+      mesh(block(0.26, 0.48, 0.28, 0.04, true), M.pants, th, 0, 0.02, 0);
+      const kn = new THREE.Group(); kn.position.y = -0.46; th.add(kn);
+      mesh(block(0.25, 0.2, 0.27, 0.06), M.pants, kn, 0, 0, 0);
+      mesh(block(0.25, 0.4, 0.27, 0.04, true), M.pants, kn, 0, 0.0, 0);
+      const ft = new THREE.Group(); ft.position.y = -0.44; kn.add(ft);
+      mesh(block(0.26, 0.12, 0.34, 0.04), M.shoes, ft, 0, -0.03, 0.04);
+      mesh(block(0.27, 0.04, 0.35, 0.015), M.sole, ft, 0, -0.095, 0.04);
+      if (o.shoeStripe) mesh(new THREE.BoxGeometry(0.14, 0.03, 0.02), pl(o.shoeStripe), ft, 0, -0.01, 0.215);
+      this.legs.push(th); this.knees.push(kn); this.feet.push(ft);
+    }
+    if (o.patchLeg) mesh(new THREE.BoxGeometry(0.1, 0.1, 0.02), pl(o.patchLeg), this.knees[0], 0.01, -0.08, 0.14);
+    this.face = { eyes: 'open', mouth: 'smile', brow: null }; this.setFace({}); this.pose({});
+  }
+  setFace(f) { Object.assign(this.face, f); this.faceMat.map = faceTex(this.face, this.o); this.faceMat.needsUpdate = true; }
+  // те же углы, что у Char3D.pose
+  pose(p) {
+    const d = { armR: [0, 0.04, 0], armL: [0, 0.04, 0], elbowR: 0.1, elbowL: 0.1, legR: [0, 0], legL: [0, 0], kneeR: 0, kneeL: 0, footR: 0, footL: 0, spine: [0, 0, 0], head: [0, 0, 0], hipY: 0, ...p };
+    const A = [d.armR, d.armL], E = [d.elbowR, d.elbowL], L = [d.legR, d.legL], K = [d.kneeR, d.kneeL], F = [d.footR, d.footL];
+    for (let i = 0; i < 2; i++) {
+      const s = i === 0 ? -1 : 1;
+      this.arms[i].rotation.set(-A[i][0], A[i][2] || 0, s * A[i][1], 'ZXY');
+      this.elbows[i].rotation.set(-E[i], 0, 0);
+      this.legs[i].rotation.set(-L[i][0], 0, s * (L[i][1] || 0), 'ZXY');
+      this.knees[i].rotation.set(K[i], 0, 0);
+      this.feet[i].rotation.set(-F[i], 0, 0);
+    }
+    this.spine.rotation.set(d.spine[0], d.spine[1], d.spine[2]);
+    this.head.rotation.set(d.head[0], d.head[1], d.head[2]);
+    this.hips.position.y = 0.98 + d.hipY;
+  }
+}
+
+export const BLOCKY_STYLE = () => { const q = new URLSearchParams(location.search); return q.get('style') === '4' || q.get('look') === 'blocky'; };
+
+// Блочная кепка (козырёк вперёд, +z) под голову BlockyChar: вешать на hero.head без смещений — makeBlockyCap(цвет).
+export function makeBlockyCap(color = 0xe8302a) {
+  const g = new THREE.Group(); const m = pl(color);
+  mesh(block(0.55, 0.16, 0.51, 0.06), m, g, 0, 0.56, -0.005);
+  mesh(block(0.44, 0.035, 0.24, 0.015), m, g, 0, 0.5, 0.33);
+  mesh(block(0.08, 0.04, 0.08, 0.015), m, g, 0, 0.655, 0);
+  return g;
+}

@@ -13,6 +13,7 @@ import { Char3D, walkPose } from '../char3d.js';
 import * as TX from '../tex.js';
 import { TornadoHUD } from './tornado_hud.js';
 import { applyComic } from '../comic.js';
+import { BlockyChar, makeBlockyCap } from '../blocky.js';
 import { realEnv, pbr, realReady, loadRealHero, makeRealTree, realHouse, makeRealCap, RealGrade } from '../real.js';
 import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import { makeNewspaper } from './fridge_models.js';
@@ -23,7 +24,9 @@ export const DURATION = 48.0;
 const QS = new URLSearchParams(location.search);
 const DBG = QS.get('cam')?.split(',').map(Number);
 const COMIC = QS.get('look') === 'comic' || QS.get('style') === '2';
-const REAL = !COMIC && (QS.get('look') === 'real' || QS.get('style') === '3'); // «Стиль 3» — кинореализм (src/real.js)
+const BLOCKY = !COMIC && (QS.get('look') === 'blocky' || QS.get('style') === '4'); // «Стиль 4» — мир стиля 1 + блочные люди (src/blocky.js)
+const P3D = BLOCKY ? BlockyChar : Char3D;
+const REAL = !COMIC && !BLOCKY && (QS.get('look') === 'real' || QS.get('style') === '3'); // «Стиль 3» — кинореализм (src/real.js)
 const DBT = +QS.get('st') || 0; // debug: override story time for the world state
 
 // ---------- layout (section plane z = 0, ground y = 0, slab z ∈ [-D, 0]) ----------
@@ -353,9 +356,9 @@ export async function init(renderer, W, Hh, Q) {
   shadowAll(METRO); escA.userData.steps.castShadow = true;
   // ---------- NPCs in the station ----------
   const people = [];
-  const hero = REAL ? await loadRealHero({ height: 1.62 }) : new Char3D({ smooth: true, coat: '#ffb21f', pants: '#2f4f8f', shoes: '#f2f2f2', sole: '#d8302a', coatLen: 0, hair: '#6a3a1a', skin: '#f2c49b', cuff: '#ffb21f', shoeStripe: '#d8302a' }); scene.add(hero.group); if (!REAL) hero.group.scale.setScalar(0.74); people.push(hero);
-  const gran = new Char3D({ smooth: true, coat: '#8a4a8a', pants: '#5a3a5a', skirt: '#6a3a6a', hat: 'bonnet', hatColor: '#d8a0c8', hair: '#d8d8d8', skin: '#f0c8a8', shoes: '#3a2a2a', coatLen: 0 }); scene.add(gran.group); gran.group.scale.setScalar(0.7); people.push(gran);
-  const man = new Char3D({ smooth: true, coat: '#3a4a5a', pants: '#2a2a30', hat: 'flatcap', hatColor: '#5a4a3a', mustache: '#4a3a2a', hair: '#4a3a2a', coatLen: 0.3, buttons: '#c8a040', skin: '#e8b48a' }); scene.add(man.group); man.group.scale.setScalar(0.76); people.push(man);
+  const hero = REAL ? await loadRealHero({ height: 1.62 }) : new P3D({ smooth: true, coat: '#ffb21f', pants: '#2f4f8f', shoes: '#f2f2f2', sole: '#d8302a', coatLen: 0, hair: '#6a3a1a', skin: '#f2c49b', cuff: '#ffb21f', shoeStripe: '#d8302a' }); scene.add(hero.group); if (!REAL) hero.group.scale.setScalar(0.74); people.push(hero);
+  const gran = new P3D({ smooth: true, coat: '#8a4a8a', pants: '#5a3a5a', skirt: '#6a3a6a', hat: 'bonnet', hatColor: '#d8a0c8', hair: '#d8d8d8', skin: '#f0c8a8', shoes: '#3a2a2a', coatLen: 0 }); scene.add(gran.group); gran.group.scale.setScalar(0.7); people.push(gran);
+  const man = new P3D({ smooth: true, coat: '#3a4a5a', pants: '#2a2a30', hat: 'flatcap', hatColor: '#5a4a3a', mustache: '#4a3a2a', hair: '#4a3a2a', coatLen: 0.3, buttons: '#c8a040', skin: '#e8b48a' }); scene.add(man.group); man.group.scale.setScalar(0.76); people.push(man);
   { const clayBump = canvasTex(1024, 1024, (g, w, h) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); const r = rng(42);
       for (let i = 0; i < 26; i++) { const x = r() * w, y = r() * h, rad = 40 + r() * 70; const gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, 'rgba(40,40,40,0.55)'); gr.addColorStop(0.7, 'rgba(90,90,90,0.25)'); gr.addColorStop(1, 'rgba(128,128,128,0)'); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); }
       for (let i = 0; i < 18; i++) { const x = r() * w, y = r() * h, sc = 0.6 + r() * 0.7, rot = r() * 3; g.save(); g.translate(x, y); g.rotate(rot); g.scale(sc, sc * 0.75); for (let k = 1; k < 16; k++) { g.strokeStyle = k % 2 ? 'rgba(50,50,50,0.38)' : 'rgba(190,190,190,0.25)'; g.lineWidth = 3; g.beginPath(); for (let a = 0; a <= 6.3; a += 0.12) { const q = k * 4.2 + Math.sin(a * 3 + k) * 1.5; a ? g.lineTo(Math.cos(a) * q * 1.25, Math.sin(a) * q) : g.moveTo(q * 1.25, 0); } g.stroke(); } g.restore(); }
@@ -363,11 +366,11 @@ export async function init(renderer, W, Hh, Q) {
       for (let i = 0; i < 40; i++) { g.strokeStyle = 'rgba(50,50,50,0.35)'; g.lineWidth = 2 + r() * 2; g.beginPath(); const x = r() * w, y = r() * h; g.moveTo(x, y); g.quadraticCurveTo(x + (r() - 0.5) * 80, y + (r() - 0.5) * 80, x + (r() - 0.5) * 140, y + (r() - 0.5) * 140); g.stroke(); } }, [1.5, 1.5], false);
     const clayTone = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#f4f4f4'; g.fillRect(0, 0, w, h); const r = rng(7); for (let i = 0; i < 60; i++) { const x = r() * w, y = r() * h, rad = 30 + r() * 70; const gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, `rgba(${r() > 0.5 ? '255,255,255' : '190,190,190'},0.35)`); gr.addColorStop(1, 'rgba(240,240,240,0)'); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); } }, [1.5, 1.5]);
     // hero's cap is part of the clay look
-    const done = new Set(); for (const p of people) if (!(REAL && p === hero)) p.group.traverse((o) => { if (!o.isMesh || o === p.faceMesh || done.has(o.material) || o.material.transparent || o.material.isMeshPhysicalMaterial) return; const m = o.material; done.add(m); if (!m.map) m.map = clayTone; m.bumpMap = clayBump; m.bumpScale = 6.0; m.roughness = 0.5; m.metalness = 0; m.needsUpdate = true; });
+    const done = new Set(); for (const p of people) if (!(REAL && p === hero) && !p.noClay) p.group.traverse((o) => { if (!o.isMesh || o === p.faceMesh || done.has(o.material) || o.material.transparent || o.material.isMeshPhysicalMaterial) return; const m = o.material; done.add(m); if (!m.map) m.map = clayTone; m.bumpMap = clayBump; m.bumpScale = 6.0; m.roughness = 0.5; m.metalness = 0; m.needsUpdate = true; });
     for (const p of people) p.group.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     hero.clayBump = clayBump; hero.clayTone = clayTone; }
-  const capHome = REAL ? makeRealCap(0xc8282a) : makeCap(0xe8302a); if (REAL) { capHome.position.set(0, 0.33, -0.01); capHome.rotation.x = -0.14; hero.head.add(capHome); } else { capHome.traverse((o) => { if (o.isMesh) { o.material.bumpMap = hero.clayBump; o.material.bumpScale = 6; o.material.map = hero.clayTone; } }); capHome.position.set(0, 0.45, 0.0); capHome.rotation.x = -0.1; capHome.scale.set(1.07, 1.0, 1.07); hero.head.add(capHome); }
-  const capFly = REAL ? makeRealCap(0xc8282a) : makeCap(0xe8302a); if (REAL) capFly.scale.setScalar(hero.headK); else { capFly.traverse((o) => { if (o.isMesh) { o.material.bumpMap = hero.clayBump; o.material.bumpScale = 6; o.material.map = hero.clayTone; } }); capFly.scale.setScalar(0.74); } capFly.visible = false; scene.add(capFly);
+  const capHome = REAL ? makeRealCap(0xc8282a) : BLOCKY ? makeBlockyCap(0xe8302a) : makeCap(0xe8302a); if (BLOCKY) { hero.head.add(capHome); hero.hair.scale.y = 0.75; } else if (REAL) { capHome.position.set(0, 0.33, -0.01); capHome.rotation.x = -0.14; hero.head.add(capHome); } else { capHome.traverse((o) => { if (o.isMesh) { o.material.bumpMap = hero.clayBump; o.material.bumpScale = 6; o.material.map = hero.clayTone; } }); capHome.position.set(0, 0.45, 0.0); capHome.rotation.x = -0.1; capHome.scale.set(1.07, 1.0, 1.07); hero.head.add(capHome); }
+  const capFly = REAL ? makeRealCap(0xc8282a) : BLOCKY ? makeBlockyCap(0xe8302a) : makeCap(0xe8302a); if (BLOCKY) { capFly.children.forEach((c) => (c.position.y -= 0.56)); capFly.scale.setScalar(0.74); } else if (REAL) capFly.scale.setScalar(hero.headK); else { capFly.traverse((o) => { if (o.isMesh) { o.material.bumpMap = hero.clayBump; o.material.bumpScale = 6; o.material.map = hero.clayTone; } }); capFly.scale.setScalar(0.74); } capFly.visible = false; scene.add(capFly);
   const holdIn = (obj, ch, i, rx = -Math.PI / 2) => { ch.hands[i].add(obj); obj.rotation.set(rx, 0, 0); obj.position.set(0, -0.06, 0.02); };
   const ice = makeIceCream(); holdIn(ice, hero, 0, Math.PI); ice.scale.setScalar(REAL ? 0.8 : 1.3);
   const iceFall = makeIceCream(); iceFall.scale.setScalar(REAL ? 0.6 : 0.96); iceFall.visible = false; scene.add(iceFall);
