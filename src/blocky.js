@@ -7,6 +7,8 @@
 // Пластилиновую фактуру (clay bump) на блочных людей НЕ накладывать — они гладкие «пластиковые» (flag noClay).
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+
 
 const pl = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.42, metalness: 0, ...extra });
 function mesh(geo, mat, parent, x = 0, y = 0, z = 0) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; }
@@ -165,4 +167,38 @@ export function makeBlockyCap(color = 0xe8302a) {
   mesh(block(0.44, 0.035, 0.24, 0.015), m, g, 0, 0.5, 0.33);
   mesh(block(0.08, 0.04, 0.08, 0.015), m, g, 0, 0.655, 0);
   return g;
+}
+
+// ---------- «полу-комикс» для стиля 4: сглаживание фактур (фильтр Кувахары) + мягкие тонкие края ----------
+// Не комикс: цвета, свет, тени и HUD не меняются, нет растра и чёрных контуров. Мелкая фактура (разводы пластилина,
+// шум земли, листва) сглаживается в ровные «нарисованные» мазки, края предметов остаются чёткими и слегка темнеют.
+// Ставить последним проходом композера (после grade): addSemiComic(composer, W, H). Параметры: smooth (радиус, px
+// при ширине 1080; 0 — выкл.), edge (сила тёмных краёв 0..1).
+export function addSemiComic(composer, W, H, { smooth = 8, edge = 0.4 } = {}) {
+  const pass = new ShaderPass({
+    uniforms: { tDiffuse: { value: null }, res: { value: new THREE.Vector2(W, H) }, rad: { value: Math.max(1, Math.round(smooth * W / 1080)) }, edge: { value: edge } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+    fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 res; uniform float rad, edge; varying vec2 vUv;
+      vec3 px(vec2 o){ return texture2D(tDiffuse, vUv + o / res).rgb; }
+      void main(){
+        // 4 сектора Кувахары, шаг выборки растёт с радиусом (не больше 6×6 выборок на сектор)
+        float st = max(1.0, rad / 5.0); vec3 m[4]; vec3 s2[4];
+        for (int k = 0; k < 4; k++) { m[k] = vec3(0.0); s2[k] = vec3(0.0); }
+        float n = 0.0;
+        for (int j = 0; j <= 5; j++) for (int i = 0; i <= 5; i++) {
+          vec2 d = vec2(float(i), float(j)) * st; if (d.x > rad + 0.01 || d.y > rad + 0.01) continue; n += 1.0;
+          vec3 a = px(vec2(-d.x, -d.y)), b = px(vec2(d.x, -d.y)), c = px(vec2(-d.x, d.y)), e = px(vec2(d.x, d.y));
+          m[0] += a; s2[0] += a * a; m[1] += b; s2[1] += b * b; m[2] += c; s2[2] += c * c; m[3] += e; s2[3] += e * e; }
+        vec3 col = px(vec2(0.0)); float best = 1e9; vec3 outc = col;
+        for (int k = 0; k < 4; k++) { vec3 mu = m[k] / n; vec3 v = abs(s2[k] / n - mu * mu); float sv = v.r + v.g + v.b; if (sv < best) { best = sv; outc = mu; } }
+        // лёгкое возвращение деталей, чтобы лица/надписи не «плыли»
+        outc = mix(outc, col, 0.18);
+        // мягкие края по яркости (Собель, 1.5 px)
+        float o = 1.5 * res.x / 1080.0; vec3 L = vec3(0.299, 0.587, 0.114);
+        float tl = dot(px(vec2(-o, o)), L), t = dot(px(vec2(0, o)), L), tr = dot(px(vec2(o, o)), L), l = dot(px(vec2(-o, 0)), L), r = dot(px(vec2(o, 0)), L), bl = dot(px(vec2(-o, -o)), L), b = dot(px(vec2(0, -o)), L), br = dot(px(vec2(o, -o)), L);
+        float gx = -tl - 2.0 * l - bl + tr + 2.0 * r + br, gy = -bl - 2.0 * b - br + tl + 2.0 * t + tr;
+        float ed = smoothstep(0.18, 0.6, length(vec2(gx, gy)));
+        outc *= 1.0 - ed * edge;
+        gl_FragColor = vec4(outc, 1.0); }` });
+  composer.addPass(pass); return pass;
 }

@@ -8,7 +8,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, lerp, seg, smooth, smoother, easeIn, easeOut, easeOutBack, wobble, hash, rng, canvasTex } from '../lib.js';
 import { Char3D, walkPose } from '../char3d.js';
-import { BlockyChar } from '../blocky.js';
+import { BlockyChar, addSemiComic } from '../blocky.js';
 import * as TX from '../tex.js';
 import { AzsHUD } from './azs_hud.js';
 import { makeHouse, makeFence, makeTree } from './bus_models.js';
@@ -358,6 +358,7 @@ export async function init(renderer, W, Hh, Q) {
   composer.addPass(new RenderPass(scene, cam)); const bloom = new UnrealBloomPass(new THREE.Vector2(W, Hh), 0.32, 0.5, 0.86); composer.addPass(bloom);
   const blur = new ShaderPass(BlurShader); composer.addPass(blur); composer.addPass(new OutputPass());
   const grade = new ShaderPass(GradeShader); grade.uniforms.res.value.set(W, Hh); composer.addPass(grade);
+  if (BLOCKY && !QS.get('nosemi')) addSemiComic(composer, W, Hh);
   const hud = new AzsHUD(renderer, W, Hh);
   const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), m4 = new THREE.Matrix4(), qq = new THREE.Quaternion();
 

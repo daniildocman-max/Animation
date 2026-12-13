@@ -13,7 +13,7 @@ import { Char3D, walkPose } from '../char3d.js';
 import * as TX from '../tex.js';
 import { TornadoHUD } from './tornado_hud.js';
 import { applyComic } from '../comic.js';
-import { BlockyChar, makeBlockyCap } from '../blocky.js';
+import { BlockyChar, makeBlockyCap, addSemiComic } from '../blocky.js';
 import { realEnv, pbr, realReady, loadRealHero, makeRealTree, realHouse, makeRealCap, RealGrade } from '../real.js';
 import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import { makeNewspaper } from './fridge_models.js';
@@ -405,6 +405,7 @@ export async function init(renderer, W, Hh, Q) {
   const bloom = new UnrealBloomPass(new THREE.Vector2(W, Hh), REAL ? 0.18 : 0.3, 0.5, REAL ? 0.92 : 0.88); composer.addPass(bloom);
   const blur = new ShaderPass(BlurShader); composer.addPass(blur); composer.addPass(new OutputPass());
   const grade = new ShaderPass(REAL ? RealGrade : GradeShader); grade.uniforms.res.value.set(W, Hh); composer.addPass(grade);
+  if (BLOCKY && !QS.get('nosemi')) addSemiComic(composer, W, Hh);
   const hud = new TornadoHUD(renderer, W, Hh, COMIC);
   const tmp = new THREE.Vector3(), m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), eu = new THREE.Euler();
 
