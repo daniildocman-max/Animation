@@ -216,7 +216,7 @@ export function makeRealCar({ color = '#8a1c1c', interior = '#2e2c2a', lights = 
   const headM = new THREE.MeshPhysicalMaterial({ color: 0xc8d2da, roughness: 0.05, metalness: 0.6, clearcoat: 1, emissive: 0xfff4e2, emissiveIntensity: 0 });
   const projM = new THREE.MeshStandardMaterial({ color: 0xf2f4f6, roughness: 0.15, metalness: 1, emissive: 0xfff4e2, emissiveIntensity: 0 });
   const tailM = new THREE.MeshPhysicalMaterial({ color: 0x6a0a0a, roughness: 0.08, metalness: 0.1, clearcoat: 1, emissive: 0xff1a10, emissiveIntensity: 0 });
-  const tireM = new THREE.MeshStandardMaterial({ color: 0x2a2a2a, map: T.tread, bumpMap: T.tread, bumpScale: 3, roughness: 0.9 });
+  const tireM = new THREE.MeshStandardMaterial({ color: 0x2a2a2a, map: T.tread, bumpMap: T.tread, bumpScale: 3, roughness: 0.9, side: THREE.DoubleSide });
   const bodyMats = [paint, black, trim, headliner, seal];
 
   // ---------- кузов: одна гладкая поверхность ----------
@@ -281,12 +281,13 @@ export function makeRealCar({ color = '#8a1c1c', interior = '#2e2c2a', lights = 
   for (const z of [-0.42, 0.42]) mesh(car, RB(0.09, 0.16, 0.26, 0.04), fabric, -0.98, 1.08, z).rotation.z = 0.2;   // задние подголовники
   // ---------- колёса ----------
   const wheels = [];
-  const tireProfile = []; { const r0 = 0.215, r1 = WR, w = 0.215; const pts = [[r0, -w / 2 + 0.01], [r1 - 0.04, -w / 2], [r1 - 0.01, -w / 2 + 0.03], [r1, -w / 2 + 0.06], [r1, w / 2 - 0.06], [r1 - 0.01, w / 2 - 0.03], [r1 - 0.04, w / 2], [r0, w / 2 - 0.01]]; for (const [r, y] of pts) tireProfile.push(new THREE.Vector2(r, y)); }
-  const tireG = new THREE.LatheGeometry(tireProfile, 48);
+  const tireProfile = []; { const r0 = 0.215, r1 = WR, w = 0.215; const pts = [[r0, -w / 2 + 0.01], [r1 - 0.04, -w / 2], [r1 - 0.01, -w / 2 + 0.03], [r1, -w / 2 + 0.06], [r1, w / 2 - 0.06], [r1 - 0.01, w / 2 - 0.03], [r1 - 0.04, w / 2], [r0, w / 2 - 0.01], [r0 - 0.012, 0], [r0, -w / 2 + 0.01]]; for (const [r, y] of pts) tireProfile.push(new THREE.Vector2(r, y)); }
+  const tireG = new THREE.LatheGeometry(tireProfile, 64); const barrelM = new THREE.MeshStandardMaterial({ color: 0x3a3c40, roughness: 0.5, metalness: 0.7, side: THREE.DoubleSide });
   for (const [x, z] of [[WB, -TRACK], [WB, TRACK], [-WB, -TRACK], [-WB, TRACK]]) {
     const steer = new THREE.Group(); steer.position.set(x, WR, z); car.add(steer);
     const w = new THREE.Group(); steer.add(w); const out = Math.sign(z);
     const tire = new THREE.Mesh(tireG, tireM); tire.rotation.x = Math.PI / 2; w.add(tire);
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.2, 40, 1, true), barrelM); barrel.rotation.x = Math.PI / 2; w.add(barrel);   // обод (сквозь колесо не видно)
     const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.215, 0.215, 0.05, 40), rimM); disc.rotation.x = Math.PI / 2; disc.position.z = -out * 0.03; w.add(disc);
     const dish = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.17, 0.02, 40), new THREE.MeshStandardMaterial({ color: 0x15161a, roughness: 0.6, metalness: 0.4 })); dish.rotation.x = Math.PI / 2; dish.position.z = out * 0.0; w.add(dish);
     for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; const sp = new THREE.Mesh(RB(0.05, 0.17, 0.03, 0.012), rimM); sp.position.set(Math.cos(a) * 0.105, Math.sin(a) * 0.105, out * 0.035); sp.rotation.z = a - Math.PI / 2; w.add(sp); }
