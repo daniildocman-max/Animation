@@ -176,12 +176,12 @@ export function makeHorse() {
     const rungs = []; for (let i = 0; i < 8; i++) rungs.push(mk(new THREE.CylinderGeometry(0.03, 0.03, 0.46, 8), woodM, lad, 0, -0.3 - i * 0.32, 0)); rungs.forEach((r) => (r.rotation.z = Math.PI / 2));
     P.ladderLen = (hy - 0.04) - (HB.PL + 0.12); P.ladderParts = { sideL, sideR, rungs }; }
   // gift: bow on the back + tag on the neck (ПОДПИШИСЬ)
-  { const bow = new THREE.Group(); bow.position.set(0, HB.BY + HB.R - 0.02, 0.4); G.add(bow); P.bow = bow; const red = sm(0xd8202a, { roughness: 0.45 });
+  { const bow = new THREE.Group(); bow.position.set(0, HB.BY + hullR(1.3) - 0.02, 1.3); G.add(bow); P.bow = bow; const red = sm(0xd8202a, { roughness: 0.45 });
         for (const s of [-1, 1]) { const loopM = mk(new THREE.TorusGeometry(0.42, 0.13, 12, 28), red, bow, s * 0.45, 0.36, 0); loopM.scale.set(1.15, 0.8, 0.55); loopM.rotation.z = s * 0.35; }
     mk(new THREE.SphereGeometry(0.2, 16, 12), red, bow, 0, 0.18, 0);
     for (const s of [-1, 1]) { const tl = mk(RB(0.22, 0.9, 0.06, 0.03), red, bow, s * 0.28, -0.25, 0.1); tl.rotation.set(0.3, 0, s * 0.5); }
     // ribbon around the belly: an elliptic band slightly outside the hull
-    P.band = [-1, 1].map((s) => { const b = mk(new THREE.TorusGeometry(HB.R + 0.07, 0.05, 6, 40, Math.PI), red, G, 0, HB.BY, 0.4); b.rotation.z = s * Math.PI / 2; b.scale.z = 3.0; b.userData.side = -s; return b; }); // [x<0 half, x>0 half]
+    P.band = [-1, 1].map((s) => { const b = mk(new THREE.TorusGeometry(hullR(1.3) + 0.06, 0.05, 6, 40, Math.PI), red, G, 0, HB.BY, 1.3); b.rotation.z = s * Math.PI / 2; b.scale.z = 3.0; b.userData.side = -s; return b; }); // [x<0 half, x>0 half]
     const tag = new THREE.Group(); G.add(tag); P.tag = tag; tag.position.set(0.98, HB.BY + 1.95, -2.95);
     const tagT = canvasTex(512, 300, (g, w, h) => { g.fillStyle = '#f4e4b8'; g.beginPath(); g.roundRect(6, 6, w - 12, h - 12, 30); g.fill(); g.strokeStyle = '#8a5a2a'; g.lineWidth = 10; g.stroke();
       g.fillStyle = '#d8202a'; g.font = '800 64px Mont'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ПОДАРОК', w / 2, 92); g.fillStyle = '#2a1a10'; g.font = '800 54px Mont'; g.fillText('ПОДПИШИСЬ!', w / 2, 196); g.fillStyle = '#5a3a1a'; g.beginPath(); g.arc(46, h / 2, 16, 0, 7); g.fill(); });

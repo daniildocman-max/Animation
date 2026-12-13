@@ -16,7 +16,7 @@ import { Char3D, walkPose, mixPose } from '../char3d.js';
 import { makeHammer } from './armor_models.js';
 import { TroyHUD } from './troy_hud.js';
 import { V3, sm, metal, mk, beam, makeTextures, makeHorse, setHorseCut, setHorseEyes, setLadder, HB, makeWalls, WALL, makeCity, makeOutside,
-  makeGreekHelm, makeRoundShield, makeSpear, makeTorch, makeLadder, makeRam, makeAmphora, makeStool, makeNightcap } from './troy_models.js';
+  makeGreekHelm, makeRoundShield, makeSpear, makeTorch, makeLadder, makeRam, makeAmphora, makeStool, makeNightcap, hullR } from './troy_models.js';
 
 export const DURATION = 35.5;
 const QS = new URLSearchParams(location.search);
@@ -208,6 +208,8 @@ export async function init(renderer, W, Hh, Q) {
   boss.hands[0].add(whiteFlag); whiteFlag.rotation.set(Math.PI, 0, 0); whiteFlag.position.set(0, -0.04, 0);
   const ropes = [0, 1, 2, 3, 4, 5, 6, 7].map(() => mk(new THREE.CylinderGeometry(0.035, 0.035, 1, 6), sm(0xc8a46a, { roughness: 0.95 }), scene));
   for (const p of people) p.group.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  // smooth back of the head: the default spiky cluster pokes out of the hair cap like thorns, keep only the top tuft and the fringe
+  for (const p of people) p.hair.children.forEach((o, i) => { if (i > 0 && (o.position.z < -0.15 || Math.abs(o.position.x) > 0.2)) o.visible = false; });
 
   // ---------- plasticine look (people, except face, metal and transparent) ----------
   const clayBump = canvasTex(1024, 1024, (g, w, h) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); const r = rng(42);
@@ -287,12 +289,12 @@ export async function init(renderer, W, Hh, Q) {
     setHorseEyes(horse, dx, dy, lid, brow);
     if (t > 34.6 && t < 34.95) HP.eyes.forEach((e) => { if (e.s > 0) { e.lidF.visible = true; e.lid.visible = false; } });
     // hatch + rope ladder
-    let hk = 0, lk = 0; if (t > 15.4 && t < 17.45) { hk = Math.min(smooth(seg(t, 15.4, 15.6)), 1 - smooth(seg(t, 17.2, 17.45))); lk = Math.min(smooth(seg(t, 15.5, 15.68)), 1 - smooth(seg(t, 17.05, 17.25))); }
+    let hk = 0, lk = 0; if (t > 15.4 && t < 17.45) { hk = Math.min(smooth(seg(t, 15.4, 15.6)), 1 - smooth(seg(t, 17.3, 17.5))); lk = Math.min(smooth(seg(t, 15.5, 15.68)), 1 - smooth(seg(t, 17.12, 17.3))); }
     if (t > 26.98) { hk = smooth(seg(t, 26.98, 27.14)); lk = smooth(seg(t, 27.06, 27.24)); }
     HP.hatch.rotation.x = hk * 1.75; setLadder(horse, lk); HP.ladder.rotation.x = Math.sin(t * 3) * 0.03 * lk;
     // gift bow, ribbon, tag
     const gift = t > T.GIFT - 0.2 && t >= T.TROJANS; HP.bow.visible = gift && !cut; HP.tag.visible = t > T.PRESENT - 0.15 && t >= T.TROJANS;
-    HP.bow.position.y = HB.BY + HB.R - 0.02 + (t < T.GIFT + 0.15 ? (1 - easeIn(seg(t, T.GIFT - 0.2, T.GIFT + 0.15))) * 5 : 0); HP.bow.scale.setScalar(t < T.GIFT + 0.35 && t > T.GIFT + 0.15 ? 1 + bump(t, T.GIFT + 0.15, 0.25, 22, 8) : 1);
+    HP.bow.position.y = HB.BY + hullR(1.3) - 0.02 + (t < T.GIFT + 0.15 ? (1 - easeIn(seg(t, T.GIFT - 0.2, T.GIFT + 0.15))) * 5 : 0); HP.bow.scale.setScalar(t < T.GIFT + 0.35 && t > T.GIFT + 0.15 ? 1 + bump(t, T.GIFT + 0.15, 0.25, 22, 8) : 1);
     HP.band.forEach((b) => { b.visible = t > T.GIFT + 0.1 && t >= T.TROJANS && !(cut && b.userData.side > 0); b.scale.set(1, 1, 3.0 * clamp(seg(t, T.GIFT + 0.1, T.GIFT + 0.3) + 0.01)); });
     HP.tag.rotation.z = Math.sin(t * 2.2) * 0.06 + bump(t, T.PRESENT - 0.15, 0.3, 10, 3);
     HP.tag.scale.setScalar(easeOutBack(seg(t, T.PRESENT - 0.15, T.PRESENT + 0.15), 2) + 0.001);
@@ -365,12 +367,12 @@ export async function init(renderer, W, Hh, Q) {
   }
 
   // ---------- Trojans ----------
-  const CROWD = [[-2.5, 4.5], [-0.9, 5.6], [0.7, 4.2], [3.4, 4.0], [-3.4, 3.0], [1.7, 6.3]];
-  const SLEEP = [[-3.8, -10.0, 0.3], [4.2, -13.6, Math.PI * 0.6], [-3.6, -15.0, -0.4], [1.4, -5.6, 1.2], [-1.6, -6.2, -1.3], [-5.6, -8.6, 0.9]];
+  const CROWD = [[-2.5, 4.5], [-0.9, 5.6], [0.7, 4.2], [-1.6, 2.6], [-2.9, 3.4], [1.7, 6.3]];
+  const SLEEP = [[-3.8, -10.0, 0.3], [4.2, -13.6, Math.PI * 0.6], [-3.6, -15.0, -0.4], [4.4, -9.0, 0.2], [-3.4, -6.6, -1.3], [-5.6, -8.6, 0.9]];
   function trojansUpdate(t) {
     const ropeEnds = [[], []]; let ropeHero = null;
     trojans.forEach((c, i) => { c.group.visible = false;
-      if (t >= T.CROWD && t < T.TEN) { c.group.visible = true; const [tx, tz] = CROWD[i]; const t0 = T.CROWD + i * 0.12; const u = seg(t, t0, t0 + 1.0); const x = lerp(tx * 0.5, tx, u), z = lerp(-5.5, tz, smooth(u)); const ry = lerp(0, Math.atan2(-tx, HZ0 - tz) * 0.5, u);
+      if (t >= T.CROWD && t < T.TEN) { c.group.visible = true; const [tx, tz] = CROWD[i]; const t0 = T.CROWD + i * 0.12; const u = seg(t, t0, t0 + 1.0); const x = lerp(tx * 0.8, tx, u), z = lerp(-5.5 - i * 0.6, tz, smooth(u)); const ry = lerp(0, Math.atan2(-tx, HZ0 - tz) * 0.5, u);
         place(c, x, 0, z, ry); const p = u < 1 ? walkPose(t * 11 + i, 0.5) : { armR: [0.3, 0.3, 0], elbowR: 0.4, armL: [0.3, 0.3, 0], elbowL: 0.4, head: [-0.5, 0.25 * Math.sin(t * 1.3 + i), 0] }; if (u >= 1) p.head = [-0.5, 0.2 * Math.sin(t * 1.3 + i), 0];
         c.pose(p); ground(c, 0); face(c, u < 1 ? { eyes: 'open', mouth: 'smile' } : { eyes: 'wide', mouth: 'o', brow: 'up' }, t, i); }
       else if (isMorning(t) && t < 22.7) { c.group.visible = true; const [tx, tz] = CROWD[i]; place(c, tx, 0, tz + 0.4, Math.atan2(-tx, HZ0 - tz) * 0.5 + 0.5); let p = { armR: [0.3, 0.3, 0], elbowR: 0.4, armL: [0.3, 0.3, 0], elbowL: 0.4, head: [-0.45, 0.2 * Math.sin(t + i), 0] }; let yb = 0; let f = { eyes: 'open', mouth: 'o', brow: 'up' };
@@ -409,10 +411,10 @@ export async function init(renderer, W, Hh, Q) {
     // defender on the wall pushes the ladder with a forked pole through the crenel
     { const d = defender; const D = V3(LADX, WALL.H, 0.15); place(d, D.x, D.y, D.z, 0); const top = V3(0, LAD_L, 0.0).applyQuaternion(ladder.quaternion).add(ladder.position);
       const push = t > T.WALLS - 0.35 && t < T.WALLS + 0.5; const k = push ? Math.sin(Math.PI * seg(t, T.WALLS - 0.35, T.WALLS + 0.5)) : 0;
-      d.pose({ armR: [1.1 + 0.25 * k, 0.15, 0], elbowR: 0.6 - 0.4 * k, armL: [1.1 + 0.25 * k, -0.05, 0], elbowL: 0.7 - 0.4 * k, spine: [0.15 + 0.2 * k, 0, 0], legR: [0.25 * k, 0.05], kneeR: 0.2 * k }); ground(d, WALL.H);
+      d.pose({ armR: [0.75 + 0.25 * k, 0.15, 0], elbowR: 0.5 - 0.3 * k, armL: [0.75 + 0.25 * k, -0.05, 0], elbowL: 0.6 - 0.3 * k, spine: [0.15 + 0.2 * k, 0, 0], legR: [0.25 * k, 0.05], kneeR: 0.2 * k }); ground(d, WALL.H);
       face(d, t > T.WALLS + 0.3 ? { eyes: 'happy', mouth: 'grin' } : { eyes: 'open', mouth: 'grin', brow: 'angry' }, t, 0.5);
       const h = handsMid(d); const tip = t < T.WALLS + 0.25 ? V3(LADX, Math.min(top.y, WALL.H + 0.25), Math.max(top.z, 1.6)) : V3().lerpVectors(h, V3(LADX, WALL.H + 0.4, 2.3), 0.9);
-      const dir = V3().subVectors(tip, h).normalize(); const a = h.clone().addScaledVector(dir, -0.5); beam(pole, a, tip, 1); poleFork.position.copy(tip); poleFork.quaternion.setFromUnitVectors(V3(0, 1, 0), dir); }
+      const dir = V3().subVectors(tip, h).normalize(); const a = h.clone().addScaledVector(dir, -0.18); beam(pole, a, tip, 1); poleFork.position.copy(tip); poleFork.quaternion.setFromUnitVectors(V3(0, 1, 0), dir); }
     // battering ram carried by greeks[1], greeks[2]
     const rz = ramZ(t); ram.position.set(RAMX, 1.0, rz); ram.rotation.set(0, 0, 0);
     const stag = t > T.NOT - 0.1;
@@ -424,13 +426,13 @@ export async function init(renderer, W, Hh, Q) {
     if (stag) { ram.position.set(RAMX, 0.25, ramZ(T.NOT - 0.1)); ram.rotation.set(0, 0.25, 0); }
     // spearman shaking his spear, shieldbearer
     { const c = greeks[3]; c.group.visible = true; place(c, -4.5, 0, 6.5, Math.PI + 0.3); const k = Math.sin(t * 9); c.pose({ armR: [2.2 + 0.25 * k, 0.3, 0], elbowR: 0.5, armL: [0.9, 0.2, 0], elbowL: 1.2 }); ground(c, 0); face(c, { eyes: 'open', mouth: 'scream', brow: 'angry' }, t, 3); }
-    [[5, -2.4, 7.2, 0.2], [6, 2.2, 7.6, -0.25], [7, 1.0, 9.2, -0.1]].forEach(([i, x, z, r]) => { const c = greeks[i]; if (!c) return; c.group.visible = true; place(c, x, 0, z, Math.PI + r); const k = Math.sin(t * 8 + i);
+    [[5, -2.4, 7.2, 0.2], [6, 2.2, 7.6, -0.25], [7, 2.9, 9.9, -0.1]].forEach(([i, x, z, r]) => { const c = greeks[i]; if (!c) return; c.group.visible = true; place(c, x, 0, z, Math.PI + r); const k = Math.sin(t * 8 + i);
       c.pose({ armR: [2.3 + 0.3 * k, 0.35, 0], elbowR: 0.4, armL: [0.9, 0.2, 0], elbowL: 1.2, ...walkPose(t * 5 + i, 0.15) }); ground(c, 0); face(c, { eyes: 'open', mouth: 'scream', brow: 'angry' }, t, i); });
     { const c = greeks[4]; c.group.visible = true; place(c, 5.5, 0, 10.5, Math.PI - 0.35); const k = Math.sin(t * 7 + 1); c.pose({ armR: [2.4 + 0.2 * k, 0.4, 0], elbowR: 0.4, armL: [0.9, 0.2, 0], elbowL: 1.2, ...walkPose(t * 6, 0.2) }); ground(c, 0); face(c, { eyes: 'open', mouth: 'grin', brow: 'angry' }, t, 4); }
   }
 
   // ---------- plan / build / climb-in (greeks: boss + elite) ----------
-  const CLIMB0 = 15.6, CLIMBD = 0.18;
+  const CLIMB0 = 15.6, CLIMBD = 0.22;
   function greeksUpdate(t) {
     boss.group.visible = false; elite.forEach((c) => (c.group.visible = false)); whiteFlag.visible = false; hammers.forEach((h) => (h.visible = false));
     torches.forEach((tr) => (tr.visible = false)); spears.forEach((s) => (s.visible = isSiege(t)));
@@ -442,7 +444,7 @@ export async function init(renderer, W, Hh, Q) {
     if (isBuild(t)) {
       // boss supervises
       { const c = boss; c.group.visible = t < 17.72; place(c, 5.2, 0, 16.0, -2.2); const k = Math.sin(t * 5); c.pose(t < CLIMB0 ? { armR: [1.5, 0.1 + 0.1 * k, 0], elbowR: 0.1, armL: [0.2, 0.3, 0], elbowL: 0.6, head: [-0.2, 0, 0] } : { armR: [1.8 + 0.4 * k, 0.6, 0], elbowR: 0.5, armL: [0.2, 0.3, 0], elbowL: 0.6, head: [-0.1, 0.3, 0] }); ground(c, 0); face(c, { eyes: 'open', mouth: 'grin' }, t, 2); }
-      const SPOT = [[2.45, HZ0 - 2.75, -Math.PI / 2], [2.45, HZ0 + 2.65, -Math.PI / 2], [2.5, HZ0 - 0.9, -Math.PI / 2], [-2.5, HZ0 + 0.6, Math.PI / 2], [-2.5, HZ0 - 1.9, Math.PI / 2]];
+      const SPOT = [[2.6, HZ0 - 0.9, -Math.PI / 2], [2.6, HZ0 + 1.4, -Math.PI / 2], [3.4, HZ0 - 2.4, -Math.PI / 2], [-2.5, HZ0 + 1.0, Math.PI / 2], [-2.5, HZ0 - 1.0, Math.PI / 2]];
       elite.forEach((c, i) => { const ti = CLIMB0 + i * CLIMBD; const climbEnd = ti + 0.62; c.group.visible = true;
         if (t < ti - 0.5) { // hammering
           const [x, z, ry] = SPOT[i]; place(c, x, 0, z, ry); hammers[i].visible = true; const ph = ((t - 12.55) * 4 + i * 0.37) % 1; const up = ph < 0.6 ? smooth(ph / 0.6) : 1 - easeIn((ph - 0.6) / 0.4);
@@ -464,19 +466,19 @@ export async function init(renderer, W, Hh, Q) {
       return; }
     if (isNight(t)) {
       // inside the hull (cutaway): awake, «тсс»
-      elite.forEach((c, i) => { const ti = 27.15 + i * 0.17;
+      elite.forEach((c, i) => { const ti = 27.15 + i * 0.2; const lane = 2.3 + 0.65 * (i % 2);
         if (t < 26.98) { c.group.visible = cutOn(t); if (!c.group.visible) return; place(c, -0.8, 0, HZ1 - 1.6 + i * 0.8, Math.PI / 2); const shh = i === 2;
           c.pose({ ...SIT, armR: shh ? [1.55, -0.25, 0] : [0.6, 0.2, 0], elbowR: shh ? 2.3 : 1.5, armL: [0.6, 0.2, 0], elbowL: 1.5, head: [0, 0.3 * Math.sin(t * 2 + i), 0] }); seatOn(c, HB.DECK + 0.42); face(c, { eyes: 'open', mouth: shh ? 'o' : 'grin', brow: 'angry' }, t, i); return; }
         if (t < ti) return;
         if (t < ti + 0.32) { const u = seg(t, ti, ti + 0.32); c.group.visible = true; place(c, 0, 0, HZ1 + 0.26, Math.PI); c.pose(climbPose(u * 4)); ground(c, 0); c.group.position.y += lerp(HB.BY - HB.R - 0.12, HB.PL, u); face(c, { eyes: 'open', mouth: 'grin' }, t, i); return; }
-        if (t < ti + 0.52) { const u = seg(t, ti + 0.32, ti + 0.52); c.group.visible = true; place(c, lerp(0, 2.3, u), 0, HZ1 + 0.26 + u * 0.4, lerp(Math.PI, 0.1, u)); c.pose({ legR: [0.6, 0.1], legL: [0.2, 0.1], kneeR: 0.8, kneeL: 0.5, armR: [1.2, 0.6, 0], armL: [1.2, 0.6, 0] }); ground(c, 0); c.group.position.y += lerp(HB.PL, 0, easeIn(u)) + Math.sin(Math.PI * u) * 0.35; face(c, { eyes: 'wide', mouth: 'o' }, t, i); return; }
-        if (t < T.OPEN) { const u = t - (ti + 0.52); c.group.visible = true; place(c, 2.3 + 0.15 * (i % 2), 0, HZ1 + 0.66 + u * 1.6, 0.05); c.pose(sneakPose(u * 9 + i)); ground(c, 0); face(c, { eyes: 'half', mouth: 'grin', brow: 'angry' }, t, i); return; }
+        if (t < ti + 0.52) { const u = seg(t, ti + 0.32, ti + 0.52); c.group.visible = true; place(c, lerp(0, lane, u), 0, HZ1 + 0.26 + u * 0.4, lerp(Math.PI, 0.1, u)); c.pose({ legR: [0.6, 0.1], legL: [0.2, 0.1], kneeR: 0.8, kneeL: 0.5, armR: [1.2, 0.6, 0], armL: [1.2, 0.6, 0] }); ground(c, 0); c.group.position.y += lerp(HB.PL, 0, easeIn(u)) + Math.sin(Math.PI * u) * 0.35; face(c, { eyes: 'wide', mouth: 'o' }, t, i); return; }
+        if (t < T.OPEN) { const u = t - (ti + 0.52); c.group.visible = true; place(c, lane, 0, HZ1 + 0.66 + u * 1.6, 0.05); c.pose(sneakPose(u * 9 + i)); ground(c, 0); face(c, { eyes: 'half', mouth: 'grin', brow: 'angry' }, t, i); return; }
         // opening the gates (two of them push the leaves); the rest stand aside
         if (t < T.SO) { c.group.visible = i < 2; if (!c.group.visible) return; const s = i ? 1 : -1; const k = smooth(seg(t, T.OPEN, T.OPEN + 0.5)); place(c, s * lerp(1.6, 2.8, k), 0, lerp(0.5, 1.6, k), s * 0.15);
           c.pose({ armR: [1.5, 0.2, 0], elbowR: 0.4, armL: [1.5, 0.2, 0], elbowL: 0.4, spine: [0.3, 0, 0], ...walkPose(t * 8, 0.25) }); ground(c, 0); face(c, { eyes: 'squeeze', mouth: 'grin' }, t, i); } });
       // the army with torches rushes in
       greeks.forEach((c, i) => { if (!(t > T.OPEN && t < T.SO)) return; c.group.visible = true; torches[i].visible = true; if (c.shield) c.shield.visible = true;
-        const row = Math.floor(i / 3), col = i % 3; const x = (col - 1) * 1.6 + (row % 2) * 0.5, z0 = 4.5 + row * 1.6; const u = seg(t, T.OPEN + 0.55 + row * 0.12, T.SO); const z = lerp(z0, z0 - 13, u);
+        const row = Math.floor(i / 3), col = i % 3; const x = (col - 1) * 1.6 + (row % 2) * 0.5, z0 = 4.5 + row * 1.6; const st = T.OPEN + 0.55 + row * 0.12; const u = seg(t, st, st + 0.95); const z = lerp(z0, z0 - 10, u);
         place(c, x, 0, z, Math.PI); const run = u > 0 && u < 1; c.pose({ ...(run ? walkPose(t * 15 + i, 0.6, 1) : {}), armR: [2.8, 0.35, 0], elbowR: 0.25 }); ground(c, 0); face(c, { eyes: 'open', mouth: 'scream', brow: 'angry' }, t, i); });
       // soldiers on the wall top cheering (the fall)
       if (t >= T.SO && t < T.BUT2) [0, 1, 2, 3, 4, 5].forEach((i) => { const c = greeks[i]; c.group.visible = true; torches[i].visible = i % 2 === 0; const x = [-2.2, 2.4, -14.5, 13.8, -18.5, 18.0][i]; place(c, x, WALL.H, 0.25, 0); const ch = cheerPose(t, i); c.pose(ch.p); ground(c, WALL.H); c.group.position.y += ch.y * 0.6; face(c, { eyes: 'happy', mouth: 'grin' }, t, i); });
@@ -542,6 +544,14 @@ export async function init(renderer, W, Hh, Q) {
     const hullBox = (z) => new THREE.Box3(V3(-HB.R, HB.BY - HB.R, z - HB.L), V3(HB.R, HB.BY + HB.R, z + HB.L));
     for (const p of people) { if (!p.group.visible) continue; p.group.updateMatrixWorld(true); bx.setFromObject(p.group); if (bx.min.y < -0.03) out.push(['below-ground', people.indexOf(p), bx.min.y.toFixed(2)]);
       if (horse.visible && !cutOn(t)) { const hb = hullBox(horse.position.z); by.copy(hb); by.expandByScalar(-0.15); if (bx.intersectsBox(by) && bx.min.y > 1.0 && bx.max.y < HB.BY + 2) out.push(['in-hull?', people.indexOf(p)]); } }
+    // person ↔ obstacles (wheels, horse legs, torch stands, door leaves, stool) and person ↔ person
+    const obs = [];
+    const addObs = (o, name) => { if (!o || !o.visible) return; let v = true; o.traverseAncestors((a) => { if (!a.visible) v = false; }); if (!v) return; o.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(o); if (!b.isEmpty()) obs.push([name, b]); };
+    if (horse.visible) { HP.wheels.forEach((w, i) => addObs(w, 'wheel' + i)); if (!cutOn(t)) HP.legs.forEach((l, i) => addObs(l, 'leg' + i)); }
+    torchStands.forEach((g, i) => addObs(g, 'torch' + i)); WP.doors.forEach((d, i) => addObs(d, 'door' + i)); addObs(stool, 'stool');
+    const pb = people.map((p) => { if (!p.group.visible) return null; const b = new THREE.Box3(); b.setFromObject(p.group); return b.expandByScalar(-0.1); });
+    pb.forEach((b, i) => { if (!b) return; for (const [n, ob] of obs) if (b.intersectsBox(ob) && !(n === 'stool' && people[i] === hero)) out.push(['hit', i, n]);
+      for (let j = i + 1; j < pb.length; j++) if (pb[j] && b.intersectsBox(pb[j])) { const a = b.clone().intersect(pb[j]); const sz = a.getSize(V3()); if (sz.x > 0.12 && sz.z > 0.12) out.push(['pp', i, j, sz.x.toFixed(2), sz.z.toFixed(2)]); } });
     window.CHK = out; }
 
   return {
@@ -590,7 +600,7 @@ export async function init(renderer, W, Hh, Q) {
       horse.updateMatrixWorld(true);
       const eyeW = HP.eyes[1].eg.getWorldPosition(V3()); const tagW = HP.tagCard.getWorldPosition(V3()); const cabin = horse.localToWorld(V3(-0.5, HB.BY + 0.2, 0));
       hud.draw(t, cam, { hero, trojans, boss, elite, greeks, defender, horse, horseTop: P(horse.localToWorld(V3(0, 9.05, -3.3))), horseFoot: P(horse.localToWorld(V3(0, 0, -3.3))), eye: P(eyeW), tag: P(tagW), cabin: P(cabin),
-        bow: P(horse.localToWorld(V3(0, HB.BY + HB.R + 0.5, 0.4))), gate: P(V3(0, 4.5, 1.6)), plaque: P(V3(0, 10.25, 1.9)), plaqueDown: P(WP.plaque.getWorldPosition(V3())), ships: P(OP.ships[1].getWorldPosition(V3()).add(V3(0, 4, 0))),
+        bow: P(horse.localToWorld(V3(0, HB.BY + HB.R + 0.5, 1.3))), gate: P(V3(0, 4.5, 1.6)), plaque: P(V3(0, 10.25, 1.9)), plaqueDown: P(WP.plaque.getWorldPosition(V3())), ships: P(OP.ships[1].getWorldPosition(V3()).add(V3(0, 4, 0))),
         door: P(V3(0, 1.2, 1.5)), ladderTop: P(V3(LADX, 9.5, 3)), hatch: P(horse.localToWorld(V3(0, HB.BY - HB.R, 0))) });
     },
   };
