@@ -225,27 +225,46 @@ function leafTex() {
   if (leafTexC) return leafTexC;
   leafTexC = canvasTex(512, 512, (g, w, h) => {
     const r = rng(91); g.clearRect(0, 0, w, h);
-    // twigs
-    g.strokeStyle = '#4a3a28'; g.lineCap = 'round';
-    for (let i = 0; i < 7; i++) { g.lineWidth = 3 + r() * 2; g.beginPath(); g.moveTo(w / 2, h * 0.98); const a = -Math.PI / 2 + (r() - 0.5) * 2.0; g.quadraticCurveTo(w / 2 + Math.cos(a) * 120, h * 0.98 + Math.sin(a) * 160, w / 2 + Math.cos(a) * 220, h * 0.98 + Math.sin(a) * 380); g.stroke(); }
+    // веточек в текстуре нет: на фоне неба они торчали чёрной «паутиной» (ветви у дерева — отдельной геометрией)
     for (let i = 0; i < 150; i++) {
       const a = r() * Math.PI * 2, rr = Math.sqrt(r()) * 215; const x = w / 2 + Math.cos(a) * rr, y = h * 0.47 + Math.sin(a) * rr * 0.95;
       const L = 30 + r() * 26, W = L * (0.42 + r() * 0.12), rot = r() * Math.PI * 2;
-      const hue = 85 + r() * 35, sat = 38 + r() * 25, lit = 20 + r() * 22 + (rr < 120 ? 0 : 6);
+      const hue = 90 + r() * 20, sat = 38 + r() * 16, lit = 23 + r() * 13;   // спокойная оливковая листва, малый разброс яркости
       g.save(); g.translate(x, y); g.rotate(rot);
-      const gr = g.createLinearGradient(-W, 0, W, 0); gr.addColorStop(0, `hsl(${hue},${sat}%,${lit - 6}%)`); gr.addColorStop(0.5, `hsl(${hue},${sat}%,${lit + 6}%)`); gr.addColorStop(1, `hsl(${hue},${sat}%,${lit - 3}%)`);
+      const gr = g.createLinearGradient(-W, 0, W, 0); gr.addColorStop(0, `hsl(${hue},${sat}%,${lit - 3}%)`); gr.addColorStop(0.5, `hsl(${hue},${sat}%,${lit + 3}%)`); gr.addColorStop(1, `hsl(${hue},${sat}%,${lit - 2}%)`);
       g.fillStyle = gr; g.beginPath(); g.moveTo(0, -L / 2); g.bezierCurveTo(W, -L * 0.25, W * 0.8, L * 0.3, 0, L / 2); g.bezierCurveTo(-W * 0.8, L * 0.3, -W, -L * 0.25, 0, -L / 2); g.fill();
-      g.strokeStyle = `hsla(${hue},${sat}%,${lit + 18}%,0.5)`; g.lineWidth = 1.2; g.beginPath(); g.moveTo(0, -L / 2 + 2); g.lineTo(0, L / 2 - 2); g.stroke();
+      g.strokeStyle = `hsla(${hue},${sat}%,${lit + 8}%,0.35)`; g.lineWidth = 1.2; g.beginPath(); g.moveTo(0, -L / 2 + 2); g.lineTo(0, L / 2 - 2); g.stroke();
       g.restore();
     }
   }, [1, 1]);
   leafTexC.premultiplyAlpha = false; return leafTexC;
 }
-let barkM = null, leafM = null;
+let barkM = null;
+// Листва: нормали «от центра кроны» (крона освещается как мягкий объём, без ряби отдельных листьев; 0.62 — доля сферы,
+// остальное — собственная нормаль карточки), обе стороны карточки — одна нормаль, мягкие края листьев (alpha-to-coverage, MSAA)
+function makeLeafMat(center, radii) {
+  const m = new THREE.MeshStandardMaterial({ map: leafTex(), alphaTest: 0.4, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.8, color: 0xffffff });
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.crownC = { value: center }; sh.uniforms.crownR = { value: radii };
+    sh.vertexShader = 'uniform vec3 crownC, crownR; varying float vDepth;\n' + sh.vertexShader.replace('#include <defaultnormal_vertex>', `#include <defaultnormal_vertex>
+      { vec3 lp = (instanceMatrix * vec4(position, 1.0)).xyz; vec3 sn = normalize((lp - crownC) / crownR);
+        vec3 cn = normalize(mat3(instanceMatrix) * objectNormal); cn *= sign(dot(cn, sn) + 1e-4);
+        transformedNormal = normalMatrix * normalize(mix(cn, sn, 0.62)); vDepth = length((lp - crownC) / crownR); }`);
+    sh.fragmentShader = 'varying float vDepth;\n' + sh.fragmentShader.replace('#include <normal_fragment_begin>',
+      'float faceDirection = gl_FrontFacing ? 1.0 : -1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;')
+      // лёгкий «просвет» листвы: теневая сторона кроны не проваливается в черноту
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * 0.02;')
+      // глубина кроны: листья внутри темнее наружных (самозатенение) — объём и глубина вместо плоского пятна
+      .replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\n diffuseColor.rgb *= mix(0.45, 1.0, smoothstep(0.35, 1.0, vDepth));');
+  };
+  m.customProgramCacheKey = () => 'leafCrown';
+  return m;
+}
 export function makeRealTree(h = 4.5, seed = 1) {
   const g = new THREE.Group(); const r = rng(seed * 7 + 3);
   barkM = barkM || pbr('bark_brown_02', [1, 2.5]);
-  leafM = leafM || new THREE.MeshStandardMaterial({ map: leafTex(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.7, color: 0xffffff });
+  const cw = h * 0.34, ch = h * 0.3, cy = h * 0.22;
+  const leafM = makeLeafMat(new THREE.Vector3(0, cy, 0), new THREE.Vector3(cw, ch, cw));
   const crown = new THREE.Group(); crown.position.y = h * 0.4; g.add(crown);
   // trunk: bent tube
   const tPts = []; for (let i = 0; i <= 6; i++) { const u = i / 6; tPts.push(new THREE.Vector3(Math.sin(u * 2.3 + seed) * 0.12 * u, u * h * 0.62, Math.cos(u * 1.7 + seed) * 0.1 * u)); }
@@ -260,13 +279,13 @@ export function makeRealTree(h = 4.5, seed = 1) {
     const b = new THREE.Mesh(tube([p0, p1, p2], trunkR * 0.55, trunkR * 0.15, 7), barkM); b.position.y = -h * 0.4; crown.add(b); tips.push(p2.clone().add(new THREE.Vector3(0, -h * 0.4, 0))); }
   tips.push(new THREE.Vector3(top.x, top.y - h * 0.4, top.z));
   // leaf cards clustered around branch tips + a fuller crown ellipsoid
-  const N = 520; const cards = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), leafM, N); const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), p = new THREE.Vector3();
-  const cw = h * 0.34, ch = h * 0.3, cy = h * 0.22; const col = new THREE.Color();
+  const N = 950; const cards = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), leafM, N); const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), p = new THREE.Vector3();
+  const col = new THREE.Color();
   for (let i = 0; i < N; i++) {
     if (i % 3 === 0) { const t = tips[i % tips.length]; p.set(t.x + (r() - 0.5) * h * 0.22, t.y + (r() - 0.3) * h * 0.16, t.z + (r() - 0.5) * h * 0.22); }
     else { let x, y, z; do { x = r() * 2 - 1; y = r() * 2 - 1; z = r() * 2 - 1; } while (x * x + y * y + z * z > 1); const sh = Math.pow(x * x + y * y + z * z, 0.3); p.set(x / sh * cw * (0.6 + 0.4 * r()), cy + y / sh * ch * (0.6 + 0.4 * r()), z / sh * cw * (0.6 + 0.4 * r())); }
-    e.set(r() * Math.PI * 2, r() * Math.PI * 2, r() * Math.PI * 2); q.setFromEuler(e); const sz = h * (0.16 + r() * 0.08); s.set(sz, sz, sz); m4.compose(p, q, s); cards.setMatrixAt(i, m4);
-    const shade = 0.55 + 0.45 * Math.min(1, Math.max(0, (p.y - cy + ch) / (2 * ch))) * (0.7 + 0.3 * r()); col.setRGB(shade * (0.95 + r() * 0.1), shade, shade * (0.85 + r() * 0.1)); cards.setColorAt(i, col);
+    e.set(r() * Math.PI * 2, r() * Math.PI * 2, r() * Math.PI * 2); q.setFromEuler(e); const sz = h * (0.115 + r() * 0.06); s.set(sz, sz, sz); m4.compose(p, q, s); cards.setMatrixAt(i, m4);
+    const shade = 0.72 + 0.28 * r(); col.setRGB(shade * (0.96 + r() * 0.06), shade, shade * (0.9 + r() * 0.06));   // объём даёт освещение, здесь — только лёгкий разброс cards.setColorAt(i, col);
   }
   cards.castShadow = true; cards.receiveShadow = true; crown.add(cards);
   trunk.castShadow = true; trunk.receiveShadow = true; crown.children.forEach((c) => { c.castShadow = true; c.receiveShadow = true; });

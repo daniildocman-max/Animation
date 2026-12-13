@@ -613,7 +613,9 @@ doctor, soldier, zombie` или любое имя модели. В `render(t)`: 
 - Позы, рассчитанные на большую мультяшную голову (рука у рта, ладони на щеках), для реального героя подстраивать:
   у рта — `armR: [0.45, 0.32, 0.25], elbowR: 2.25` (см. `LICK` в `tornado.js`).
 - `makeRealCap(color)` — бейсболка (на `hero.head` в `(0, 0.33, -0.01)`, `rotation.x = -0.14`; летящая — `scale = hero.headK`).
-- `makeRealTree(h, seed)` — дерево: ствол/ветви с корой + ~500 карточек листвы; `userData {crown, roots, h}` как у `makeTree`.
+- `makeRealTree(h, seed)` — дерево: ствол/ветви с корой + ~950 мелких карточек листвы; `userData {crown, roots, h}` как у `makeTree`.
+  Листва освещается как цельная крона (нормали «от центра кроны», внутренние листья темнее, мягкие края — alpha-to-coverage):
+  спокойная, без ряби и мерцания (сравнение — `docs/style3_quality/leaves_*.jpg`). Не возвращать веточки в текстуру листа.
 - `realHouse(house, wallColor)` — дом из `makeHouse` → штукатурка, черепица, стекло.
 - `RealGrade` — цветокоррекция (те же uniforms, что у `GradeShader`: `tint, sat, contrast, flash, vhs, fade`) + `sharpen`, `clarity`, `vibrance` (чёткость и сочность, включены по умолчанию).
 - Глубина резкости: `BokehPass` (`aperture 0.00035, maxblur 0.005`), фокус каждый кадр — расстояние от камеры до головы героя.
