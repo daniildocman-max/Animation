@@ -15,7 +15,7 @@ const PEOPLE = [
   { skin: '#f5d0b0', hair: '#8a5ad8', coat: '#4ad0c0', pants: '#5a3a8a', top: 'tee', hairStyle: 'long', eyeColor: '#3abf6a' },
 ];
 export async function init(renderer, W, H) {
-  const fs = +new URLSearchParams(location.search).get('fs') || 0; const o = PEOPLE[fs];
+  const Q = new URLSearchParams(location.search); const fs = +Q.get('fs') || 0; const o = Q.get('same') ? PEOPLE[0] : PEOPLE[fs]; // same=1 — один и тот же человек
   const scene = new THREE.Scene(); const top = new THREE.Color(STYLE4.skyTop), hor = new THREE.Color(STYLE4.skyHor);
   const c = document.createElement('canvas'); c.width = 4; c.height = 256; const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#' + top.getHexString()); gr.addColorStop(1, '#' + hor.getHexString()); g.fillStyle = gr; g.fillRect(0, 0, 4, 256); const bt = new THREE.CanvasTexture(c); bt.colorSpace = THREE.SRGBColorSpace; scene.background = bt;
   const sun = new THREE.DirectionalLight(0xfff0d8, 2.2); sun.position.set(2, 5, 6); scene.add(sun); scene.add(new THREE.HemisphereLight(0xe6f0ff, 0x7a6040, 1.3));
