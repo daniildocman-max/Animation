@@ -64,6 +64,18 @@ function beardFace(g, S, cx, ey, ink, o) {
 // Лица разных стилей с одним выражением (уверенная улыбка, правая бровь приподнята): o.faceDetail = 'smirk', o.faceStyle = 0…9
 // 0 линии, 1 точки, 2 глянцевые овалы, 3 мультяшные с белками, 4 с ресницами, 5 в очках, 6 усы и щетина, 7 веснушки, 8 жирный комикс, 9 цветная радужка
 function styledFace(g, S, cx, ey, ink, o) {
+  if (o.faceStyle === 10) { // пиксельное лицо: сетка 8×8 на всю переднюю грань (o.pixel: { eye, pupil, brow, mouth, cheek, smile })
+    const v = { eye: '#ffffff', pupil: '#3a2a1a', brow: o.hair || '#3a2416', mouth: '#4a2018', cheek: null, smile: 'wide', ...(o.pixel || {}) };
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, S, S); const P = S / 8, px = (cx0, cy0, c, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(cx0 * P, cy0 * P, w * P + 0.5, h * P + 0.5); };
+    px(1, 3, v.brow, 2, 0.6); px(5, 2.7, v.brow, 2, 0.6);                    // брови: правая выше
+    px(1, 4, v.eye); px(2, 4, v.pupil); px(5, 4, v.pupil); px(6, 4, v.eye);  // глаза: белок снаружи, зрачок к носу
+    px(2.25, 4.15, 'rgba(255,255,255,0.7)', 0.25, 0.25); px(5.25, 4.15, 'rgba(255,255,255,0.7)', 0.25, 0.25);
+    if (v.cheek) { px(1, 5, v.cheek); px(6, 5, v.cheek); }
+    if (v.smile === 'wide') { px(2, 5.6, v.mouth, 0.5, 0.5); px(2.5, 6, v.mouth, 3, 0.55); px(5.5, 5.5, v.mouth, 0.5, 0.55); }
+    else if (v.smile === 'open') { px(2.5, 5.8, v.mouth, 3, 1); px(2.5, 5.8, '#ffffff', 3, 0.3); px(3, 6.5, '#d8505a', 2, 0.3); }
+    else { px(3, 6, v.mouth, 2, 0.5); px(5, 5.6, v.mouth, 0.5, 0.45); }
+    return;
+  }
   if (o.faceStyle === 6 && o.faceVar) return beardFace(g, S, cx, ey, ink, o);
   const st = o.faceStyle, eyeC = o.eyeColor || '#3a6fd0'; g.lineCap = 'round'; g.lineJoin = 'round';
   const LW = st === 8 ? 1.5 : 1; // толщина линий
@@ -94,7 +106,7 @@ function styledFace(g, S, cx, ey, ink, o) {
   if (st === 6) { g.fillStyle = o.hair || '#3a2416'; g.beginPath(); g.moveTo(cx, S * 0.62); g.quadraticCurveTo(cx - 60, S * 0.6, cx - 92, S * 0.69); g.quadraticCurveTo(cx - 50, S * 0.66, cx, S * 0.67); g.quadraticCurveTo(cx + 50, S * 0.65, cx + 96, S * 0.67); g.quadraticCurveTo(cx + 60, S * 0.59, cx, S * 0.62); g.fill(); }
 }
 function faceTex(f, o) {
-  const key = JSON.stringify([f, o.mustache, o.beard, o.faceDetail, o.hair, o.faceStyle, o.eyeColor, o.faceVar]); if (faceCache.has(key)) return faceCache.get(key);
+  const key = JSON.stringify([f, o.mustache, o.beard, o.faceDetail, o.hair, o.faceStyle, o.eyeColor, o.faceVar, o.pixel]); if (faceCache.has(key)) return faceCache.get(key);
   const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
   g.lineCap = 'round'; g.lineJoin = 'round'; const ink = '#141414'; g.fillStyle = ink; g.strokeStyle = ink;
   const cx = S / 2, ey = S * 0.4, ex = 96; g.translate(cx, S / 2); g.scale(1.45, 1.45); g.translate(-cx, -S / 2);
