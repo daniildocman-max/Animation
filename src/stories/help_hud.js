@@ -81,7 +81,7 @@ export class HelpHUD extends HUDBase {
       this.card('HELP', W * 0.72, Hh * 0.22, seg(t, 31.0, 31.3) * k, true); this.check(W * 0.72 + 150 * s, Hh * 0.22 + 90 * s, seg(t, 31.2, 31.4) * k, 50); }
     if (t > 32.1 && t < 33.8) { const H2 = c.HELP; const [x, y] = G(H2.x0 + H2.w / 2, H2.z0 - H2.h / 2); const k = win(32.1, 33.8, 0.15); this.ringDashed(x, y, 300 * s, 150 * s, t, k, '#ffd21f'); this.eye(W * 0.5, Hh * 0.16, seg(t, 32.3, 32.55) * k, t); }
     // ---- waiting & plane ----
-    if (t > 36.6 && t < 37.9) { const p = PL(); if (p && p[2] < 1) { this.exclaim(p[0], p[1] - 50 * s, seg(t, 36.62, 36.85), 1.0); this.callout('ЗАМЕТИЛ!', p[0], p[1] + 30 * s, p[0] - 40 * s, p[1] + 300 * s, win(36.7, 37.9, 0.1), { size: 60, color: '#7ed957' }); } }
+    if (t > 37.25 && t < 38.0) { const p = PL(); if (p && p[2] < 1) { this.exclaim(p[0], p[1] - 50 * s, seg(t, 37.27, 37.45), 1.0); this.callout('ЗАМЕТИЛ!', p[0], p[1] + 30 * s, p[0] - 40 * s, p[1] + 300 * s, win(37.3, 38.0, 0.1), { size: 60, color: '#7ed957' }); } }
     if (t > 37.28 && t < 38.0) { this.counter('РАЗ!', W * 0.3, Hh * 0.2, seg(t, 37.28, 37.4), '#ffffff', 120); if (t > 37.44) this.counter('ДВА!', W * 0.68, Hh * 0.24, seg(t, 37.44, 37.56), '#ffd21f', 140); }
     if (t > 38.62) { this.confetti(t, 38.62, 1); }
     if (t > 38.74 && t < 41.3) this.stamp('СПАСЁН!', win(38.74, 41.3, 0.2), '#3aa84a', 0.16, 128, -0.1);

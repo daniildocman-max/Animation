@@ -43,7 +43,7 @@ const T = { FILM: 3.36, WRITE: 4.86, NOTICE: 5.9, HELP: 7.1, REAL: 7.64, NOT: 8.
   S1: 15.54, AWAY: 16.12, OPEN: 17.38, S2: 19.3, GATHER: 19.86, MARK: 21.06, HELPW: 22.96, S3: 23.42, LAY: 24.22, STONES: 26.74, WIND: 28.62, BLOW: 29.54,
   UNLIKE: 29.86, BRIGHT: 31.8, WAIT: 33.86, PLANE: 34.92, NOTICES: 36.12, TWO: 37.44, CONGR: 38.04, SAVED: 38.74, SUB: 39.24 };
 const FILM = (ts) => ts >= T.FILM && ts < T.REAL;
-const fullMode = (t) => (t >= 1.25 && t < 2.2) || (t >= 9.0 && t < 12.45) || (t >= 17.6 && t < 19.35) || (t >= 21.05 && t < 26.75) || (t >= 30.2 && t < 33.8) || (t >= 36.0 && t < 38.0) || t >= 42.0;
+const fullMode = (t) => (t >= 0.9 && t < 2.8) || (t >= 8.65 && t < 12.9) || (t >= 17.6 && t < 19.35) || (t >= 21.05 && t < 26.75) || (t >= 30.2 && t < 33.8) || (t >= 35.6 && t < 39.25) || t >= 42.0;
 
 // timelapse progress along HELP (marking, laying fronds, stones)
 const markK = (ts) => seg(ts, 21.15, 22.85), layK = (ts) => seg(ts, 24.3, 26.55), stoneK = (ts) => seg(ts, 26.8, 28.35);
@@ -91,12 +91,12 @@ const GradeShader = {
 const CK = [
   // hook: close-up of the stick finishing SOS -> look up at the plane -> ride with the plane (SOS tiny) -> back to the hero
   [0.0, [4.65, 1.05, SZ + 2.05], [5.3, 0.72, SZ - 0.8], 44],
-  [0.42, [4.7, 1.08, SZ + 1.9], [5.3, 0.74, SZ - 0.8], 44],
-  [0.66, [5.0, 0.5, SZ + 1.9], [5.6, 5.0, SZ - 6.0], 56, 'whip'],
-  [1.2, [5.0, 0.5, SZ + 2.0], [5.4, 6.5, SZ - 5.0], 58],
-  [1.42, [1.0, 8.0, 10.0], [4.4, 0.0, SZ - 0.45], 50, 'whip', 'Pf'],
-  [2.15, [1.0, 8.0, 9.0], [4.4, 0.0, SZ - 0.45], 50, null, 'Pf'],
-  [2.4, [4.7, 2.5, SZ + 4.0], [4.7, 0.35, SZ - 0.5], 50, 'whip'],
+  [0.4, [4.7, 1.08, SZ + 1.9], [5.3, 0.74, SZ - 0.8], 44],
+  [0.95, [5.0, 0.5, SZ + 1.9], [0.0, -2.0, 0.0], 56, 'glide', 'Pt'],
+  [1.15, [5.0, 0.5, SZ + 2.0], [0.0, -1.0, 0.0], 58, null, 'Pt'],
+  [1.75, [1.5, 7.0, -10.0], [0.0, -12.0, 7.0], 58, 'glide', 'P'],
+  [2.1, [1.5, 6.5, -9.0], [4.7, 0.4, SZ - 0.5], 58, null, 'Pp'],
+  [2.75, [4.7, 2.5, SZ + 4.0], [4.7, 0.35, SZ - 0.5], 50, 'glide'],
   [3.3, [4.7, 2.6, SZ + 4.3], [4.7, 0.35, SZ - 0.5], 50],
   // movie
   [3.5, [4.4, 2.4, SZ + 3.9], [4.4, 0.3, SZ - 0.6], 48],
@@ -105,12 +105,12 @@ const CK = [
   [7.6, [7.8, 1.9, SZ + 4.9], [4.2, 0.9, -12.0], 52],
   // reality
   [7.66, [5.3, 2.4, SZ + 4.4], [5.2, 0.45, SZ - 0.45], 52],
-  [9.0, [5.4, 2.5, SZ + 4.6], [5.2, 0.45, SZ - 0.45], 52],
+  [8.7, [5.4, 2.5, SZ + 4.6], [5.2, 0.45, SZ - 0.45], 52],
   // altitude: behind the plane, looking at the SOS
-  [9.3, [2.0, 14.0, 12.0], [4.4, 0.0, SZ - 0.45], 48, 'whip', 'Pf'],
-  [12.35, [2.0, 13.0, 11.0], [4.4, 0.0, SZ - 0.45], 48, null, 'Pf'],
+  [9.4, [2.0, 14.0, 12.0], [4.4, 0.0, SZ - 0.45], 48, 'glide', 'Pf'],
+  [12.2, [2.0, 13.0, 11.0], [4.4, 0.0, SZ - 0.45], 48, null, 'Pf'],
   // tide
-  [12.62, [8.6, 1.5, SZ + 3.4], [5.2, 0.2, SZ - 0.5], 52, 'whip'],
+  [12.85, [8.6, 1.5, SZ + 3.4], [5.2, 0.2, SZ - 0.5], 52, 'glide'],
   [14.0, [8.7, 1.6, SZ + 3.6], [5.9, 0.25, SZ - 0.4], 52],
   [15.4, [8.6, 2.2, SZ + 5.4], [6.9, 0.6, SZ - 0.3], 48],
   // step 1
@@ -135,20 +135,21 @@ const CK = [
   [33.75, [0.4, 36.0, 7.0], [0.2, 0.0, -1.6], 46],
   // waiting; the plane comes
   [34.0, [10.6, 1.1, 0.9], [-20.0, 7.0, -5.5], 54, 'whip'],
-  [35.9, [10.8, 1.2, 1.1], [-20.0, 8.5, -9.0], 54],
-  [36.15, [-5.0, 15.0, 8.0], [0.0, 0.0, -1.6], 50, 'whip', 'Pf', 1],
-  [36.42, [-5.0, 14.2, 7.2], [0.0, 0.0, -1.6], 50, null, 'Pf', 1],
-  [36.85, [4.0, 5.0, 17.0], [0.0, -4.0, 0.0], 56, 'whip', 'Pt'],
+  [35.6, [10.8, 1.2, 1.1], [-20.0, 8.5, -9.0], 54],
+  [36.2, [-3.0, 34.0, 1.2], [-0.5, 0.0, -1.6], 50, 'glide', null, 1],
+  [36.85, [2.0, 33.0, 0.6], [0.5, 0.0, -1.6], 50, null, null, 1],
+  [37.45, [4.0, 5.0, 17.0], [0.0, -4.0, 0.0], 56, 'glide', 'Pt'],
   [37.85, [4.0, 5.5, 17.0], [0.0, -4.0, 0.0], 56, null, 'Pt'],
   // landing, rescue
-  [38.15, [5.0, 2.2, 5.0], [12.0, 0.8, -18.0], 50, 'whip'],
-  [39.3, [5.0, 2.2, 5.0], [5.0, 0.8, -16.0], 50],
-  [39.5, [-0.4, 0.75, 4.6], [-0.7, 0.45, -6.5], 48, 'whip'],
+  [38.35, [5.0, 2.2, 5.0], [12.0, 0.8, -18.0], 50, 'glide'],
+  [39.2, [5.0, 2.2, 5.0], [5.0, 0.8, -16.0], 50],
+  [39.65, [-0.4, 0.75, 4.6], [-0.7, 0.45, -6.5], 48, 'glide'],
   [41.6, [-0.3, 0.85, 4.9], [-0.7, 0.5, -6.5], 48],
   [43.5, [0.0, 8.5, 13.5], [-0.5, 0.0, -5.5], 50],
 ];
 let PS = null; // plane state of the current frame (set in render)
 function keyWorld(k) { if (!k[5] || !PS?.vis) return [k[1], k[2]]; const p = PS.pos;
+  if (k[5] === 'Pp') return [[k[1][0] + p.x, k[1][1] + p.y, k[1][2] + p.z], k[2]]; // position follows the plane, absolute target
   if (k[5] === 'Pt') return [k[1], [p.x + k[2][0], p.y + k[2][1], p.z + k[2][2]]]; // absolute position, look at the plane
   if (k[5] === 'Pf') { // behind the plane on the line target->plane: [side, up, back]
     const d = V3(p.x - k[2][0], 0, p.z - k[2][2]).normalize(); const sd = V3(-d.z, 0, d.x); return [[p.x + d.x * k[1][2] + sd.x * k[1][0], p.y + k[1][1], p.z + d.z * k[1][2] + sd.z * k[1][0]], k[2]]; }
@@ -156,7 +157,7 @@ function keyWorld(k) { if (!k[5] || !PS?.vis) return [k[1], k[2]]; const p = PS.
 function camAt(t) {
   if (t <= CK[0][0]) { const [p, q] = keyWorld(CK[0]); return [p, q, CK[0][3]]; }
   for (let i = 0; i < CK.length - 1; i++) { const a = CK[i], b = CK[i + 1];
-    if (t <= b[0]) { const u = (t - a[0]) / (b[0] - a[0]); const k = b[4] === 'whip' ? (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2) : smoother(u);
+    if (t <= b[0]) { const u = (t - a[0]) / (b[0] - a[0]); const k = b[4] === 'whip' ? (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2) : b[4] === 'glide' ? 0.5 - 0.5 * Math.cos(Math.PI * u) : smoother(u);
       const [pa, ta] = keyWorld(a), [pb, tb] = keyWorld(b); return [pa.map((v, j) => lerp(v, pb[j], k)), ta.map((v, j) => lerp(v, tb[j], k)), lerp(a[3], b[3], k), lerp(a[6] || 0, b[6] || 0, k)]; } }
   const L = CK[CK.length - 1]; const [p, q] = keyWorld(L); return [p, q, L[3]];
 }
@@ -431,6 +432,7 @@ export async function init(renderer, W, Hh, Q) {
       // ---- life ----
       palms.forEach((pm, i) => { const gust = wind * 0.18; pm.userData.crown.rotation.z = Math.sin(t * 1.2 + i) * 0.04 - gust * (0.7 + 0.3 * Math.sin(t * 9 + i)); pm.userData.crown.rotation.x = Math.cos(t * 0.9 + i) * 0.03; });
       clouds.forEach((c, i) => { c.position.x += 0; c.rotation.y = 0; c.visible = true; c.position.x = c.userData.x0 ?? (c.userData.x0 = c.position.x); c.position.x = c.userData.x0 + Math.sin(t * 0.05 + i) * 2; });
+      { const cp = camAt(t)[0]; clouds.forEach((c) => { const dx = c.position.x - cp[0], dy = c.position.y - cp[1], dz = c.position.z - cp[2]; c.visible = dx * dx + dy * dy * 4 + dz * dz > 225; }); } // never fly through a cloud
       { const a = t * 0.8; const x = -3.5 + Math.sin(a) * 1.2, z = zAtS(-3.5, 1.0); crab.position.set(x, terrain(x, z) + 0.04, z); crab.rotation.y = 0; }
       // ---- hero ----
       heroUpdate(t, ts);
