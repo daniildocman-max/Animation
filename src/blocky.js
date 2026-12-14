@@ -92,6 +92,13 @@ function drawTop(type) { return (g, W, H, u) => {
     g.fillStyle = 'rgba(210,210,215,0.95)'; rr2(g, W / 2 - 2.2 * u, 22 * u, 4.4 * u, 7 * u, 1.2 * u); g.fill(); g.strokeStyle = DK; g.lineWidth = 3.52 * u;
     line(g, [[W / 2 - 22 * u, 0], [W / 2 - 5 * u, 13 * u], [W / 2, 12 * u]]); line(g, [[W / 2 + 22 * u, 0], [W / 2 + 5 * u, 13 * u], [W / 2, 12 * u]]); // воротник
     for (const s of [-1, 1]) { line(g, [[W / 2 + s * 14 * u, H * 0.62], [W / 2 + s * 30 * u, H * 0.48]]); g.strokeStyle = LT; g.lineWidth = 1.92 * u; line(g, [[W / 2 + s * 14 * u, H * 0.62 + 2 * u], [W / 2 + s * 30 * u, H * 0.48 + 2 * u]]); g.strokeStyle = DK; g.lineWidth = 3.52 * u; }
+  } else if (type === 'tee') { // футболка: фактура трикотажа, круглый ворот-резинка, нагрудный карман, боковые швы
+    g.fillStyle = 'rgba(0,0,0,0.05)'; for (let y = 0; y < H; y += 1.6 * u) g.fillRect(0, y, W, 0.6 * u); g.fillStyle = 'rgba(255,255,255,0.05)'; for (let x = 0; x < W; x += 2.2 * u) g.fillRect(x, 0, 0.7 * u, H);
+    g.lineWidth = 7 * u; g.strokeStyle = DK2; g.beginPath(); g.ellipse(W / 2, 0, 21 * u, 12 * u, 0, 0, Math.PI); g.stroke();
+    g.lineWidth = 2.4 * u; g.strokeStyle = DK; g.beginPath(); g.ellipse(W / 2, 0, 25 * u, 16 * u, 0, 0, Math.PI); g.stroke(); g.strokeStyle = LT; g.lineWidth = 1.6 * u; g.beginPath(); g.ellipse(W / 2, 0, 18 * u, 9 * u, 0, 0, Math.PI); g.stroke();
+    const px = W / 2 + 14 * u; g.fillStyle = 'rgba(0,0,0,0.08)'; rr2(g, px, 30 * u, 20 * u, 22 * u, 2 * u); g.fill(); g.strokeStyle = DK; g.lineWidth = 2.6 * u; rr2(g, px, 30 * u, 20 * u, 22 * u, 2 * u); g.stroke();
+    g.setLineDash([2.5 * u, 2 * u]); g.strokeStyle = LT; g.lineWidth = 1.4 * u; rr2(g, px + 2 * u, 32 * u, 16 * u, 18 * u, 1.5 * u); g.stroke(); line(g, [[px + 1 * u, 34.5 * u], [px + 19 * u, 34.5 * u]]); g.setLineDash([]);
+    g.strokeStyle = DK2; g.lineWidth = 2.2 * u; line(g, [[2 * u, 8 * u], [2 * u, H - 8 * u]]); line(g, [[W - 2 * u, 8 * u], [W - 2 * u, H - 8 * u]]);
   } else if (type === 'hoodie') {
     g.beginPath(); g.ellipse(W / 2, 0, 24 * u, 13 * u, 0, 0, Math.PI); g.stroke(); // ворот капюшона
     g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = 3.20 * u; for (const s of [-1, 1]) line(g, [[W / 2 + s * 8 * u, 11 * u], [W / 2 + s * 9 * u, 34 * u]]); // шнурки
@@ -113,6 +120,7 @@ const drawThigh = (s) => (g, W, H, u) => { g.strokeStyle = DK; g.lineWidth = 4.8
   g.strokeStyle = LT; g.lineWidth = 2.40 * u; g.beginPath(); g.moveTo(xo - s * 36 * u, 0); g.quadraticCurveTo(xo - s * 30 * u, 19 * u, xo, 26 * u); g.stroke(); g.strokeStyle = DK2; g.lineWidth = 3.20 * u; line(g, [[W / 2, 36 * u], [W / 2, H]]); };
 const drawThighBack = (g, W, H, u) => { g.strokeStyle = DK; g.lineWidth = 4.80 * u; g.beginPath(); g.moveTo(18 * u, 12 * u); g.lineTo(82 * u, 12 * u); g.lineTo(80 * u, 46 * u); g.lineTo(50 * u, 54 * u); g.lineTo(20 * u, 46 * u); g.closePath(); g.stroke(); g.strokeStyle = LT; g.lineWidth = 2.40 * u; line(g, [[20 * u, 18 * u], [80 * u, 18 * u]]); };
 const drawShin = (g, W, H, u) => { g.fillStyle = DK2; g.fillRect(0, H - 22 * u, W, 22 * u); g.strokeStyle = DK; g.lineWidth = 4.00 * u; line(g, [[0, H - 22 * u], [W, H - 22 * u]]); g.strokeStyle = LT; g.lineWidth = 2.40 * u; line(g, [[0, H - 19 * u], [W, H - 19 * u]]); g.strokeStyle = DK2; g.lineWidth = 3.20 * u; line(g, [[W / 2, 0], [W / 2, H - 24 * u]]); };
+const drawHem = (g, W, H, u) => { g.fillStyle = DK2; g.fillRect(0, H - 22 * u, W, 22 * u); g.strokeStyle = DK; g.lineWidth = 4 * u; line(g, [[0, H - 22 * u], [W, H - 22 * u]]); g.setLineDash([5 * u, 4 * u]); g.strokeStyle = LT; g.lineWidth = 2.4 * u; line(g, [[0, H - 12 * u], [W, H - 12 * u]]); g.setLineDash([]); };
 const drawCuff = (g, W, H, u) => { g.fillStyle = DK2; g.fillRect(0, H - 28 * u, W, 28 * u); g.strokeStyle = DK; g.lineWidth = 4.80 * u; line(g, [[0, H - 28 * u], [W, H - 28 * u]]); };
 const drawLaces = (g, W, H, u) => { g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 6.40 * u; for (let i = 0; i < 3; i++) { const y = 20 * u + i * 20 * u; line(g, [[30 * u, y], [70 * u, y + 12 * u]]); line(g, [[70 * u, y], [30 * u, y + 12 * u]]); }
   g.strokeStyle = DK; g.lineWidth = 4.80 * u; line(g, [[8 * u, H - 30 * u], [92 * u, H - 30 * u]]); };
@@ -139,8 +147,9 @@ export class BlockyChar {
     if (o.buttons) for (let i = 0; i < 3; i++) mesh(block(0.05, 0.05, 0.02, 0.01), pl(o.buttons), this.spine, 0, 0.55 - i * 0.14, 0.155);
     for (const p of o.patches) { const m = mesh(new THREE.BoxGeometry(p[2], p[3], 0.02), pl(p[4]), this.spine, p[0], p[1], 0.155); m.rotation.z = p[5] || 0; }
     // голова: крупный кубик со скруглёнными рёбрами + короткая шея
-    mesh(block(0.16, 0.1, 0.16, 0.02), M.skin, this.spine, 0, 0.72, 0);
-    this.head = new THREE.Group(); this.head.position.y = 0.7; this.spine.add(this.head);
+    // o.shortNeck — шея почти не видна, голова сидит на плечах (как у конструктор-человечков)
+    if (o.shortNeck) mesh(block(0.2, 0.05, 0.2, 0.02), M.skin, this.spine, 0, 0.705, 0); else mesh(block(0.16, 0.1, 0.16, 0.02), M.skin, this.spine, 0, 0.72, 0);
+    this.head = new THREE.Group(); this.head.position.y = o.shortNeck ? 0.645 : 0.7; this.spine.add(this.head);
     this.skull = mesh(block(0.5, 0.46, 0.46, 0.1), M.skin, this.head, 0, 0.3, 0);
     this.faceMat = new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.5, alphaTest: 0.05, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
     this.faceMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.44), this.faceMat); this.faceMesh.position.set(0, 0.29, 0.232); this.faceMesh.renderOrder = 2; this.head.add(this.faceMesh);
@@ -204,7 +213,8 @@ export class BlockyChar {
       this.legs.forEach((th, i) => { const s = i ? 1 : -1; if (!o.skirt) { decal(th, 0.21, 0.4, 0, -0.22, 0.144, 'thigh' + s, drawThigh(s)); decal(th, 0.21, 0.4, 0, -0.22, -0.144, 'thighB', drawThighBack, 0, Math.PI); }
         decal(this.knees[i], 0.2, 0.34, 0, -0.22, 0.139, 'shin', drawShin);
         decal(this.feet[i], 0.2, 0.24, 0, 0.032, 0.05, 'laces', drawLaces, -Math.PI / 2); });
-      this.elbows.forEach((el) => { for (const [z, ry] of [[0.109, 0], [-0.109, Math.PI]]) decal(el, 0.15, 0.2, 0, -0.14, z, 'cuff', drawCuff, 0, ry); });
+      if (top === 'tee') this.arms.forEach((sh) => { for (const [z, ry] of [[0.114, 0], [-0.114, Math.PI]]) decal(sh, 0.17, 0.12, 0, -0.23, z, 'hem', drawHem, 0, ry); });
+      if (top !== 'tee') this.elbows.forEach((el) => { for (const [z, ry] of [[0.109, 0], [-0.109, Math.PI]]) decal(el, 0.15, 0.2, 0, -0.14, z, 'cuff', drawCuff, 0, ry); });
     }
     this.face = { eyes: 'open', mouth: 'smile', brow: null }; this.setFace({}); this.pose({});
     this.setHatMode(!!o.hat);
