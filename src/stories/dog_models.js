@@ -172,7 +172,7 @@ export function makeDog(o = {}) {
       const s = Math.sin(ph + off), c = Math.cos(ph + off);
       let ua = s * A * (front ? 0.55 : 0.5) * (1 + d.run * 0.4), la = front ? -Math.max(0, c) * A * 0.9 : Math.max(0, -c) * A * 0.8;
       // keep standing legs vertical against body pitch
-      ua -= body.rotation.x;
+      ua += body.rotation.x;
       if (front) { ua += d.crouch * 0.4; la += -d.crouch * 0.6; }
       else { ua += d.crouch * 0.2; la += d.crouch * 0.5; }
       // sit: rear legs fold under the body, front legs straight & vertical

@@ -78,7 +78,7 @@ export class DogHUD extends TrainHUD {
     if (t > 19.25 && t < 21.1) { c.hero.group.updateMatrixWorld(true); const e = P(c.hero.head.localToWorld(V(0, 0.33, 0.3))); c.dog.group.updateMatrixWorld(true); const d1 = P(c.dog.group.localToWorld(V(0.75, 0.1, 0.4))), d2 = P(c.dog.group.localToWorld(V(-0.75, 0.1, 0.4)));
       const a = [d1[0], d1[1] - 120 * s], b = [d2[0], d2[1] + 140 * s]; const k = smooth(seg(t, 19.3, 19.8)) * (1 - seg(t, 20.95, 21.1)); this.cone(e, a, b, k, t);
       if (t > 20.12) { const [x, y] = DH(0, 0.25, 0); this.callout('ПОЛЕ ЗРЕНИЯ', x, y, x + 60 * s, y - 300 * s, seg(t, 20.12, 20.4) * (1 - seg(t, 20.95, 21.1)), { size: 50 }); } }
-    if (t > 21.4 && t < 22.1) { const [x, y] = DH(0, 0.25, 0); this.callout('СМУТИЛАСЬ', x, y, x - 40 * s, y - 330 * s, seg(t, 21.46, 21.7), { size: 56, color: '#ff9ac8' }); this.sweat(x + 30 * s, y + 20 * s, (t * 1.4) % 1, 1); }
+    if (t > 21.4 && t < 22.1) { const [x, y] = DH(0, 0.25, 0); this.callout('СМУТИЛАСЬ', x, y, x - 250 * s, y - 190 * s, seg(t, 21.46, 21.7), { size: 56, color: '#ff9ac8' }); this.sweat(x + 30 * s, y + 20 * s, (t * 1.4) % 1, 1); }
     // ================= STEP 3: bike as a shield =================
     this.step(3, 'ВЕЛОСИПЕД — ЩИТ', t, 22.14, 26.3);
     if (t > 23.3 && t < 24.75) { const k = seg(t, 23.35, 24.5) * (1 - seg(t, 24.6, 24.75)); const pts = []; for (let i = 0; i <= 14; i++) { const a = lerp(0.1, Math.PI / 2 - 0.1, i / 14); pts.push(P(V(-0.35 - Math.sin(a) * 0.9, 0.08, 1.0 - Math.cos(a) * 0.0 + Math.cos(a) * 0.9 - 0.9 + 0.6))); } this.arrow(pts.map((q) => [q[0], q[1]]), k, '#ffd21f', 16); }

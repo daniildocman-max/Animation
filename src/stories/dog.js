@@ -104,8 +104,8 @@ const CK = [
   [19.25, [2.3, 2.05, 2.75], [-2.0, 0.4, 0.95], 38, 'whip'],
   [21.0, [2.15, 2.0, 2.7], [-2.0, 0.4, 0.95], 37],
   // the dog is embarrassed
-  [21.3, [-0.5, 0.9, 2.6], [-1.75, 0.55, 1.0], 38, 'whip'],
-  [22.05, [-0.55, 0.9, 2.5], [-1.75, 0.55, 1.0], 38],
+  [21.3, [-0.9, 1.1, 3.75], [-2.1, 0.5, 1.0], 40, 'whip'],
+  [22.05, [-1.0, 1.05, 3.6], [-2.1, 0.48, 1.0], 40],
   // step 3: turning the bike (high 3/4)
   [22.4, [1.6, 3.1, 4.6], [-0.6, 0.45, 0.9], 42, 'whip'],
   [24.6, [1.3, 3.0, 4.6], [-0.7, 0.45, 1.0], 42],
@@ -169,7 +169,7 @@ function ik2(upper, lower, l1, l2, target, pole, bend) {
 export async function init(renderer, W, Hh, Q) {
   for (const f of ['nunito-cyrillic-900-normal', 'nunito-latin-900-normal']) { const ff = new FontFace('Mont', `url(./fonts/${f}.woff2)`, { weight: '800' }); await ff.load(); document.fonts.add(ff); }
   const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0xd6e6ee, 60, 420);
-  const cam = new THREE.PerspectiveCamera(44, W / Hh, 0.03, 3000); const camPrev = cam.clone(); scene.add(cam);
+  const cam = new THREE.PerspectiveCamera(44, W / Hh, 0.06, 3000); const camPrev = cam.clone(); scene.add(cam);
 
   // ---------- sky / lights ----------
   const skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
@@ -188,15 +188,18 @@ export async function init(renderer, W, Hh, Q) {
 
   // ---------- ground, road ----------
   const tGrass = TX.grass(8); tGrass.map.wrapS = tGrass.map.wrapT = THREE.RepeatWrapping;
+  tGrass.map.anisotropy = renderer.capabilities.getMaxAnisotropy();
   const grassM = new THREE.MeshStandardMaterial({ map: tGrass.map, roughness: 0.92 });
-  { const g = new THREE.PlaneGeometry(2400, 2400); g.rotateX(-Math.PI / 2); const uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 3, p.getZ(i) / 3); const m = new THREE.Mesh(g, grassM); m.receiveShadow = true; scene.add(m); }
+  { const g = new THREE.PlaneGeometry(2400, 2400); g.rotateX(-Math.PI / 2); const uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 3, p.getZ(i) / 3); const m = new THREE.Mesh(g, grassM); m.position.y = -0.05; m.receiveShadow = true; scene.add(m); }
   const aspT = canvasTex(512, 512, (c, w, h) => { c.fillStyle = '#5a5c62'; c.fillRect(0, 0, w, h); const r = rng(4); for (let i = 0; i < 5000; i++) { const v = 62 + r() * 60; c.fillStyle = `rgba(${v},${v},${v + 4},0.5)`; c.fillRect(r() * w, r() * h, 2, 2); } for (let i = 0; i < 12; i++) { c.strokeStyle = 'rgba(30,30,34,0.45)'; c.lineWidth = 2; c.beginPath(); let x = r() * w, y = r() * h; c.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (r() - 0.5) * 60; y += (r() - 0.5) * 60; c.lineTo(x, y); } c.stroke(); } }, [1, 1]);
-  aspT.wrapS = aspT.wrapT = THREE.RepeatWrapping;
-  { const g = new THREE.PlaneGeometry(600, 4.4); g.rotateX(-Math.PI / 2); const uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 4, p.getZ(i) / 4); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: aspT, roughness: 0.95 })); m.position.set(0, 0.012, 0); m.receiveShadow = true; scene.add(m); }
-  for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(600, 0.6), new THREE.MeshStandardMaterial({ color: 0xa89a84, roughness: 1 })); m.rotation.x = -Math.PI / 2; m.position.set(0, 0.008, s * 2.45); m.receiveShadow = true; scene.add(m); }
-  { const wm = sm(0xf4f2e8, { roughness: 0.7 }); for (let x = -200; x < 200; x += 4.5) { const d = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 0.12), wm); d.rotation.x = -Math.PI / 2; d.position.set(x, 0.016, -0.1); d.receiveShadow = true; scene.add(d); } }
+  aspT.wrapS = aspT.wrapT = THREE.RepeatWrapping; aspT.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  // road layers: separated in height + polygonOffset so the grass never shows through (no z-fighting at a distance)
+  const offM = (m, k) => Object.assign(m, { polygonOffset: true, polygonOffsetFactor: -k, polygonOffsetUnits: -4 * k });
+  { const g = new THREE.PlaneGeometry(600, 4.4); g.rotateX(-Math.PI / 2); const uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 4, p.getZ(i) / 4); const m = new THREE.Mesh(g, offM(new THREE.MeshStandardMaterial({ map: aspT, roughness: 0.95 }), 2)); m.position.set(0, 0.0, 0); m.receiveShadow = true; scene.add(m); }
+  for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(600, 0.6), offM(new THREE.MeshStandardMaterial({ color: 0xa89a84, roughness: 1 }), 1)); m.rotation.x = -Math.PI / 2; m.position.set(0, -0.025, s * 2.45); m.receiveShadow = true; scene.add(m); }
+  { const wm = offM(sm(0xf4f2e8, { roughness: 0.7 }), 3); for (let x = -200; x < 200; x += 4.5) { const d = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 0.12), wm); d.rotation.x = -Math.PI / 2; d.position.set(x, 0.02, -0.1); d.receiveShadow = true; scene.add(d); } }
   // skid mark (grows while braking)
-  const skid = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.05), new THREE.MeshStandardMaterial({ color: 0x1a1a1c, roughness: 1, transparent: true, opacity: 0.8 })); skid.rotation.x = -Math.PI / 2; skid.position.y = 0.02; skid.visible = false; scene.add(skid);
+  const skid = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.05), offM(new THREE.MeshStandardMaterial({ color: 0x1a1a1c, roughness: 1, transparent: true, opacity: 0.8 }), 4)); skid.rotation.x = -Math.PI / 2; skid.position.y = 0.035; skid.visible = false; scene.add(skid);
 
   // ---------- village: fences, yard with the doghouse, houses, trees, poles ----------
   scene.add(makeFence(-60, -3.0, -4.75, -3.0, 1.15, 0x8a5a32)); scene.add(makeFence(-3.25, -3.0, 60, -3.0, 1.15, 0x8a5a32));
