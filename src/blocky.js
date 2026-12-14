@@ -126,11 +126,35 @@ const drawLaces = (g, W, H, u) => { g.strokeStyle = 'rgba(255,255,255,0.9)'; g.l
   g.strokeStyle = DK; g.lineWidth = 4.80 * u; line(g, [[8 * u, H - 30 * u], [92 * u, H - 30 * u]]); };
 const TOPS = ['shirt', 'jacket', 'hoodie'];
 
+// ---------- ткани (o.fabric: true): светлая карта-узор, цвет даёт материал; плюс рельеф (bumpMap) ----------
+const fabCache = new Map();
+function fabricTex(kind) {
+  if (fabCache.has(kind)) return fabCache.get(kind);
+  const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'); let seed = kind.length * 17 + 3; const R = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, S, S);
+  if (kind === 'denim') { // саржа: диагональный рубчик, светлые нити, потёртости
+    for (let i = -S; i < S * 2; i += 4) { g.strokeStyle = `rgba(0,0,0,${0.26 + R() * 0.12})`; g.lineWidth = 1.8; g.beginPath(); g.moveTo(i, 0); g.lineTo(i + S * 0.5, S); g.stroke(); }
+    for (let i = 0; i < 5000; i++) { g.fillStyle = `rgba(255,255,255,${0.3 + R() * 0.4})`; g.fillRect(R() * S, R() * S, 1 + R() * 3, 1); }
+    for (let i = 0; i < 6; i++) { const gr = g.createRadialGradient(R() * S, R() * S, 0, 0, 0, 0); } g.fillStyle = 'rgba(255,255,255,0.14)'; for (let i = 0; i < 5; i++) { g.beginPath(); g.ellipse(R() * S, R() * S, 30 + R() * 40, 12 + R() * 20, R() * 3, 0, 7); g.fill(); }
+  } else if (kind === 'knit') { // трикотаж: мелкие петли столбиками
+    for (let x = 0; x < S; x += 4) for (let y = 0; y < S; y += 4) { g.fillStyle = `rgba(0,0,0,${0.05 + R() * 0.07})`; g.beginPath(); g.ellipse(x + 2, y + 2, 1.1, 1.8, (x / 4) % 2 ? 0.5 : -0.5, 0, 7); g.fill(); }
+    for (let i = 0; i < 700; i++) { g.fillStyle = `rgba(255,255,255,${R() * 0.18})`; g.fillRect(R() * S, R() * S, 1, 2); }
+  } else if (kind === 'leather') { // ботинки: зерно кожи
+    for (let i = 0; i < 3000; i++) { g.fillStyle = R() > 0.5 ? `rgba(0,0,0,${R() * 0.12})` : `rgba(255,255,255,${R() * 0.12})`; g.beginPath(); g.arc(R() * S, R() * S, 0.6 + R() * 1.6, 0, 7); g.fill(); }
+  } else if (kind === 'hair') { // волосы: пряди
+    for (let i = 0; i < 260; i++) { const x = R() * S; g.strokeStyle = R() > 0.5 ? `rgba(0,0,0,${0.08 + R() * 0.14})` : `rgba(255,255,255,${0.06 + R() * 0.1})`; g.lineWidth = 1 + R() * 2; g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + (R() - 0.5) * 30, S * 0.3, x + (R() - 0.5) * 30, S * 0.7, x + (R() - 0.5) * 20, S); g.stroke(); }
+  } else if (kind === 'skin') { for (let i = 0; i < 1500; i++) { g.fillStyle = `rgba(160,80,60,${R() * 0.04})`; g.beginPath(); g.arc(R() * S, R() * S, 1 + R() * 3, 0, 7); g.fill(); } }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+  const b = new THREE.CanvasTexture(c); b.wrapS = b.wrapT = THREE.RepeatWrapping; const out = { t, b }; fabCache.set(kind, out); return out;
+}
+function applyFabric(m, kind, rep, bump = 1.2, rough = null) { const f = fabricTex(kind); m.map = f.t.clone(); m.map.repeat.set(rep, rep); m.map.needsUpdate = true; m.bumpMap = f.b.clone(); m.bumpMap.repeat.set(rep, rep); m.bumpMap.needsUpdate = true; m.bumpScale = bump; if (rough != null) m.roughness = rough; m.needsUpdate = true; }
+
 export class BlockyChar {
   constructor(o = {}) {
     this.o = o = { skin: '#f5c542', hair: '#3a2416', coat: '#2f7fd8', pants: '#2f9a4a', shoes: '#2a2a2e', sole: '#1a1a1c', hat: null, hatColor: '#4b4b4f', coatLen: 0, skirt: null, patches: [], ...o };
     this.noClay = true; this.blocky = true;
     const M = this.M = { skin: pl(o.skin), hair: pl(o.hair, { roughness: 0.55 }), coat: pl(o.coat), pants: pl(o.pants), shoes: pl(o.shoes), sole: pl(o.sole), hat: pl(o.hatColor), dark: pl('#1d1a18'), white: pl('#eeeeee') };
+    if (o.fabric) { applyFabric(M.coat, 'knit', 2.5, 0.8, 0.7); applyFabric(M.pants, 'denim', 2.5, 1.4, 0.8); applyFabric(M.shoes, 'leather', 1.5, 0.6, 0.5); applyFabric(M.hair, 'hair', 1, 1.5, 0.6); }
     const root = this.group = new THREE.Group();
     this.hips = new THREE.Group(); this.hips.position.y = 0.98; root.add(this.hips);
     this.spine = new THREE.Group(); this.hips.add(this.spine);
