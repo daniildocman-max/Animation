@@ -22,9 +22,49 @@ export function block(w, h, d, r = 0.03, down = false) {
 
 // ---------- лицо: плоская наклейка на переднюю грань головы ----------
 const faceCache = new Map();
+// Варианты лица «усы и щетина» (faceStyle 6 + faceVar): { must: chevron|handlebar|pencil|walrus|none, beard: stubble|full|goatee|chin|anchor|none,
+// brow: thick|thin|uni|angry|bushy, eyes: oval|dot|lid|squint, extra: scar|bags|wrinkles|none }. Выражение то же — уверенная улыбка.
+function beardFace(g, S, cx, ey, ink, o) {
+  const v = o.faceVar, hc = v.color || o.hair || '#3a2416'; g.lineCap = 'round'; g.lineJoin = 'round';
+  const fill = (c, f) => { g.fillStyle = c; g.beginPath(); f(); g.fill(); };
+  // борода — под ртом
+  const B = v.beard;
+  if (B === 'stubble') { g.fillStyle = 'rgba(60,40,30,0.22)'; g.beginPath(); g.moveTo(cx - 120, S * 0.6); g.quadraticCurveTo(cx, S * 1.02, cx + 120, S * 0.6); g.lineTo(cx + 130, S * 0.95); g.lineTo(cx - 130, S * 0.95); g.closePath(); g.fill(); }
+  if (B === 'full') fill(hc, () => { g.moveTo(cx - 150, S * 0.5); g.lineTo(cx - 128, S * 0.62); g.quadraticCurveTo(cx, S * 0.66, cx + 128, S * 0.62); g.lineTo(cx + 150, S * 0.5); g.lineTo(cx + 140, S * 0.82); g.quadraticCurveTo(cx, S * 1.05, cx - 140, S * 0.82); g.closePath(); });
+  if (B === 'goatee') fill(hc, () => { g.moveTo(cx - 42, S * 0.745); g.quadraticCurveTo(cx, S * 0.735, cx + 42, S * 0.745); g.quadraticCurveTo(cx + 36, S * 0.83, cx, S * 0.845); g.quadraticCurveTo(cx - 36, S * 0.83, cx - 42, S * 0.745); });
+  if (B === 'chin') fill(hc, () => { g.moveTo(cx - 16, S * 0.75); g.lineTo(cx + 16, S * 0.75); g.lineTo(cx + 9, S * 0.8); g.lineTo(cx - 9, S * 0.8); g.closePath(); });
+  if (B === 'anchor') fill(hc, () => { g.moveTo(cx - 90, S * 0.72); g.quadraticCurveTo(cx, S * 0.78, cx + 90, S * 0.72); g.quadraticCurveTo(cx + 60, S * 0.86, cx, S * 0.87); g.quadraticCurveTo(cx - 60, S * 0.86, cx - 90, S * 0.72); });
+  // брови
+  for (const sx of [-1, 1]) { const x = cx + sx * 92, up = sx > 0 ? -10 : 0; g.fillStyle = hc;
+    if (v.brow === 'thin') { g.strokeStyle = hc; g.lineWidth = 9; g.beginPath(); g.moveTo(x - 40, ey - 46 + up); g.quadraticCurveTo(x, ey - 64 + up, x + 40, ey - 48 + up); g.stroke(); }
+    else if (v.brow === 'angry') { g.beginPath(); g.moveTo(x - sx * 50, ey - 58 + up); g.lineTo(x + sx * 46, ey - 38 + up); g.lineTo(x + sx * 44, ey - 22 + up); g.lineTo(x - sx * 50, ey - 40 + up); g.closePath(); g.fill(); }
+    else if (v.brow === 'bushy') { for (let k = 0; k < 9; k++) { const u = k / 8; g.beginPath(); g.ellipse(x - sx * 50 + sx * u * 100, ey - 44 - Math.sin(u * 3.1) * 16 + up, 14, 11, 0, 0, 7); g.fill(); } }
+    else { const th = 18; g.beginPath(); g.moveTo(x - sx * 50, ey - 36); g.quadraticCurveTo(x, ey - 70 + up, x + sx * 50, ey - 50 + up); g.lineTo(x + sx * 44, ey - 50 + th + up); g.quadraticCurveTo(x, ey - 70 + th * 1.4 + up, x - sx * 50, ey - 36 + th); g.closePath(); g.fill(); } }
+  if (v.brow === 'uni') { g.fillStyle = hc; g.fillRect(cx - 50, ey - 54, 100, 14); }
+  // глаза
+  for (const sx of [-1, 1]) { const x = cx + sx * 92; g.fillStyle = ink; g.strokeStyle = ink;
+    if (v.eyes === 'dot') { g.beginPath(); g.arc(x, ey + 4, 15, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x - 5, ey - 2, 4.5, 0, 7); g.fill(); }
+    else if (v.eyes === 'lid') { g.save(); g.beginPath(); g.moveTo(x - 40, ey + 6); g.quadraticCurveTo(x, ey - 22, x + 40, ey + 6); g.quadraticCurveTo(x, ey + 22, x - 40, ey + 6); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.clip(); g.fillStyle = ink; g.beginPath(); g.arc(x + sx * 3, ey + 8, 15, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x + sx * 3 - 5, ey + 6, 4, 0, 7); g.fill(); g.restore(); g.lineWidth = 12; g.beginPath(); g.moveTo(x - 44, ey + 2); g.quadraticCurveTo(x, ey - 6, x + 44, ey); g.stroke(); }
+    else if (v.eyes === 'squint') { g.lineWidth = 11; g.beginPath(); g.moveTo(x - 34, ey + 8); g.quadraticCurveTo(x, ey - 10, x + 34, ey + 8); g.stroke(); }
+    else { g.beginPath(); g.ellipse(x, ey + 6, 18, 26, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x - 5, ey - 2, 5, 0, 7); g.fill(); g.lineWidth = 9; g.beginPath(); g.moveTo(x - 34, ey - 18); g.quadraticCurveTo(x, ey - 34, x + 34, ey - 18); g.stroke(); }
+    if (v.extra === 'bags') { g.lineWidth = 4; g.strokeStyle = 'rgba(80,40,30,0.5)'; g.beginPath(); g.moveTo(x - 24, ey + 36); g.quadraticCurveTo(x, ey + 46, x + 24, ey + 36); g.stroke(); }
+    if (v.extra === 'wrinkles') { g.lineWidth = 4; g.strokeStyle = 'rgba(80,40,30,0.5)'; for (let k = 0; k < 2; k++) { g.beginPath(); g.moveTo(x + sx * 46, ey - 6 + k * 14); g.lineTo(x + sx * 62, ey - 10 + k * 18); g.stroke(); } } }
+  if (v.extra === 'wrinkles') { g.lineWidth = 4; g.strokeStyle = 'rgba(80,40,30,0.45)'; for (let k = 0; k < 2; k++) { g.beginPath(); g.moveTo(cx - 60, ey - 100 + k * 14); g.quadraticCurveTo(cx, ey - 108 + k * 14, cx + 60, ey - 100 + k * 14); g.stroke(); } }
+  if (v.extra === 'scar') { g.lineWidth = 6; g.strokeStyle = 'rgba(150,60,50,0.75)'; g.beginPath(); g.moveTo(cx + 72, ey - 66); g.lineTo(cx + 112, ey + 40); g.stroke(); g.lineWidth = 3; for (let k = 0; k < 4; k++) { const u = 0.15 + k * 0.23, px = cx + 72 + 40 * u, py = ey - 66 + 106 * u; g.beginPath(); g.moveTo(px - 10, py + 4); g.lineTo(px + 10, py - 4); g.stroke(); } }
+  // рот — тот же
+  const my = S * 0.7; g.strokeStyle = ink; g.lineWidth = 11; g.beginPath(); g.moveTo(cx - 70, my - 8); g.quadraticCurveTo(cx - 10, my + 30, cx + 74, my - 16); g.stroke();
+  g.lineWidth = 7; g.beginPath(); g.moveTo(cx - 80, my - 18); g.quadraticCurveTo(cx - 82, my - 4, cx - 74, my + 4); g.stroke(); g.beginPath(); g.moveTo(cx + 86, my - 30); g.quadraticCurveTo(cx + 90, my - 14, cx + 82, my - 4); g.stroke();
+  // усы — поверх рта
+  const M = v.must; g.fillStyle = hc;
+  if (M === 'chevron') fill(hc, () => { g.moveTo(cx, S * 0.62); g.quadraticCurveTo(cx - 60, S * 0.6, cx - 92, S * 0.69); g.quadraticCurveTo(cx - 50, S * 0.66, cx, S * 0.67); g.quadraticCurveTo(cx + 50, S * 0.65, cx + 96, S * 0.67); g.quadraticCurveTo(cx + 60, S * 0.59, cx, S * 0.62); });
+  if (M === 'handlebar') { fill(hc, () => { g.moveTo(cx, S * 0.62); g.quadraticCurveTo(cx - 70, S * 0.6, cx - 100, S * 0.66); g.quadraticCurveTo(cx - 130, S * 0.7, cx - 128, S * 0.6); g.quadraticCurveTo(cx - 118, S * 0.68, cx - 90, S * 0.675); g.quadraticCurveTo(cx - 40, S * 0.67, cx, S * 0.665); g.quadraticCurveTo(cx + 40, S * 0.66, cx + 94, S * 0.665); g.quadraticCurveTo(cx + 124, S * 0.67, cx + 132, S * 0.59); g.quadraticCurveTo(cx + 134, S * 0.69, cx + 100, S * 0.655); g.quadraticCurveTo(cx + 70, S * 0.6, cx, S * 0.62); }); }
+  if (M === 'pencil') { g.strokeStyle = hc; g.lineWidth = 8; g.beginPath(); g.moveTo(cx - 64, S * 0.655); g.quadraticCurveTo(cx, S * 0.63, cx + 66, S * 0.645); g.stroke(); }
+  if (M === 'walrus') fill(hc, () => { g.moveTo(cx - 90, S * 0.73); g.quadraticCurveTo(cx - 100, S * 0.6, cx, S * 0.6); g.quadraticCurveTo(cx + 100, S * 0.6, cx + 92, S * 0.72); g.lineTo(cx + 70, S * 0.7); g.lineTo(cx + 50, S * 0.73); g.lineTo(cx + 25, S * 0.7); g.lineTo(cx, S * 0.74); g.lineTo(cx - 25, S * 0.7); g.lineTo(cx - 50, S * 0.73); g.lineTo(cx - 70, S * 0.7); g.closePath(); });
+}
 // Лица разных стилей с одним выражением (уверенная улыбка, правая бровь приподнята): o.faceDetail = 'smirk', o.faceStyle = 0…9
 // 0 линии, 1 точки, 2 глянцевые овалы, 3 мультяшные с белками, 4 с ресницами, 5 в очках, 6 усы и щетина, 7 веснушки, 8 жирный комикс, 9 цветная радужка
 function styledFace(g, S, cx, ey, ink, o) {
+  if (o.faceStyle === 6 && o.faceVar) return beardFace(g, S, cx, ey, ink, o);
   const st = o.faceStyle, eyeC = o.eyeColor || '#3a6fd0'; g.lineCap = 'round'; g.lineJoin = 'round';
   const LW = st === 8 ? 1.5 : 1; // толщина линий
   const brow = (x, sx, thick, len = 50, lift = 0) => { const up = (sx > 0 ? -10 : 0) + lift; g.fillStyle = st === 6 || st === 7 ? (o.hair || ink) : ink; g.beginPath(); g.moveTo(x - sx * len, ey - 36 + up * 0.3); g.quadraticCurveTo(x, ey - 70 + up, x + sx * len, ey - 50 + up); g.lineTo(x + sx * (len - 6), ey - 50 + thick + up); g.quadraticCurveTo(x, ey - 70 + thick * 1.4 + up, x - sx * len, ey - 36 + thick + up * 0.3); g.closePath(); g.fill(); };
@@ -54,7 +94,7 @@ function styledFace(g, S, cx, ey, ink, o) {
   if (st === 6) { g.fillStyle = o.hair || '#3a2416'; g.beginPath(); g.moveTo(cx, S * 0.62); g.quadraticCurveTo(cx - 60, S * 0.6, cx - 92, S * 0.69); g.quadraticCurveTo(cx - 50, S * 0.66, cx, S * 0.67); g.quadraticCurveTo(cx + 50, S * 0.65, cx + 96, S * 0.67); g.quadraticCurveTo(cx + 60, S * 0.59, cx, S * 0.62); g.fill(); }
 }
 function faceTex(f, o) {
-  const key = JSON.stringify([f, o.mustache, o.beard, o.faceDetail, o.hair, o.faceStyle, o.eyeColor]); if (faceCache.has(key)) return faceCache.get(key);
+  const key = JSON.stringify([f, o.mustache, o.beard, o.faceDetail, o.hair, o.faceStyle, o.eyeColor, o.faceVar]); if (faceCache.has(key)) return faceCache.get(key);
   const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
   g.lineCap = 'round'; g.lineJoin = 'round'; const ink = '#141414'; g.fillStyle = ink; g.strokeStyle = ink;
   const cx = S / 2, ey = S * 0.4, ex = 96; g.translate(cx, S / 2); g.scale(1.45, 1.45); g.translate(-cx, -S / 2);
