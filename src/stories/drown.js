@@ -284,8 +284,8 @@ export async function init(renderer, W, Hh, Q) {
   function calmBody(t) {
     let th = 0, yaw = 0.0, hy = 0.2;
     const lean = smoother(seg(t, T_LEAN, 14.2));
-    th = lean * 1.42; yaw = lean * 1.1; hy = lerp(0.2, 0.05, lean) + 0.07 * smooth(seg(t, 15.4, 16.0));
-    if (t > T_LEGSDOWN) { const k = smooth(seg(t, T_LEGSDOWN, 27.6)) * (1 - smooth(seg(t, 30.9, 31.7)) * 0.55); th = lerp(1.42, 0.78, k); hy = lerp(0.12, 0.17, k); }
+    th = lean * 1.42; yaw = lean * 1.1; hy = lerp(0.2, -0.04, lean) + 0.03 * smooth(seg(t, 15.4, 16.0)); th = lean * 1.36;
+    if (t > T_LEGSDOWN) { const k = smooth(seg(t, T_LEGSDOWN, 27.6)) * (1 - smooth(seg(t, 30.9, 31.7)) * 0.55); th = lerp(1.36, 0.8, k); hy = lerp(-0.01, 0.07, k); }
     if (t > 38.75) { const k = smoother(seg(t, 38.75, 39.35)); th = lerp(th, 0, k); yaw = lerp(1.1, 0.25, k); hy = lerp(hy, 0.32, k); }
     return { th, yaw, hy, lean };
   }
@@ -326,7 +326,7 @@ export async function init(renderer, W, Hh, Q) {
       let th = b.th, yaw = b.yaw, hy = b.hy + w0 + bob;
       // chest lift: arch back, body up a touch
       const chest = t > T_CHEST - 0.1 && t < 38.75 ? smooth(seg(t, T_CHEST - 0.1, T_CHEST + 0.5)) : 0;
-      hy += chest * 0.02 * (t < T_LEGSDOWN ? 1 : 0.5);
+      hy += chest * 0.015 * (t < T_LEGSDOWN ? 1 : 0.5);
       const breathe = Math.sin((t - T_BREATH) * 2.6); // slow breathing cycle
       const s = Math.sin(t * 2.4);
       if (t < T_LEAN) { // calm treading upright
@@ -337,9 +337,9 @@ export async function init(renderer, W, Hh, Q) {
         const k = b.lean; const star = smoother(seg(t, T_ARMSOUT, T_ARMSOUT + 0.35)), starL = smoother(seg(t, T_LEGSOUT, T_LEGSOUT + 0.35));
         const scull = t > T_MOVES && t < 38.75 ? Math.sin((t - T_MOVES) * 4.2) * (t < 26.1 ? 0.22 : 0.12) : 0;
         const armOut = lerp(1.0, 1.45, star), legOut = lerp(0.12, 0.55, starL);
-        const cmp = 0.55 * k * (th / 1.42); p = { armR: [lerp(0.7, 0.15, k) + scull * 0.5 + cmp, armOut + scull, 0.3 * scull], armL: [lerp(0.7, 0.15, k) - scull * 0.5 - cmp, armOut - scull, -0.3 * scull], elbowR: 0.3, elbowL: 0.3,
+        const cmp = 0.85 * k * (th / 1.42); p = { armR: [lerp(0.7, 0.15, k) + scull * 0.5 + cmp, armOut + scull, 0.3 * scull], armL: [lerp(0.7, 0.15, k) - scull * 0.5 - cmp, armOut - scull, -0.3 * scull], elbowR: 0.3, elbowL: 0.3,
           legR: [lerp(0.2, 0.05, k) + scull * 0.3, legOut + scull * 0.4], legL: [lerp(0.2, 0.05, k) - scull * 0.3, legOut - scull * 0.4], kneeR: 0.15, kneeL: 0.15,
-          spine: [-chest * 0.22, 0, 0], head: [-(1.42 - th) * 0.75 * (t > T_LEGSDOWN ? 1 : 0) + chest * 0.12 - 0.12 * k, 0, 0] };
+          spine: [-chest * 0.12, 0, 0], head: [-(1.42 - th) * 0.75 * (t > T_LEGSDOWN ? 1 : 0) + chest * 0.12 - 0.12 * k, 0, 0] };
         f = { eyes: t < 14.0 ? 'open' : 'happy', mouth: 'smile', brow: null };
         if (t > T_BREATH && t < T_CHEST) f = { eyes: 'closed', mouth: breathe > 0 ? 'blow' : 'smile', brow: null };
         if (t > T_LEGS && t < T_NOPROB) f = { eyes: 'open', mouth: 'o', brow: 'up' };
@@ -381,9 +381,9 @@ export async function init(renderer, W, Hh, Q) {
       const ox = Math.round(cpos[0] / CX) * CX;
       const wt = t >= T_REW && t < T_REW1 ? ts : t;
       updWater(wBack, ox, wt); FRONT.visible = full; SEC.visible = !full; curt.visible = !full; surfLine.visible = !full; if (full) updWater(wFront, ox, wt); else updCurtain(ox, wt);
-      waterM.opacity = full ? 0.72 : 0.86;
+      waterM.opacity = full ? 0.66 : 0.86;
       sun.target.position.set(ctgt[0], 0, ctgt[2]); sun.position.set(ctgt[0] - 9, 20, ctgt[2] + 12);
-      const underwater = cpos[1] < 0.05; uwLight.intensity = underwater ? 1.2 : 0; uwWall.visible = cpos[1] < 2.6 && !full;
+      const underwater = cpos[1] < 0.05; uwLight.intensity = underwater ? 1.2 : 0; uwWall.visible = cpos[1] < 1.6 && !full;
       weeds.forEach((w) => w.userData.sway(t));
       palms.forEach((p, i) => { p.userData.crown.rotation.z = Math.sin(t * 1.2 + i) * 0.04; });
       tower.userData.flag.rotation.y = Math.sin(t * 3) * 0.2;
