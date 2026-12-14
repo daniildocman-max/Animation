@@ -29,16 +29,15 @@ function faceTex(f, o) {
   const cx = S / 2, ey = S * 0.4, ex = 96; g.translate(cx, S / 2); g.scale(1.45, 1.45); g.translate(-cx, -S / 2);
   if (o.faceDetail === 'smirk' && !f.eyes?.match?.(/closed|happy|x|squeeze|dizzy|wide/) && (f.mouth === 'smile' || !f.mouth)) { // линейное лицо: густые брови, полуприкрытые глаза, кривая ухмылка
     g.restore?.(); g.setTransform(1, 0, 0, 1, 0, 0); g.translate(cx, S / 2); g.scale(1.45, 1.45); g.translate(-cx, -S / 2);
-    const ey2 = S * 0.42;
-    for (const sx of [-1, 1]) { const x = cx + sx * 92;
-      g.fillStyle = ink; g.beginPath(); g.moveTo(x - sx * 52, ey2 - 44); g.quadraticCurveTo(x, ey2 - 74, x + sx * 50, ey2 - 52); g.lineTo(x + sx * 46, ey2 - 36); g.quadraticCurveTo(x, ey2 - 50, x - sx * 52, ey2 - 28); g.closePath(); g.fill(); // бровь клином
-      g.save(); g.beginPath(); g.moveTo(x - 40, ey2 + 2); g.quadraticCurveTo(x, ey2 - 22, x + 40, ey2 + 2); g.quadraticCurveTo(x, ey2 + 18, x - 40, ey2 + 2); g.closePath(); g.fillStyle = '#ffffff'; g.fill(); g.clip();
-      g.fillStyle = ink; g.beginPath(); g.arc(x + sx * 4, ey2 + 2, 15, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x + sx * 4 - 5, ey2 - 3, 4, 0, 7); g.fill(); g.restore();
-      g.strokeStyle = ink; g.lineCap = 'round'; g.lineWidth = 8; g.beginPath(); g.moveTo(x - 44, ey2 + 4); g.quadraticCurveTo(x, ey2 - 24, x + 44, ey2 + 4); g.stroke(); // верхнее веко
-      g.lineWidth = 3.5; g.beginPath(); g.moveTo(x - 28, ey2 + 13); g.quadraticCurveTo(x, ey2 + 20, x + 28, ey2 + 13); g.stroke(); }
-    const my2 = S * 0.72; g.lineWidth = 7; g.beginPath(); g.moveTo(cx - 92, my2 + 4); g.quadraticCurveTo(cx - 20, my2 + 14, cx + 62, my2 - 8); g.stroke();
-    g.lineWidth = 5; g.beginPath(); g.moveTo(cx + 84, my2 - 34); g.quadraticCurveTo(cx + 72, my2 + 4, cx + 76, my2 + 30); g.stroke(); // складка у ухмылки
-    g.lineWidth = 4; g.beginPath(); g.moveTo(cx - 92, my2 - 4); g.lineTo(cx - 94, my2 + 12); g.stroke();
+    const ey2 = S * 0.42; g.lineCap = 'round'; g.lineJoin = 'round';
+    for (const sx of [-1, 1]) { const x = cx + sx * 92; const up = sx > 0 ? -10 : 0; // правая бровь приподнята — хитрый, уверенный вид
+      g.fillStyle = ink; g.beginPath(); g.moveTo(x - sx * 50, ey2 - 36 + up * 0.3); g.quadraticCurveTo(x, ey2 - 70 + up, x + sx * 50, ey2 - 50 + up); g.lineTo(x + sx * 44, ey2 - 33 + up); g.quadraticCurveTo(x, ey2 - 47 + up, x - sx * 50, ey2 - 22 + up * 0.3); g.closePath(); g.fill();
+      g.save(); g.beginPath(); g.moveTo(x - 40, ey2 + 4); g.quadraticCurveTo(x, ey2 - 30, x + 40, ey2 + 4); g.quadraticCurveTo(x, ey2 + 24, x - 40, ey2 + 4); g.closePath(); g.fillStyle = '#ffffff'; g.fill(); g.clip();
+      g.fillStyle = ink; g.beginPath(); g.arc(x + sx * 3, ey2 + 2, 17, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x + sx * 3 - 6, ey2 - 4, 5, 0, 7); g.fill(); g.restore();
+      g.strokeStyle = ink; g.lineWidth = 12; g.beginPath(); g.moveTo(x - 44, ey2 + 6); g.quadraticCurveTo(x, ey2 - 32, x + 44, ey2 + 6); g.stroke(); // верхнее веко
+      g.lineWidth = 6; g.beginPath(); g.moveTo(x - 26, ey2 + 20); g.quadraticCurveTo(x, ey2 + 28, x + 26, ey2 + 20); g.stroke(); }
+    const my2 = S * 0.7; g.lineWidth = 11; g.beginPath(); g.moveTo(cx - 70, my2 - 8); g.quadraticCurveTo(cx - 10, my2 + 30, cx + 74, my2 - 16); g.stroke(); // уверенная улыбка, правый угол выше
+    g.lineWidth = 7; g.beginPath(); g.moveTo(cx - 80, my2 - 18); g.quadraticCurveTo(cx - 82, my2 - 4, cx - 74, my2 + 4); g.stroke(); g.beginPath(); g.moveTo(cx + 86, my2 - 30); g.quadraticCurveTo(cx + 90, my2 - 14, cx + 82, my2 - 4); g.stroke(); // ямочки
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; faceCache.set(key, t); return t;
   }
   if (o.faceDetail) { // лицо с деталями: румянец, нос-тень, брови цвета волос, тонкие линии у глаз (o.faceDetail: true)
