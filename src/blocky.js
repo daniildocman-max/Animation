@@ -23,10 +23,17 @@ export function block(w, h, d, r = 0.03, down = false) {
 // ---------- лицо: плоская наклейка на переднюю грань головы ----------
 const faceCache = new Map();
 function faceTex(f, o) {
-  const key = JSON.stringify([f, o.mustache, o.beard]); if (faceCache.has(key)) return faceCache.get(key);
+  const key = JSON.stringify([f, o.mustache, o.beard, o.faceDetail, o.hair]); if (faceCache.has(key)) return faceCache.get(key);
   const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
   g.lineCap = 'round'; g.lineJoin = 'round'; const ink = '#141414'; g.fillStyle = ink; g.strokeStyle = ink;
   const cx = S / 2, ey = S * 0.4, ex = 96; g.translate(cx, S / 2); g.scale(1.45, 1.45); g.translate(-cx, -S / 2);
+  if (o.faceDetail) { // лицо с деталями: румянец, нос-тень, брови цвета волос, тонкие линии у глаз (o.faceDetail: true)
+    for (const sx of [-1, 1]) { const gr = g.createRadialGradient(cx + sx * 135, S * 0.62, 0, cx + sx * 135, S * 0.62, 46); gr.addColorStop(0, 'rgba(235,110,100,0.32)'); gr.addColorStop(1, 'rgba(235,110,100,0)'); g.fillStyle = gr; g.fillRect(cx + sx * 135 - 50, S * 0.62 - 50, 100, 100); }
+    g.fillStyle = 'rgba(150,80,50,0.22)'; g.beginPath(); g.ellipse(cx + 4, S * 0.555, 15, 9, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.ellipse(cx - 4, S * 0.535, 6, 4, 0, 0, 7); g.fill();
+    g.fillStyle = 'rgba(120,60,40,0.10)'; for (let i = 0; i < 9; i++) { const sx = i % 2 ? 1 : -1; g.beginPath(); g.arc(cx + sx * (110 + (i * 37) % 50), S * (0.54 + (i * 13 % 9) / 100), 3, 0, 7); g.fill(); } // веснушки
+    if (!f.brow && o.hair) { g.strokeStyle = o.hair; g.lineWidth = 15; for (const sx of [-1, 1]) { g.beginPath(); g.moveTo(cx + sx * 64, S * 0.4 - 66); g.quadraticCurveTo(cx + sx * 96, S * 0.4 - 80, cx + sx * 126, S * 0.4 - 64); g.stroke(); } g.strokeStyle = ink; }
+    g.lineWidth = 4; g.strokeStyle = 'rgba(20,20,20,0.35)'; g.beginPath(); g.moveTo(cx - 92, S * 0.79); g.quadraticCurveTo(cx - 86, S * 0.8, cx - 82, S * 0.775); g.moveTo(cx + 92, S * 0.79); g.quadraticCurveTo(cx + 86, S * 0.8, cx + 82, S * 0.775); g.stroke(); g.strokeStyle = ink;
+  }
   if (o.beard) { g.fillStyle = o.beard; g.beginPath(); g.moveTo(cx - 190, S * 0.58); g.lineTo(cx - 170, S * 0.98); g.lineTo(cx + 170, S * 0.98); g.lineTo(cx + 190, S * 0.58); g.quadraticCurveTo(cx, S * 0.7, cx - 190, S * 0.58); g.fill(); g.fillStyle = ink; }
   for (const s of [-1, 1]) {
     const x = cx + s * ex; g.fillStyle = ink; g.strokeStyle = ink;
@@ -143,6 +150,7 @@ function fabricTex(kind) {
     for (let i = 0; i < 3000; i++) { g.fillStyle = R() > 0.5 ? `rgba(0,0,0,${R() * 0.12})` : `rgba(255,255,255,${R() * 0.12})`; g.beginPath(); g.arc(R() * S, R() * S, 0.6 + R() * 1.6, 0, 7); g.fill(); }
   } else if (kind === 'hair') { // волосы: пряди
     for (let i = 0; i < 260; i++) { const x = R() * S; g.strokeStyle = R() > 0.5 ? `rgba(0,0,0,${0.08 + R() * 0.14})` : `rgba(255,255,255,${0.06 + R() * 0.1})`; g.lineWidth = 1 + R() * 2; g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + (R() - 0.5) * 30, S * 0.3, x + (R() - 0.5) * 30, S * 0.7, x + (R() - 0.5) * 20, S); g.stroke(); }
+  } else if (kind === 'skinSoft') { for (let i = 0; i < 4000; i++) { g.fillStyle = R() > 0.5 ? `rgba(200,120,90,${R() * 0.05})` : `rgba(255,255,255,${R() * 0.05})`; g.fillRect(R() * S, R() * S, 1.5, 1.5); }
   } else if (kind === 'skin') { for (let i = 0; i < 1500; i++) { g.fillStyle = `rgba(160,80,60,${R() * 0.04})`; g.beginPath(); g.arc(R() * S, R() * S, 1 + R() * 3, 0, 7); g.fill(); } }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
   const b = new THREE.CanvasTexture(c); b.wrapS = b.wrapT = THREE.RepeatWrapping; const out = { t, b }; fabCache.set(kind, out); return out;
@@ -154,7 +162,7 @@ export class BlockyChar {
     this.o = o = { skin: '#f5c542', hair: '#3a2416', coat: '#2f7fd8', pants: '#2f9a4a', shoes: '#2a2a2e', sole: '#1a1a1c', hat: null, hatColor: '#4b4b4f', coatLen: 0, skirt: null, patches: [], ...o };
     this.noClay = true; this.blocky = true;
     const M = this.M = { skin: pl(o.skin), hair: pl(o.hair, { roughness: 0.55 }), coat: pl(o.coat), pants: pl(o.pants), shoes: pl(o.shoes), sole: pl(o.sole), hat: pl(o.hatColor), dark: pl('#1d1a18'), white: pl('#eeeeee') };
-    if (o.fabric) { applyFabric(M.coat, 'knit', 2.5, 0.8, 0.7); applyFabric(M.pants, 'denim', 2.5, 1.4, 0.8); applyFabric(M.shoes, 'leather', 1.5, 0.6, 0.5); applyFabric(M.hair, 'hair', 1, 1.5, 0.6); }
+    if (o.fabric) { applyFabric(M.coat, 'knit', 2.5, 0.8, 0.7); applyFabric(M.pants, 'denim', 2.5, 1.4, 0.8); applyFabric(M.shoes, 'leather', 1.5, 0.6, 0.5); applyFabric(M.hair, 'hair', 1, 1.5, 0.6); applyFabric(M.skin, 'skinSoft', 1, 0.25); }
     const root = this.group = new THREE.Group();
     this.hips = new THREE.Group(); this.hips.position.y = 0.98; root.add(this.hips);
     this.spine = new THREE.Group(); this.hips.add(this.spine);
@@ -182,8 +190,12 @@ export class BlockyChar {
     if (o.hair && o.hairStyle !== 'none') {
       this.hairCap = mesh(block(0.54, 0.13, 0.5, 0.05), M.hair, hairG, 0, 0.21, -0.01);
       mesh(block(0.54, 0.3, 0.12, 0.04), M.hair, hairG, 0, 0.05, -0.2);
+      if (o.hairStyle === 'cap') { // цельная причёска-«шапочка» без палочек-прядей (чёлки и висков)
+        mesh(block(0.535, 0.08, 0.12, 0.035), M.hair, hairG, 0, 0.2, 0.19);
+        for (const s of [-1, 1]) mesh(block(0.06, 0.2, 0.3, 0.03), M.hair, hairG, s * 0.252, 0.1, -0.08);
+      } else {
       for (const s of [-1, 1]) mesh(block(0.07, 0.22, 0.4, 0.03), M.hair, hairG, s * 0.255, 0.08, -0.04);
-      const fr = mesh(block(0.34, 0.08, 0.1, 0.03), M.hair, hairG, -0.07, 0.15, 0.21); fr.rotation.z = 0.12;
+      const fr = mesh(block(0.34, 0.08, 0.1, 0.03), M.hair, hairG, -0.07, 0.15, 0.21); fr.rotation.z = 0.12; }
       if (o.hairStyle === 'long') mesh(block(0.52, 0.5, 0.12, 0.04), M.hair, hairG, 0, -0.18, -0.21);
     }
     // шапки (позиции как у Char3D, формы — блочные)
