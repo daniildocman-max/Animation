@@ -244,7 +244,7 @@ export async function init(renderer, W, Hh, Q) {
   const sT = TX.sand(12); for (const t of [sT.map, sT.bump]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); }
   const groundTex = canvasTex(1024, 1024, (g, w, h) => { g.drawImage(sT.map.image, 0, 0, w, h); g.fillStyle = 'rgba(190,130,70,0.28)'; g.fillRect(0, 0, w, h); const r = rng(3); for (let i = 0; i < 70; i++) { const x = r() * w, y = r() * h, rr = 30 + r() * 120; const gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, `rgba(${r() > 0.5 ? '120,80,40' : '250,225,180'},0.18)`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2); } }, [1, 1]);
   groundTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  { const g = new THREE.PlaneGeometry(2400, 2400); g.rotateX(-Math.PI / 2); const uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 6, p.getZ(i) / 6);
+  { const g = new THREE.PlaneGeometry(2400, 2400, 160, 160) /* subdivided: huge 2-triangle plane shimmered */; g.rotateX(-Math.PI / 2); const uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 6, p.getZ(i) / 6);
     const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: groundTex, bumpMap: sT.bump, bumpScale: 1.5, roughness: 0.95 })); m.receiveShadow = true; scene.add(m); }
   // wheel ruts along the street + footprints-ish dark patches
   { const rm = new THREE.MeshStandardMaterial({ color: 0x8a6440, roughness: 1, transparent: true, opacity: 0.35, depthWrite: false });
@@ -381,7 +381,15 @@ export async function init(renderer, W, Hh, Q) {
   // ---------- post ----------
   const rt = new THREE.WebGLRenderTarget(W, Hh, { type: THREE.HalfFloatType, samples: 4 });
   const composer = new EffectComposer(renderer, rt); composer.setPixelRatio(1); composer.setSize(W, Hh);
-  composer.addPass(new RenderPass(scene, cam)); const bloom = new UnrealBloomPass(new THREE.Vector2(W, Hh), 0.28, 0.5, 0.9); composer.addPass(bloom);
+  composer.addPass(new RenderPass(scene, cam));
+  /* clamp NaN/Inf/over-bright pixels before bloom: one bad specular pixel used to bloom into a white blob for a frame */
+  composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null }, px: { value: new THREE.Vector2(1 / W, 1 / Hh) } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 px; varying vec2 vUv;
+      bool ok(vec4 c) { return c.r == c.r && c.g == c.g && c.b == c.b && c.a == c.a && max(max(abs(c.r), abs(c.g)), abs(c.b)) < 6e4; }
+      void main() { vec4 c = texture2D(tDiffuse, vUv);
+        if (!ok(c)) { vec4 s = vec4(0.0); float n = 0.0; for (int i = 0; i < 4; i++) { vec2 o = vec2(i == 0 ? 1.0 : i == 1 ? -1.0 : 0.0, i == 2 ? 1.0 : i == 3 ? -1.0 : 0.0) * px; vec4 q = texture2D(tDiffuse, vUv + o); if (ok(q)) { s += q; n += 1.0; } } c = n > 0.0 ? s / n : vec4(0.0, 0.0, 0.0, 1.0); }
+        gl_FragColor = vec4(clamp(c.rgb, 0.0, 8.0), c.a); }` }));
+  const bloom = new UnrealBloomPass(new THREE.Vector2(W, Hh), 0.28, 0.5, 0.9); composer.addPass(bloom);
   const blur = new ShaderPass(BlurShader); composer.addPass(blur); composer.addPass(new OutputPass());
   const grade = new ShaderPass(GradeShader); grade.uniforms.res.value.set(W, Hh); composer.addPass(grade);
   const hud = new DuelHUD(renderer, W, Hh);
