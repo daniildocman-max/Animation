@@ -119,6 +119,7 @@ export class DuelHUD extends DogHUD {
     if (t > 51.25 && t < 51.95) this.text('ТОЛЬКО ОТСЧЁТ', W / 2, H * 0.13, 74 * s, '#7ed957', { scale: easeOutBack(seg(t, 51.3, 51.5), 2), alpha: 1 - seg(t, 51.8, 51.95) });
     if (t > 53.1 && t < 54.2) { const o = 1 - seg(t, 54.05, 54.2); this.timeline(W / 2, H * 0.22, seg(t, 53.1, 53.3) * o, t, 53.15); if (t > 53.88) { this.title('РАНЬШЕ!', H * 0.1, seg(t, 53.88, 54.05) * o, 120, '#7ed957'); } }
     // ================= FINAL =================
+    if (t > 54.85 && t < 56.5 && c.pocketGun?.visible) { const [x, y] = wpos(c.pocketGun.userData.muzzle, 0, 0, 0); this.callout('МИНИ-РЕВОЛЬВЕР', x, y, x + 150 * s, y + 330 * s, seg(t, 54.9, 55.25)); }
     if (t > 54.2) { this.title('ПЕРЕХИТРИЛ!', H * 0.12, seg(t, 54.25, 54.5), 130, '#ffd21f'); if (t > 54.9) this.title('ГОЛОВА БЫСТРЕЕ РУК', H * 0.12 + 125 * s, seg(t, 54.9, 55.15), 58, '#ffffff'); }
     this.subtitles(t);
     this.end();

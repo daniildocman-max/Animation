@@ -364,6 +364,8 @@ for tb in (51.16, 51.68, 52.24): add(tb, M(tick() * 1.5, click(1000) * 0.4), 0.8
 add(52.84, church_bell(196, 3.0) * 0.6, 0.6, 0.3); add(52.96, M(ding(1568), pop()), 0.7)
 # ---------------- final ----------------
 add(54.2, cheer(2.3), 1.0)
+add(54.3, M(paper(0.25) * 1.5, whoosh(0.35, 500, 3000)), 0.7, 0.2); add(54.6, M(click(2400), tone(2600, 0.5, 8, (1, 2.4)) * 0.2), 0.7, 0.2)  # hand out of the pocket, the revolver glints
+add(55.05, breath(0.55) * 1.6, 0.9, 0.1); add(55.2, sparkle(0.6) * 0.5, 0.4)  # blows the smoke off the barrel
 for k in range(8): add(54.25 + k * 0.1, whoosh(0.25, 600, 2500) * 0.6, 0.3, -0.6 + k * 0.17)
 # ---------------- mix with voice ----------------
 import subprocess
