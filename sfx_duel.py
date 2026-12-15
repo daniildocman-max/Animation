@@ -382,6 +382,8 @@ if len(sys.argv) > 2:
 else:
     out = sys.argv[1] if len(sys.argv) > 1 else 'sfx_duel.wav'
 pk = np.abs(sfx).max(); sfx = np.tanh(sfx / (pk * 0.35)); sfx = sfx / np.abs(sfx).max() * 0.14  # soft-compress so music/foley are not buried under the gunshots
+# the hero leaves for a year (rain + sad music): background 40% quieter, voice untouched
+tg = np.arange(len(sfx)) / SR; g = 1 - 0.4 * np.clip(np.minimum((tg - 17.4) / 0.3, (22.5 - tg) / 0.3), 0, 1); sfx = sfx * g[:, None]
 vp = np.abs(voice).max() or 1; voice = voice / vp * 0.9
 mx = np.tanh((sfx + voice) * 1.05)
 mx[-int(0.3 * SR):] *= np.linspace(1, 0, int(0.3 * SR))[:, None]
