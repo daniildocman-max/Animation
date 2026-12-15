@@ -23,7 +23,7 @@ export async function init(renderer, W, H) {
   });
   scene.background.colorSpace = THREE.SRGBColorSpace;
   scene.add(new THREE.HemisphereLight(0xffffff, 0x9a7a5a, 1.1));
-  const key = new THREE.DirectionalLight(0xfff2e0, 1.9); key.position.set(-2.5, 4, 5); key.castShadow = false; // без теней: тень руки на футболке выглядит пятном key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0005; scene.add(key);
+  const key = new THREE.DirectionalLight(0xfff2e0, 1.9); key.position.set(-2.5, 4, 5); key.castShadow = QS.get('shadow') !== '0'; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0005; scene.add(key);
   const rim = new THREE.DirectionalLight(0xbfe8ff, 1.6); rim.position.set(3, 2.5, -3); scene.add(rim);
   const fill = new THREE.DirectionalLight(0xffffff, 0.7); fill.position.set(2, 0.5, 4); scene.add(fill);
 
@@ -43,6 +43,7 @@ export async function init(renderer, W, H) {
   const cam = new THREE.PerspectiveCamera(30, W / H, 0.05, 100);
   hero.group.updateMatrixWorld(true); const hp = new THREE.Vector3(); hero.head.getWorldPosition(hp);
   cam.position.set(hp.x + 0.3, hp.y + 0.35, hp.z + 2.9); cam.lookAt(hp.x + 0.03, hp.y + 0.02, hp.z);
+  if (QS.get('center') === '1') { const fc = new THREE.Vector3(); hero.faceMesh.getWorldPosition(fc); cam.position.y = fc.y + 0.08; cam.lookAt(fc); } // лицо — точно в центре кадра
   const rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 8 });
   const composer = new EffectComposer(renderer, rt); composer.setPixelRatio(1); composer.setSize(W, H);
   composer.addPass(new RenderPass(scene, cam)); composer.addPass(new OutputPass());
