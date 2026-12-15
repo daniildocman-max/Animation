@@ -341,6 +341,8 @@ export async function init(renderer, W, Hh, Q) {
     const skin = ['#f2c49b', '#e8b088', '#d89a70', '#f6d0b0', '#c88a60'][i % 5];
     const ch = new Char3D({ smooth: true, coat: o.coat, pants: ['#3a3a44', '#4a3a2a', '#2a3a5a', '#5a4a3a'][i % 4], shoes: '#3a2416', sole: '#1a120c', coatLen: o.skirt ? 0 : 0.18 * (i % 2), hair: ['#3a2416', '#6a3a1e', '#1a1410', '#a8743e', '#d8b060'][i % 5], skin, skirt: o.skirt || null, hat: o.bonnet ? 'bonnet' : o.hat === 'top' ? 'tophat' : null, hatColor: o.bonnet || '#2a2a2a', mustache: o.mus ? '#3a2416' : null });
     if (o.hat === 'c') { addHair(ch, { fp: 1.02, fr: 0.06 }); putHat(ch, makeCowboyHat(o.h)); }
+    else if (o.bonnet) addHair(ch, { fp: 0.95, fr: 0.075, curls: true }); // full clay hair under the bonnet — no bald spots
+    else if (o.hat === 'top') addHair(ch, { fp: 1.0, fr: 0.07 });
     if (o.star) { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.012, 5), metal(0xe0c060, 0.25)); st.rotation.x = Math.PI / 2; st.position.set(0.12, 0.45, 0.17); ch.spine.add(st); }
     if (o.apron) box(ch.spine, 0.34, 0.5, 0.02, sm(0xf8f8f0), 0, 0.15, 0.175, 0.01);
     const sc = o.kid ? 0.6 : 0.82 + hash(i * 3.3) * 0.08; ch.group.scale.setScalar(sc); ch.group.position.set(x, o.sit ? 0 : z > 0 ? 0 : 0, z);
