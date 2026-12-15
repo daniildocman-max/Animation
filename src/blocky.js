@@ -23,11 +23,12 @@ export function block(w, h, d, r = 0.03, down = false) {
 // ---------- лицо: плоская наклейка на переднюю грань головы ----------
 const faceCache = new Map();
 function faceTex(f, o) {
-  const key = JSON.stringify([f, o.mustache, o.beard]); if (faceCache.has(key)) return faceCache.get(key);
+  const key = JSON.stringify([f, o.mustache, o.beard, o.eyeStyle, o.eyeColor, o.browColor]); if (faceCache.has(key)) return faceCache.get(key);
   const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
   g.lineCap = 'round'; g.lineJoin = 'round'; const ink = '#141414'; g.fillStyle = ink; g.strokeStyle = ink;
   const cx = S / 2, ey = S * 0.4, ex = 96; g.translate(cx, S / 2); g.scale(1.45, 1.45); g.translate(-cx, -S / 2);
   if (o.beard) { g.fillStyle = o.beard; g.beginPath(); g.moveTo(cx - 190, S * 0.58); g.lineTo(cx - 170, S * 0.98); g.lineTo(cx + 170, S * 0.98); g.lineTo(cx + 190, S * 0.58); g.quadraticCurveTo(cx, S * 0.7, cx - 190, S * 0.58); g.fill(); g.fillStyle = ink; }
+  if (o.eyeStyle === 'square') return squareFace(g, c, f, o, key);
   for (const s of [-1, 1]) {
     const x = cx + s * ex; g.fillStyle = ink; g.strokeStyle = ink;
     switch (f.eyes) {
@@ -63,6 +64,59 @@ function faceTex(f, o) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; faceCache.set(key, t); return t;
 }
 
+// Лицо «как на картинке пользователя» (o.eyeStyle: 'square'): глаза-прямоугольники — белок снаружи, цветная радужка
+// внутри (o.eyeColor), толстые брови цвета волос (o.browColor), открытый рот — с зубами сверху и языком.
+function squareFace(g, c, f, o, key) {
+  const S = 512, cx = S / 2, ey = S * 0.49, ex = 114, ink = '#1a1412', brow = o.browColor || '#5a3418', iris = o.eyeColor || '#2f9a3c';
+  g.setTransform(1, 0, 0, 1, 0, 0); g.lineCap = 'round'; g.lineJoin = 'round';
+  const rr = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+  for (const s of [-1, 1]) {
+    const x = cx + s * ex; g.fillStyle = ink; g.strokeStyle = ink;
+    const W = 148, H = f.eyes === 'wide' ? 76 : 60;
+    switch (f.eyes) {
+      case 'closed': g.lineWidth = 14; g.beginPath(); g.moveTo(x - 40, ey + 4); g.quadraticCurveTo(x, ey + 22, x + 40, ey + 4); g.stroke(); break;
+      case 'happy': g.lineWidth = 15; g.beginPath(); g.moveTo(x - 40, ey + 14); g.quadraticCurveTo(x, ey - 26, x + 40, ey + 14); g.stroke(); break;
+      case 'x': g.lineWidth = 14; g.beginPath(); g.moveTo(x - 24, ey - 24); g.lineTo(x + 24, ey + 24); g.moveTo(x + 24, ey - 24); g.lineTo(x - 24, ey + 24); g.stroke(); break;
+      case 'squeeze': g.lineWidth = 14; g.beginPath(); g.moveTo(x - s * 34, ey - 22); g.lineTo(x + s * 26, ey); g.lineTo(x - s * 34, ey + 22); g.stroke(); break;
+      case 'dizzy': g.lineWidth = 8; g.beginPath(); for (let k = 0; k < 34; k++) { const a = k * 0.5, r = 2 + k * 0.8; const px = x + Math.cos(a) * r, py = ey + Math.sin(a) * r; k ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke(); break;
+      default: {
+        // белок снаружи, радужка ближе к носу; тонкая тёмная кромка снизу, блик
+        const y0 = ey - H / 2; g.fillStyle = '#f4f1ea'; rr(x - W / 2, y0, W, H, 8); g.fill();
+        const ix = s < 0 ? x : x - W / 2; g.fillStyle = iris; rr(ix, y0, W / 2, H, 6); g.fill();
+        g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(ix + (s < 0 ? W / 4 : 4), y0 + 6, W / 4 - 4, H - 12);
+        g.fillStyle = 'rgba(255,255,255,0.85)'; g.fillRect(ix + (s < 0 ? 7 : W / 4 + 5), y0 + 7, 11, 11);
+        if (f.eyes === 'half') { g.fillStyle = o.skin || '#f0c49a'; g.fillRect(x - W / 2 - 2, y0 - 2, W + 4, H * 0.5 + 2); g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x - W / 2, y0 + H * 0.5 - 3, W, 5); }
+      }
+    }
+    // брови — толстые бруски цвета волос
+    const by = ey - 72; g.save(); g.translate(x, by); g.fillStyle = brow;
+    let a = 0, dy = 0; if (f.brow === 'angry') { a = s * 0.32; dy = 6; } else if (f.brow === 'worried') { a = -s * 0.3; dy = -2; } else if (f.brow === 'up') dy = -16;
+    g.translate(0, dy); g.rotate(a); rr(-66, -15, 132, 30, 6); g.fill(); g.restore();
+  }
+  const my = S * 0.765; g.lineWidth = 14; g.strokeStyle = '#3a1410';
+  const mouthBox = (w, h, teeth = true, tongue = true) => { g.fillStyle = '#5a1512'; rr(cx - w / 2, my - h / 2, w, h, Math.min(14, h * 0.3)); g.fill(); g.save(); g.clip();
+    if (tongue) { g.fillStyle = '#e8605a'; g.beginPath(); g.ellipse(cx, my + h * 0.55, w * 0.42, h * 0.45, 0, 0, 7); g.fill(); }
+    if (teeth) { g.fillStyle = '#ffffff'; g.fillRect(cx - w / 2, my - h / 2, w, Math.max(9, h * 0.2)); } g.restore(); };
+  switch (f.mouth) {
+    case 'smile': g.beginPath(); g.moveTo(cx - 62, my - 14); g.quadraticCurveTo(cx, my + 30, cx + 62, my - 14); g.stroke(); break;
+    case 'grin': mouthBox(170, 66, true, true); break;
+    case 'open': mouthBox(116, 68); break;
+    case 'o': mouthBox(54, 62, false, false); break;
+    case 'scream': mouthBox(140, 104); break;
+    case 'frown': g.beginPath(); g.moveTo(cx - 50, my + 16); g.quadraticCurveTo(cx, my - 20, cx + 50, my + 16); g.stroke(); break;
+    case 'wavy': g.beginPath(); g.moveTo(cx - 50, my); for (let k = 1; k <= 8; k++) g.lineTo(cx - 50 + k * 12.5, my + (k % 2 ? -9 : 9)); g.stroke(); break;
+    case 'blow': g.beginPath(); g.ellipse(cx + 8, my, 14, 12, 0, 0, 7); g.stroke(); break;
+    default: g.beginPath(); g.moveTo(cx - 40, my); g.lineTo(cx + 40, my); g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; faceCache.set(key, t); return t;
+}
+// фактура волос «плитой» (крупные продольные пряди, как на картинке пользователя)
+let hairTexC = null;
+function hairTex() { if (hairTexC) return hairTexC; const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 256, 256); let x = 0.3;
+  for (let i = 0; i < 70; i++) { x = (Math.sin(i * 12.99 + 3.1) * 43758.5) % 1; x = Math.abs(x); const y = Math.abs((Math.sin(i * 7.7) * 9631.3) % 1) * 256; const w = 30 + Math.abs((Math.sin(i * 3.3) * 777.7) % 1) * 90;
+    g.strokeStyle = i % 3 ? 'rgba(60,30,10,0.16)' : 'rgba(255,235,200,0.22)'; g.lineWidth = 2 + (i % 4); g.beginPath(); g.moveTo(x * 256 - w / 2, y); g.quadraticCurveTo(x * 256, y + (i % 2 ? 6 : -6), x * 256 + w / 2, y + 2); g.stroke(); }
+  hairTexC = new THREE.CanvasTexture(c); hairTexC.colorSpace = THREE.SRGBColorSpace; hairTexC.wrapS = hairTexC.wrapT = THREE.RepeatWrapping; return hairTexC; }
 
 // ---------- нарисованные детали одежды (как у Лего-человечков): прозрачные наклейки на грани деталей ----------
 // Рисуются полупрозрачными тёмными линиями/светлыми бликами — подходят к любому цвету ткани. Наклейка лежит в 4 мм
@@ -98,6 +152,13 @@ function drawTop(type) { return (g, W, H, u) => {
     g.fillStyle = 'rgba(255,255,255,0.85)'; for (const s of [-1, 1]) { g.beginPath(); g.arc(W / 2 + s * 9 * u, 35 * u, 2 * u, 0, 7); g.fill(); }
     g.strokeStyle = DK; g.lineWidth = 3.52 * u; g.beginPath(); g.moveTo(W / 2 - 26 * u, H - 10 * u); g.lineTo(W / 2 - 20 * u, H * 0.6); g.lineTo(W / 2 + 20 * u, H * 0.6); g.lineTo(W / 2 + 26 * u, H - 10 * u); g.stroke(); // карман-кенгуру
     g.fillStyle = DK2; g.beginPath(); g.moveTo(W / 2 - 20 * u, H * 0.6); g.lineTo(W / 2 - 26 * u, H - 10 * u); g.lineTo(W / 2 - 20 * u, H - 10 * u); g.closePath(); g.fill();
+  } else if (type === 'tee') {
+    // футболка: круглый ворот-резинка + накладной карман на груди (слева у персонажа) с пунктирной строчкой
+    g.fillStyle = DK2; g.beginPath(); g.ellipse(W / 2, 0, 25 * u, 15 * u, 0, 0, Math.PI); g.fill(); g.lineWidth = 3.52 * u; g.beginPath(); g.ellipse(W / 2, 0, 25 * u, 15 * u, 0, 0, Math.PI); g.stroke();
+    g.strokeStyle = LT; g.lineWidth = 1.92 * u; g.beginPath(); g.ellipse(W / 2, 0, 20 * u, 10.5 * u, 0, 0, Math.PI); g.stroke();
+    const px = W / 2 + 14 * u, py = 34 * u, pw = 22 * u, ph = 22 * u; g.fillStyle = 'rgba(255,255,255,0.10)'; rr2(g, px, py, pw, ph, 2.5 * u); g.fill();
+    g.strokeStyle = DK; g.lineWidth = 2.6 * u; rr2(g, px, py, pw, ph, 2.5 * u); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 1.6 * u; g.setLineDash([2.6 * u, 2.2 * u]); rr2(g, px + 3 * u, py + 3 * u, pw - 6 * u, ph - 6 * u, 1.5 * u); g.stroke(); g.setLineDash([]);
   } else {
     line(g, [[W / 2 - 20 * u, 0], [W / 2, 14 * u], [W / 2 + 20 * u, 0]]); // воротник-уголки
     g.fillStyle = LT; g.beginPath(); g.moveTo(W / 2 - 20 * u, 0); g.lineTo(W / 2 - 4 * u, 12 * u); g.lineTo(W / 2 - 12 * u, 0); g.fill(); g.beginPath(); g.moveTo(W / 2 + 20 * u, 0); g.lineTo(W / 2 + 4 * u, 12 * u); g.lineTo(W / 2 + 12 * u, 0); g.fill();
@@ -139,14 +200,22 @@ export class BlockyChar {
     if (o.buttons) for (let i = 0; i < 3; i++) mesh(block(0.05, 0.05, 0.02, 0.01), pl(o.buttons), this.spine, 0, 0.55 - i * 0.14, 0.155);
     for (const p of o.patches) { const m = mesh(new THREE.BoxGeometry(p[2], p[3], 0.02), pl(p[4]), this.spine, p[0], p[1], 0.155); m.rotation.z = p[5] || 0; }
     // голова: крупный кубик со скруглёнными рёбрами + короткая шея
-    mesh(block(0.16, 0.1, 0.16, 0.02), M.skin, this.spine, 0, 0.72, 0);
-    this.head = new THREE.Group(); this.head.position.y = 0.7; this.spine.add(this.head);
+    // o.neck — видимая длина шеи (по умолчанию 0.08); меньше — голова ниже, шея короче
+    const nk = o.neck ?? 0.08, hy = 0.7 - (0.08 - nk);
+    if (nk > 0.005) mesh(block(0.16, nk + 0.02, 0.16, 0.01), M.skin, this.spine, 0, 0.67 + (nk + 0.02) / 2, 0);
+    this.head = new THREE.Group(); this.head.position.y = hy; this.spine.add(this.head);
     this.skull = mesh(block(0.5, 0.46, 0.46, 0.1), M.skin, this.head, 0, 0.3, 0);
     this.faceMat = new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.5, alphaTest: 0.05, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
     this.faceMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.44), this.faceMat); this.faceMesh.position.set(0, 0.29, 0.232); this.faceMesh.renderOrder = 2; this.head.add(this.faceMesh);
     // волосы: блочная «шапка» сверху + чёлка + затылок
     const hairG = this.hair = new THREE.Group(); hairG.position.y = 0.3; this.head.add(hairG);
-    if (o.hair && o.hairStyle !== 'none') {
+    if (o.hair && o.hairStyle === 'slab') { // «плита» волос как на картинке: толстый верх с нависанием над лбом, короткие виски и затылок
+      const hm = pl(o.hair, { roughness: 0.6, map: hairTex() }); M.hair = hm;
+      this.hairCap = mesh(block(0.56, 0.17, 0.55, 0.07), hm, hairG, 0, 0.225, 0.015);
+      mesh(block(0.545, 0.32, 0.12, 0.04), hm, hairG, 0, 0.05, -0.2);
+      for (const s of [-1, 1]) mesh(block(0.045, 0.2, 0.36, 0.02), hm, hairG, s * 0.253, 0.1, -0.06);
+      mesh(block(0.535, 0.075, 0.1, 0.035), hm, hairG, 0, 0.17, 0.215); // край над лбом
+    } else if (o.hair && o.hairStyle !== 'none') {
       this.hairCap = mesh(block(0.54, 0.13, 0.5, 0.05), M.hair, hairG, 0, 0.21, -0.01);
       mesh(block(0.54, 0.3, 0.12, 0.04), M.hair, hairG, 0, 0.05, -0.2);
       for (const s of [-1, 1]) mesh(block(0.07, 0.22, 0.4, 0.03), M.hair, hairG, s * 0.255, 0.08, -0.04);
