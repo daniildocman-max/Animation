@@ -216,7 +216,10 @@ export async function init(renderer, W, Hh, Q) {
   const hatchPlanks = []; for (let i = 0; i < 4; i++) { const z0 = HATCH.z0 + i * 0.25; const o = new THREE.Mesh(new THREE.BoxGeometry(HATCH.x1 - HATCH.x0 - 0.01, FL, 0.245), [parquet, parquet, parquet, parquet, cutM, parquet]); o.position.set((HATCH.x0 + HATCH.x1) / 2, FL / 2, z0 + 0.125); o.castShadow = o.receiveShadow = true; scene.add(o); hatchPlanks.push({ o, p0: o.position.clone(), r: hash(i * 3.3) }); }
   floorBox(1.5, 1.7, -4.2, 0, parquet);
   floorBox(1.7, 3.55, -4.2, 0, tileM); floorBox(4.45, 6.9, -4.2, 0, tileM); floorBox(3.55, 4.45, -4.2, -1.2, tileM);
-  const kitHole = new THREE.Mesh(new THREE.BoxGeometry(0.9, FL, 1.2), [tileM, tileM, tileM, tileM, cutM, tileM]); kitHole.position.set(4.0, FL / 2, -0.6); kitHole.receiveShadow = true; scene.add(kitHole);
+  // над шахтой под холодильником: кольцо плитки остаётся (на нём стоят ножки холодильника), выпиливается только середина под дном
+  const KH = { x0: 3.72, x1: 4.33, z0: -0.84, z1: -0.26 }, KHC = V3((KH.x0 + KH.x1) / 2, FL / 2, (KH.z0 + KH.z1) / 2);
+  floorBox(3.55, KH.x0, -1.2, 0, tileM); floorBox(KH.x1, 4.45, -1.2, 0, tileM); floorBox(KH.x0, KH.x1, -1.2, KH.z0, tileM); floorBox(KH.x0, KH.x1, KH.z1, 0, tileM);
+  const kitHole = new THREE.Mesh(new THREE.BoxGeometry(KH.x1 - KH.x0, FL, KH.z1 - KH.z0), [tileM, tileM, tileM, tileM, cutM, tileM]); kitHole.position.copy(KHC); kitHole.receiveShadow = true; scene.add(kitHole);
   // двор: забор, деревья, кусты, трава
   G.add(makeFence(-13, -7.5, 13, -7.5));
   for (const [x, z, h, s] of [[-8.5, -3.5, 5.6, 2], [-11.5, -6.5, 6.3, 4], [-9.0, -10.5, 5.5, 6], [-14.0, -2.6, 6.0, 7], [10.0, -3.0, 5.8, 3], [12.5, -6.0, 6.5, 5], [9.6, -10.0, 6.0, 8], [3.0, -11.5, 6.5, 9], [-3.0, -12.0, 6.0, 10], [15.5, -2.8, 5.5, 11]]) { const tr = makeBlockyTree(h, s, 0x3f7a2e); tr.position.set(x, 0, z); G.add(tr); }
@@ -453,7 +456,7 @@ export async function init(renderer, W, Hh, Q) {
       // ---- вентиляция ----
       { const d = tease ? VU.len : ventD(ts, VL1, VU.len); vent.visible = d > 0.01; VU.tube.geometry.setDrawRange(0, Math.floor(d / VU.len * 120) * 12 * 6); VU.elbow.visible = d > VL1; VU.head.visible = d >= VU.len - 0.02; }
       // ---- кухня: пол над шахтой, холодильник ----
-      { const u = tease ? 2 : seg(ts, 24.9, 25.3); kitHole.visible = u < 1; if (u <= 0) { kitHole.position.set(4.0, FL / 2, -0.6); kitHole.rotation.set(0, 0, 0); } else if (u < 1) { kitHole.position.set(4.0 - 0.9 * u, FL / 2 + 0.5 * Math.sin(u * Math.PI) - 1.5 * u * u, -0.6 + 0.3 * u); kitHole.rotation.set(u * 1.5, 0, u * 2.5); } }
+      { const u = tease ? 2 : seg(ts, 24.9, 25.3); kitHole.visible = u < 1; if (u <= 0) { kitHole.position.copy(KHC); kitHole.rotation.set(0, 0, 0); } else if (u < 1) { kitHole.position.set(KHC.x - 0.3 * u, KHC.y - 2.2 * u * u, KHC.z + 0.2 * u); kitHole.rotation.set(u * 1.2, 0, u * 2.0); } /* выбитая плитка падает в шахту */ }
       const cutView = !tease && ((ts > 24.3 && ts < 27.65) || (ts > 29.3 && ts < 31.5) || (ts > 32.85 && ts < 34.8) || ts > 39.0);
       FU.side.visible = !cutView;
       { let open = 0; if (!tease) { if (ts > 28.1 && ts < 29.3) open = smooth(seg(ts, 28.1, 28.35)); else if (ts > 29.3 && ts < 31.35) open = 1 - smooth(seg(ts, 31.0, 31.35)); else if (ts > 31.4 && ts < 34.75) open = smooth(seg(ts, 31.45, 31.75)); }
@@ -498,7 +501,7 @@ export async function init(renderer, W, Hh, Q) {
       const vhs = smooth(seg(t, T_NO, T_NO + 0.08)) * (1 - smooth(seg(t, T_RW - 0.08, T_RW)));
       const ifK = !tease ? smooth(seg(ts, 27.6, 27.8)) * (1 - smooth(seg(ts, 29.15, 29.3))) : 0;
       const stuffy = !tease ? smooth(seg(ts, 16.1, 16.4)) * (1 - smooth(seg(ts, 19.7, 20.2))) : 0;
-      grade.uniforms.vhs.value = vhs; grade.uniforms.sat.value = STYLE4.sat - ifK * 0.85 - vhs * 0.3;
+      grade.uniforms.vhs.value = vhs; grade.uniforms.sat.value = STYLE4.sat + 0.2 - ifK * 1.0 - vhs * 0.3; grade.uniforms.contrast.value = 1.2; /* сочнее эталона */
       grade.uniforms.tint.value.set(1 + ifK * 0.06 + stuffy * 0.1, 1 + ifK * 0.02 - stuffy * 0.04, 1 - ifK * 0.06 - stuffy * 0.08);
       grade.uniforms.flash.value = tease ? Math.max(0, 1 - Math.abs(tz - 0.06) / 0.08) * 0.2 : 0;
       // ---- камера ----
