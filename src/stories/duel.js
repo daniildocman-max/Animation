@@ -468,7 +468,7 @@ export async function init(renderer, W, Hh, Q) {
   // ---- hero B (a year later) ----
   function stateHeroB(w, t) {
     const H = heroB; H.group.visible = w >= T.BACK; if (!H.group.visible) return;
-    H.hands.forEach((h) => h.rotation.set(0, 0, 0)); HB.hole.visible = t >= T.RIGHT && w > T.FIRE3 + 0.02; straw.visible = w > 32.5 && t < T.END; glove.visible = false;
+    H.hands.forEach((h) => h.rotation.set(0, 0, 0)); HB.hole.visible = t >= T.RIGHT && w > T.FIRE3 + 0.02; straw.visible = false; glove.visible = false;
     let hood = w < 21.5; HB.hoodUp.visible = hood; HB.hoodDown.visible = !hood;
     let x = 1.0, yaw = YH, walkPh = null, L = { arm: [0.06, 0.16, 0], el: 0.25 }, head = [0, 0, 0], spine = [0.02, 0, 0];
     let face = { eyes: 'half', mouth: 'flat', brow: 'flat' };
