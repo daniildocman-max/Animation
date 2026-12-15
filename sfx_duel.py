@@ -308,7 +308,7 @@ def music():
     add(18.6, trombone([(293.66, 0.45), (277.18, 0.45), (261.63, 0.45), (246.94, 1.2)]) * 0.8, 0.8)
     add(54.15, whistle([523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5]) * 1.3, 0.8, 0.1)
     add(54.15, choir(2.3, (261.6, 329.6, 392.0, 523.2)), 0.5)
-music()
+music(); MUS = (L.copy(), R.copy())  # music only: the effects below get FX_GAIN
 add(0.0, wind(56.5) * 0.35, 0.5)
 # ---------------- hook ----------------
 add(0.1, gunshot(1.4), 1.0, -0.2); add(0.16, whoosh(0.5, 600, 3000), 0.4, 0.3)
@@ -369,7 +369,8 @@ add(55.05, breath(0.55) * 1.6, 0.9, 0.1); add(55.2, sparkle(0.6) * 0.5, 0.4)  # 
 for k in range(8): add(54.25 + k * 0.1, whoosh(0.25, 600, 2500) * 0.6, 0.3, -0.6 + k * 0.17)
 # ---------------- mix with voice ----------------
 import subprocess
-sfx = np.stack([L, R], 1)
+sfx = np.stack([L, R], 1); mus = np.stack(MUS, 1); FX_GAIN = 0.75  # all sound effects 25% quieter, music untouched
+sfx_ref = sfx.copy(); sfx = mus + FX_GAIN * (sfx - mus)
 voice = np.zeros_like(sfx)
 if len(sys.argv) > 2:
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', sys.argv[1], '-f', 's16le', '-ac', '2', '-ar', str(SR), '-'], capture_output=True).stdout
@@ -377,11 +378,11 @@ if len(sys.argv) > 2:
     # duck sfx/music under speech
     e = np.abs(voice).mean(1); win = int(0.08 * SR); e = np.convolve(e, np.ones(win) / win, 'same'); e = e / (e.max() + 1e-9)
     duck = 1 - 0.45 * np.clip(e * 4, 0, 1)
-    sfx *= duck[:, None]
+    sfx *= duck[:, None]; sfx_ref *= duck[:, None]
     out = sys.argv[2]
 else:
     out = sys.argv[1] if len(sys.argv) > 1 else 'sfx_duel.wav'
-pk = np.abs(sfx).max(); sfx = np.tanh(sfx / (pk * 0.35)); sfx = sfx / np.abs(sfx).max() * 0.14  # soft-compress so music/foley are not buried under the gunshots
+pk = np.abs(sfx_ref).max(); nrm = np.abs(np.tanh(sfx_ref / (pk * 0.35))).max(); sfx = np.tanh(sfx / (pk * 0.35)) / nrm * 0.14  # same compressor settings as before the FX cut, so the cut is not normalized away  # soft-compress so music/foley are not buried under the gunshots
 # the hero leaves for a year (rain + sad music): background 40% quieter, voice untouched
 tg = np.arange(len(sfx)) / SR; g = 1 - 0.4 * np.clip(np.minimum((tg - 17.4) / 0.3, (22.5 - tg) / 0.3), 0, 1); sfx = sfx * g[:, None]
 vp = np.abs(voice).max() or 1; voice = voice / vp * 0.9
