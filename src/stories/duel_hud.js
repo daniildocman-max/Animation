@@ -90,7 +90,7 @@ export class DuelHUD extends DogHUD {
     this.badge('ДУЭЛЬ 3', 'ЛЕВОЙ РУКОЙ', t, 30.06, 44.15);
     if (t > 31.95 && t < 34.12) { let n = 0; for (const cm of c.crowd) { if (cm.z > 0 || n > 6) continue; const [x, y, z] = head(cm.ch, 0.3); if (z > 1 || x < 40 * s || x > W - 40 * s) continue; n++; if (cm.i % 2) this.exclaim(x, y, seg(t, 32.0 + cm.i * 0.05, 32.25 + cm.i * 0.05), 0.5); else this.question(x, y + 30 * s, seg(t, 32.0 + cm.i * 0.05, 32.4 + cm.i * 0.05), 0.6); }
       this.title('ТОЛПЫ ЗРИТЕЛЕЙ', H * 0.12, seg(t, 31.95, 32.2) * (1 - seg(t, 33.95, 34.12)), 84, '#ffffff'); }
-    if (t > 34.3 && t < 36.85) { const o = 1 - seg(t, 36.7, 36.85); this.bubble('БЕЗУМЕЦ!', W * 0.27, H * 0.2, seg(t, 35.1, 35.3) * o, 1); this.bubble('ОН ПРОПАЛ...', W * 0.7, H * 0.29, seg(t, 35.6, 35.8) * o, -1); this.bubble('САМ ВЫЗВАЛ?!', W * 0.32, H * 0.38, seg(t, 35.96, 36.15) * o, 1);
+    if (t > 34.3 && t < 36.85) { const o = 1 - seg(t, 36.7, 36.85); // (spectators' speech bubbles removed: they covered the hero's close-up)
       const [x, y] = head(c.heroB, 0.2); this.tag2('СПОКОЕН', x + 30 * s, y - 40 * s, seg(t, 34.5, 34.7) * o, '#7ed957'); }
     // ================= DUEL 3 =================
     for (const [t0, str] of [[36.88, '3'], [37.2, '2'], [37.55, '1']]) if (t > t0 && t < t0 + 0.34) this.bigDigit(str, seg(t, t0, t0 + 0.34), '#ffffff', 0.6);
@@ -98,8 +98,7 @@ export class DuelHUD extends DogHUD {
     if (t > 38.0 && t < 38.5) this.burst(W / 2, H * 0.4, 170 * s, seg(t, 38.0, 38.5), '#ffd21f', 'БАХ!');
     if (t > 38.8 && t < 39.6) { const [x, y] = head(c.rival, 0.3); this.dizzy(x, y, t, seg(t, 38.8, 39.0)); }
     if (t > 39.8 && t < 40.15) { const [x, y] = P(V(-4.6, 0.3, 0)); this.burst(x, y - 60 * s, 140 * s, seg(t, 39.8, 40.15), '#ffffff', 'БУХ!'); }
-    if (t > 40.3 && t < 41.4) { let n = 0; for (const cm of c.crowd) { if (cm.z > 0) continue; const [x, y, z] = head(cm.ch, 0.3); if (z > 1 || x < 60 * s || x > W - 60 * s) continue; this.question(x, y + 20 * s, seg(t, 40.35 + n * 0.08, 40.6 + n * 0.08), 0.7); n++; }
-      this.bubble('КОГДА?!', W * 0.3, H * 0.15, seg(t, 40.6, 40.8), 1); this.bubble('ЧТО?!', W * 0.72, H * 0.22, seg(t, 40.85, 41.0), -1); }
+    if (t > 40.3 && t < 41.4) { let n = 0; for (const cm of c.crowd) { if (cm.z > 0) continue; const [x, y, z] = head(cm.ch, 0.3); if (z > 1 || x < 60 * s || x > W - 60 * s) continue; this.question(x, y + 20 * s, seg(t, 40.35 + n * 0.08, 40.6 + n * 0.08), 0.7); n++; } }
     if (t > 41.55 && t < 42.62) { const [x, y] = wpos(c.heroB.hands[1], 0, -0.05, 0); const k = seg(t, 41.6, 41.8) * (1 - seg(t, 42.45, 42.62)); this.speedLines(x, y, t, k * 0.8); this.title('СЛИШКОМ БЫСТРО?!', H * 0.12, k, 88, '#ffd21f'); }
     if (t > 42.64 && t < 44.2) { const [x, y] = wpos(c.heroB.hands[1], 0, -0.05, 0); const o = 1 - seg(t, 44.05, 44.2); this.callout('ЛЕВАЯ РУКА', x, y, x - 100 * s, y - 360 * s, seg(t, 42.7, 43.0) * o, { size: 54 }); if (t > 43.54) this.title('НЕ ШЕЛОХНУЛАСЬ?!', H * 0.12, seg(t, 43.54, 43.75) * o, 84, '#ffffff'); }
     // ================= REVEAL =================

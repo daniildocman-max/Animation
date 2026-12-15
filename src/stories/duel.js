@@ -76,115 +76,118 @@ const GradeShader = {
 // ---------- camera keys: [t, pos, target, fov, ease]  ease: 'cut' = hard cut at t, 'whip' = fast move, null = smooth ----------
 const CK = [
   // ===== hook =====
-  [0.0, [2.3, 1.78, -0.85], [4, 1.62, 0], 40, 'cut'],
-  [0.72, [2.5, 1.76, -0.75], [4, 1.66, 0], 40],
-  [0.8, [-2.3, 0.95, 1.55], [-4, 1.62, 0], 44, 'cut'],
-  [1.38, [-2.45, 0.92, 1.65], [-4, 1.68, 0], 44],
-  [1.62, [-2.0, 0.38, 2.3], [-4, 1.6, 0], 50, 'whip'],
-  [2.98, [-2.45, 0.5, 2.6], [-4, 1.5, 0], 47],
-  [3.05, [-1.6, 1.45, 2.5], [-4, 1.3, 0.1], 44, 'cut'],
-  [3.95, [-1.7, 1.45, 2.55], [-4, 1.3, 0.1], 43],
-  [4.15, [1.7, 1.4, -2.3], [4, 1.2, 0.05], 44, 'whip'],
-  [5.28, [1.8, 1.4, -2.35], [4, 1.2, 0.05], 43],
+  [0.0, [2.3, 1.78, -0.85], [4, 1.62, 0], 40, 'cut', 'H'],
+  [0.72, [2.5, 1.76, -0.75], [4, 1.66, 0], 40, null, 'H'],
+  [0.8, [-2.3, 0.95, 1.55], [-4, 1.62, 0], 44, 'cut', 'R'],
+  [1.38, [-2.45, 0.92, 1.65], [-4, 1.68, 0], 44, null, 'R'],
+  [1.62, [-2.0, 0.38, 2.3], [-4, 1.6, 0], 50, 'whip', 'R'],
+  [2.98, [-2.45, 0.5, 2.6], [-4, 1.5, 0], 47, null, 'R'],
+  [3.05, [-1.6, 1.45, 2.5], [-4, 1.3, 0.1], 44, 'cut', 'R'],
+  [3.95, [-1.7, 1.45, 2.55], [-4, 1.3, 0.1], 43, null, 'R'],
+  [4.15, [1.7, 1.4, -2.3], [4, 1.2, 0.05], 44, 'whip', 'H'],
+  [5.28, [1.8, 1.4, -2.35], [4, 1.2, 0.05], 43, null, 'H'],
   // ===== duel 1 =====
-  [5.32, [6.9, 2.2, -0.45], [-4, 1.5, 0.0], 32, 'cut'],
-  [6.98, [6.6, 2.18, -0.42], [-4, 1.5, 0.0], 30],
-  [7.0, [-2.75, 1.88, 0.15], [-4, 1.84, 0], 44, 'cut'],
-  [7.48, [-2.75, 1.88, 0.15], [-4, 1.84, 0], 40],
+  [5.32, [6.9, 2.2, -0.45], [-4, 1.5, 0.0], 32, 'cut', 'R'],
+  [6.98, [6.6, 2.18, -0.42], [-4, 1.5, 0.0], 30, null, 'R'],
+  [7.0, [-2.75, 1.88, 0.15], [-4, 1.84, 0], 44, 'cut', 'R'],
+  [7.48, [-2.75, 1.88, 0.15], [-4, 1.84, 0], 40, null, 'R'],
   [7.5, [-7.8, 4.1, 2.7], [-13.25, 5.9, 0], 40, 'cut'],
   [8.7, [-8.9, 4.65, 1.9], [-13.25, 5.9, 0], 33],
-  [8.74, [6.7, 2.2, -0.43], [-4, 1.5, 0.0], 31, 'cut'],
-  [8.97, [6.65, 2.2, -0.43], [-4, 1.5, 0.0], 31],
+  [8.74, [6.7, 2.2, -0.43], [-4, 1.5, 0.0], 31, 'cut', 'R'],
+  [8.97, [6.65, 2.2, -0.43], [-4, 1.5, 0.0], 31, null, 'R'],
   [8.98, 'BUL', 'BULT', 40, 'cut'],
   [9.95, 'BUL', 'BULT', 40],
-  [9.96, [2.55, 1.32, -2.25], [3.95, 1.1, 0], 40, 'cut'],
-  [10.28, [2.7, 1.25, -2.05], [3.95, 1.05, 0], 39],
-  [11.28, [2.95, 1.15, -1.7], [3.95, 0.98, 0], 37],
+  [9.96, [2.55, 1.32, -2.25], [3.95, 1.1, 0], 40, 'cut', 'H'],
+  [10.28, [2.7, 1.25, -2.05], [3.95, 1.05, 0], 39, null, 'H'],
+  [11.28, [2.95, 1.15, -1.7], [3.95, 0.98, 0], 37, null, 'H'],
   [11.64, [2.3, 1.5, -2.4], [4.3, 0.6, 0], 44, 'whip'],
   // ===== duel 2 =====
-  [11.66, [-7.2, 2.38, 0.55], [4, 1.4, 0.0], 30, 'cut'],
-  [12.48, [-6.95, 2.36, 0.52], [4, 1.4, 0.0], 29],
-  [12.5, [-1.95, 1.72, 2.15], [-4, 1.5, 0], 40, 'cut'],
-  [13.8, [-2.05, 1.72, 2.2], [-4, 1.5, 0], 39],
-  [13.82, [1.95, 1.62, -2.0], [4, 1.42, 0], 40, 'cut'],
-  [15.08, [2.05, 1.62, -2.05], [4, 1.42, 0], 39],
-  [15.1, [6.3, 1.75, -0.72], [2.0, 1.45, 0.05], 36, 'cut'],
-  [15.95, [6.1, 1.8, -0.7], [2.0, 1.75, 0.05], 36],
-  [16.15, [2.2, 1.3, -2.25], [3.9, 1.75, 0], 44, 'whip'],
-  [17.1, [2.1, 1.35, -2.3], [3.9, 1.35, 0], 44],
-  [17.45, [2.0, 1.15, -2.6], [3.9, 0.75, 0], 46],
-  [18.45, [2.05, 1.2, -2.65], [3.95, 0.8, 0], 46],
+  [11.66, [-7.2, 2.38, 0.55], [4, 1.4, 0.0], 30, 'cut', 'H'],
+  [12.48, [-6.95, 2.36, 0.52], [4, 1.4, 0.0], 29, null, 'H'],
+  [12.5, [-1.95, 1.72, 2.15], [-4, 1.5, 0], 40, 'cut', 'R'],
+  [13.8, [-2.05, 1.72, 2.2], [-4, 1.5, 0], 39, null, 'R'],
+  [13.82, [1.95, 1.62, -2.0], [4, 1.42, 0], 40, 'cut', 'H'],
+  [15.08, [2.05, 1.62, -2.05], [4, 1.42, 0], 39, null, 'H'],
+  [15.1, [6.3, 1.75, -0.72], [2.0, 1.45, 0.05], 36, 'cut', 'R'],
+  [15.95, [6.1, 1.8, -0.7], [2.0, 1.75, 0.05], 36, null, 'R'],
+  [16.15, [2.2, 1.3, -2.25], [3.9, 1.75, 0], 44, 'whip', 'H'],
+  [17.1, [2.1, 1.35, -2.3], [3.9, 1.35, 0], 44, null, 'H'],
+  [17.45, [2.0, 1.15, -2.6], [3.9, 0.75, 0], 46, null, 'H'],
+  [18.45, [2.05, 1.2, -2.65], [3.95, 0.8, 0], 46, null, 'H'],
   // ===== a year =====
-  [18.7, [0.5, 2.0, -0.45], [11, 1.0, 0.1], 40, 'whip'],
-  [20.08, [0.9, 2.2, -0.4], [12, 1.2, 0.1], 38],
-  [20.1, [2.4, 0.5, 0.75], [12, 1.3, 0], 22, 'cut'],
-  [21.26, [2.6, 0.55, 0.72], [11, 1.25, 0], 22],
+  [18.7, [0.5, 2.0, -0.45], [11, 1.0, 0.1], 40, 'whip', 'H'],
+  [20.08, [0.9, 2.2, -0.4], [12, 1.2, 0.1], 38, null, 'H'],
+  [20.1, [2.4, 0.5, 0.75], [12, 1.3, 0], 22, 'cut', 'H'],
+  [21.26, [2.6, 0.55, 0.72], [11, 1.25, 0], 22, null, 'H'],
   // ===== the challenge =====
-  [21.28, [-3.7, 2.35, 0.62], [1.0, 1.4, 0], 34, 'cut'],
-  [22.02, [-3.55, 2.32, 0.6], [0.85, 1.35, 0], 34],
+  [21.28, [-3.75, 2.3, 1.45], [1.0, 1.4, 0], 34, 'cut', 'H'],
+  [22.02, [-3.6, 2.27, 1.4], [0.85, 1.35, 0], 34, null, 'H'],
   [22.25, [0.3, 0.95, 2.4], [-0.4, 0.45, 0.1], 44, 'whip'],
   [23.38, [0.35, 1.0, 2.5], [-0.4, 0.5, 0.1], 44],
-  [23.6, [-0.55, 1.55, 2.15], [1.0, 1.35, 0.1], 38, 'whip'],
-  [27.22, [-0.45, 1.52, 1.95], [1.0, 1.4, 0.1], 36],
-  [27.3, [0.7, 1.82, 1.55], [-1.0, 1.75, 0], 36, 'cut'],
-  [30.0, [0.58, 1.82, 1.42], [-1.0, 1.75, 0], 35],
+  [23.6, [-0.55, 1.55, 2.15], [1.0, 1.35, 0.1], 38, 'whip', 'H'],
+  [27.22, [-0.45, 1.52, 1.95], [1.0, 1.4, 0.1], 36, null, 'H'],
+  [27.3, [0.7, 1.82, 1.55], [-1.0, 1.75, 0], 36, 'cut', 'R'],
+  [30.0, [0.58, 1.82, 1.42], [-1.0, 1.75, 0], 35, null, 'R'],
   // ===== walk-out, crowd =====
   [30.06, [9.5, 5.2, 2.6], [-1.5, 0.8, 0], 46, 'cut'],
   [31.84, [10.5, 6.8, 3.0], [-1.5, 0.6, 0], 46],
   [32.05, [-3.0, 1.8, -0.6], [-3.0, 1.45, -4.9], 44, 'whip'],
   [34.12, [2.0, 1.8, -0.6], [2.0, 1.45, -4.9], 44],
-  [34.35, [2.3, 1.6, 2.15], [4, 1.45, 0], 38, 'whip'],
-  [36.84, [2.5, 1.6, 1.9], [4, 1.45, 0], 36],
+  [34.35, [2.3, 1.6, 2.15], [4, 1.45, 0], 38, 'whip', 'H'],
+  [36.84, [2.5, 1.6, 1.9], [4, 1.45, 0], 36, null, 'H'],
   // ===== duel 3 =====
   [36.88, [-8.5, 4.4, 2.2], [-13.25, 5.9, 0], 34, 'cut'],
   [37.18, [-8.7, 4.5, 2.0], [-13.25, 5.9, 0], 32],
-  [37.2, [-2.75, 1.86, 0.15], [-4, 1.84, 0], 44, 'cut'],
-  [37.53, [-2.75, 1.86, 0.15], [-4, 1.84, 0], 40],
-  [37.55, [2.85, 1.68, 0.15], [4, 1.67, 0], 44, 'cut'],
-  [37.9, [2.85, 1.68, 0.15], [4, 1.67, 0], 40],
-  [37.92, [-7.2, 2.38, 0.55], [4, 1.3, 0.0], 30, 'cut'],
-  [38.5, [-7.1, 2.38, 0.55], [4, 1.3, 0.0], 30],
-  [38.7, [-2.45, 1.45, 2.6], [-4, 1.15, 0], 42, 'whip'],
-  [40.1, [-2.3, 1.25, 2.9], [-4.7, 0.55, 0], 42],
+  [37.2, [-2.75, 1.86, 0.15], [-4, 1.84, 0], 44, 'cut', 'R'],
+  [37.53, [-2.75, 1.86, 0.15], [-4, 1.84, 0], 40, null, 'R'],
+  [37.55, [2.85, 1.68, 0.15], [4, 1.67, 0], 44, 'cut', 'H'],
+  [37.9, [2.85, 1.68, 0.15], [4, 1.67, 0], 40, null, 'H'],
+  [37.92, [-7.2, 2.38, 0.55], [4, 1.3, 0.0], 30, 'cut', 'H'],
+  [38.5, [-7.1, 2.38, 0.55], [4, 1.3, 0.0], 30, null, 'H'],
+  [38.7, [-2.45, 1.45, 2.6], [-4, 1.15, 0], 42, 'whip', 'RB'],
+  [40.1, [-2.3, 1.25, 2.9], [-4.7, 0.55, 0], 42, null, 'RB'],
   [40.3, [-1.0, 1.9, -0.8], [-1.0, 1.5, -4.9], 44, 'whip'],
   [41.38, [-0.4, 1.9, -0.85], [-0.4, 1.5, -4.9], 44],
-  [41.55, [2.4, 1.35, 2.3], [4, 1.2, 0.1], 40, 'whip'],
-  [42.6, [2.55, 1.35, 2.2], [4, 1.2, 0.1], 39],
-  [42.64, [3.0, 1.02, 1.4], [4.0, 0.92, 0.35], 36, 'cut'],
-  [44.58, [3.05, 1.02, 1.35], [4.0, 0.92, 0.35], 35],
+  [41.55, [2.4, 1.35, 2.3], [4, 1.2, 0.1], 40, 'whip', 'H'],
+  [42.6, [2.55, 1.35, 2.2], [4, 1.2, 0.1], 39, null, 'H'],
+  [42.64, [3.0, 1.02, 1.4], [4.0, 0.92, 0.35], 36, 'cut', 'HL'],
+  [44.58, [3.05, 1.02, 1.35], [4.0, 0.92, 0.35], 35, null, 'HL'],
   // ===== reveal =====
-  [44.6, [2.65, 1.05, -1.5], [3.95, 0.98, -0.18], 38, 'cut'],
-  [45.9, [2.8, 1.05, -1.38], [3.95, 0.98, -0.18], 36],
-  [46.1, [5.8, 1.25, -1.3], [-4, 1.1, 0.1], 30, 'whip'],
-  [46.85, [5.7, 1.25, -1.25], [-4, 1.1, 0.1], 30],
-  [47.05, [2.95, 1.05, -1.12], [3.95, 0.98, -0.18], 34, 'whip'],
-  [48.0, [3.05, 1.05, -1.05], [3.95, 0.98, -0.18], 33],
+  [44.6, [2.65, 1.05, -1.5], [3.95, 0.98, -0.18], 38, 'cut', 'HP'],
+  [45.9, [2.8, 1.05, -1.38], [3.95, 0.98, -0.18], 36, null, 'HP'],
+  [46.1, [5.8, 1.25, -1.3], [-4, 1.1, 0.1], 30, 'whip', 'R'],
+  [46.85, [5.7, 1.25, -1.25], [-4, 1.1, 0.1], 30, null, 'R'],
+  [47.05, [2.95, 1.05, -1.12], [3.95, 0.98, -0.18], 34, 'whip', 'HP'],
+  [48.0, [3.05, 1.05, -1.05], [3.95, 0.98, -0.18], 33, null, 'HP'],
   // ===== his focus: your left hand =====
-  [48.04, 'RPOV', [4, 0.9, 0.35], 15, 'cut'],
-  [49.58, 'RPOV', [4, 0.9, 0.35], 13],
-  [49.6, [-7.2, 2.38, 0.55], [4, 1.1, 0.1], 30, 'cut'],
-  [51.14, [-7.1, 2.38, 0.55], [4, 1.1, 0.1], 30],
+  [48.04, 'RPOV', [4, 0.9, 0.35], 15, 'cut', 'HL'],
+  [49.58, 'RPOV', [4, 0.9, 0.35], 13, null, 'HL'],
+  [49.6, [-7.2, 2.38, 0.55], [4, 1.1, 0.1], 30, 'cut', 'H'],
+  [51.14, [-7.1, 2.38, 0.55], [4, 1.1, 0.1], 30, null, 'H'],
   // ===== you watched the countdown =====
-  [51.16, [2.85, 1.69, 0.15], [4, 1.68, 0], 44, 'cut'],
-  [51.8, [2.85, 1.69, 0.15], [4, 1.68, 0], 40],
+  [51.16, [2.85, 1.69, 0.15], [4, 1.68, 0], 44, 'cut', 'H'],
+  [51.8, [2.85, 1.69, 0.15], [4, 1.68, 0], 40, null, 'H'],
   [52.0, [6.6, 1.95, -0.3], [-13, 4.4, 0], 34, 'whip'],
   [52.92, [6.5, 1.95, -0.3], [-13, 4.4, 0], 34],
-  [53.1, [2.3, 1.45, -2.05], [4, 1.25, 0], 40, 'whip'],
-  [54.15, [2.4, 1.45, -2.0], [4, 1.25, 0], 39],
+  [53.1, [2.3, 1.45, -2.05], [4, 1.25, 0], 40, 'whip', 'H'],
+  [54.15, [2.4, 1.45, -2.0], [4, 1.25, 0], 39, null, 'H'],
   // ===== final =====
-  [54.2, [2.55, 1.35, -1.45], [3.95, 1.15, -0.1], 38, 'cut'],
-  [55.2, [2.3, 1.55, -1.9], [3.9, 1.3, 0], 40],
-  [56.5, [1.4, 2.3, -3.0], [3.4, 1.4, 0], 46],
+  [54.2, [2.55, 1.35, -1.45], [3.95, 1.15, -0.1], 38, 'cut', 'H'],
+  [55.2, [2.3, 1.55, -1.9], [3.9, 1.3, 0], 40, null, 'H'],
+  [56.5, [1.4, 2.3, -3.0], [3.4, 1.4, 0], 46, null, 'H'],
 ];
 function makeCam(resolve) {
   return (ct) => {
     const ev = (v) => (typeof v === 'string' ? resolve[v](ct) : v);
     let i = 0; while (i < CK.length - 1 && CK[i + 1][0] <= ct) i++;
     const a = CK[i], b = CK[i + 1];
-    if (!b || b[4] === 'cut') return [ev(a[1]), ev(a[2]), a[3]];
+    // focus (6th field): the subject of the shot is kept exactly in the horizontal centre — the camera path stays, only the aim turns
+    const aim = (p, tg, key = a) => { const f = key && key[5] && resolve.focus ? resolve.focus(key[5]) : null; if (!f) return tg; const dx = tg[0] - p[0], dz = tg[2] - p[2], d = Math.hypot(dx, dz); const fx = f[0] - p[0], fz = f[2] - p[2], fd = Math.hypot(fx, fz) || 1; return [p[0] + fx / fd * d, tg[1], p[2] + fz / fd * d]; };
+    if (!b || b[4] === 'cut') { const p = ev(a[1]); return [p, aim(p, ev(a[2])), a[3]]; }
     const u = clamp((ct - a[0]) / (b[0] - a[0])); const k = b[4] === 'whip' ? (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2) : smoother(u);
     const pa = ev(a[1]), ta = ev(a[2]), pb = ev(b[1]), tb = ev(b[2]);
-    return [pa.map((v, j) => lerp(v, pb[j], k)), ta.map((v, j) => lerp(v, tb[j], k)), lerp(a[3], b[3], k)];
+    const p = pa.map((v, j) => lerp(v, pb[j], k)), tg = ta.map((v, j) => lerp(v, tb[j], k));
+    const tgA = aim(p, tg); return [p, b[4] === 'whip' ? tgA.map((v, j) => lerp(v, aim(p, tg, b)[j], k)) : tgA, lerp(a[3], b[3], k)];
   };
 }
 const isWhip = (t) => { let i = 0; while (i < CK.length - 1 && CK[i + 1][0] <= t) i++; return CK[i + 1]?.[4] === 'whip'; };
@@ -215,7 +218,7 @@ const talkMouth = (t, on = true) => (on && Math.sin(t * 19) > -0.1 ? 'open' : 'f
 export async function init(renderer, W, Hh, Q) {
   for (const f of ['nunito-cyrillic-900-normal', 'nunito-latin-900-normal']) { const ff = new FontFace('Mont', `url(./fonts/${f}.woff2)`, { weight: '800' }); await ff.load(); document.fonts.add(ff); }
   const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0xf0d8b0, 50, 380);
-  const cam = new THREE.PerspectiveCamera(40, W / Hh, 0.05, 3000); const camPrev = cam.clone(); scene.add(cam);
+  const cam = new THREE.PerspectiveCamera(40, W / Hh, 0.1, 2000) /* tighter depth range: no ground z-fighting */; const camPrev = cam.clone(); scene.add(cam);
 
   // ---------- sky / lights ----------
   const skyU = { top: { value: new THREE.Color(0x4a90d8) }, hor: { value: new THREE.Color(0xf4dcb0) }, sunDir: { value: V3(1, 0.3, 0.4).normalize() }, sunCol: { value: new THREE.Color(0xfff0c0) }, night: { value: 0 } };
@@ -244,8 +247,8 @@ export async function init(renderer, W, Hh, Q) {
   { const g = new THREE.PlaneGeometry(2400, 2400); g.rotateX(-Math.PI / 2); const uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 6, p.getZ(i) / 6);
     const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: groundTex, bumpMap: sT.bump, bumpScale: 1.5, roughness: 0.95 })); m.receiveShadow = true; scene.add(m); }
   // wheel ruts along the street + footprints-ish dark patches
-  { const rm = new THREE.MeshStandardMaterial({ color: 0x8a6440, roughness: 1, transparent: true, opacity: 0.35, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
-    for (const z of [-2.2, -0.9, 0.9, 2.2]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(80, 0.22), rm); m.rotation.x = -Math.PI / 2; m.position.set(0, 0.005, z + Math.sin(z) * 0.1); scene.add(m); } }
+  { const rm = new THREE.MeshStandardMaterial({ color: 0x8a6440, roughness: 1, transparent: true, opacity: 0.35, depthWrite: false });
+    for (const z of [-2.2, -0.9, 0.9, 2.2]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(80, 0.22), rm); m.rotation.x = -Math.PI / 2; m.position.set(0, 0.022, /* lifted 2 cm: no z-fighting with the ground */ z + Math.sin(z) * 0.1); scene.add(m); } }
 
   // ---------- town ----------
   const B = [ // [x, w, h, wall, sign, opts]  row A (z = -6.6, facing +z)
@@ -366,6 +369,7 @@ export async function init(renderer, W, Hh, Q) {
   const puffT = puffTex(); const puffs = []; for (let i = 0; i < 60; i++) { const p = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffT, color: 0xd8ccb4, transparent: true, opacity: 0.7, depthWrite: false })); p.visible = false; scene.add(p); puffs.push(p); }
   const fT = flashTex(); const flashes = [0, 1].map(() => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: fT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); s.visible = false; scene.add(s); return s; });
   const flashLight = new THREE.PointLight(0xffc860, 0, 8, 1.6); scene.add(flashLight);
+  const bulletAt = (t) => { const u = seg(t, T.BUL0, T.HIT1); return [lerp(RX + 0.6, HX - 0.16, u), lerp(1.45, 1.17, u), lerp(0.17, -0.02, u)]; };
   const bullet = new THREE.Group(); { const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.02, 0.05, 4, 10), new THREE.MeshStandardMaterial({ color: 0xd8a840, metalness: 0.6, roughness: 0.25, emissive: 0x6a4a10, emissiveIntensity: 0.6 })); b.rotation.z = Math.PI / 2; bullet.add(b);
     const trailTex = canvasTex(256, 32, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(255,250,230,0.85)'); g.fillStyle = gr; g.fillRect(0, h * 0.3, w, h * 0.4); });
     const tr = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.07), new THREE.MeshBasicMaterial({ map: trailTex, color: 0xfff6e0, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })); tr.position.x = -1.22; bullet.add(tr);
@@ -626,7 +630,7 @@ export async function init(renderer, W, Hh, Q) {
       // duel 1 shot
       if (ts > T.FIRE1 - 0.02 && ts < T.BUL0 + 0.3) { const g = beltR.userData.gun; flash(muzzleWorld(g), 1 - seg(ts, T.FIRE1, T.BUL0 + 0.25), 0.6); }
       if (ts > T.FIRE1 && ts < 12) smokeTrail(muzzleWorld(beltR.userData.gun), ts, T.FIRE1 + 0.1, 5);
-      if (ts >= T.BUL0 && ts < T.HIT1) { const u = seg(ts, T.BUL0, T.HIT1); bullet.visible = true; bullet.position.set(lerp(RX + 0.6, HX - 0.16, u), lerp(1.45, 1.17, u), lerp(0.17, -0.02, u)); bullet.rotation.set(ts * 20, 0, -0.03); }
+      if (ts >= T.BUL0 && ts < T.HIT1) { bullet.visible = true; bullet.position.set(...bulletAt(ts)); bullet.rotation.set(ts * 20, 0, -0.03); }
       if (ts > T.HIT1 - 0.02 && ts < T.HIT1 + 0.25) { const k = 1 - seg(ts, T.HIT1, T.HIT1 + 0.25); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; puff(V3(HX - 0.15 - k * 0.0, 1.17 + Math.sin(a) * (1 - k) * 0.25, Math.cos(a) * (1 - k) * 0.25), 0.1 + (1 - k) * 0.2, 0.6 * k, 0xfff0d0); } }
       // duel 2 shot
       if (ts > T.FIRE2 - 0.02 && ts < T.FIRE2 + 0.18) flash(muzzleWorld(beltR.userData.gun), 1 - seg(ts, T.FIRE2, T.FIRE2 + 0.18), 0.6);
@@ -661,9 +665,12 @@ export async function init(renderer, W, Hh, Q) {
         if (ts > 19.45 && ts < 19.95) { snow.visible = true; const k = seg(ts, 19.45, 19.95); for (let i = 0; i < 500; i++) { const u = (ts * 0.7 + hash(i)) % 1; m4.makeTranslation(HX + 2 + hash(i * 3) * 14, 6 - u * 6, -5 + hash(i * 7) * 10); snow.setMatrixAt(i, m4); } snow.instanceMatrix.needsUpdate = true; } }
       // ---- camera ----
       const resolve = {
-        BUL: (ct) => { const u = seg(ct, T.BUL0, T.HIT1); const bx = lerp(RX + 0.6, HX - 0.16, u); return [bx - 0.45, 1.5, -1.0]; },
-        BULT: (ct) => { const u = seg(ct, T.BUL0, T.HIT1); const bx = lerp(RX + 0.6, HX - 0.16, u); return [bx + 0.3, 1.36, 0.05]; },
+        BUL: (ct) => { const b = bulletAt(ct); return [b[0] - 0.42, b[1] + 0.12, b[2] - 0.95]; },   // beside-behind the bullet
+        BULT: (ct) => bulletAt(ct),                                                                  // the bullet itself, always in the centre
         RPOV: () => { rival.group.updateMatrixWorld(true); return rival.head.localToWorld(V3(0, 0.3, 0.42)).toArray(); },
+        focus: (k) => { const hero = ts < T.BACK ? heroA : heroB; const at = (o, x = 0, y = 0, z = 0) => { o.updateMatrixWorld(true); return o.localToWorld(V3(x, y, z)).toArray(); };
+          if (k === 'H') return at(hero.head, 0, 0.3, 0); if (k === 'R') return at(rival.head, 0, 0.3, 0); if (k === 'RB') return at(rival.hips, 0, 0.1, 0);
+          if (k === 'HL') return at(hero.hands[1], 0, -0.05, 0); if (k === 'HP') return at(HB.pocketFront); return null; },
       };
       const camAt = makeCam(resolve);
       const [cp1, ct1, fov] = camAt(ts); const [cp0, ct0, fov0] = camAt(Math.max(0, ts - 1 / 30));

@@ -87,7 +87,7 @@ export function dressHoodie(ch, col = '#9a6a3e', o = {}) {
     const b = new THREE.Mesh(new THREE.SphereGeometry(0.14, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), M); b.rotation.x = Math.PI + 0.9; b.position.set(0, -0.03, -0.08); b.scale.set(1.2, 0.8, 0.9); hoodDown.add(b); }
   // hood up (shell around the head, open face)
   const hoodUp = new THREE.Group(); ch.head.add(hoodUp); hoodUp.position.y = 0.3;
-  { const g = new THREE.SphereGeometry(0.37, 36, 24, Math.PI * 1.22, Math.PI * 1.56, 0, Math.PI * 0.78); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: col, roughness: 0.8, side: THREE.DoubleSide })); m.scale.set(1, 1.08, 1.02); hoodUp.add(m);
+  { const g = new THREE.SphereGeometry(0.37, 36, 24, Math.PI * 0.72, Math.PI * 1.56, 0, Math.PI * 0.78); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: col, roughness: 0.8, side: THREE.DoubleSide })); m.scale.set(1, 1.08, 1.02); hoodUp.add(m);
     const rim = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.04, 10, 40, Math.PI * 1.35), D); rim.rotation.set(0, 0, -Math.PI * 0.175 + Math.PI / 2 - Math.PI * 0.5); rim.position.z = 0.2; rim.scale.set(1, 1.12, 1); rim.rotation.y = 0; hoodUp.add(rim);
     const sh = new THREE.Mesh(new THREE.SphereGeometry(0.33, 20, 14), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.0, depthWrite: false })); sh.visible = false; hoodUp.add(sh); }
   hoodUp.visible = false;
