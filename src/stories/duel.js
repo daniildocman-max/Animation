@@ -309,8 +309,14 @@ export async function init(renderer, W, Hh, Q) {
   const plaster = makePlaster(); plaster.position.set(0.1, 0.55, 0.27); plaster.rotation.set(-0.5, 0.25, 0); heroA.head.add(plaster);
   // small revolver held in the right fist inside the pocket (child of the hand; orientation fixed to the body each frame)
   const pocketGun = makeRevolver({ steel: 0x3a3e48 }); pocketGun.scale.setScalar(0.72); { const bar = pocketGun.children.find((c) => c.geometry?.parameters?.height === 0.17); if (bar) { bar.scale.y = 0.35; bar.position.z = 0.115; } pocketGun.userData.muzzle.position.z = 0.15; }
-  pocketGun.position.set(0, -0.045, 0.0); pocketGun.scale.setScalar(0.72 / 0.75); heroB.hands[0].add(pocketGun);
-  const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _qy = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -0.5);
+  const GS = 0.64; pocketGun.scale.setScalar(GS); pocketGun.rotation.y = -0.5; heroB.spine.add(pocketGun);
+  { // gun sits inside the pouch (spine-local): muzzle just under the fabric over the lump; the bullet hole goes where the barrel axis exits
+    const d = V3(Math.sin(-0.5), 0, Math.cos(-0.5)); const out = (p) => { const th = Math.atan2(p.x, p.z / HB.PZ); const r = HB.pouchR(th, p.y); return p.x * p.x + (p.z / HB.PZ) ** 2 >= r * r; };
+    const muzL = V3(0, 0.062 * GS, 0.15 * GS); // muzzle offset in gun space (short barrel), scaled
+    const M0 = V3(-0.19, 0.11, 0.0); for (let z = 0.15; z < 0.4; z += 0.001) { M0.z = z; if (out(M0)) break; } M0.addScaledVector(d, -0.012); // 1.2 cm inside the fabric
+    pocketGun.position.copy(M0).sub(V3(0, muzL.y, 0)).addScaledVector(d, -muzL.z);
+    const P = M0.clone(); for (let k = 0; k < 200 && !out(P); k++) P.addScaledVector(d, 0.001);
+    HB.pocketFront.position.copy(P); HB.pocketFront.rotation.set(0, Math.atan2(P.x, P.z / HB.PZ) * 0.85 - 0.0, 0); }
   // straw in the mouth (hero B, calm)
   const straw = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.26, 6), sm(0xe8c860)); straw.rotation.set(Math.PI / 2 - 0.25, 0, 0.55); straw.position.set(-0.1, 0.17, 0.33); heroB.head.add(straw);
   const glove = makeGlove(0x7a4a24); scene.add(glove);
@@ -489,9 +495,8 @@ export async function init(renderer, W, Hh, Q) {
     if (walkPh == null) H.spine.rotation.x += Math.sin(t * 2.2) * 0.012;
     H.setFace(face);
     // right hand stays in the pocket (IK)
-    H.group.updateMatrixWorld(true); const tgt = H.spine.localToWorld(V3(-0.17, 0.15, 0.17)); const pole = V3(-0.7, -0.25, -0.45).applyQuaternion(H.spine.getWorldQuaternion(new THREE.Quaternion()));
-    armIK(H, 0, tgt, pole); H.hands[0].rotation.set(0.3, 0, 0.2); H.hands[0].scale.setScalar(0.75);
-    H.group.updateMatrixWorld(true); H.hands[0].getWorldQuaternion(_qa); H.spine.getWorldQuaternion(_qb); pocketGun.quaternion.copy(_qa.invert().multiply(_qb).multiply(_qy)); // barrel → forward-right, through the pocket
+    H.group.updateMatrixWorld(true); const tgt = H.spine.localToWorld(V3(-0.15, 0.1, 0.175)); const pole = V3(-0.7, -0.25, -0.45).applyQuaternion(H.spine.getWorldQuaternion(new THREE.Quaternion()));
+    armIK(H, 0, tgt, pole); H.hands[0].rotation.set(0.3, 0, 0.2); H.hands[0].scale.setScalar(0.6);
   }
   const lerp3 = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
 
@@ -617,7 +622,7 @@ export async function init(renderer, W, Hh, Q) {
       if (ts >= T.END) { heroB.group.updateMatrixWorld(true); const pm = HB.pocketFront.localToWorld(V3(0.01, -0.01, 0.03)); smokeTrail(pm, ts, T.END - 0.6, 6, 0xeeeeee, 0.7); }
       // pocket x-ray
       { const xr = ts > 44.62 && ts < T.FOCUS ? smooth(seg(ts, 44.62, 45.0)) * (1 - smooth(seg(ts, 47.8, T.FOCUS))) : 0; HB.pfMat.opacity = 1 - 0.78 * xr; HB.pfMat.emissive.setRGB(0.1 * xr, 0.35 * xr, 0.8 * xr); HB.pfMat.depthWrite = xr < 0.05; pocketGun.visible = xr > 0.02;
-        pocketGun.traverse((o) => { if (o.isMesh) { o.material.emissive?.setRGB(0.15 * xr, 0.35 * xr, 0.7 * xr); o.material.depthTest = xr < 0.3; o.renderOrder = xr >= 0.3 ? 6 : 0; } }); heroB.hands[0].children.forEach((o) => { if (o.isMesh) o.renderOrder = xr > 0 ? 3 : 0; }); }
+        pocketGun.traverse((o) => { if (o.isMesh) { o.material.emissive?.setRGB(0.12 * xr, 0.3 * xr, 0.6 * xr); } }); heroB.hands[0].children.forEach((o) => { if (o.isMesh) o.renderOrder = xr > 0 ? 3 : 0; }); }
       // tumbleweeds
       { const tw = (m, t0, t1, z, dir = 1, s = 0) => { const on = ts > t0 && ts < t1; m.visible = on; if (!on) return; const u = (ts - t0); const x = dir > 0 ? -9 + u * 5 : 9 - u * 5; m.position.set(x + s, 0.42 + Math.abs(Math.sin(u * 5)) * 0.3, z); m.rotation.set(0, 0, -u * 5 * dir); };
         tw(tumbles[0], 1.4, 3.2, 1.6, 1, 4.5); if (!tumbles[0].visible) tw(tumbles[0], 5.3, 7.2, 1.3, -1, -2); if (!tumbles[0].visible) tw(tumbles[0], 31.8, 34.3, 1.5, -1, -2);

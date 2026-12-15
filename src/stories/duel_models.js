@@ -95,8 +95,8 @@ export function dressHoodie(ch, col = '#9a6a3e', o = {}) {
   // its fist makes a lump under the fabric (x-ray-able via pfMat)
   const pocket = new THREE.Group(); ch.spine.add(pocket);
   const pfMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(col).offsetHSL(0, 0.03, -0.07), roughness: 0.85, transparent: true, opacity: 1, side: THREE.DoubleSide });
-  const LUMP = { th: -0.62, y: 0.1 };
-  const pouchR = (th, y) => 0.296 + 0.012 * Math.cos(th * 2) + 0.03 * Math.exp(-((th - LUMP.th) ** 2) / 0.04 - ((y - LUMP.y) ** 2) / 0.0035);
+  const LUMP = { th: -0.55, y: 0.11 };
+  const pouchR = (th, y) => 0.296 + 0.012 * Math.cos(th * 2) + 0.075 * Math.exp(-((th - LUMP.th) ** 2) / 0.06 - ((y - LUMP.y) ** 2) / 0.006); // lump: fist + revolver under the fabric
   const half = (v) => 0.98 - 0.36 * v; // bottom wider than top → slanted openings
   const PY = (v) => 0.03 + v * 0.22;
   { const NU = 40, NV = 14, pos = [], idx = [], uv = [];
@@ -120,7 +120,7 @@ export function dressHoodie(ch, col = '#9a6a3e', o = {}) {
   { const sc = new THREE.Mesh(new THREE.CircleGeometry(0.026, 20), new THREE.MeshBasicMaterial({ color: 0x2a1408 })); hole.add(sc); const c = new THREE.Mesh(new THREE.CircleGeometry(0.014, 16), new THREE.MeshBasicMaterial({ color: 0x050302 })); c.position.z = 0.001; hole.add(c); }
   hole.visible = false;
   shadowAll(fr); shadowAll(hoodDown); shadowAll(hoodUp); shadowAll(pocket);
-  return { hoodUp, hoodDown, pocket, pocketFront, pfMat, hole };
+  return { hoodUp, hoodDown, pocket, pocketFront, pfMat, hole, pouchR, PZ: 0.88 };
 }
 
 // vest (two front panels + back) for the young hero
