@@ -282,7 +282,7 @@ export async function init(renderer, W, Hh, Q) {
   const KNEEL = { legR: [0.15, 0.1], legL: [1.2, 0.1], kneeR: 1.95, kneeL: 1.45, hipY: -0.5, spine: [0.3, 0, 0] };
   const DIG = (ts, ph = 0) => { const sw = Math.sin((ts - ph) * 9); return { spine: [0.4 + sw * 0.15, 0, 0], armR: [1.0 + sw * 0.45, 0.1, 0], elbowR: 0.5, armL: [0.8 + sw * 0.45, -0.1, 0], elbowL: 0.6, kneeR: 0.35, kneeL: 0.35, hipY: -0.07, legR: [0.25, 0.05], legL: [0.35, 0.05], head: [-0.1, 0, 0] }; };
   const SITBAG = { legR: [1.45, 0.18], legL: [1.45, 0.18], kneeR: 1.35, kneeL: 1.35, hipY: -0.44, spine: [-0.28, 0, 0], head: [0.12, 0, 0] };
-  const PLAY = (ts) => { const w = Math.sin(ts * 11) * 0.06; return { ...SITBAG, armR: [0.75 + w, 0.2, 0.2], elbowR: 1.45, armL: [0.75 - w, 0.2, 0.2], elbowL: 1.45 }; };
+  const PLAY = (ts) => { const w = Math.sin(ts * 11) * 0.05; return { ...SITBAG, armR: [0.42 + w, -0.3, 0.2], elbowR: 1.35, armL: [0.42 - w, -0.3, 0.2], elbowL: 1.35 }; }; // кисти сведены — держат джойстик
   const CARRY = { armR: [0.95, 0.12, 0.25], elbowR: 1.25, armL: [0.95, 0.12, 0.25], elbowL: 1.25 };
   const CLIMB = (ts) => { const s = Math.sin(ts * 7); return { armR: [2.7 + s * 0.25, 0.15, 0], elbowR: 0.5 - s * 0.3, armL: [2.7 - s * 0.25, 0.15, 0], elbowL: 0.5 + s * 0.3, legR: [0.5 + s * 0.4, 0.05], kneeR: 0.9 + s * 0.6, legL: [0.5 - s * 0.4, 0.05], kneeL: 0.9 - s * 0.6, head: [-0.3, 0, 0] }; };
   const place = (ch, x, y, z, ry) => { ch.group.position.set(x, y, z); ch.group.rotation.set(0, ry, 0); };
@@ -467,7 +467,9 @@ export async function init(renderer, W, Hh, Q) {
         consoleObj.visible = carried || onStand;
         if (carried) { hero.spine.updateMatrixWorld(true); consoleObj.position.copy(hero.spine.localToWorld(V3(0, 0.2, 0.3))); hero.spine.getWorldQuaternion(consoleObj.quaternion); consoleObj.quaternion.multiply(qq.setFromEuler(new THREE.Euler(0, Math.PI / 2, Math.PI / 2))); consoleObj.scale.setScalar(0.85); }
         else if (onStand) { BU.tvG.updateMatrixWorld(true); consoleObj.position.copy(tvStandW()); BU.tvG.getWorldQuaternion(consoleObj.quaternion); consoleObj.quaternion.multiply(qq.setFromEuler(new THREE.Euler(0, Math.PI / 2, 0))); consoleObj.scale.setScalar(1); }
-        gamepad.visible = !!hs.padHeld; if (hs.padHeld) { hero.spine.updateMatrixWorld(true); gamepad.position.copy(hero.spine.localToWorld(V3(0, 0.16, 0.42))); hero.spine.getWorldQuaternion(gamepad.quaternion); gamepad.quaternion.multiply(qq.setFromEuler(new THREE.Euler(0.6, 0, 0))); } }
+        gamepad.visible = !!hs.padHeld; if (hs.padHeld) { // в ладонях: между кистями, ручки к герою, кнопки вверх
+          hero.hands[0].getWorldPosition(tmp); hero.hands[1].getWorldPosition(tmp2); gamepad.position.copy(tmp).add(tmp2).multiplyScalar(0.5); gamepad.position.y -= 0.02;
+          gamepad.quaternion.setFromEuler(new THREE.Euler(0, hero.group.rotation.y + Math.PI, 0)).multiply(qq.setFromEuler(new THREE.Euler(0.55, 0, 0))); gamepad.scale.setScalar(1.4); } }
       // ---- еда в холодильнике ----
       { hero.hands[0].getWorldPosition(tmp); const hand = tmp.clone();
         const fridgeEmpty = !tease && ts > 27.6 && ts < 29.3;
