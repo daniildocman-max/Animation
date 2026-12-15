@@ -122,8 +122,10 @@ export function makeHatch() {
     c.fillStyle = '#f2d08a'; for (const [x, y] of [[110, 110], [W - 110, 110], [110, H - 110], [W - 110, H - 110]]) { c.beginPath(); c.arc(x, y, 22, 0, 7); c.fill(); }
     const r = rng(3); for (let i = 0; i < 4000; i++) { c.fillStyle = r() > 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.08)'; c.fillRect(r() * W, r() * H, 2, 3); } });
   const rug = new THREE.Group(); const rm = new THREE.MeshStandardMaterial({ map: rugT, roughness: 0.95 });
-  const rg = new THREE.Mesh(new THREE.BoxGeometry(lw + 0.04, 0.025, ld + 0.06), [sm(0xa02820), sm(0xa02820), rm, sm(0xa02820), sm(0xa02820), sm(0xa02820)]); rg.position.set(lw / 2, 0.06, 0); rug.add(rg);
-  for (const s of [-1, 1]) for (let i = 0; i < 14; i++) box(rug, 0.012, 0.008, 0.05, sm(0xf2e0b0), 0.06 + i * (lw - 0.08) / 13, 0.055, s * (ld / 2 + 0.05));
+  // ковёр больше люка: вправо и назад (вперёд нельзя — плоскость разреза z = 0)
+  const RX0 = -0.02, RX1 = lw + 0.32, RZ0 = -(ld / 2 + 0.45), RZ1 = ld / 2 + 0.03;
+  const rg = new THREE.Mesh(new THREE.BoxGeometry(RX1 - RX0, 0.025, RZ1 - RZ0), [sm(0xa02820), sm(0xa02820), rm, sm(0xa02820), sm(0xa02820), sm(0xa02820)]); rg.position.set((RX0 + RX1) / 2, 0.062, (RZ0 + RZ1) / 2); rug.add(rg);
+  for (const x of [RX0 - 0.02, RX1 + 0.02]) for (let i = 0; i < 18; i++) box(rug, 0.05, 0.008, 0.012, sm(0xf2e0b0), x, 0.057, RZ0 + 0.05 + i * (RZ1 - RZ0 - 0.1) / 17);
   lid.add(rug);
   shadowAll(g); g.userData = { piv, lid, led, bolts, rug, pad, lw, ld }; return g;
 }
@@ -179,7 +181,7 @@ export function makeBunkerInterior() {
   const snacks = []; { const cols = [0xd8302a, 0xffb21f, 0x3a8ae8, 0x7ac83a, 0xe85aa8, 0xffffff]; for (let i = 0; i < 10; i++) { const row = Math.floor(i / 5); const m = box(shelf, 0.13, 0.22, 0.1, sm(cols[i % 6], { roughness: 0.5 }), -0.36 + (i % 5) * 0.18, 0.15 + row * 0.42, 0.02); snacks.push(m); } }
   // матрас + подушка слева, плакат «ПОДПИШИСЬ», часы, вешалка
   box(g, 0.95, 0.2, 1.9, sm(0x5a8a4a), -3.05, B.y0 + 0.15, -1.25); box(g, 0.75, 0.12, 0.4, sm(0xf4f4f4), -3.05, B.y0 + 0.31, -0.55);
-  const poster = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.62), new THREE.MeshStandardMaterial({ map: canvasTex(512, 334, (c, W, H) => { c.fillStyle = '#ffd21f'; c.fillRect(0, 0, W, H); c.strokeStyle = '#111'; c.lineWidth = 16; c.strokeRect(8, 8, W - 16, H - 16); c.fillStyle = '#e8302a'; c.beginPath(); c.roundRect(W / 2 - 70, 40, 140, 100, 24); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(W / 2 - 22, 62); c.lineTo(W / 2 + 34, 90); c.lineTo(W / 2 - 22, 118); c.fill(); c.fillStyle = '#111'; c.font = '800 70px Mont, sans-serif'; c.textAlign = 'center'; c.fillText('ПОДПИШИСЬ', W / 2, 230); c.font = '800 34px Mont, sans-serif'; c.fillText('БУНКЕР ЛЕГЕНДЫ', W / 2, 290); }), roughness: 0.7 }));
+  const poster = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.62), new THREE.MeshStandardMaterial({ map: canvasTex(512, 334, (c, W, H) => { c.fillStyle = '#ffd21f'; c.fillRect(0, 0, W, H); c.strokeStyle = '#111'; c.lineWidth = 16; c.strokeRect(8, 8, W - 16, H - 16); c.fillStyle = '#e8302a'; c.beginPath(); c.roundRect(W / 2 - 70, 40, 140, 100, 24); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(W / 2 - 22, 62); c.lineTo(W / 2 + 34, 90); c.lineTo(W / 2 - 22, 118); c.fill(); c.fillStyle = '#111'; c.font = '800 70px Mont, sans-serif'; c.textAlign = 'center'; c.font = '800 78px Mont, sans-serif'; c.fillText('ПОДПИШИСЬ', W / 2, 255); }), roughness: 0.7 }));
   poster.position.set(-0.55, B.y0 + 1.42, -B.zd + 0.02); g.add(poster);
   // лампа под потолком (тёплая), мини-холодильник-ящик со снеками и гирлянда
   cyl(g, 0.006, 0.006, 0.35, sm(0x222222), -1.9, B.y1 - 0.2, -1.6, 4); const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), new THREE.MeshBasicMaterial({ color: 0xfff0c0, toneMapped: false })); bulb.position.set(-1.9, B.y1 - 0.42, -1.6); g.add(bulb);

@@ -291,7 +291,7 @@ export async function init(renderer, W, Hh, Q) {
   const bagPos = V3(-1.35, BY, -1.55); // где сидит герой (перед мешком, утопая в нём)
   const tvStandW = () => { BU.tvG.updateMatrixWorld(true); return BU.tvG.localToWorld(V3(-0.3, 0.42, 0.02)); };
   const RUG_TOP = FL + 0.075;
-  const onRug = (x, z) => x > HATCH.x0 - 0.02 && x < HATCH.x1 + 0.02 && z > HATCH.z0 && z < HATCH.z1;
+  const onRug = (x, z) => x > HATCH.x0 - 0.02 && x < HATCH.x1 + 0.32 && z > HATCH.z0 - 0.45 && z < HATCH.z1;
   const walkTo = (ch, A, B, t0, t1, ts, speed = 9, amp = 0.45) => { const u = smooth(seg(ts, t0, t1)); const pos = A.clone().lerp(B, u); const dir = B.clone().sub(A); const ry = Math.atan2(dir.x, dir.z); return { pos, ry, moving: ts > t0 && ts < t1, pose: walkPose(ts * speed, amp) }; };
 
   // ---------- герой ----------
@@ -300,7 +300,7 @@ export async function init(renderer, W, Hh, Q) {
     for (const o of [crowbar, shovel, wrench, grinder, chips, remote]) o.visible = false;
     let consoleHeld = false, padHeld = false;
     if (TEASE(t)) { // ---- хук (tz — время хука, на перемотке идёт назад) ----
-      const B0 = V3(-0.05, FL, -0.45), HC = V3((HATCH.x0 + HATCH.x1) / 2, FL, -0.5);
+      const B0 = V3(0.12, FL, -0.45), HC = V3((HATCH.x0 + HATCH.x1) / 2, FL, -0.5);
       if (tz < 0.3) { place(hero, B0.x, FL, B0.z, 0.15); consoleHeld = true; p = { ...CARRY }; f = tz < 0.08 ? { eyes: 'half', mouth: 'smile' } : { eyes: 'wide', mouth: 'o', brow: 'up' }; remote.visible = false;
         if (tz > 0.1) { p.head = [0, 0.5 * smooth(seg(tz, 0.1, 0.22)), 0]; } }
       else if (tz < 0.58) { const u = seg(tz, 0.3, 0.58); const pos = B0.clone().lerp(HC, smooth(u)); place(hero, pos.x, FL + Math.sin(u * Math.PI) * 0.35, pos.z, -0.3); consoleHeld = true; p = { ...CARRY, legR: [0.6, 0.05], legL: [0.1, 0.05], kneeR: 0.9, kneeL: 0.6 }; f = { eyes: 'wide', mouth: 'grin', brow: 'up' }; }
@@ -368,8 +368,8 @@ export async function init(renderer, W, Hh, Q) {
     const D0 = V3(0.75, FL, -4.9), D1 = V3(0.75, FL, -3.7);
     if (TEASE(t)) {
       blaster.visible = true;
-      if (tz < 0.95) { const w = walkTo(brother, D0, V3(-0.35, FL, -1.25), 0.0, 0.95, tz, 14, 0.7); place(brother, w.pos.x, FL, w.pos.z, w.ry); p = { ...walkPose(tz * 14, 0.7, 1), armR: [1.4, 0.1, 0], elbowR: 0.2 }; f = { eyes: 'wide', mouth: 'scream', brow: 'angry' }; }
-      else if (tz < 1.45) { const w = walkTo(brother, V3(-0.35, FL, -1.25), V3(-1.0, RUG_TOP, -0.45), 0.95, 1.45, tz, 10); place(brother, w.pos.x, w.pos.y, w.pos.z, w.moving ? w.ry : 0); p = w.pose; f = { eyes: 'open', mouth: 'o', brow: 'up' }; }
+      if (tz < 0.95) { const w = walkTo(brother, D0, V3(-0.35, FL, -1.25), 0.0, 0.95, tz, 14, 0.7); place(brother, w.pos.x, onRug(w.pos.x, w.pos.z) ? RUG_TOP : FL, w.pos.z, w.ry); p = { ...walkPose(tz * 14, 0.7, 1), armR: [1.4, 0.1, 0], elbowR: 0.2 }; f = { eyes: 'wide', mouth: 'scream', brow: 'angry' }; }
+      else if (tz < 1.45) { const w = walkTo(brother, V3(-0.35, FL, -1.25), V3(-1.0, RUG_TOP, -0.45), 0.95, 1.45, tz, 10); place(brother, w.pos.x, onRug(w.pos.x, w.pos.z) ? RUG_TOP : FL, w.pos.z, w.moving ? w.ry : 0); p = w.pose; f = { eyes: 'open', mouth: 'o', brow: 'up' }; }
       else if (tz < 3.0) { place(brother, -1.0, RUG_TOP, -0.45, Math.sin(tz * 3) * 0.9); p = { armR: [0.4, 0.4, 0], elbowR: 0.5, armL: [0.3, 0.6, 0], elbowL: 1.2, head: [0, Math.sin(tz * 4) * 0.5, 0] }; f = { eyes: 'open', mouth: 'o', brow: 'worried' }; }
       else if (tz < 3.6) { const w = walkTo(brother, V3(-1.0, FL, -0.45), V3(-2.65, FL, -1.95), 3.0, 3.6, tz, 11); place(brother, w.pos.x, onRug(w.pos.x, w.pos.z) ? RUG_TOP : FL, w.pos.z, w.ry); p = w.pose; f = { eyes: 'open', mouth: 'o' }; }
       else if (tz < 4.9) { place(brother, -2.65, FL, -1.95, -1.4); const k = smooth(seg(tz, 3.6, 3.9)); p = { ...KNEEL, spine: [0.9 * k, 0, 0], hipY: -0.5 * k, kneeR: 1.95 * k, kneeL: 1.45 * k, armR: [1.2 * k, 0.2, 0], armL: [1.0 * k, 0.2, 0], head: [0.3 * k, 0, 0] }; f = { eyes: 'half', mouth: 'flat', brow: 'angry' }; }
@@ -381,7 +381,7 @@ export async function init(renderer, W, Hh, Q) {
       if (ts > T_SPOT) { p = { armR: [1.45, 0.25, 0], elbowR: 0.05, armL: [1.2, 0.6, 0], elbowL: 1.5, head: [0.4, 0, 0], spine: [-0.1, 0, 0] }; f = { eyes: 'wide', mouth: 'scream', brow: 'up' }; }
       if (ts > 10.9) { place(brother, Bp.x, FL, Bp.z, -0.2); p = { armR: [1.0, 0.6, 0], elbowR: 1.8, armL: [1.0, 0.6, 0], elbowL: 1.8, head: [-0.3, 0, 0] }; f = { eyes: 'squeeze', mouth: 'scream', brow: 'up' }; }
     } else if (ts > 36.6 && ts < 38.35) { // ищет наверху, внизу тихо
-      place(brother, -0.2, FL, -1.6, Math.sin(ts * 2.5) * 0.8); p = { armR: [0.4, 0.4, 0], armL: [0.4, 0.5, 0], elbowL: 1.2, head: [0, Math.sin(ts * 3) * 0.4, 0] }; f = { eyes: 'open', mouth: 'o', brow: 'worried' };
+      place(brother, 0.15, FL, -1.75, Math.sin(ts * 2.5) * 0.8); p = { armR: [0.4, 0.4, 0], armL: [0.4, 0.5, 0], elbowL: 1.2, head: [0, Math.sin(ts * 3) * 0.4, 0] }; f = { eyes: 'open', mouth: 'o', brow: 'worried' };
     } else if (ts > 39.0) { place(brother, -1.0, RUG_TOP, -0.45, 0.2); p = { ...KNEEL, legL: [1.3, 0.2], kneeL: 1.4, armR: [0.6, 0.4, 0], elbowR: 1.5, armL: [0.3, 0.3, 0], head: [0.1, 0, 0.2] }; f = { eyes: 'half', mouth: 'frown', brow: 'worried' }; }
     else { hide(brother); return; }
     brother.pose(p); brother.setFace(f);
