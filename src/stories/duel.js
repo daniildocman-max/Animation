@@ -308,10 +308,13 @@ export async function init(renderer, W, Hh, Q) {
   const HB = dressHoodie(heroB, '#a8743e'); makeBandana(heroB, 0x2a5a8a).scale.setScalar(0.92);
   const plaster = makePlaster(); plaster.position.set(0.1, 0.55, 0.27); plaster.rotation.set(-0.5, 0.25, 0); heroA.head.add(plaster);
   const GS = 0.64, GUN_HOME = new THREE.Vector3();
+  const GRIP_Q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, -1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, -1, 0)));
   // finale timing of pulling the hand out: a — out of the pocket (54.25–54.75), b — up to the face (54.75–55.15)
   const drawOut = (t) => ({ a: seg(t, T.END + 0.05, T.END + 0.55), b: seg(t, T.END + 0.55, T.END + 0.95) });
   // small revolver held in the right fist inside the pocket (child of the hand; orientation fixed to the body each frame)
-  const pocketGun = makeRevolver({ steel: 0xb4bac4, wood: 0xe8dcc0 }); // silver mini revolver with an ivory grip pocketGun.scale.setScalar(0.72); { const bar = pocketGun.children.find((c) => c.geometry?.parameters?.height === 0.17); if (bar) { bar.scale.y = 0.35; bar.position.z = 0.115; } pocketGun.userData.muzzle.position.z = 0.15; }
+  const pocketGun = makeRevolver({ steel: 0xc8ccd4, wood: 0xe8dcc0 }); // silver mini revolver with an ivory grip
+  pocketGun.children.forEach((o) => { if (Math.abs(o.position.z - 0.255) < 1e-3) o.position.z = 0.14; if (Math.abs(o.position.z - 0.15) < 1e-3 && o.geometry?.parameters?.height === 0.1) { o.scale.y = 0.5; o.position.z = 0.1; } }); // front sight + ejector rod for the short barrel
+  pocketGun.traverse((o) => { if (o.isMesh && o.material.metalness > 0.3) { o.material = o.material.clone(); o.material.metalness = 0.35; o.material.roughness = 0.35; o.material.color.set(0xd0d4dc); } }); pocketGun.scale.setScalar(0.72); { const bar = pocketGun.children.find((c) => c.geometry?.parameters?.height === 0.17); if (bar) { bar.scale.y = 0.35; bar.position.z = 0.115; } pocketGun.userData.muzzle.position.z = 0.15; }
   pocketGun.scale.setScalar(GS); pocketGun.rotation.y = -0.5; heroB.spine.add(pocketGun);
   { // gun sits inside the pouch (spine-local): muzzle just under the fabric over the lump; the bullet hole goes where the barrel axis exits
     const d = V3(Math.sin(-0.5), 0, Math.cos(-0.5)); const out = (p) => { const th = Math.atan2(p.x, p.z / HB.PZ); const r = HB.pouchR(th, p.y); return p.x * p.x + (p.z / HB.PZ) ** 2 >= r * r; };
@@ -499,16 +502,20 @@ export async function init(renderer, W, Hh, Q) {
     H.setFace(face);
     // right hand stays in the pocket (IK); finale: pulls it out through the side opening with the mini revolver, raises it, blows the smoke
     H.group.updateMatrixWorld(true);
-    const po = drawOut(t); const P0 = V3(-0.15, 0.1, 0.175), PA = V3(-0.29, 0.1, 0.16), PB = V3(-0.4, 0.3, 0.22), PC = V3(-0.3, 0.5, 0.5);
+    const po = drawOut(t); const P0 = V3(-0.15, 0.1, 0.175), PA = V3(-0.29, 0.1, 0.16), PB = V3(-0.4, 0.3, 0.22), PC = V3(-0.3, 0.6, 0.45);
     let tl = P0;
     if (po.a > 0) tl = po.b <= 0 ? (po.a < 0.5 ? P0.clone().lerp(PA, smooth(po.a * 2)) : PA.clone().lerp(PB, smooth(po.a * 2 - 1))) : PB.clone().lerp(PC, smooth(po.b));
     const tgt = H.spine.localToWorld(tl.clone()); const pole = V3(-0.7, po.b > 0 ? -0.55 : -0.25, po.b > 0 ? -0.15 : -0.45).applyQuaternion(H.spine.getWorldQuaternion(new THREE.Quaternion()));
-    armIK(H, 0, tgt, pole); H.hands[0].rotation.set(0.3 * (1 - po.b), 0, 0.2 * (1 - po.b)); H.hands[0].scale.setScalar(lerp(0.6, 0.8, smooth(seg(po.a, 0.35, 0.8)))); pocketGun.scale.setScalar(lerp(GS, 1.1, smooth(seg(po.a, 0.35, 0.8))));
-    if (po.a > 0) { // the revolver follows the fist; barrel turns from forward to up
-      H.group.updateMatrixWorld(true); const fist = H.spine.worldToLocal(H.hands[0].localToWorld(V3(0, -0.045, 0.01)));
-      const yawG = lerp(-0.5, -1.25, smooth(po.a)) * (1 - smooth(po.b)) - 0.35 * smooth(po.b), pitch = -1.35 * smooth(po.b);
-      pocketGun.rotation.set(pitch, yawG, 0, 'YXZ'); pocketGun.position.copy(fist).add(V3(0, 0.03, 0.0).multiplyScalar(pocketGun.scale.x).applyEuler(pocketGun.rotation));
-    } else { pocketGun.rotation.set(0, -0.5, 0, 'XYZ'); pocketGun.position.copy(GUN_HOME); pocketGun.scale.setScalar(GS); }
+    armIK(H, 0, tgt, pole); H.hands[0].rotation.set(0.3 * (1 - po.b), 0, 0.2 * (1 - po.b)); const hs = lerp(0.6, 0.8, smooth(seg(po.a, 0.35, 0.8))); H.hands[0].scale.setScalar(hs);
+    if (po.a > 0) { // held in the fist: grip through the fist (butt just below the pinky), cylinder by the thumb, barrel continues the forearm
+      if (pocketGun.parent !== H.hands[0]) H.hands[0].add(pocketGun);
+      const gs = lerp(GS, 1.1, smooth(seg(po.a, 0.35, 0.8))) / hs; pocketGun.scale.setScalar(gs); pocketGun.quaternion.copy(GRIP_Q);
+      pocketGun.position.set(0, -0.045, 0.0).sub(V3(0, -0.035, -0.02).multiplyScalar(gs).applyQuaternion(GRIP_Q));
+      const kb = smooth(po.b); if (kb > 0) { // wrist turns so the barrel points up beside the face, the cylinder side to the camera
+        const D = V3(0.25, 1, 0.3).normalize(), U = V3(-0.3, 0, 1); U.sub(D.clone().multiplyScalar(U.dot(D))).normalize(); const X = new THREE.Vector3().crossVectors(U, D);
+        const qWant = H.spine.getWorldQuaternion(new THREE.Quaternion()).multiply(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, U, D))).multiply(GRIP_Q.clone().invert());
+        const qNow = H.hands[0].getWorldQuaternion(new THREE.Quaternion()).slerp(qWant, kb); H.hands[0].quaternion.copy(H.elbows[0].getWorldQuaternion(new THREE.Quaternion()).invert().multiply(qNow)); }
+    } else { if (pocketGun.parent !== H.spine) H.spine.add(pocketGun); pocketGun.rotation.set(0, -0.5, 0, 'XYZ'); pocketGun.position.copy(GUN_HOME); pocketGun.scale.setScalar(GS); }
   }
   const lerp3 = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
 
