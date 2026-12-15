@@ -68,8 +68,17 @@ export function dressHoodie(ch, col = '#9a6a3e', o = {}) {
   const yoke = new THREE.Mesh(new THREE.CylinderGeometry(0.212, 0.222, 0.05, 40, 1, true, -1.35, 2.7), D); yoke.position.y = 0.47; yoke.scale.z = 0.76; fr.add(yoke);
   for (let k = 0; k < 15; k++) { const a = -1.25 + k / 14 * 2.5; const f = box(fr, 0.018, 0.1 + hash(k) * 0.02, 0.008, D, Math.sin(a) * 0.218, 0.4, Math.cos(a) * 0.218 * 0.76 + 0.006); f.rotation.y = a; }
   for (let i = 0; i < 2; i++) for (let k = 0; k < 4; k++) { const s = i ? 1 : -1; const f = box(ch.elbows[i], 0.008, 0.08, 0.016, D, s * 0.075, -0.06 - k * 0.055, 0); }
-  // kangaroo-like band at the bottom
-  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.242, 0.242, 0.07, 40), D); band.position.y = 0.035; band.scale.z = 0.75; ch.hips.add(band);
+  // baggy body: a loose shell over the torso with soft vertical folds, wide ribbed hem
+  { const prof = []; for (let i = 0; i <= 12; i++) { const v = i / 12; const y = -0.05 + v * 0.58; prof.push([0.272 - 0.04 * v * v + 0.008 * Math.sin(v * 9), y]); }
+    const g = new THREE.BufferGeometry(); const NS = 64, pos = [], idx = [], uv = [];
+    for (let i = 0; i <= 12; i++) for (let k = 0; k <= NS; k++) { const th = k / NS * Math.PI * 2; const [r0, y] = prof[i]; const fold = 1 + (0.03 * Math.sin(th * 9 + 0.6) + 0.015 * Math.sin(th * 5)) * (1 - i / 12); const r = r0 * fold; pos.push(r * Math.sin(th), y, r * Math.cos(th) * 0.8); uv.push(k / NS * 3, i / 12); }
+    for (let i = 0; i < 12; i++) for (let k = 0; k < NS; k++) { const q = i * (NS + 1) + k, w = q + NS + 1; idx.push(q, q + 1, w, q + 1, w + 1, w); }
+    g.setIndex(idx); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
+    const body = new THREE.Mesh(g, M); body.material = M; ch.spine.add(body); body.userData.baggy = true;
+    const hem = new THREE.Mesh(new THREE.CylinderGeometry(0.262, 0.262, 0.075, 48), D); hem.position.y = 0.02; hem.scale.z = 0.8; ch.hips.add(hem);
+    for (let k = 0; k < 28; k++) { const th = k / 28 * Math.PI * 2; const rib = box(hem, 0.006, 0.07, 0.006, D, Math.sin(th) * 0.264, 0, Math.cos(th) * 0.264); rib.rotation.y = th; }
+    // sleeves: loose cuffs bunched at the wrists
+    for (let i = 0; i < 2; i++) { const c = new THREE.Mesh(new THREE.TorusGeometry(0.072, 0.03, 8, 20), D); c.rotation.x = Math.PI / 2; c.position.y = -0.27; ch.elbows[i].add(c); } }
   // drawstrings
   for (const s of [-1, 1]) { const st = cyl(ch.spine, 0.006, 0.006, 0.16, sm(0xf0e6d0), s * 0.05, 0.56, 0.175, 6); st.rotation.x = 0.1; }
   // hood down (bunched on the back of the neck)
@@ -82,16 +91,33 @@ export function dressHoodie(ch, col = '#9a6a3e', o = {}) {
     const rim = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.04, 10, 40, Math.PI * 1.35), D); rim.rotation.set(0, 0, -Math.PI * 0.175 + Math.PI / 2 - Math.PI * 0.5); rim.position.z = 0.2; rim.scale.set(1, 1.12, 1); rim.rotation.y = 0; hoodUp.add(rim);
     const sh = new THREE.Mesh(new THREE.SphereGeometry(0.33, 20, 14), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.0, depthWrite: false })); sh.visible = false; hoodUp.add(sh); }
   hoodUp.visible = false;
-  // right patch pocket (front, lower right of the torso) — hand goes in from the top
-  const pocket = new THREE.Group(); ch.spine.add(pocket); pocket.position.set(-0.12, 0.13, 0.175);
-  const pfMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(col).offsetHSL(0, 0, -0.03), roughness: 0.8, transparent: true, opacity: 1 });
-  const pocketFront = new THREE.Mesh(RB(0.26, 0.25, 0.09, 0.03), pfMat); pocketFront.position.set(0, -0.015, 0.06); pocketFront.rotation.y = -0.25; pocket.add(pocketFront);
-  const seam = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.012, 0.055), D); seam.position.set(0, 0.108, 0.07); seam.scale.set(1.25, 1, 1.7); seam.rotation.y = -0.25; pocket.add(seam);
-  // stitching
-  const stM = new THREE.MeshBasicMaterial({ color: 0xf0dcb0 }); for (let k = 0; k < 7; k++) { const s = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.004, 0.003), stM); s.position.set(-0.08 + k * 0.027, -0.088, 0.077); pocketFront.add(s); s.position.set(-0.1 + k * 0.033, -0.11, 0.046); }
-  // bullet hole in the pocket front (local to the front panel), hidden until the reveal
-  const hole = new THREE.Group(); hole.position.set(0.01, -0.01, 0.0465); pocketFront.add(hole);
-  { const sc = new THREE.Mesh(new THREE.CircleGeometry(0.03, 20), new THREE.MeshBasicMaterial({ color: 0x2a1408 })); hole.add(sc); const c = new THREE.Mesh(new THREE.CircleGeometry(0.016, 16), new THREE.MeshBasicMaterial({ color: 0x050302 })); c.position.z = 0.001; hole.add(c); }
+  // kangaroo pouch across the belly: soft curved shell with slanted side openings; the right hand goes in from the side,
+  // its fist makes a lump under the fabric (x-ray-able via pfMat)
+  const pocket = new THREE.Group(); ch.spine.add(pocket);
+  const pfMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(col).offsetHSL(0, 0.03, -0.07), roughness: 0.85, transparent: true, opacity: 1, side: THREE.DoubleSide });
+  const LUMP = { th: -0.62, y: 0.1 };
+  const pouchR = (th, y) => 0.296 + 0.012 * Math.cos(th * 2) + 0.03 * Math.exp(-((th - LUMP.th) ** 2) / 0.04 - ((y - LUMP.y) ** 2) / 0.0035);
+  const half = (v) => 0.98 - 0.36 * v; // bottom wider than top → slanted openings
+  const PY = (v) => 0.03 + v * 0.22;
+  { const NU = 40, NV = 14, pos = [], idx = [], uv = [];
+    for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) { const v = j / NV, u = i / NU; const th = (u * 2 - 1) * half(v); const y = PY(v); const r = pouchR(th, y) - 0.012 * Math.pow(v, 6); pos.push(r * Math.sin(th), y, r * Math.cos(th) * 0.88); uv.push(u, v * 0.4); }
+    for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) { const q = j * (NU + 1) + i, w = q + NU + 1; idx.push(q, q + 1, w, q + 1, w + 1, w); }
+    const g = new THREE.BufferGeometry(); g.setIndex(idx); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
+    pocket.add(new THREE.Mesh(g, pfMat));
+    // rolled hems along both openings and the top seam
+    const edge = (fn, n = 24) => { const pts = []; for (let k = 0; k <= n; k++) pts.push(fn(k / n)); return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n * 2, 0.014, 8), D); };
+    const at = (th, y, dr = 0.004) => { const r = pouchR(th, y) + dr; return V3(r * Math.sin(th), y, r * Math.cos(th) * 0.88); };
+    for (const sd of [-1, 1]) pocket.add(edge((v) => at(sd * half(v), PY(v))));
+    const top = edge((u) => { const th = (u * 2 - 1) * half(1); return at(th, PY(1) - 0.004); }, 32); pocket.add(top);
+    // stitch line along the bottom
+    const stM = new THREE.MeshBasicMaterial({ color: 0x5a3418 });
+    for (let k = 0; k < 15; k++) { const th = (k / 14 * 2 - 1) * half(0) * 0.92; const p = at(th, PY(0) + 0.018, 0.003); const st = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.004, 0.003), stM); st.position.copy(p); st.rotation.y = th; pocket.add(st); }
+  }
+  // anchor on the fabric right over the fist (muzzle exit / hole / callouts)
+  const pocketFront = new THREE.Group(); pocket.add(pocketFront);
+  { const th = LUMP.th, y = LUMP.y + 0.01, r = pouchR(th, y); pocketFront.position.set(r * Math.sin(th), y, r * Math.cos(th) * 0.88); pocketFront.rotation.y = th * 0.8; }
+  const hole = new THREE.Group(); hole.position.set(0, 0, 0.004); pocketFront.add(hole);
+  { const sc = new THREE.Mesh(new THREE.CircleGeometry(0.026, 20), new THREE.MeshBasicMaterial({ color: 0x2a1408 })); hole.add(sc); const c = new THREE.Mesh(new THREE.CircleGeometry(0.014, 16), new THREE.MeshBasicMaterial({ color: 0x050302 })); c.position.z = 0.001; hole.add(c); }
   hole.visible = false;
   shadowAll(fr); shadowAll(hoodDown); shadowAll(hoodUp); shadowAll(pocket);
   return { hoodUp, hoodDown, pocket, pocketFront, pfMat, hole };
