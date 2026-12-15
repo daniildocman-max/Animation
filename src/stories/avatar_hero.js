@@ -23,7 +23,7 @@ export async function init(renderer, W, H) {
   });
   scene.background.colorSpace = THREE.SRGBColorSpace;
   scene.add(new THREE.HemisphereLight(0xffffff, 0x9a7a5a, 1.1));
-  const key = new THREE.DirectionalLight(0xfff2e0, 1.9); key.position.set(-2.5, 4, 5); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0005; scene.add(key);
+  const key = new THREE.DirectionalLight(0xfff2e0, 1.9); key.position.set(-2.5, 4, 5); key.castShadow = false; // без теней: тень руки на футболке выглядит пятном key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0005; scene.add(key);
   const rim = new THREE.DirectionalLight(0xbfe8ff, 1.6); rim.position.set(3, 2.5, -3); scene.add(rim);
   const fill = new THREE.DirectionalLight(0xffffff, 0.7); fill.position.set(2, 0.5, 4); scene.add(fill);
 
@@ -33,7 +33,9 @@ export async function init(renderer, W, H) {
   let p;
   if (POSE === 'game') p = { armR: [0.6, -0.3, 0.2], elbowR: 1.3, armL: [0.6, -0.3, 0.2], elbowL: 1.3, head: [0.05, -0.15, 0.06] };
   else p = { armR: [1.35, 0.15, -0.3], elbowR: 1.75, armL: [0.25, 0.15, 0], head: [-0.04, -0.15, 0.07], spine: [-0.03, 0, 0] }; // палец вверх у груди
-  hero.pose(p); hero.setFace({ eyes: 'open', mouth: 'grin', brow: 'up' });
+  hero.pose(p);
+  // выражение лица: --extra "face=open,grin,up" (глаза, рот, брови)
+  const [fe, fm, fb] = (QS.get('face') || 'open,grin,up').split(','); hero.setFace({ eyes: fe, mouth: fm, brow: fb === 'none' ? null : fb });
   if (POSE === 'game') { hero.group.updateMatrixWorld(true); const gp = makeGamepad(); const a = new THREE.Vector3(), b = new THREE.Vector3(); hero.hands[0].getWorldPosition(a); hero.hands[1].getWorldPosition(b); gp.position.copy(a).add(b).multiplyScalar(0.5); gp.rotation.set(0, hero.group.rotation.y + Math.PI, 0); gp.rotateX(0.55); gp.scale.setScalar(1.9); scene.add(gp); }
   // большой палец вверх (блок на кулаке правой руки)
   if (POSE === 'thumb') { const th = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.15, 0.07), new THREE.MeshStandardMaterial({ color: '#f2c49b', roughness: 0.6 })); th.position.set(0, 0.03, 0.07); hero.hands[0].add(th); th.castShadow = true; }
