@@ -85,10 +85,11 @@ const CK = [
   [23.95, [-3.1, 2.45, 3.7], [-3.4, 2.7, -0.6], 50],
   [24.3, [1.7, 1.5, 2.6], [1.6, 1.0, -2.7], 46, 'whip'],
   [25.7, [1.65, 1.45, 2.4], [1.5, 1.0, -2.7], 46],
-  [26.1, [1.6, 1.6, 3.2], [0.5, 1.25, -2.3], 48],
-  [27.6, [1.7, 1.55, 3.0], [0.7, 1.15, -2.8], 48],
-  [28.3, [0.95, 1.4, 0.9], [0.65, 0.95, -3.1], 44],
-  [29.1, [1.0, 1.42, 0.75], [0.65, 0.95, -3.1], 44],
+  [26.1, [1.4, 1.6, 3.2], [0.4, 1.2, -2.0], 48],
+  [26.9, [1.7, 1.6, 3.1], [1.2, 1.15, -2.3], 48],
+  [27.5, [1.9, 1.55, 3.0], [1.7, 1.1, -3.0], 48],
+  [28.0, [1.45, 1.5, 1.2], [1.45, 0.95, -3.2], 46],
+  [29.1, [1.4, 1.45, 0.8], [1.45, 0.95, -3.2], 46],
   [29.5, [1.55, 1.5, 0.9], [2.7, 1.45, -3.9], 46, 'whip'],
   [30.85, [1.5, 1.5, 0.7], [2.7, 1.5, -3.9], 46],
   [31.25, [-1.85, 1.55, 2.9], [-2.0, 0.95, -2.0], 48, 'whip'],
@@ -204,6 +205,10 @@ export async function init(renderer, W, Hh, Q) {
   const CHAIR = V3(DESK.x, FL, DESK.z - 0.6), WFRONT = V3(0.5, FL, -1.6), WIN_ = V3(-0.32, FL, -1.6), SECIN = V3(-1.45, FL, -1.55), BAG0 = V3(-1.95, FL, -2.75), BAG_RY = -1.0, BAG = BAG0.clone().add(V3(Math.sin(BAG_RY), 0, Math.cos(BAG_RY)).multiplyScalar(0.3));
   const MOM_DESK = V3(2.1, FL, -3.0), MOM_DOOR = V3((DOOR.x + DOOR.x1) / 2, FL, ZB - 0.7), MOM_IN = V3((DOOR.x + DOOR.x1) / 2, FL, ZB + 0.5);
   const sitOnChair = (ch) => place(ch, CHAIR.x, FL, CHAIR.z + 0.05, 0);
+  // вынос манекена: [t, x, z, ry] — манекен идёт перед героем на CARRY_D, путь не задевает шкаф, стол и стену
+  const CARRY = [[25.95, -0.42, -1.98, Math.PI / 2], [26.45, 0.45, -1.98, Math.PI / 2], [26.75, 0.95, -2.02, 2.0], [27.2, 2.05, -2.15, Math.PI], [27.6, 2.05, -3.0, Math.PI], [27.8, 2.05, -3.45, -Math.PI / 2], [28.0, 1.95, -3.45, -Math.PI / 2]];
+  const CARRY_END = 28.0, CARRY_D = 0.3, HERO_END = V3(1.95, FL, -3.45);
+  const carryAt = (ts) => { const K = CARRY; if (ts <= K[0][0]) return { x: K[0][1], z: K[0][2], ry: K[0][3], moving: false }; for (let i = 0; i < K.length - 1; i++) if (ts <= K[i + 1][0]) { const u = (ts - K[i][0]) / (K[i + 1][0] - K[i][0]); let a = K[i][3], b = K[i + 1][3]; if (b - a > Math.PI) b -= 2 * Math.PI; if (a - b > Math.PI) b += 2 * Math.PI; const e = smooth(u); return { x: lerp(K[i][1], K[i + 1][1], u), z: lerp(K[i][2], K[i + 1][2], u), ry: lerp(a, b, e), moving: true }; } const L = K[K.length - 1]; return { x: L[1], z: L[2], ry: L[3], moving: false }; };
 
   // ---------- герой ----------
   function heroUpdate(t, ts, tz) {
@@ -243,7 +248,7 @@ export async function init(renderer, W, Hh, Q) {
     } else if (ts < T_PUT) { // выглядывает из дыры: вход видно
       place(hero, -1.15, FL, -1.6, Math.PI / 2); p = { spine: [0.25, 0, 0], head: [0.1, -0.2, 0], armR: [0.3, 0.2, 0], armL: [0.3, 0.2, 0] }; f = { eyes: 'wide', mouth: 'o', brow: 'worried' };
     } else if (ts < T_STUFF) { // поднимает кусок, ставит петли, проверяет
-      if (ts < 15.55) { place(hero, -1.6, FL, -1.0, Math.PI / 2 + 0.3); const k = smooth(seg(ts, 14.95, 15.5)); p = { spine: [0.5 * (1 - k), 0, 0], kneeR: 0.5 * (1 - k), kneeL: 0.5 * (1 - k), hipY: -0.12 * (1 - k), armR: [1.1 + 0.5 * k, 0.2, 0], elbowR: 0.6, armL: [1.1 + 0.5 * k, 0.2, 0], elbowL: 0.6 }; f = { eyes: 'squeeze', mouth: 'grin', brow: 'angry' }; }
+      if (ts < 15.55) { place(hero, -1.75, FL, -0.78, Math.PI); const k = smooth(seg(ts, 14.95, 15.5)); p = { spine: [0.5 * (1 - k), 0, 0], kneeR: 0.5 * (1 - k), kneeL: 0.5 * (1 - k), hipY: -0.12 * (1 - k), armR: [1.1 + 0.5 * k, 0.2, 0], elbowR: 0.6, armL: [1.1 + 0.5 * k, 0.2, 0], elbowL: 0.6 }; f = { eyes: 'squeeze', mouth: 'grin', brow: 'angry' }; }
       else if (ts < 16.4) { place(hero, -1.5, FL, -2.55, 0.85); drv.visible = true; const w = Math.sin(ts * 14); p = { armR: [1.35, 0.05, 0.35 * w], elbowR: 0.5, armL: [1.1, -0.1, 0], elbowL: 0.6, head: [0.15, 0.25, 0] }; f = { eyes: 'half', mouth: 'grin', brow: 'angry' }; }
       else { place(hero, -1.45, FL, -2.75, 0.5); p = { armR: [1.3, 0.1, 0], elbowR: 0.3, armL: [0.3, 0.2, 0], head: [0, 0.5, 0] }; f = { eyes: 'happy', mouth: 'grin' }; }
     } else if (ts < T_DARK) { hide(hero); return { padHeld, flash };
@@ -257,12 +262,12 @@ export async function init(renderer, W, Hh, Q) {
       place(hero, -2.35, FL, -0.85, -0.3); const k = seg(ts, 22.2, 23.0); p = { armR: [2.95, -0.1, 0], elbowR: 0.05, armL: [0.5, 0.35, 0], elbowL: 0.6, head: [-0.5, -0.4, 0] }; f = { eyes: 'half', mouth: 'grin', brow: 'angry' };
       if (ts > 23.1) { const br = Math.sin(ts * 4) * 0.1; p = { armR: [0.4, 0.5, 0], armL: [0.4, 0.5, 0], spine: [-0.12 - br, 0, 0], head: [-0.35, 0, 0] }; f = { eyes: 'happy', mouth: 'o' }; }
     } else if (ts < T_MANN) { hide(hero); return { padHeld, flash };
-    } else if (ts < T_SIT + 0.5) { // несёт манекен над головой из шкафа к столу, усаживает
-      const w = path([V3(-0.32, FL, -2.0), V3(0.45, FL, -2.0), V3(0.3, FL, -2.45), V3(0.08, FL, -2.95)], 25.95, 27.45, ts); place(hero, w.pos.x, FL, w.pos.z, w.moving ? w.ry : lerp(Math.PI, Math.PI / 2, smooth(seg(ts, 27.45, 27.7)))); p = { ...(w.moving ? walkPose(ts * 9, 0.4) : {}), armR: [2.85, 0.25, 0], elbowR: 0.25, armL: [2.85, 0.25, 0], elbowL: 0.25 }; f = { eyes: 'squeeze', mouth: 'grin', brow: 'angry' };
-      if (ts > 27.7) { const k = smooth(seg(ts, 27.7, 28.0)); p = mixPose(p, { armR: [1.5, 0.2, 0], elbowR: 0.3, armL: [1.5, 0.2, 0], elbowL: 0.3, spine: [0.2, 0, 0] }, k); f = { eyes: 'happy', mouth: 'grin' }; }
+    } else if (ts < 28.3) { // выносит манекен перед собой (в обхват), обходит стол справа, усаживает
+      const c = carryAt(ts); place(hero, c.x, FL, c.z, c.ry); p = { ...(c.moving ? walkPose(ts * 10, 0.35) : {}), armR: [1.25, -0.28, 0], elbowR: 0.75, armL: [1.25, -0.28, 0], elbowL: 0.75, spine: [-0.06, 0, 0] }; f = { eyes: 'squeeze', mouth: 'grin', brow: 'angry' };
+      if (ts > CARRY_END) { const k = smooth(seg(ts, CARRY_END, CARRY_END + 0.3)); p = mixPose(p, { armR: [1.45, 0.05, 0], elbowR: 0.2, armL: [1.45, 0.05, 0], elbowL: 0.2, spine: [0.15, 0, 0] }, k); f = { eyes: 'happy', mouth: 'grin' }; }
     } else if (ts < T_SENS) { // даёт манекену учебник, показывает «класс»
-      place(hero, 0.08, FL, -2.95, 1.2); p = { armR: [1.3, 0.1, 0], elbowR: 0.3, armL: [0.3, 0.2, 0] }; f = { eyes: 'happy', mouth: 'grin' };
-      if (ts > 28.6) { place(hero, 0.08, FL, -2.95, 0.5); p = { armR: [1.5, 0.35, -0.2], elbowR: 2.3, armL: [0.2, 0.2, 0], head: [0, -0.2, 0.1] }; }
+      { const k = smooth(seg(ts, 28.3, 28.6)); place(hero, lerp(HERO_END.x, 2.0, k), FL, lerp(HERO_END.z, -3.3, k), lerp(-Math.PI / 2, -0.9, k)); } p = { ...(ts < 28.6 ? walkPose(ts * 9, 0.3) : {}), armR: [1.3, 0.1, 0], elbowR: 0.3, armL: [0.3, 0.2, 0] }; f = { eyes: 'happy', mouth: 'grin' };
+      if (ts > 28.7) { place(hero, 2.0, FL, -3.3, -0.45); p = { armR: [1.5, 0.35, -0.2], elbowR: 2.3, armL: [0.2, 0.2, 0], head: [0, -0.2, 0.1] }; }
     } else if (ts < T_COZY) { // ставит датчик у двери
       const w = walkTo(V3(2.2, FL, -3.2), V3(2.42, FL, -3.55), T_SENS, 29.5, ts, 9); place(hero, w.pos.x, FL, w.pos.z, w.moving ? w.ry : Math.PI); const k = smooth(seg(ts, 29.5, 29.9));
       p = { armR: [2.9 * k, -0.25 * k, 0], elbowR: 0.2, armL: [0.3, 0.2, 0], head: [-0.3 * k, 0, 0] }; sensHeld.visible = ts < 29.9; f = { eyes: 'half', mouth: 'grin', brow: 'angry' };
@@ -275,7 +280,7 @@ export async function init(renderer, W, Hh, Q) {
       place(hero, BAG.x, FL, BAG.z, BAG_RY); p = PLAY(ts); padHeld = true; f = { eyes: 'half', mouth: 'smile', brow: 'up' };
       if (ts > 33.6) f = { eyes: 'happy', mouth: 'grin' };
       if (ts > 35.2 && ts < 36.6) { p = { ...SITBAG, armR: [1.4, 0.1, 0.4], elbowR: 2.4, armL: [0.42, -0.3, 0.2], elbowL: 1.35, head: [0, 0.3, 0] }; f = { eyes: 'wide', mouth: 'o', brow: 'up' }; padHeld = false; }
-      if (ts > 38.5) { const k = smooth(seg(ts, 38.5, 39.0)); place(hero, lerp(BAG.x, -1.0, k), FL + Math.sin(k * Math.PI) * 0.15, lerp(BAG.z, -2.3, k), lerp(BAG_RY, 0.35, k)); p = mixPose(SITBAG, { armR: [1.5, 0.3, 0], elbowR: 1.6, armL: [0.2, 0.2, 0], head: [0, 0, 0.1] }, k); padHeld = false; f = { eyes: 'happy', mouth: 'grin' };
+      if (ts > 38.5) { const k = smooth(seg(ts, 38.5, 39.0)); place(hero, lerp(BAG.x, -1.5, k), FL + Math.sin(k * Math.PI) * 0.15, lerp(BAG.z, -1.65, k), lerp(BAG_RY, 0.0, k)); p = mixPose(SITBAG, { armR: [1.5, 0.3, 0], elbowR: 1.6, armL: [0.2, 0.2, 0], head: [0, 0, 0.1] }, k); padHeld = false; f = { eyes: 'happy', mouth: 'grin' };
         if (ts > 39.1) { p = { armR: [2.6, 0.6, 0], elbowR: 0.4 + 0.4 * Math.sin(ts * 10), armL: [1.5, -0.9, 0], elbowL: 0.1, head: [0, -0.25, 0] }; } }
     }
     if (t >= T_RW && ts > 12.2 && ts < 14.95) { const g = hero.group.position; if (g.x < -0.85 && g.x > -2.7 && g.z > -2.15 && g.z < -1.05) g.y += 0.2; } // стоит на упавшем куске стены
@@ -286,14 +291,13 @@ export async function init(renderer, W, Hh, Q) {
     mann.group.visible = true; let p = {}; mann.setFace({ eyes: 'open', mouth: 'smile', brow: null });
     if (TEASE(t) || ts < T_MANN + 0.1) { hide(mann); book.visible = false; return; }
     book.visible = false;
-    const overhead = () => { hero.group.updateMatrixWorld(true); const top = hero.group.localToWorld(V3(0, 2.45, 0)); const hq = hero.group.quaternion;
-      const bx = V3(0, 0, -1).applyQuaternion(hq), by = V3(-1, 0, 0).applyQuaternion(hq), bz = V3(0, 1, 0); const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(bx, by, bz));
-      return { pos: top.addScaledVector(by, -0.74), q }; };
-    if (ts < 27.75) { // лежит на поднятых руках героя, лицом вверх
-      const o = overhead(); mann.group.position.copy(o.pos); mann.group.quaternion.copy(o.q); p = { armR: [0, 0.1, 0], armL: [0, 0.1, 0] };
-    } else if (ts < 28.15) { // перелетает на стул
-      const u = smooth(seg(ts, 27.75, 28.1)); const o = overhead(); const B = V3(CHAIR.x, FL, CHAIR.z + 0.05);
-      mann.group.position.copy(o.pos).lerp(B, u); mann.group.position.y += Math.sin(u * Math.PI) * 0.45; mann.group.quaternion.copy(o.q).slerp(new THREE.Quaternion(), u); p = mixPose({}, READ, u);
+    const STIFF = { armR: [0, 0.06, 0], armL: [0, 0.06, 0] };
+    const ahead = (ts) => { const c = carryAt(Math.min(ts, CARRY_END)); return { pos: V3(c.x + Math.sin(c.ry) * CARRY_D, FL + 0.1, c.z + Math.cos(c.ry) * CARRY_D), ry: c.ry }; };
+    if (ts < CARRY_END) { // в обхвате у героя, спиной к нему
+      const a = ahead(ts); place(mann, a.pos.x, a.pos.y, a.pos.z, a.ry); p = STIFF;
+    } else if (ts < CARRY_END + 0.35) { // пересаживает на стул
+      const u = smooth(seg(ts, CARRY_END, CARRY_END + 0.33)); const a = ahead(ts); const B = V3(CHAIR.x, FL, CHAIR.z + 0.05);
+      const pos = a.pos.clone().lerp(B, u); pos.y += Math.sin(u * Math.PI) * 0.28; place(mann, pos.x, pos.y, pos.z, lerp(a.ry, 0, u)); p = mixPose(STIFF, READ, u);
     } else { sitOnChair(mann); p = READ; book.visible = true; mann.group.updateMatrixWorld(true); mann.hands[0].getWorldPosition(tmp); mann.hands[1].getWorldPosition(tmp2); book.position.copy(tmp).add(tmp2).multiplyScalar(0.5); book.position.y -= 0.02; book.position.z += 0.08; book.rotation.set(-1.25, 0, 0);
       if (ts > 36.15 && ts < 36.8) p = { ...READ, head: [0.3 + Math.sin((ts - 36.15) * 18) * 0.06, 0, 0] }; }
     mann.pose(p);
@@ -315,7 +319,7 @@ export async function init(renderer, W, Hh, Q) {
     } else if (ts > 34.9 && ts < 37.9) { // заходит, видит «сына» за уроками, гладит по голове, уходит
       if (ts < 35.55) { const w = walkTo(MOM_DOOR, MOM_DESK, 34.9, 35.5, ts, 9); place(mom, w.pos.x, FL, w.pos.z, w.moving ? w.ry : -1.1); p = w.moving ? w.pose : {}; f = { eyes: 'open', mouth: 'smile' }; }
       else if (ts < 37.0) { place(mom, MOM_DESK.x, FL, MOM_DESK.z, -1.1); p = { armR: [0.3, 0.1, 0], armL: [0.3, 0.1, 0], head: [0.1, -0.2, 0.1] }; f = { eyes: 'happy', mouth: 'grin' };
-        if (ts > 36.1 && ts < 36.85) { place(mom, MOM_DESK.x - 0.35, FL, MOM_DESK.z - 0.1, -1.4); const w = Math.sin((ts - 36.1) * 18) * 0.12; p = { armR: [1.9 + w, 0.2, 0], elbowR: 0.5, armL: [0.3, 0.1, 0], spine: [0.15, 0, 0], head: [0.2, 0, 0] }; } }
+        if (ts > 36.1 && ts < 36.85) { const k = smooth(seg(ts, 36.1, 36.3)) * (1 - smooth(seg(ts, 36.65, 36.85))); place(mom, lerp(MOM_DESK.x, 1.58, k), FL, lerp(MOM_DESK.z, -3.42, k), lerp(-1.1, -1.5, k)); const w = Math.sin((ts - 36.1) * 18) * 0.12; p = { armR: [1.9 + w, 0.2, 0], elbowR: 0.5, armL: [0.3, 0.1, 0], spine: [0.15, 0, 0], head: [0.2, 0, 0] }; } }
       else { const w = walkTo(MOM_DESK, MOM_DOOR, 37.0, 37.85, ts, 9); place(mom, w.pos.x, FL, w.pos.z, w.ry); p = w.pose; f = { eyes: 'happy', mouth: 'smile' }; }
     } else { hide(mom); return; }
     mom.pose(p); mom.setFace(f);
@@ -357,7 +361,7 @@ export async function init(renderer, W, Hh, Q) {
       WU.side.visible = true; { const inView = tease ? tz > 2.6 && tz < 4.3 : (ts > 9.1 && ts < 10.9) || (ts > 13.5 && ts < 14.95) || (ts > 17.0 && ts < 17.9); WU.doors[1].piv.visible = !inView; }
       // ---- потайная дверь ----
       { let open = 0, fall = 0, hingeK = 1; const cutK = tease ? 1 : seg(ts, 10.85, 11.75);
-        if (tease) { open = tz < 3.4 ? 0 : tz < 4.5 ? easeOutBack(seg(tz, 3.4, 3.8), 1.4) * 1.15 : 1.15 * (1 - smooth(seg(tz, 4.5, 4.75))); }
+        if (tease) { open = tz < 3.4 ? 0 : tz < 4.5 ? easeOutBack(seg(tz, 3.4, 3.8), 1.4) * 1.45 : 1.45 * (1 - smooth(seg(tz, 4.55, 4.8))); }
         else { hingeK = easeOutBack(seg(ts, 15.62, 15.85), 2.2);
           if (ts > 11.85 && ts < 15.5) fall = ts < 12.3 ? easeIn(seg(ts, 11.85, 12.25)) : ts < 14.95 ? 1 : 1 - smooth(seg(ts, 14.95, 15.5));
           if (ts > 16.45 && ts < 16.96) open = Math.sin(seg(ts, 16.45, 16.95) * Math.PI) * 0.9;
