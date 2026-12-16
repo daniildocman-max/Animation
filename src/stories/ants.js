@@ -333,8 +333,9 @@ export async function init(renderer, W, Hh, Q) {
     { t0: 28.7, f: mov([-2.0, -1.6, 0], [-2.3, -2.35, 0], 28.7, 32.3), o0: [0, 0.6, 8.6], o1: [0, 0.5, 7.8], v0: 47, v1: 47, tr: 0.8 },
     // comparison: pan over the flooded meadow to the dry hill and its rooms
     { t0: 32.3, f: mov([-0.4, 0.3, -0.4], [16.3, 2.35, 0], 32.3, 33.8), o0: [-0.6, 1.6, 7.6], o1: [0, 0.45, 7.2], v0: 48, v1: 47, tr: 0.75 },
-    // outside view: the hill rises out of the flood, the water stops at its foot, colony 2 dry on top
-    { t0: 34.15, f: mov([12.0, 1.9, -1.4], [13.2, 2.6, -1.4], 34.15, 38.4), c0: [-1.5, 6.5, -3.6], c1: [0.8, 5.6, -3.5], v0: 44, v1: 40, dis: 0.8 },
+    // pull back from the rooms: the whole nest inside the hill, the flood stops at the hill foot
+    { t0: 34.15, f: mov([16.3, 2.35, 0], [13.7, 3.1, 0], 34.15, 36.2), o0: [0, 0.45, 7.2], o1: [0, 1.2, 25.0], v0: 47, v1: 54, tr: 0 },
+    { t0: 36.2, f: mov([13.7, 3.1, 0], [13.6, 3.15, 0], 36.2, 38.4), o0: [0, 1.2, 25.0], o1: [0, 1.3, 26.0], v0: 54, v1: 54, tr: 0 },
     // finale on the hill top, then pull back to show both places
     { t0: 38.4, f: fol('h2', 0.8), o0: [-2.6, 0.55, 4.4], o1: [-3.4, 0.9, 5.4], v0: 44, v1: 46, dis: 0.8 },
     { t0: 40.6, f: mov([16.0, 4.5, -0.4], [12.5, 2.6, -1.5], 40.6, 43.5), o0: [-3.4, 0.9, 5.4], o1: [-8.0, 3.6, 13.0], v0: 46, v1: 50, tr: 0 },
@@ -353,6 +354,8 @@ export async function init(renderer, W, Hh, Q) {
   // dissolve between two shots (a change of place across the cut): [k, prev shot cam, this shot cam] or null
   const disAt = (t) => { for (let i = 1; i < SHOTS.length; i++) { const S = SHOTS[i]; if (!S.dis || Math.abs(t - S.t0) >= S.dis / 2) continue;
       return [smoother(clamp((t - S.t0 + S.dis / 2) / S.dis)), shotCam(i - 1, t), shotCam(i, t)]; } return null; };
+  // world-anchored wrap: value v (fixed in the world) folded into a window of width w around c → rain does not ride with the camera
+  const wrapN = (v, c, w) => { const a = c - w / 2; return a + ((((v - a) % w) + w) % w); };
   const BEATS = [0.15, 7.15, 11.4, 19.98, 22.18, 26.86, 27.24, 28.84, 30.8, 33.54, 39.92];
 
   // ---------- settle: lift the body out of whatever it sinks into (soil, tunnel floor, leaf, dome, seat crumb), keep it behind the cut ----------
@@ -488,10 +491,10 @@ export async function init(renderer, W, Hh, Q) {
       // big drops falling (y before impact), rings, rain, drops sliding down the hill
       const [cp1, ct1, fov] = camAt(t); const tgt = V3(...ct1);
       bigDrops.forEach((m) => (m.visible = false)); { let k = 0; for (const D of DROPS) { const u = D.t - ts; if (u < 0 || u > 0.7 || k >= bigDrops.length) continue; const p = D.pos(); const m = bigDrops[k++]; m.visible = true; m.position.set(p.x, p.y + u * 14, p.z); } }
-      { let n = 0; if (rainK > 0.02) for (let i = 0; i < 90; i++) { const per = 0.55; const ph = ((ts + hash(i) * per) % per) / per; const x = tgt.x + (hash(i * 3) - 0.5) * 12, z = Math.min(-0.15, tgt.z + 1 - hash(i * 5) * 9); const g = Math.max(groundY(x, z), wl); if (hash(i * 11) > rainK) continue; m4.compose(V3(x, g + 0.02, z), qq.identity(), V3(0.05 + ph * 0.4, 1, 0.05 + ph * 0.4)); rings.setMatrixAt(n++, m4); }
+      { let n = 0; if (rainK > 0.02) for (let i = 0; i < 90; i++) { const per = 0.55; const ph = ((ts + hash(i) * per) % per) / per; const x = wrapN(hash(i * 3) * 12, tgt.x, 12), z = Math.min(-0.15, wrapN(-hash(i * 5) * 9, tgt.z - 3.5, 9)); const g = Math.max(groundY(x, z), wl); if (hash(i * 11) > rainK) continue; m4.compose(V3(x, g + 0.02, z), qq.identity(), V3(0.05 + ph * 0.4, 1, 0.05 + ph * 0.4)); rings.setMatrixAt(n++, m4); }
         for (const D of DROPS) { const u = ts - D.t; if (u < 0 || u > 0.8) continue; const p = D.pos(); for (let j = 0; j < 2; j++) { m4.compose(V3(p.x, p.y + 0.03, p.z), qq.identity(), V3(0.2 + (u - j * 0.15) * 2.0, 1, 0.2 + (u - j * 0.15) * 2.0)); if (u - j * 0.15 > 0) rings.setMatrixAt(n++, m4); } }
         rings.count = n; rings.instanceMatrix.needsUpdate = true; rings.visible = n > 0; rings.material.opacity = 0.55; }
-      { let n = 0; if (rainK > 0.01) { const H = 16; for (let i = 0; i < rainN; i++) { if (hash(i * 13) > rainK) continue; const x = tgt.x + (hash(i) - 0.5) * 16, z = Math.min(-0.12, tgt.z + 2 - hash(i * 7) * 13); const y = tgt.y + 10 - ((ts * 13 + hash(i * 3) * H) % H); if (y < Math.max(groundY(x, z), wl)) continue; m4.compose(V3(x, y, z), qq.identity(), V3(1, 1, 1)); rain.setMatrixAt(n++, m4); } }
+      { let n = 0; if (rainK > 0.01) { const H = 16; for (let i = 0; i < rainN; i++) { if (hash(i * 13) > rainK) continue; const x = wrapN(hash(i) * 16, tgt.x, 16), z = Math.min(-0.12, wrapN(-hash(i * 7) * 13, tgt.z - 4.5, 13)); const y = wrapN(hash(i * 3) * H - ts * 13, tgt.y + 2, H); if (y < Math.max(groundY(x, z), wl)) continue; m4.compose(V3(x, y, z), qq.identity(), V3(1, 1, 1)); rain.setMatrixAt(n++, m4); } }
         rain.count = n; rain.instanceMatrix.needsUpdate = true; rain.visible = n > 0; }
       { let n = 0; if (ts > 32.0 && ts < 38.6) for (let i = 0; i < 24; i++) { const side = i % 2 ? 1 : -1; const zz = [-0.25, -0.9, -1.6][i % 3]; const u = ((ts * 0.55 + hash(i * 5)) % 1); const x = HX + side * lerp(1.9, 7.2, u); const y = groundY(x, zz); if (y < wl) continue; m4.compose(V3(x, y + 0.07, zz), qq.identity(), V3(1.2, 0.7, 1.0)); slideDrops.setMatrixAt(n++, m4); }
         slideDrops.count = n; slideDrops.instanceMatrix.needsUpdate = true; slideDrops.visible = n > 0; }
@@ -539,8 +542,8 @@ export async function init(renderer, W, Hh, Q) {
       hud.draw(t, cam, { h1: C.h1, h2: C.h2, n1: n1At(ts), dropPt: t < 1 ? P(dh) : null, hookA: P(V3(5.0, 1.4, -1.4)), hookB: P(V3(13.6, 4.7, -0.6)),
         clearPt: P(V3(-3.4, 0.05, -1.6)), foodPt: P(V3(-7.8, 0.65, -2.35)), waterPt: P(V3(-2.4, 0.75, -3.5)), surfPt: P(V3(-1.2, 0, 0)), deepPt: P(V3(-1.2, -3.6, 0)), tunPt: P(V3(-1.2, -1.3, -0.5)), storePt: P(V3(-3.3, -2.9, -0.5)),
         topPt: P(V3(14.4, 4.3, -0.6)), slopeA: P(V3(9.5, groundY(9.5, ZS) + 0.15, ZS)), slopeB: P(V3(13.6, groundY(13.6, ZS) + 0.15, ZS)), laughers: [C.w1b, C.h1, C.w1a], workers: [C.w2a, C.w2b],
-        facePt: t > 26.5 && t < 27.6 ? P(C.h1.head.localToWorld(V3(0, 0.3, 0.3))) : null, collPt: P(V3(-1.4, -1.8, 0)), wlPt: P(V3(8.9, 0.85, -1.4)), topXPt: P(V3(14.6, 4.05, -0.9)), st2Pt: P(V3(16.6, 2.75, 0)), roomPt: P(V3(15.3, 1.4, 0)), room2Pt: P(V3(17.75, 1.4, 0)), plainPt: P(V3(-1.3, 0.05, -0.2)), hillTopPt: P(V3(HX - 2.0, HH, -0.2)),
-        runL: [P(V3(12.6, groundY(12.6, -1.4) + 0.35, -1.4)), P(V3(9.6, groundY(9.6, -1.4) + 0.3, -1.4))], runR: [P(V3(14.0, groundY(14.0, -3.6) + 0.35, -3.6)), P(V3(11.4, groundY(11.4, -4.6) + 0.3, -4.6))] });
+        facePt: t > 26.5 && t < 27.6 ? P(C.h1.head.localToWorld(V3(0, 0.3, 0.3))) : null, collPt: P(V3(-1.4, -1.8, 0)), wlPt: P(V3(10.5, 0.85, 0)), st2Pt: P(V3(16.6, 2.75, 0)), roomPt: P(V3(15.3, 1.4, 0)), room2Pt: P(V3(17.75, 1.4, 0)), plainPt: P(V3(-1.3, 0.05, -0.2)), hillTopPt: P(V3(HX - 2.0, HH, -0.2)),
+        runL: [P(V3(13.2, groundY(13.2, -0.4) + 0.4, -0.4)), P(V3(10.0, groundY(10.0, -0.4) + 0.4, -0.4))], runR: [P(V3(19.0, groundY(19.0, -0.4) + 0.4, -0.4)), P(V3(22.2, groundY(22.2, -0.4) + 0.4, -0.4))] });
     },
   };
   // (DROPS defined below via hoisting of function scope)

@@ -95,9 +95,9 @@ export class AntsHUD extends HUDBase {
     { const k = seg(t, 30.8, 31.4); if (c.collPt) this.boom('БУХ!', c.collPt[0], c.collPt[1] - 120 * s, k, 160, '#c89a5a', '#ffffff'); }
     // ---- dry hill ----
     { const k = win(33.5, 34.6, 0.15); if (k > 0) this.stamp('СУХО!', k, '#2aa84a', 0.15, 116, -0.06); }
-    { const k = win(35.7, 37.9, 0.2); if (k > 0 && c.wlPt && c.topXPt) this.ruler(W * 0.1, c.wlPt[1], c.topXPt[1], seg(t, 35.8, 36.4), 'ВЫШЕ ВОДЫ', '#7fd8ff'); }
+    { const k = win(35.7, 37.9, 0.2); if (k > 0 && c.wlPt && c.st2Pt) this.ruler(W * 0.1, c.wlPt[1], c.st2Pt[1], seg(t, 35.8, 36.4), 'ВЫШЕ ВОДЫ', '#7fd8ff'); }
     { const k = win(36.5, 37.95, 0.2); if (k > 0 && c.runL && c.runR) { this.arrowDashed(c.runL, t * 1.5, k, '#7fd8ff'); this.arrowDashed(c.runR, t * 1.5, k, '#7fd8ff'); } }
-    { const k = win(37.1, 37.95, 0.12); if (k > 0 && c.topXPt) this.check(c.topXPt[0] + 150 * s, c.topXPt[1] - 40 * s, seg(t, 37.15, 37.45), 56); }
+    { const k = win(37.1, 37.95, 0.12); if (k > 0 && c.st2Pt) this.check(c.st2Pt[0] + 150 * s, c.st2Pt[1] - 40 * s, seg(t, 37.15, 37.45), 56); }
     // ---- finale ----
     { const k = win(38.4, 39.85, 0.15); if (k > 0) { this.badge('ДОЛГИЙ', W * 0.3, Hh * 0.15, seg(t, 38.44, 38.7), '#ffffff', '#111', 54); this.badge('УСЕРДНЫЙ', W * 0.7, Hh * 0.15, seg(t, 38.8, 39.05), '#ffffff', '#111', 54); this.badge('ТРУД', W * 0.5, Hh * 0.23, seg(t, 39.24, 39.5), '#ffd21f', '#111', 64); } }
     { const k = win(39.9, 43.6, 0.3); if (k > 0) { this.text('ТРУД', W / 2, Hh * 0.11, 124 * s, '#ffffff', { scale: easeOutBack(clamp(k * 2.5), 2), stroke: 0.17 }); this.text('ОКУПИЛСЯ!', W / 2, Hh * 0.11 + 122 * s, 124 * s, '#ffd21f', { scale: easeOutBack(clamp(k * 2.5 - 0.3), 2), stroke: 0.17, rot: -0.03 }); } }
