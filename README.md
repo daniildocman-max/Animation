@@ -574,6 +574,20 @@ scripts/render_parallel.sh stories/bunker renders/bunker_1080.mp4 43 --extra "st
 ffmpeg -i renders/bunker_1080.mp4 -i frames/bunker_mix.wav -map 0:v -map 1:a -c:v libx264 -crf 24 -preset slow -c:a aac -b:a 160k -shortest renders/bunker_1080_web.mp4
 ```
 
+## Ролик «Убежище от уроков» (стиль 4)
+
+`src/stories/closet.js` (+ `closet_models.js`, `closet_hud.js`) — квартира в разрезе (3 этажа, общая вентшахта): спальня со столом
+и шкафом, за задней стенкой шкафа — тайная комната. Сюжет: стопка учебников «БАХ!» → мама «УРОКИ!» → вешалки → лобзик вырезает
+стенку → скрытые петли → неоновая подсветка → вентиляция в общую шахту → манекен за столом → датчик движения → уют и игра.
+Хук 0–6,8 с — тизер финала (мама с учебниками, герой рывком в шкаф, потайная дверь, неоновая комната с игрой), затем VHS-перемотка
+к началу (`teaseT`). Проверка мамы — серый тон (`ifK`). Звук — `sfx_closet.py`. Отладка — как у «Бункера дома» (`st=`, `cam=`).
+
+```bash
+python3 sfx_closet.py audio/closet_voice.mp3 frames/closet_mix.wav
+scripts/render_parallel.sh stories/closet renders/closet_1080.mp4 41 --extra "style=4" --w 1080 --h 1920 --q final --seed 7
+ffmpeg -i renders/closet_1080.mp4 -i frames/closet_mix.wav -map 0:v -map 1:a -c:v libx264 -crf 24 -preset slow -c:a aac -b:a 160k -shortest renders/closet_1080_web.mp4
+```
+
 ---
 
 ## ★ СТИЛЬ 2 — КОМИКС (для Claude) — только если в промте «Стиль: 2»
