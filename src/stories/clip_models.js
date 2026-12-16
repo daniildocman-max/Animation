@@ -104,13 +104,28 @@ export function orientDoc(doc, centre, normal, topHint) { const Y = normal.clone
 export function makeStar(r = 0.05, col = 0xd8241c) { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.42 : r; i ? s.lineTo(Math.cos(a) * q, Math.sin(a) * q) : s.moveTo(Math.cos(a) * q, Math.sin(a) * q); } s.closePath();
   const geo = new THREE.ExtrudeGeometry(s, { depth: r * 0.25, bevelEnabled: true, bevelThickness: r * 0.08, bevelSize: r * 0.06, bevelSegments: 1 });
   return new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col, roughness: 0.35, metalness: 0.2, emissive: col, emissiveIntensity: 0.15 })); }
-export function makePilotka(col) { const s = new THREE.Shape(); s.moveTo(-0.32, 0); s.lineTo(0.32, 0); s.lineTo(0.3, 0.09); s.quadraticCurveTo(0.22, 0.18, 0.04, 0.16); s.quadraticCurveTo(-0.2, 0.16, -0.3, 0.1); s.closePath();
-  const geo = new THREE.ExtrudeGeometry(s, { depth: 0.52, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 3, curveSegments: 16, steps: 6 }); geo.translate(0, 0, -0.26); geo.rotateY(-Math.PI / 2);
-  const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setX(i, p.getX(i) * lerp(1, 0.22, clamp(y / 0.17) ** 1.2)); } geo.computeVertexNormals();
-  const g = new THREE.Group(); const m = new THREE.Mesh(geo, sm(col, { roughness: 0.8 })); g.add(m);
-  // turned-up flap seam
-  const seam = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.012, 0.6), sm(new THREE.Color(col).multiplyScalar(0.8))); seam.position.y = 0.065; seam.scale.x = 0.62; g.add(seam);
-  const st = makeStar(0.042); st.position.set(0, 0.06, 0.305); st.rotation.x = -0.15; g.add(st);
+// пилотка: мягкая «лодочка» вдоль головы — купол-эллипсоид со смятым гребнем сверху + отвороты по низу + звезда спереди
+export function makePilotka(col) { const g = new THREE.Group(); const c = new THREE.Color(col);
+  const geo = new THREE.SphereGeometry(1, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2); const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); const pinch = lerp(1, 0.2, Math.pow(y, 1.6)); p.setXYZ(i, x * 0.285 * pinch, 0.055 + y * 0.13 + z * z * 0.09 * (0.4 + y), z * 0.37); }
+  geo.computeVertexNormals(); const crown = new THREE.Mesh(geo, sm(c, { roughness: 0.8, side: THREE.DoubleSide })); g.add(crown);
+  // отвороты (борт): чуть шире купола, по низу
+  const bg = new THREE.CylinderGeometry(1, 1.04, 1, 48, 1, true); bg.scale(0.3, 0.075, 0.375); bg.translate(0, 0.035, 0);
+  const band = new THREE.Mesh(bg, sm(c.clone().multiplyScalar(0.88), { roughness: 0.8, side: THREE.DoubleSide })); g.add(band);
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(1, 0.012, 6, 64), sm(c.clone().multiplyScalar(0.7))); lip.rotation.x = Math.PI / 2; lip.scale.set(0.3, 0.375, 1); lip.position.y = 0.072; g.add(lip);
+  const st = makeStar(0.036); st.position.set(0, 0.04, 0.383); st.rotation.x = 0.05; g.add(st);
+  shadowAll(g); return g; }
+// фуражка: околыш (красный), тулья шире околыша, чёрный лакированный козырёк, ремешок, звезда
+export function makeFurazhka(col) { const g = new THREE.Group(); const c = new THREE.Color(col);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.3, 0.09, 48), sm(0xb8281e, { roughness: 0.6 })); band.position.y = 0.045; g.add(band);
+  const prof = [[0.0, 0.2], [0.2, 0.2], [0.33, 0.19], [0.385, 0.165], [0.37, 0.12], [0.31, 0.09]].map(([x, y]) => new THREE.Vector2(x, y));
+  const crown = new THREE.Mesh(new THREE.LatheGeometry(prof, 48), sm(c, { roughness: 0.75, side: THREE.DoubleSide })); crown.scale.z = 1.06; g.add(crown);
+  const pip = new THREE.Mesh(new THREE.TorusGeometry(0.376, 0.008, 6, 48), sm(0xb8281e)); pip.rotation.x = Math.PI / 2; pip.position.y = 0.152; pip.scale.set(1, 1.06, 1); g.add(pip);
+  const vis = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.31, 0.018, 32, 1, false, -Math.PI * 0.42, Math.PI * 0.84), new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.18, metalness: 0.3 }));
+  vis.scale.set(1, 1, 0.62); vis.position.set(0, 0.005, 0.12); vis.rotation.x = 0.32; g.add(vis);
+  const strap = new THREE.Mesh(new THREE.TorusGeometry(0.305, 0.008, 6, 32, Math.PI * 0.7), new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.3 })); strap.rotation.set(Math.PI / 2, 0, Math.PI * 0.15); strap.position.y = 0.025; g.add(strap);
+  for (const sx of [-1, 1]) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 8), metal(0xc8a040, 0.3)); b.position.set(sx * 0.255, 0.03, 0.17); g.add(b); }
+  const st = makeStar(0.042); st.position.set(0, 0.048, 0.31); g.add(st);
   shadowAll(g); return g; }
 export function makeRifle() { const g = new THREE.Group(); const wd = woodM(0x9a6a3a), mt = metal(0x2a2a2c, 0.45);
   box(g, 0.075, 0.62, 0.05, wd, 0, 0.31, 0, 0.012); const butt = box(g, 0.1, 0.2, 0.055, wd, 0.01, 0.02, 0, 0.015); butt.rotation.z = 0.1;

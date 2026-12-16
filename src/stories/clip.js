@@ -13,7 +13,7 @@ import { Char3D, walkPose } from '../char3d.js';
 import * as TX from '../tex.js';
 import { ClipHUD } from './clip_hud.js';
 import { V3, sm, metal, box, cyl, sph, shadowAll, woodM, makeTable, makeStool, makeChair, makeLantern, makeStove, makeCrate, makeMap, makePhone, makeMug, makeSandbag, makeRope, makeHair } from './spy_models.js';
-import { makeDoc, makeDocTex, drawDoc, orientDoc, docPoint, setRust, makeStar, makePilotka, makeRifle, makeInkwell, makeTeaGlass, makeRubberStamp, makeFolder, CLIP_PX } from './clip_models.js';
+import { makeDoc, makeDocTex, drawDoc, orientDoc, docPoint, setRust, makeStar, makePilotka, makeFurazhka, makeRifle, makeInkwell, makeTeaGlass, makeRubberStamp, makeFolder, CLIP_PX } from './clip_models.js';
 
 export const DURATION = 36.8;
 const QS = new URLSearchParams(location.search);
@@ -159,7 +159,7 @@ export async function init(renderer, W, Hh, Q) {
     const m = new THREE.Mesh(mergeGeometries(gs), soilM); m.receiveShadow = true; m.castShadow = true; G.add(m); }
   // daylight at the end of the tunnel
   const dayM = new THREE.MeshBasicMaterial({ color: 0xfff4dc }); { const p = new THREE.Mesh(new THREE.PlaneGeometry(DZ1 - DZ0, DH), dayM); p.rotation.y = Math.PI / 2; p.position.set(TX0 + 0.02, DH / 2, (DZ0 + DZ1) / 2); G.add(p); }
-  { const pl = TX.planks(4); const m = new THREE.MeshStandardMaterial({ map: pl.map, roughness: 0.85, color: 0xb8a088 }); pl.map.repeat.set(2, 0.5); const f = new THREE.Mesh(new THREE.BoxGeometry(-TX0 - RX, 0.04, DZ1 - DZ0), m); f.position.set((TX0 - RX) / 2, -0.02, (DZ0 + DZ1) / 2); f.receiveShadow = true; G.add(f); }
+  { const pl = TX.planks(4); const m = new THREE.MeshStandardMaterial({ map: pl.map, roughness: 0.85, color: 0xb8a088 }); pl.map.repeat.set(2, 0.5); const f = new THREE.Mesh(new THREE.BoxGeometry(-TX0 - RX, 0.04, DZ1 - DZ0 - 0.004), m); f.position.set((TX0 - RX) / 2, -0.012, (DZ0 + DZ1) / 2); f.receiveShadow = true; G.add(f); }
   // grass surface + blades
   const tGr = TX.grass(8); const grassM = new THREE.MeshStandardMaterial({ map: tGr.map, color: 0x9ad070, roughness: 0.95 }); tGr.map.repeat.set(30, 30);
   { const g = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), grassM); g.rotation.x = -Math.PI / 2; g.position.set(0, SURF + 0.012, -100); g.receiveShadow = true; G.add(g); }
@@ -184,7 +184,7 @@ export async function init(renderer, W, Hh, Q) {
     im.castShadow = true; im.receiveShadow = true; G.add(im);
     for (const x of [-1.9, 1.9]) { const p = cyl(G, 0.11, 0.11, RH - 0.26, mats[0], x, (RH - 0.26) / 2, RZ + 0.4, 12); p.castShadow = true; }
     // door frame
-    const fm = woodM(0x7a5434); box(G, 0.3, 0.14, DZ1 - DZ0 + 0.3, fm, -RX + 0.15, DH + 0.07, (DZ0 + DZ1) / 2); for (const z of [DZ0 - 0.07, DZ1 + 0.07]) box(G, 0.3, DH, 0.14, fm, -RX + 0.15, DH / 2, z); }
+    const fm = woodM(0x7a5434); box(G, 0.3, 0.14, DZ1 - DZ0 + 0.3, fm, -RX + 0.15, DH + 0.07, (DZ0 + DZ1) / 2); for (const z of [DZ0 - 0.07, DZ1 + 0.07]) box(G, 0.3, DH, 0.18, fm, -RX + 0.15, DH / 2, z); }
   // floor planks
   { const pl = TX.planks(4); const m = new THREE.MeshStandardMaterial({ map: pl.map, roughness: 0.85, color: 0xd0b8a0 }); pl.map.repeat.set(3, 1.6); const f = new THREE.Mesh(new THREE.BoxGeometry(2 * RX, 0.04, -RZ), m); f.position.set(0, -0.02, RZ / 2); f.receiveShadow = true; G.add(f); }
   // surface: sandbags, trees, hills, barbed wire, a red flag
@@ -221,8 +221,9 @@ export async function init(renderer, W, Hh, Q) {
       g.fillStyle = '#c8241c'; g.fillRect(w / 2 - 70, 160, 140, 22); g.fillStyle = '#2a2a2a'; g.font = '800 22px Mont'; g.fillText('ШПИОН НЕ ДРЕМЛЕТ', w / 2, 320); });
     const p = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.7), new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 })); p.position.set(0.55, 1.65, RZ + 0.29); R.add(p); }
   // door on a hinge
-  const door = new THREE.Group(); door.position.set(-RX + 0.3, 0, DZ0); R.add(door);
-  { const dm = woodM(0x9a7450); box(door, 0.06, DH - 0.04, DZ1 - DZ0 - 0.04, dm, 0, (DH - 0.04) / 2, (DZ1 - DZ0) / 2); for (const y of [0.4, 1.5]) box(door, 0.08, 0.1, DZ1 - DZ0 - 0.06, woodM(0x7a5434), 0.0, y, (DZ1 - DZ0) / 2); sph(door, 0.035, metal(0x3a3a3a, 0.4), 0.06, 1.0, DZ1 - DZ0 - 0.14); }
+  const DL = DZ1 - DZ0 - 0.1; const door = new THREE.Group(); door.position.set(-RX + 0.36, 0, DZ0 + 0.04); R.add(door);
+  { const dm = woodM(0x9a7450); box(door, 0.06, DH - 0.06, DL, dm, 0, (DH - 0.06) / 2 + 0.01, DL / 2 + 0.01); for (const y of [0.4, 1.5]) box(door, 0.08, 0.1, DL - 0.04, woodM(0x7a5434), 0.0, y, DL / 2 + 0.01);
+    for (const y of [0.4, 1.5]) box(door, 0.012, 0.06, 0.2, metal(0x2a2a2a, 0.5), 0.051, y, 0.11, 0.004); sph(door, 0.035, metal(0x3a3a3a, 0.4), 0.06, 1.0, DL - 0.1); }
   shadowAll(R); lantern.userData.glass && lantern.traverse((o) => { if (o.material === lantern.userData.glass) o.castShadow = false; });
   const rope = makeRope();
 
@@ -240,7 +241,7 @@ export async function init(renderer, W, Hh, Q) {
   // ---------- characters ----------
   const KH = '#8f8b5a', KH2 = '#6b6846', KHD = '#77734c';
   const mkSoldier = (o, { hat = 'pilotka', rifle = false, officer = false } = {}) => {
-    const s = new Char3D({ smooth: true, coat: officer ? KHD : KH, pants: KH2, shoes: '#1c1a18', sole: '#100f0e', coatLen: officer ? 0.26 : 0.16, cuff: officer ? KHD : KH, skin: '#f0c098', hair: '#5a3a22', ...o, ...(hat === 'peaked' ? { hat: 'peaked', hatColor: KHD } : {}) });
+    const s = new Char3D({ smooth: true, coat: officer ? KHD : KH, pants: KH2, shoes: '#1c1a18', sole: '#100f0e', coatLen: officer ? 0.26 : 0.16, cuff: officer ? KHD : KH, skin: '#f0c098', hair: '#5a3a22', ...o });
     s.group.scale.setScalar(CS); scene.add(s.group);
     const coat = officer ? KHD : KH;
     const col = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.09, 24, 1, true), sm(coat, { side: THREE.DoubleSide })); col.position.y = 0.66; col.scale.z = 0.85; s.spine.add(col);
@@ -252,8 +253,8 @@ export async function init(renderer, W, Hh, Q) {
       const hol = box(s.hips, 0.1, 0.16, 0.06, sm(0x4a2a14, { roughness: 0.5 }), -0.2, 0.0, 0.1, 0.02); hol.rotation.y = 0.5; }
     s.hair.visible = false; s.head.children.filter((m) => m.isMesh && m.geometry.type === 'ConeGeometry').forEach((m) => (m.visible = false));
     s.hairMesh = makeHair(o.hair || '#5a3a22'); s.head.add(s.hairMesh);
-    if (hat === 'pilotka') { const p = makePilotka(KH); p.position.set(0.02, 0.555, 0.0); p.rotation.set(-0.05, 0, -0.14); p.scale.set(0.95, 1, 0.92); s.head.add(p); }
-    if (hat === 'peaked') { const band = new THREE.Mesh(new THREE.CylinderGeometry(0.322, 0.322, 0.06, 32, 1, true), sm(0xb8281e, { side: THREE.DoubleSide })); band.position.y = 0.53; s.head.add(band); const st = makeStar(0.045); st.position.set(0, 0.6, 0.33); st.rotation.x = -0.1; s.head.add(st); }
+    if (hat === 'pilotka') { const p = makePilotka(KH); p.position.set(0.035, 0.44, 0.0); p.rotation.set(-0.04, 0, -0.13); s.head.add(p); }
+    if (hat === 'peaked') { const f = makeFurazhka(KHD); f.position.set(0, 0.47, 0.0); f.rotation.x = -0.06; s.head.add(f); s.hairMesh.scale.set(0.98, 0.9, 0.98); }
     if (rifle) { const r = makeRifle(); r.position.set(0.04, 0.05, -0.21); r.rotation.set(0.12, 0, -0.38); s.spine.add(r); const sl = box(s.spine, 0.04, 0.72, 0.015, sm(0x6a5a3a), 0.0, 0.33, 0.168, 0.005); sl.rotation.z = 0.62; }
     shadowAll(s.group); s.group.traverse((m) => { if (m === s.faceMesh) m.castShadow = false; });
     return s; };
