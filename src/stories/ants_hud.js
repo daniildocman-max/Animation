@@ -72,6 +72,8 @@ export class AntsHUD extends HUDBase {
     { const k = win(9.9, 11.0, 0.15); if (k > 0 && c.storePt) this.callout('СКЛАД', c.storePt[0], c.storePt[1], W * 0.68, Hh * 0.2, seg(t, 9.9, 10.4), { size: 54 }); }
     { const k = win(10.9, 12.05, 0.15); if (k > 0) { this.counter(W * 0.5, Hh * 0.14, k, '×' + c.n1, '#ffd21f', 120); this.text('ПРИПАСОВ', W * 0.5, Hh * 0.14 + 96 * s, 52 * s, '#ffffff', { scale: easeOutBack(clamp(k * 3), 2) }); } }
     // ---- hill ----
+    { const k = win(12.15, 13.5, 0.12); if (k > 0) { if (c.plainPt && c.plainPt[0] > 0 && c.plainPt[0] < W) this.badge('НИЗИНА', c.plainPt[0], c.plainPt[1] - 60 * this.s, seg(t, 12.15, 12.45), '#4a9aff', '#ffffff'); if (c.hillTopPt && t > 12.9) this.badge('ХОЛМ', c.hillTopPt[0], c.hillTopPt[1] - 70 * this.s, seg(t, 12.9, 13.2), '#ffd21f'); } }
+    { const k = win(34.0, 35.6, 0.15); if (k > 0 && c.roomPt) { this.callout('КОМНАТЫ', c.roomPt[0], c.roomPt[1], W * 0.3, Hh * 0.62, seg(t, 34.0, 34.4), { size: 50 }); } }
     { const k = win(13.5, 14.55, 0.15); if (k > 0 && c.topPt) this.callout('ВЕРШИНА', c.topPt[0], c.topPt[1], W * 0.34, Hh * 0.17, seg(t, 13.5, 14.0), { size: 54 }); }
     { const k = win(15.0, 18.9, 0.2); if (k > 0) this.bar(W * 0.05, Hh * 0.06, k, lerp(1, 0.12, smooth(seg(t, 15.4, 18.6))), 'СИЛЫ'); }
     if (t > 15.6 && t < 18.9 && c.h2) { const [x, y] = head(c.h2, 0.25); this.sweat(x, y, (t - 15.6) * 0.9, 1); }

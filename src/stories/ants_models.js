@@ -29,21 +29,25 @@ const GLSL_TOP = `
 `;
 // tunnel elements: capsules [ax, ay, bx, by, r] or ellipses [cx, cy, rx, ry] (type 1)
 export const TUN = [
-  { t: 0, a: [-1.7, 0.35, -3.3, -0.65], r: 0.5 },   // 0 entrance shaft
-  { t: 0, a: [-3.3, -0.65, 0.4, -1.9], r: 0.5 },    // 1 long gallery
-  { t: 0, a: [0.4, -1.9, -1.5, -3.0], r: 0.5 },     // 2 switchback down
+  { t: 0, a: [-1.7, 0.35, -3.3, -0.65], r: 0.6 },   // 0 entrance shaft
+  { t: 0, a: [-3.3, -0.65, 0.4, -1.9], r: 0.6 },    // 1 long gallery
+  { t: 0, a: [0.4, -1.9, -1.5, -3.0], r: 0.6 },     // 2 switchback down
   { t: 1, a: [-3.1, -2.85, 1.9, 0.75], r: 0.72 },   // 3 storage (stadium: cx, cy, half-w, half-h; r = corner)
-  { t: 0, a: [-3.3, -0.65, -5.2, -1.2], r: 0.45 },  // 4
+  { t: 0, a: [-3.3, -0.65, -5.2, -1.2], r: 0.55 },  // 4
   { t: 1, a: [-6.0, -1.3, 0.85, 0.5], r: 0.48 },    // 5 rest chamber
-  { t: 0, a: [12.0, 3.4, 15.0, 2.2], r: 0.48 },     // 6 hill shaft
-  { t: 1, a: [16.6, 2.4, 1.7, 0.65], r: 0.6 },      // 7 hill storage
-  { t: 0, a: [18.0, 2.2, 18.7, 2.6], r: 0.38 },     // 8
-  { t: 1, a: [19.2, 2.65, 0.7, 0.4], r: 0.38 },     // 9
+  { t: 0, a: [12.0, 3.4, 15.0, 2.72], r: 0.58 },    // 6 hill shaft
+  { t: 1, a: [16.6, 2.75, 1.7, 0.6], r: 0.55 },     // 7 hill storage
+  { t: 0, a: [18.2, 2.5, 18.95, 2.85], r: 0.36 },   // 8
+  { t: 1, a: [19.55, 2.88, 0.62, 0.36], r: 0.34 },  // 9 side room
+  { t: 0, a: [15.3, 2.2, 14.45, 1.5], r: 0.34 },    // 10 shaft down from the storage
+  { t: 1, a: [15.3, 1.38, 0.95, 0.36], r: 0.34 },   // 11 lower room (bedroom)
+  { t: 0, a: [16.2, 1.25, 17.0, 1.25], r: 0.3 },    // 12
+  { t: 1, a: [17.75, 1.38, 0.8, 0.36], r: 0.34 },   // 13 lower room (pantry)
 ];
 // stadium (rounded box) floor / inside test, for piles and walking
 export function stadFloor(e, x) { const [cx, cy, hx, hy] = e.a, rr = e.r; const dx = Math.max(0, Math.abs(x - cx) - (hx - rr)); return cy - (hy - rr) - Math.sqrt(Math.max(0, rr * rr - dx * dx)); }
 export function stadSD(e, x, y) { const [cx, cy, hx, hy] = e.a, rr = e.r; const qx = Math.abs(x - cx) - (hx - rr), qy = Math.abs(y - cy) - (hy - rr); return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - rr; }
-export const NT = 12;
+export const NT = 14;
 const GLSL_SDF = `
   uniform vec4 EA[${NT}]; uniform vec4 EB[${NT}];
   float tunSD(vec2 p){ float d = 1e5;

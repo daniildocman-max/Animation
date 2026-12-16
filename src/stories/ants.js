@@ -48,7 +48,7 @@ const GradeShader = {
       c = mix(c, flashCol, flash); c = mix(c, vec3(0.0), fade); gl_FragColor = vec4(clamp(c,0.0,1.0),1.0); }` };
 
 // ---------- world timeline (state time) ----------
-const DIG = [[7.15, 7.6], [7.55, 8.35], [8.3, 8.9], [8.85, 9.9], [9.4, 9.95], [9.9, 10.4], [12.95, 13.9], [13.85, 15.2], [20.0, 21.0], [20.9, 21.8]];
+const DIG = [[7.15, 7.6], [7.55, 8.35], [8.3, 8.9], [8.85, 9.9], [9.4, 9.95], [9.9, 10.4], [12.95, 13.9], [13.85, 15.2], [20.0, 21.0], [20.9, 21.8], [15.2, 15.8], [15.7, 16.8], [21.7, 22.2], [22.1, 23.0]];
 const wlAt = (st) => (st < 27.5 ? -1 : lerp(-0.05, 0.85, smooth(seg(st, 27.55, 29.6))) - 0.08 * seg(st, 38.5, 43.5));
 const twlAt = (st) => (st < 27.95 ? -99 : lerp(-5.3, -0.45, smooth(seg(st, 27.95, 31.4))));
 const rainAt = (st) => smooth(seg(st, 26.2, 27.0)) * (1 - smooth(seg(st, 37.9, 38.7)));
@@ -60,65 +60,11 @@ const n2At = (st) => Math.round(36 * seg(st, 14.8, 37.5));
 const S1 = TUN[3], S2 = TUN[7];
 const fl1 = (x) => stadFloor(S1, x), fl2 = (x) => stadFloor(S2, x);
 // walking routes (x, y, z); y = null → ground
-const R1 = [[-1.0, 0.0, ZT], [-1.7, -0.24, ZT], [-3.15, -1.2, ZT], [0.25, -2.45, ZT], [-1.5, -3.58, ZT], [-2.6, -3.6, ZT]];
+const R1 = [[-1.0, 0.0, ZT], [-1.7, -0.26, ZT], [-3.1, -1.3, ZT], [0.2, -2.5, ZT], [-1.5, -3.58, ZT], [-2.6, -3.6, ZT]];
 const R1T = [7.1, 7.15, 7.6, 8.35, 8.9, 9.6];
-const R2 = [[11.6, null, ZT], [12.1, 2.88, ZT], [14.9, 1.76, ZT], [16.0, 1.75, ZT]];
+const R2 = [[11.6, null, ZT], [12.1, 2.8, ZT], [14.9, 2.15, ZT], [16.0, 2.15, ZT]];
 
-// ---------- camera keys: [t, pos, target, fov, ease]; pos/target may be functions of t ----------
 const C_HAM = [4.4, 0.78, -1.9];
-const CK = (follow) => [
-  // hook (flood, slow motion)
-  [0.0, [5.7, 1.75, 0.85], [4.35, 0.9, -1.9], 38],
-  [0.95, [5.4, 1.65, 0.75], [4.0, 0.9, -1.8], 40],
-  [2.2, [1.6, 3.4, 8.2], [9.8, 2.2, -1.5], 50],
-  [2.95, [1.3, 3.6, 8.5], [10.6, 2.4, -1.5], 50],
-  // rewind → sunny meadow, colony 1 arrives
-  [3.55, [-11.2, 1.0, 2.7], [-10.2, 0.72, -1.2], 42, 'whip'],
-  [5.3, [-6.5, 1.05, 2.75], [-5.6, 0.75, -1.2], 42],
-  [5.95, [-7.4, 1.35, 1.7], [-7.6, 0.45, -2.3], 44],
-  [6.4, [-3.4, 1.55, 1.6], [-2.8, 0.55, -3.1], 44, 'whip'],
-  [6.9, [-3.2, 1.5, 1.7], [-2.7, 0.5, -3.0], 44],
-  // cutaway: digging
-  [7.2, [-1.5, -0.8, 8.4], [-1.5, -1.5, 0], 46, 'whip'],
-  [9.0, [-1.3, -1.8, 8.2], [-1.3, -2.4, 0], 46],
-  [9.7, [-2.4, -2.75, 6.0], [-2.4, -3.0, 0], 46],
-  [11.95, [-2.35, -2.8, 5.6], [-2.35, -3.05, 0], 46],
-  // hill top: building the dome, digging
-  [12.4, [15.0, 5.3, 7.6], [15.4, 3.85, -0.4], 46, 'whip'],
-  [14.45, [15.2, 5.2, 7.0], [15.4, 3.85, -0.4], 46],
-  // uphill carry (camera follows the hero of colony 2)
-  [14.8, (t) => follow('h2', t, 0), (t) => follow('h2', t, 1), 44, 'whip'],
-  [18.85, (t) => follow('h2', t, 0), (t) => follow('h2', t, 1), 44],
-  // colony 1 laughs at them
-  [19.1, [1.6, 1.45, 0.9], [10.5, 1.6, -1.6], 44, 'whip'],
-  [20.65, [1.85, 1.45, 0.75], [10.5, 1.6, -1.6], 42],
-  // huge store
-  [20.95, [-2.5, -2.7, 6.4], [-2.5, -3.0, 0], 46, 'whip'],
-  [22.95, [-2.35, -2.8, 5.8], [-2.35, -3.05, 0], 46],
-  // rest in the hammock
-  [23.3, [5.2, 2.1, 1.0], [4.85, 0.75, -1.95], 40, 'whip'],
-  [24.2, [5.15, 1.95, 0.8], [4.85, 0.75, -1.95], 39],
-  // neighbours keep working
-  [24.55, (t) => follow('w2a', t, 0), (t) => follow('w2a', t, 1), 44, 'whip'],
-  [25.85, (t) => follow('w2a', t, 0), (t) => follow('w2a', t, 1), 44],
-  // storm over the hammock
-  [26.15, [5.3, 2.4, 1.6], [4.75, 1.0, -1.9], 46, 'whip'],
-  [26.75, [5.25, 1.95, 0.95], [4.7, 0.8, -1.9], 42],
-  [27.5, [5.6, 1.8, 0.95], C_HAM, 40],
-  [28.45, [5.0, 1.7, 4.2], [3.9, 0.6, -1.6], 46],
-  // flooded nest (cutaway)
-  [28.75, [-2.0, -1.1, 9.6], [-2.0, -1.8, 0], 47, 'whip'],
-  [30.6, [-2.2, -1.7, 9.0], [-2.2, -2.3, 0], 47],
-  [32.3, [-2.3, -1.9, 8.6], [-2.3, -2.5, 0], 47],
-  // dry hill nest (cutaway)
-  [32.65, [15.9, 3.5, 8.6], [16.0, 3.0, 0], 46, 'whip'],
-  [35.6, [15.8, 3.3, 8.0], [16.0, 2.95, 0], 46],
-  [37.9, [15.6, 3.2, 8.4], [15.8, 2.8, 0], 47],
-  // finale: sun, colony 2 celebrates on the hill top
-  [38.45, [13.2, 5.6, 5.4], [16.0, 4.75, -0.8], 44, 'whip'],
-  [40.6, [12.6, 5.9, 6.2], [15.8, 4.6, -1.0], 46],
-  [43.5, [7.5, 7.6, 14.5], [15.8, 3.2, -3.0], 50],
-];
 const whipE = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
 const bump = (t, t0, amp, f = 9, dec = 6) => (t < t0 ? 0 : Math.sin((t - t0) * f) * Math.exp(-(t - t0) * dec) * amp);
 
@@ -146,11 +92,11 @@ export async function init(renderer, W, Hh, Q) {
   const crumbMat = makeCrumbMat();
   // props
   const sugar = makeSugar(2.0); sugar.position.set(-9.6, 1.0, -3.7); sugar.rotation.y = 0.4; scene.add(sugar);
-  const foodCr = [[-7.8, -2.35, 0.55, 3], [-6.6, -2.95, 0.45, 5], [-5.75, -2.3, 0.34, 7], [-8.8, -1.9, 0.3, 9], [-11.4, -2.6, 0.42, 13]].map(([x, z, s, sd]) => { const c = makeCrumb(sd, s, crumbMat); c.position.set(x, s * 0.6, z); c.rotation.set(0.2, sd, 0.1); scene.add(c); return c; });
+  const foodCr = [[-7.8, -2.35, 0.55, 3], [-6.6, -2.95, 0.45, 5], [-5.75, -2.3, 0.34, 7], [-8.8, -2.75, 0.3, 9], [-11.4, -2.6, 0.42, 13]].map(([x, z, s, sd]) => { const c = makeCrumb(sd, s, crumbMat); c.position.set(x, s * 0.6, z); c.rotation.set(0.2, sd, 0.1); scene.add(c); return c; });
   const bcap = makeCap(1.7, 0.85); bcap.position.set(-2.4, 0, -3.5); scene.add(bcap);
   const apple = makeApple(4); apple.position.set(-13.5, 0, -10); apple.rotation.y = 0.6; scene.add(apple);
   const matchbox = makeMatchbox(); matchbox.position.set(24.5, 0, -7.6); matchbox.rotation.y = -0.28; scene.add(matchbox);
-  for (const [x, z, s, sd] of [[1.6, -2.9, 0.85, 1], [-11.2, -0.9, 0.55, 2], [8.4, -4.8, 1.2, 3], [24.0, -2.3, 1.0, 4], [-3.6, -6.5, 1.6, 5], [11.5, -5.8, 0.9, 6], [21.0, -1.6, 0.6, 7], [-15.5, -3.5, 1.3, 8]]) { const p = makePebble(sd, s); p.position.set(x, groundY(x, z) + s * 0.25, z); p.rotation.y = sd; scene.add(p); }
+  for (const [x, z, s, sd] of [[1.6, -2.9, 0.85, 1], [-12.2, -3.4, 0.55, 2], [8.4, -4.8, 1.2, 3], [24.0, -2.3, 1.0, 4], [-3.6, -6.5, 1.6, 5], [11.5, -5.8, 0.9, 6], [21.0, -1.6, 0.6, 7], [-15.5, -3.5, 1.3, 8]]) { const p = makePebble(sd, s); p.position.set(x, groundY(x, z) + s * 0.25, z); p.rotation.y = sd; scene.add(p); }
   for (const [x, z, s] of [[-5.2, -7.5, 1.2], [9.6, -9.5, 1.5], [-17, -6, 1.3], [27, -4, 1.1]]) { const c = makeClover(s); c.position.set(x, groundY(x, z), z); c.rotation.y = x; scene.add(shadowAll(c)); }
   for (const [x, z, h, pc, cc] of [[-4.5, -12, 13, 0xffffff, 0xf2c21f], [6.5, -13, 17, 0xffd21f, 0xe8902a], [21, -15, 15, 0xffffff, 0xf2c21f], [-20, -14, 16, 0xffd21f, 0xe8902a]]) { const f = makeFlower(h, pc, cc); f.position.set(x, groundY(x, z), z); f.rotation.y = x * 0.3; scene.add(shadowAll(f)); }
   // giant grass blades (keep the clearing, the path, the hill top and the cut-side free)
@@ -187,6 +133,7 @@ export async function init(renderer, W, Hh, Q) {
       const m = makeCrumb(100 + seed + items.length, s, pileMats); m.userData.base = V3(x, y, zr[0] + r() * (zr[1] - zr[0])); m.userData.rot = V3(r() * 3, r() * 6, r() * 3); m.position.copy(m.userData.base); scene.add(m); items.push(m); }
     items.sort((a, b) => a.userData.base.y - b.userData.base.y + (a.userData.base.x - b.userData.base.x) * 0.01); return items; };
   const pile1 = mkPile(S1, 74, 1, [-4.85, -2.5]), pile2 = mkPile(S2, 36, 2, [15.1, 18.1]);
+  const pile3 = mkPile(TUN[13], 16, 3, [17.15, 18.4], [-0.9, -0.45]);
   // rubble chunks (tunnel collapse) and mud
   const rubble = []; { const soilM = new THREE.MeshStandardMaterial({ color: 0x7a5034, roughness: 1 }); const r = rng(8); for (let i = 0; i < 26; i++) { const m = makePebble(60 + i, 0.18 + r() * 0.22); m.material = soilM; const k = i % 3; const e = TUN[[1, 2, 3][k]]; let x, y;
       if (e.t === 0) { const u = r(); x = lerp(e.a[0], e.a[2], u); y = lerp(e.a[1], e.a[3], u); } else { x = e.a[0] + (r() - 0.5) * e.a[2] * 1.4; y = e.a[1]; }
@@ -275,8 +222,8 @@ export async function init(renderer, W, Hh, Q) {
       if (ts < 6.75) { S.pose = { armR: [1.6, 0.3, 0], elbowR: 0.1, head: [0, -0.5, 0] }; S.x = -4.6; S.y = groundY(-4.6, -1.1); S.z = -1.1; S.ry = 0.5; } }
     else if (ts < 9.9) { const w = timedPath(R1, R1T, ts); Object.assign(S, { x: w.p.x, y: w.p.y, z: w.p.z, ry: faceCam(w.dir.x, 0, 0.75) }); S.pose = { ...WALK(ts, 1.0), ...DIGP(ts) }; S.face = { eyes: 'open', mouth: 'grin', brow: 'angry' }; S.dig = true; }
     else if (ts < 18.8) { const x = -1.7 + 0.15 * Math.sin(ts * 0.8); S.x = x; S.y = fl1(x); S.z = -0.3; S.ry = -0.35; S.pose = ts < 11.2 ? { armR: [1.5, 0.4, 0], elbowR: 0.1, head: [0, 0.4, 0] } : PROUD; S.face = { eyes: ts < 11.2 ? 'open' : 'happy', mouth: 'grin' }; }
-    else if (ts < 20.7) { S.x = 5.9; S.z = -1.15; S.y = groundY(5.9, -1.15); S.ry = -0.6; S.pose = ts > 19.05 ? LAUGH(ts) : { armR: [1.55, 0.25, 0], elbowR: 0.15, head: [0, 0.3, 0] }; S.face = ts > 19.05 ? { eyes: 'happy', mouth: 'grin' } : { eyes: 'open', mouth: 'smile', brow: 'angry' }; }
-    else if (ts < 23.0) { S.x = -1.6; S.y = fl1(-1.6); S.z = -0.3; S.ry = -0.35; S.pose = PROUD; S.face = { eyes: 'happy', mouth: 'grin' }; if (ts > 22.1 && ts < 22.7) { S.pose = { armR: [2.9, 0.5, 0], elbowR: 0.3, armL: [2.9, 0.5, 0], elbowL: 0.3 }; } }
+    else if (ts < 20.7) { S.x = 5.9; S.z = -1.15; S.y = groundY(5.9, -1.15); S.ry = 0.45; S.pose = ts > 19.05 ? LAUGH(ts) : { armR: [1.55, 0.25, 0], elbowR: 0.15, head: [0, 0.3, 0] }; S.face = ts > 19.05 ? { eyes: 'happy', mouth: 'grin' } : { eyes: 'open', mouth: 'smile', brow: 'angry' }; }
+    else if (ts < 23.0) { S.x = -1.42; S.y = fl1(-1.42); S.z = -0.3; S.ry = -0.35; S.pose = PROUD; S.face = { eyes: 'happy', mouth: 'grin' }; if (ts > 22.1 && ts < 22.7) { S.pose = { armR: [2.9, 0.5, 0], elbowR: 0.3, armL: [2.9, 0.5, 0], elbowL: 0.3 }; } }
     else if (ts < 28.66) { // hammock
       S.lie = true; S.pose = LIE; S.face = { eyes: 'closed', mouth: 'smile' }; S.shades = ts < 26.9; S.drink = ts < 26.0;
       if (S.drink) { S.pose = { ...LIE, armR: [1.4, 0.3, 0], elbowR: 1.3 }; }
@@ -294,8 +241,8 @@ export async function init(renderer, W, Hh, Q) {
     else if (ts < 12.0) { const w = pathAt(R1.slice(1).concat([[-2.25, -3.6, ZT]]), 9.1, 11.35, ts); Object.assign(S, { x: w.p.x, y: w.p.y, z: w.p.z + 0.05, ry: faceCam(w.dir.x, 0, 0.75) }); S.vis = ts > 9.1; S.carry = ts < 11.4; S.pose = ts < 11.35 ? { ...WALK(ts, 3.0, ph), ...CARRY } : {}; S.face = { eyes: 'open', mouth: 'grin' };
       if (ts > 11.35) { S.pose = { armR: [0.4, 0.3, 0], elbowR: 0.3, armL: [0.4, 0.3, 0], elbowL: 0.3 }; S.face = { eyes: 'happy', mouth: 'grin' }; S.ry = 0.2; } }
     else if (ts < 18.8) { S.vis = false; }
-    else if (ts < 20.7) { S.x = A ? 6.75 : 5.15; S.z = A ? -0.75 : -0.6; S.y = groundY(S.x, S.z); S.ry = A ? 0.7 : 1.0; S.pose = ts > 19.15 ? LAUGH(ts, ph) : {}; S.face = ts > 19.15 ? { eyes: 'happy', mouth: 'grin' } : { eyes: 'open', mouth: 'smile' }; }
-    else if (ts < 23.0) { const x = A ? -1.88 : -2.28; S.x = x; S.y = fl1(x) + 0.05; S.z = -0.28; S.ry = A ? -0.3 : 0.2; S.pose = { ...SITG, armR: [0.3, 0.4, 0], elbowR: 0.4, armL: [0.3, 0.4, 0], elbowL: 0.4 }; S.face = { eyes: 'happy', mouth: 'smile' }; S.y += 0.0; }
+    else if (ts < 20.7) { S.x = A ? 6.75 : 5.15; S.z = A ? -0.75 : -0.6; S.y = groundY(S.x, S.z); S.ry = A ? 0.7 : 0.55; S.pose = ts > 19.15 ? LAUGH(ts, ph) : {}; S.face = ts > 19.15 ? { eyes: 'happy', mouth: 'grin' } : { eyes: 'open', mouth: 'smile' }; }
+    else if (ts < 23.0) { const x = A ? -1.95 : -2.42; S.x = x; S.y = fl1(x) + 0.05; S.z = -0.28; S.ry = A ? -0.3 : 0.2; S.pose = { ...SITG, armR: [0.3, 0.4, 0], elbowR: 0.4, armL: [0.3, 0.4, 0], elbowL: 0.4 }; S.face = { eyes: 'happy', mouth: 'smile' }; S.y += 0.0; }
     else if (ts < 27.6) { // w1a sits on a crumb with a drink, w1b sunbathes on a leaf mat
       if (A) { S.seat = true; S.pose = { ...SITC, armR: [1.3, 0.3, 0], elbowR: 1.4 }; S.drink = ts < 26.2; S.face = ts < 26.0 ? { eyes: 'happy', mouth: 'smile' } : { eyes: 'wide', mouth: 'o', brow: 'up' }; }
       else { S.mat = true; S.lie = true; S.pose = LIE; S.face = ts < 26.2 ? { eyes: 'closed', mouth: 'smile' } : { eyes: 'wide', mouth: 'o', brow: 'up' }; if (ts > 26.9) { S.lie = false; S.pose = { ...SITG, ...PANIC(ts, 1) }; } } }
@@ -328,7 +275,7 @@ export async function init(renderer, W, Hh, Q) {
       else { place(13.65, -0.62, 0.35); S.pose = CHEER(ts, ph); S.face = { eyes: 'happy', mouth: 'grin' }; }
     } else if (name === 'w2b') {
       if (ts < 12.0) { place(14.6, -1.3, 0); S.vis = false; }
-      else if (ts < 14.6) { const w = pathAt([[11.9, null, -0.9], [14.45, null, -1.15]], 12.0, 13.6, ts); S.x = w.p.x; S.y = w.p.y; S.z = w.p.z; S.ry = w.moving ? faceCam(w.dir.x, w.dir.z, 0.6) : 0.8; S.needle = ts < 13.75; S.pose = ts < 13.6 ? { ...WALK(ts, 1.8, ph), ...CARRY } : ts < 13.75 ? CARRY : { armR: [0.4, 0.3, 0], elbowR: 0.3 }; S.face = { eyes: 'open', mouth: 'grin' }; }
+      else if (ts < 14.6) { const w = pathAt([[11.9, null, -1.3], [14.15, null, -1.65]], 12.0, 13.6, ts); S.x = w.p.x; S.y = w.p.y; S.z = w.p.z; S.ry = w.moving ? faceCam(w.dir.x, w.dir.z, 0.6) : 0.8; S.needle = ts < 13.75; S.pose = ts < 13.6 ? { ...WALK(ts, 1.8, ph), ...CARRY } : ts < 13.75 ? CARRY : { armR: [0.4, 0.3, 0], elbowR: 0.3 }; S.face = { eyes: 'open', mouth: 'grin' }; }
       else if (ts < 18.9) carryUp(6.9, 12.4, 14.6, 18.9);
       else if (ts < 24.2) { S.vis = false; }
       else if (ts < 25.9) carryUp(11.0, 13.1, 24.2, 25.9);
@@ -336,7 +283,7 @@ export async function init(renderer, W, Hh, Q) {
       else { place(14.45, -0.66, 0.1); S.pose = CHEER(ts, ph); S.face = { eyes: 'happy', mouth: 'grin' }; }
     } else { // w2c
       if (ts < 25.9) { S.vis = false; }
-      else if (ts < 38.1) { const x = 17.4; S.x = x; S.y = fl2(x) + 0.05; S.z = ZT + 0.05; S.ry = -0.4; S.pose = { ...SITG, armR: [1.3, 0.3, 0], elbowR: 1.4 }; S.drink = true; S.face = { eyes: 'happy', mouth: 'smile' }; }
+      else if (ts < 38.1) { const x = 15.0; S.x = x; S.y = stadFloor(TUN[11], x) + 0.05; S.z = ZT + 0.05; S.ry = 0.4; S.pose = { ...SITG, armR: [1.3, 0.3, 0], elbowR: 1.4 }; S.drink = true; S.face = { eyes: 'happy', mouth: 'smile' }; }
       else { place(17.85, -0.62, -0.35); S.pose = CHEER(ts, ph); S.face = { eyes: 'happy', mouth: 'grin' }; }
     }
     return S; }
@@ -346,17 +293,59 @@ export async function init(renderer, W, Hh, Q) {
     mat: { p0: V3(6.1, 0, -1.35), t0: 27.9, path: (u) => V3(lerp(6.1, 5.0, clamp(u / 4.4)), 0, lerp(-1.35, -0.9, clamp(u / 4.4))), fin: V3(7.6, 0, -0.75) } };
   function raftPos(k, ts) { const R = RAFT[k]; const wl = wlAt(ts); if (ts < R.t0) return null; const p = ts > 38 ? R.fin.clone() : R.path(ts - R.t0); p.y = wl + 0.01 + Math.sin(ts * 2.4 + p.x) * 0.025; return p; }
 
-  // ---------- follow-cam targets ----------
+  // ---------- camera: shots that keep the action in the centre ----------
+  // each shot: t0, focus(t, ts) → [x, y, z] (the point kept in the centre), camera offset from the focus (off0 → off1), fov0 → fov1,
+  // tr = blend time from the previous shot (0 = continuous move). Focus on characters = their state path averaged over ±w s (no jitter).
   let SN = {}; // last computed states
-  const follow = (name, t, which) => { const s = SN[name]; if (!s) return [0, 0, 0]; return which === 0 ? [s.x + 1.55, s.y + 1.0, 4.1] : [s.x + 0.35, s.y + 0.6, ZS]; };
-  const KEYS = CK(follow);
+  const STF = { h1: (s) => heroOne(s, s), w1a: (s) => workerOne('w1a', s, s), w1b: (s) => workerOne('w1b', s, s), h2: (s) => colonyTwo('h2', s, s), w2a: (s) => colonyTwo('w2a', s, s), w2b: (s) => colonyTwo('w2b', s, s) };
+  const posOf = (n, s) => { const S = STF[n](s); if (S.raft) { const p = raftPos(S.raft, s); return p ? [p.x, p.y + 0.15, p.z] : null; }
+    if (n === 'h1' && (S.lie || S.sitHam)) return [HAM.x, HAM.y + 0.05, HAM.z]; if (S.x == null || S.vis === false) return null; return [S.x, S.y, S.z]; };
+  const fol = (n, dy = 0.55, w = 0.35) => (t, ts) => { let acc = [0, 0, 0], k = 0; for (let i = -3; i <= 3; i++) { const p = posOf(n, ts + (i / 3) * w); if (!p) continue; const g = 1 - Math.abs(i) / 4; acc = acc.map((v, j) => v + p[j] * g); k += g; }
+    return k ? [acc[0] / k, acc[1] / k + dy, acc[2] / k] : [0, 0, 0]; };
+  const fix = (p) => () => p;
+  const mov = (p0, p1, a, b) => (t) => { const k = smoother(seg(t, a, b)); return p0.map((v, j) => lerp(v, p1[j], k)); };
+  const SHOTS = [
+    // hook: the flood in slow motion, then the wide «who was right?» — flooded meadow vs dry hill
+    { t0: 0.0, f: fol('h1', 0.5, 0.15), o0: [0.95, 0.75, 2.5], o1: [0.75, 0.65, 2.15], v0: 38, v1: 40 },
+    { t0: 1.05, f: mov([8.5, 1.4, -0.8], [13.6, 3.7, -0.6], 1.05, 2.95), o0: [-4.0, 1.8, 8.0], o1: [-4.5, 1.5, 7.0], v0: 48, v1: 48, tr: 0.55 },
+    // rewind → colony 1 walks onto the clean meadow
+    { t0: 2.95, f: (t, ts) => fol('h1')(t, t < 3.55 ? 3.56 : ts), o0: [0.6, 0.5, 3.9], o1: [0.7, 0.55, 3.7], v0: 42, v1: 42, tr: 0.6 },
+    { t0: 5.55, f: fix([-7.4, 0.55, -2.3]), o0: [1.2, 0.75, 3.6], o1: [1.0, 0.7, 3.3], v0: 44, v1: 44, tr: 0.35 },   // food
+    { t0: 6.2, f: fix([-2.6, 0.55, -3.25]), o0: [-0.5, 1.0, 3.5], o1: [-0.4, 0.95, 3.3], v0: 44, v1: 44, tr: 0.3 },  // water
+    // cutaway: the hero digs down, the camera rides with him
+    { t0: 6.75, f: fol('h1', 0.5, 0.45), o0: [0, 0.45, 6.2], o1: [0, 0.35, 5.6], v0: 46, v1: 46, tr: 0.35 },
+    { t0: 9.9, f: mov([-2.0, -2.95, -0.3], [-2.3, -3.0, -0.3], 9.9, 12.0), o0: [0, 0.3, 5.3], o1: [0, 0.25, 4.8], v0: 46, v1: 46, tr: 0.5 },
+    // comparison: rise out of the meadow nest (low, flat) and fly to the hill top (high) — one continuous move
+    { t0: 12.0, f: mov([-1.4, -0.2, -0.4], [15.0, 4.35, -0.6], 12.0, 13.7), o0: [-1.0, 3.6, 11.0], o1: [-2.6, 1.5, 6.6], v0: 50, v1: 46, tr: 0.35 },
+    // colony 2 carries uphill — follow the hero
+    { t0: 14.6, f: fol('h2', 0.75), o0: [1.4, 0.4, 3.7], o1: [1.3, 0.45, 3.5], v0: 44, v1: 44, tr: 0.4 },
+    // colony 1 laughs (seen from the front: the cut and the hill slope behind them)
+    { t0: 18.85, f: fix([7.4, 1.1, -1.2]), o0: [-5.8, 0.45, 3.2], o1: [-5.5, 0.4, 3.0], v0: 52, v1: 50, tr: 0.4 },
+    // huge store, resting
+    { t0: 20.7, f: fix([-1.95, -3.0, -0.3]), o0: [0, 0.3, 5.0], o1: [0, 0.25, 4.6], v0: 46, v1: 46, tr: 0.35 },
+    // hammock
+    { t0: 23.0, f: fix([4.95, 0.85, -1.95]), o0: [0.35, 1.25, 2.9], o1: [0.3, 1.1, 2.6], v0: 40, v1: 39, tr: 0.35 },
+    // neighbours keep working
+    { t0: 24.5, f: fol('w2a', 0.75), o0: [1.3, 0.4, 3.6], o1: [1.2, 0.45, 3.4], v0: 44, v1: 44, tr: 0.35 },
+    // storm over the hammock → the water lifts the leaf
+    { t0: 25.9, f: mov([4.95, 0.85, -1.9], [4.4, 0.9, -1.9], 25.9, 27.45), o0: [0.5, 1.6, 3.5], o1: [0.3, 1.05, 2.6], v0: 44, v1: 40, tr: 0.35 },
+    { t0: 27.45, f: fol('h1', 0.45, 0.3), o0: [0.3, 1.05, 2.6], o1: [0.5, 1.2, 3.6], v0: 40, v1: 44, tr: 0 },
+    // flooded nest (cutaway)
+    { t0: 28.7, f: mov([-2.0, -1.6, 0], [-2.3, -2.35, 0], 28.7, 32.3), o0: [0, 0.6, 8.6], o1: [0, 0.5, 7.8], v0: 47, v1: 47, tr: 0.35 },
+    // comparison: pan over the flooded meadow to the dry hill and its rooms
+    { t0: 32.3, f: mov([-0.4, 0.3, -0.4], [16.3, 2.35, 0], 32.3, 33.8), o0: [-0.6, 1.6, 7.6], o1: [0, 0.45, 7.2], v0: 48, v1: 47, tr: 0.3 },
+    { t0: 33.8, f: mov([16.3, 2.35, 0], [16.4, 2.2, 0], 33.8, 38.4), o0: [0, 0.45, 7.2], o1: [0, 0.4, 8.4], v0: 47, v1: 47, tr: 0 },
+    // finale on the hill top, then pull back to show both places
+    { t0: 38.4, f: fol('h2', 0.8), o0: [-2.6, 0.55, 4.4], o1: [-3.4, 0.9, 5.4], v0: 44, v1: 46, tr: 0.4 },
+    { t0: 40.6, f: mov([16.0, 4.5, -0.4], [12.5, 2.6, -1.5], 40.6, 43.5), o0: [-3.4, 0.9, 5.4], o1: [-8.0, 3.6, 13.0], v0: 46, v1: 50, tr: 0 },
+  ];
+  const shotCam = (i, t) => { const S = SHOTS[i], t1 = i + 1 < SHOTS.length ? SHOTS[i + 1].t0 : DURATION; const u = smoother(clamp((t - S.t0) / (t1 - S.t0)));
+    const f = S.f(t, stateT(t)), o = S.o0.map((v, j) => lerp(v, S.o1[j], u)); return [f.map((v, j) => v + o[j]), f, lerp(S.v0, S.v1, u)]; };
   function camAt(t) {
-    const ev = (v) => (typeof v === 'function' ? v(t) : v);
-    if (t <= KEYS[0][0]) return [ev(KEYS[0][1]), ev(KEYS[0][2]), KEYS[0][3]];
-    for (let i = 0; i < KEYS.length - 1; i++) { const a = KEYS[i], b = KEYS[i + 1];
-      if (t <= b[0]) { const u = clamp((t - a[0]) / (b[0] - a[0])); const k = b[4] === 'whip' ? whipE(u) : smoother(u); const A = ev(a[1]), B = ev(b[1]), At = ev(a[2]), Bt = ev(b[2]);
-        return [A.map((v, j) => lerp(v, B[j], k)), At.map((v, j) => lerp(v, Bt[j], k)), lerp(a[3], b[3], k)]; } }
-    const l = KEYS[KEYS.length - 1]; return [ev(l[1]), ev(l[2]), l[3]];
+    let i = 0; while (i + 1 < SHOTS.length && t >= SHOTS[i + 1].t0) i++;
+    const cur = shotCam(i, t); const tr = SHOTS[i].tr || 0; if (!i || !tr || t - SHOTS[i].t0 >= tr) return cur;
+    const prev = shotCam(i - 1, t), k = whipE((t - SHOTS[i].t0) / tr);
+    return [prev[0].map((v, j) => lerp(v, cur[0][j], k)), prev[1].map((v, j) => lerp(v, cur[1][j], k)), lerp(prev[2], cur[2], k)];
   }
   const BEATS = [0.15, 7.15, 11.4, 19.98, 22.18, 26.86, 27.24, 28.84, 30.8, 33.54, 39.92];
 
@@ -387,7 +376,7 @@ export async function init(renderer, W, Hh, Q) {
       U.time.value = ts; wf.u.time.value = ts;
       const EA = U.EA.value, EB = U.EB.value;
       TUN.forEach((e, i) => { const [d0, d1] = DIG[i]; let k = smooth(seg(ts, d0, d1)); let rs = 1;
-        if (e.t === 1) { const ent = i === 3 ? [-1.5, -3.0] : i === 5 ? [-5.2, -1.2] : i === 7 ? [15.0, 2.2] : [18.7, 2.6]; EA[i].set(lerp(ent[0], e.a[0], k), lerp(ent[1], e.a[1], k), e.a[2], e.a[3]); }
+        if (e.t === 1) { const ent = { 3: [-1.5, -3.0], 5: [-5.2, -1.2], 7: [15.0, 2.72], 9: [18.95, 2.85], 11: [14.45, 1.5], 13: [17.0, 1.25] }[i]; EA[i].set(lerp(ent[0], e.a[0], k), lerp(ent[1], e.a[1], k), e.a[2], e.a[3]); }
         if (i === 1) rs = 1 - smooth(seg(ts, 30.8, 31.3)); if (i === 2) rs = 1 - smooth(seg(ts, 30.95, 31.45)); if (i === 4) rs = 1 - smooth(seg(ts, 31.1, 31.6)); if (i === 5) rs = lerp(1, 0.35, smooth(seg(ts, 31.2, 31.7))); if (i === 3) rs = lerp(1, 0.42, smooth(seg(ts, 31.0, 31.7)));
         EB[i].set(e.r, k, e.t, Math.max(rs, 0.001)); if (rs < 0.02) EB[i].y = 0; });
       const domeK = smooth(seg(ts, 12.35, 14.0)); U.domeK.value = Math.max(0.0, domeK); dome.visible = domeK > 0.01; dome.scale.set(1, Math.max(0.01, domeK), 1); dome.userData.needles.visible = domeK > 0.6;
@@ -403,7 +392,7 @@ export async function init(renderer, W, Hh, Q) {
       const n1 = n1At(ts), n2 = n2At(ts);
       pile1.forEach((m, i) => { const b = m.userData.base; m.visible = i < n1; if (!m.visible) return; let y = b.y, x = b.x; if (twl > b.y - 0.1 && ts < 33) { const fy = Math.min(twl - 0.08, S1.a[1] + S1.a[3] - 0.2); y = Math.max(b.y, fy + Math.sin(ts * 3 + i) * 0.04); x = b.x + Math.sin(ts * 0.9 + i * 1.7) * 0.35 * seg(ts, 28.5, 30); }
         m.position.set(x, y, b.z); m.rotation.set(m.userData.rot.x + (y - b.y) * 0.8, m.userData.rot.y + (y - b.y) * 0.6, m.userData.rot.z); });
-      pile2.forEach((m, i) => { m.visible = i < n2; });
+      pile2.forEach((m, i) => { m.visible = i < n2; }); pile3.forEach((m) => { m.visible = ts > 23.0; });
       rubble.forEach((m) => { const u = ts - m.userData.t0; m.visible = u > 0 && ts < 33; if (!m.visible) return; const p = m.userData.p; m.position.set(p.x, p.y + 0.55 - Math.min(0.9, 4.9 * u * u), p.z); m.rotation.set(u * 5, u * 3, 0); });
       // hammock leaf / rafts
       { const rp = raftPos('ham', ts); if (!rp) { hamLeaf.position.copy(HAM); hamLeaf.rotation.set(0, 0, 0); ropes.forEach((r, i) => { r.visible = true; const a = V3(i ? 5.68 : 3.32, 1.05, -1.95), b = V3(HAM.x + (i ? 1.25 : -1.25), HAM.y + 0.5, HAM.z); r.position.copy(a).add(b).multiplyScalar(0.5); r.scale.y = a.distanceTo(b); r.quaternion.setFromUnitVectors(V3(0, 1, 0), V3().subVectors(b, a).normalize()); }); }
@@ -475,10 +464,10 @@ export async function init(renderer, W, Hh, Q) {
       // ---- HUD ----
       const P = (v) => hud.proj(v, cam); const vis = (v) => { const p = P(v); return p[2] < 1 ? p : null; };
       const dh = DROPS[0].pos();
-      hud.draw(t, cam, { h1: C.h1, h2: C.h2, n1: n1At(ts), dropPt: t < 1 ? P(dh) : null, hookA: P(V3(5.0, 1.4, -1.4)), hookB: P(V3(15.2, 6.2, -1.0)),
+      hud.draw(t, cam, { h1: C.h1, h2: C.h2, n1: n1At(ts), dropPt: t < 1 ? P(dh) : null, hookA: P(V3(5.0, 1.4, -1.4)), hookB: P(V3(13.6, 4.7, -0.6)),
         clearPt: P(V3(-3.4, 0.05, -1.6)), foodPt: P(V3(-7.8, 0.65, -2.35)), waterPt: P(V3(-2.4, 0.75, -3.5)), surfPt: P(V3(-1.2, 0, 0)), deepPt: P(V3(-1.2, -3.6, 0)), tunPt: P(V3(-1.2, -1.3, -0.5)), storePt: P(V3(-3.3, -2.9, -0.5)),
         topPt: P(V3(14.4, 4.3, -0.6)), slopeA: P(V3(9.5, groundY(9.5, ZS) + 0.15, ZS)), slopeB: P(V3(13.6, groundY(13.6, ZS) + 0.15, ZS)), laughers: [C.w1b, C.h1, C.w1a], workers: [C.w2a, C.w2b],
-        facePt: t > 26.5 && t < 27.6 ? P(C.h1.head.localToWorld(V3(0, 0.3, 0.3))) : null, collPt: P(V3(-1.4, -1.8, 0)), wlPt: P(V3(12, 0.85, 0)), st2Pt: P(V3(16.6, 2.4, 0)),
+        facePt: t > 26.5 && t < 27.6 ? P(C.h1.head.localToWorld(V3(0, 0.3, 0.3))) : null, collPt: P(V3(-1.4, -1.8, 0)), wlPt: P(V3(12, 0.85, 0)), st2Pt: P(V3(16.6, 2.75, 0)), roomPt: P(V3(15.3, 1.4, 0)), room2Pt: P(V3(17.75, 1.4, 0)), plainPt: P(V3(-1.3, 0.05, -0.2)), hillTopPt: P(V3(HX - 2.0, HH, -0.2)),
         runL: [P(V3(13.2, groundY(13.2, -0.4) + 0.4, -0.4)), P(V3(10.6, groundY(10.6, -0.4) + 0.4, -0.4))], runR: [P(V3(19.0, groundY(19.0, -0.4) + 0.4, -0.4)), P(V3(21.6, groundY(21.6, -0.4) + 0.4, -0.4))] });
     },
   };
