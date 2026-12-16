@@ -12,6 +12,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { makeDissolve } from '../real.js';
 import { clamp, lerp, seg, smooth, smoother, easeIn, easeOut, easeOutBack, hash, rng, canvasTex } from '../lib.js';
 import { Char3D, walkPose, mixPose } from '../char3d.js';
 import { AntsHUD } from './ants_hud.js';
@@ -180,7 +181,7 @@ export async function init(renderer, W, Hh, Q) {
 
   // ---------- post ----------
   const rt = new THREE.WebGLRenderTarget(W, Hh, { type: THREE.HalfFloatType, samples: 4 });
-  const composer = new EffectComposer(renderer, rt); composer.setPixelRatio(1); composer.setSize(W, Hh);
+  const composer = new EffectComposer(renderer, rt); composer.setPixelRatio(1); composer.setSize(W, Hh); const dissolve = makeDissolve(renderer, composer, W, Hh);
   composer.addPass(new RenderPass(scene, cam));
   if (QS.get('ao')) { const ao = new GTAOPass(scene, cam, W, Hh); ao.updateGtaoMaterial({ radius: 0.25, distanceExponent: 1.5, thickness: 1.0, scale: 1.0, samples: 8 }); ao.blendIntensity = 0.5; composer.addPass(ao);
     const aoRender = ao.render.bind(ao); const hid = []; ao.render = (...args) => { scene.traverse((o) => { if (!o.visible || o === scene) return; const m = o.material; if (o.isSprite || (m && !Array.isArray(m) && (m.transparent || m.depthWrite === false))) { o.visible = false; hid.push(o); } }); aoRender(...args); for (const o of hid) o.visible = true; hid.length = 0; }; }
@@ -323,32 +324,35 @@ export async function init(renderer, W, Hh, Q) {
     { t0: 18.85, f: fix([7.4, 1.1, -1.2]), o0: [-5.8, 0.45, 3.2], o1: [-5.5, 0.4, 3.0], v0: 52, v1: 50, tr: 0.85 },
     // huge store, resting
     { t0: 20.7, f: fix([-1.95, -3.0, -0.3]), o0: [0, 0.3, 5.0], o1: [0, 0.25, 4.6], v0: 46, v1: 46, tr: 0.8 },
-    // hammock
-    { t0: 23.0, f: fix([4.95, 0.85, -1.95]), o0: [0.35, 1.25, 2.9], o1: [0.3, 1.1, 2.6], v0: 40, v1: 39, tr: 0.8 },
-    // neighbours keep working
-    { t0: 24.5, f: fol('w2a', 0.75), o0: [1.3, 0.4, 3.6], o1: [1.2, 0.45, 3.4], v0: 44, v1: 44, tr: 0.8 },
-    // storm over the hammock → the water lifts the leaf
-    { t0: 25.9, f: mov([4.95, 0.85, -1.9], [4.4, 0.9, -1.9], 25.9, 27.45), o0: [0.5, 1.6, 3.5], o1: [0.3, 1.05, 2.6], v0: 44, v1: 40, tr: 0.8 },
+    // hammock (rest) → over his shoulder: the neighbours still carry uphill → back to the hammock as the storm hits; short moves around one place
+    { t0: 22.9, f: fix([4.95, 0.85, -1.95]), o0: [0.35, 1.25, 2.9], o1: [0.3, 1.1, 2.6], v0: 40, v1: 39, dis: 0.8 },
+    { t0: 24.1, f: mov([10.4, 2.85, -1.3], [11.3, 3.15, -1.2], 24.1, 25.9), c0: [2.0, 1.5, -2.75], c1: [2.45, 1.55, -2.6], v0: 44, v1: 42, tr: 1.1, arc: 0.5 },
+    { t0: 25.9, f: mov([4.95, 0.85, -1.9], [4.4, 0.9, -1.9], 25.9, 27.45), o0: [0.5, 1.6, 3.5], o1: [0.3, 1.05, 2.6], v0: 44, v1: 40, tr: 0.9, arc: 1.6 },
     { t0: 27.45, f: fol('h1', 0.45, 0.3), o0: [0.3, 1.05, 2.6], o1: [0.5, 1.2, 3.6], v0: 40, v1: 44, tr: 0 },
     // flooded nest (cutaway)
     { t0: 28.7, f: mov([-2.0, -1.6, 0], [-2.3, -2.35, 0], 28.7, 32.3), o0: [0, 0.6, 8.6], o1: [0, 0.5, 7.8], v0: 47, v1: 47, tr: 0.8 },
     // comparison: pan over the flooded meadow to the dry hill and its rooms
     { t0: 32.3, f: mov([-0.4, 0.3, -0.4], [16.3, 2.35, 0], 32.3, 33.8), o0: [-0.6, 1.6, 7.6], o1: [0, 0.45, 7.2], v0: 48, v1: 47, tr: 0.75 },
-    { t0: 33.8, f: mov([16.3, 2.35, 0], [16.4, 2.2, 0], 33.8, 38.4), o0: [0, 0.45, 7.2], o1: [0, 0.4, 8.4], v0: 47, v1: 47, tr: 0 },
+    // outside view: the hill rises out of the flood, the water stops at its foot, colony 2 dry on top
+    { t0: 34.15, f: mov([12.0, 1.9, -1.4], [13.2, 2.6, -1.4], 34.15, 38.4), c0: [-1.5, 6.5, -3.6], c1: [0.8, 5.6, -3.5], v0: 44, v1: 40, dis: 0.8 },
     // finale on the hill top, then pull back to show both places
-    { t0: 38.4, f: fol('h2', 0.8), o0: [-2.6, 0.55, 4.4], o1: [-3.4, 0.9, 5.4], v0: 44, v1: 46, tr: 0.85 },
+    { t0: 38.4, f: fol('h2', 0.8), o0: [-2.6, 0.55, 4.4], o1: [-3.4, 0.9, 5.4], v0: 44, v1: 46, dis: 0.8 },
     { t0: 40.6, f: mov([16.0, 4.5, -0.4], [12.5, 2.6, -1.5], 40.6, 43.5), o0: [-3.4, 0.9, 5.4], o1: [-8.0, 3.6, 13.0], v0: 46, v1: 50, tr: 0 },
   ];
   const shotCam = (i, t) => { const S = SHOTS[i], t1 = i + 1 < SHOTS.length ? SHOTS[i + 1].t0 : DURATION; const u = smoother(clamp((t - S.t0) / (t1 - S.t0)));
-    const f = S.f(t, stateT(t)), o = S.o0.map((v, j) => lerp(v, S.o1[j], u)); return [f.map((v, j) => v + o[j]), f, lerp(S.v0, S.v1, u)]; };
+    const f = S.f(t, stateT(t)); if (S.c0) return [S.c0.map((v, j) => lerp(v, S.c1[j], u)), f, lerp(S.v0, S.v1, u)];
+    const o = S.o0.map((v, j) => lerp(v, S.o1[j], u)); return [f.map((v, j) => v + o[j]), f, lerp(S.v0, S.v1, u)]; };
   function camAt(t) {
     let i = 0; while (i + 1 < SHOTS.length && t >= SHOTS[i + 1].t0) i++;
     const cur = shotCam(i, t); const tr = SHOTS[i].tr || 0; if (!i || !tr || t - SHOTS[i].t0 >= tr) return cur;
     const prev = shotCam(i - 1, t), u = (t - SHOTS[i].t0) / tr, k = smoother(u), kt = smoother(clamp(u * 1.15)); // target leads a little: the camera turns, then travels
-    const dist = Math.hypot(...prev[0].map((v, j) => v - cur[0][j])); const arc = Math.sin(Math.PI * k) * Math.min(1.4, dist * 0.1);
+    const dist = Math.hypot(...prev[0].map((v, j) => v - cur[0][j])); const arc = Math.sin(Math.PI * k) * (SHOTS[i].arc ?? Math.min(1.4, dist * 0.1));
     const pos = prev[0].map((v, j) => lerp(v, cur[0][j], k)); pos[1] += arc;
     return [pos, prev[1].map((v, j) => lerp(v, cur[1][j], kt)), lerp(prev[2], cur[2], k)];
   }
+  // dissolve between two shots (a change of place across the cut): [k, prev shot cam, this shot cam] or null
+  const disAt = (t) => { for (let i = 1; i < SHOTS.length; i++) { const S = SHOTS[i]; if (!S.dis || Math.abs(t - S.t0) >= S.dis / 2) continue;
+      return [smoother(clamp((t - S.t0 + S.dis / 2) / S.dis)), shotCam(i - 1, t), shotCam(i, t)]; } return null; };
   const BEATS = [0.15, 7.15, 11.4, 19.98, 22.18, 26.86, 27.24, 28.84, 30.8, 33.54, 39.92];
 
   // ---------- settle: lift the body out of whatever it sinks into (soil, tunnel floor, leaf, dome, seat crumb), keep it behind the cut ----------
@@ -506,7 +510,7 @@ export async function init(renderer, W, Hh, Q) {
       const flp = (tt, w = 0.1, a = 0.4) => Math.max(0, 1 - Math.abs(t - tt) / w) * a;
       grade.uniforms.flash.value = lightning * 0.35 + flp(REW1, 0.08, 0.35) + flp(39.92, 0.1, 0.25);
       // ---- camera ----
-      let cp = cp1, ct = ct1, fv = fov; const [cq0, ctq0, fov0] = camAt(t - 1 / 30);
+      const applyCam = ([cp, ct, fv], [cq0, ctq0, fov0], still) => {
       cam.position.set(...cp); cam.lookAt(...ct); cam.fov = fv;
       if (!DBG) { const d = Math.min(20, Math.hypot(cp[0] - ct[0], cp[1] - ct[1], cp[2] - ct[2])); const amp = 0.003 * d;
         cam.position.x += (Math.sin(t * 1.3) * 0.6 + Math.sin(t * 2.9 + 1) * 0.4) * amp; cam.position.y += (Math.sin(t * 1.7 + 2) * 0.6 + Math.sin(t * 3.3) * 0.4) * amp;
@@ -523,17 +527,20 @@ export async function init(renderer, W, Hh, Q) {
       const fp = V3(...ct); const a = fp.clone().project(cam), b = fp.clone().project(camPrev); const velS = new THREE.Vector2((b.x - a.x) * 0.5, (b.y - a.y) * 0.5); if (velS.length() > 0.03) velS.setLength(0.03);
       const jump = Math.hypot(cp[0] - cq0[0], cp[1] - cq0[1], cp[2] - cq0[2]); if (jump > 3 || (t > REW0 && t < REW1)) velS.set(0, 0);
       const vl = velS.length(), DZ = 0.012, ve = Math.max(0, vl - DZ); if (vl > 0) velS.multiplyScalar(ve / vl);
-      blur.enabled = !DBG && ve > 0.0015; blur.uniforms.vel.value.copy(velS).multiplyScalar(-0.9);
+      blur.enabled = !DBG && !still && ve > 0.0015; blur.uniforms.vel.value.copy(velS).multiplyScalar(-0.9);
       if (QS.get('nobloom')) bloom.enabled = false;
-      composer.render();
+      };
+      const DIS = disAt(t);
+      if (DIS) { dissolve(DIS[0], () => applyCam(DIS[1], DIS[1], true), () => applyCam(DIS[2], DIS[2], true)); }
+      else { applyCam([cp1, ct1, fov], camAt(t - 1 / 30)); composer.render(); }
       // ---- HUD ----
       const P = (v) => hud.proj(v, cam); const vis = (v) => { const p = P(v); return p[2] < 1 ? p : null; };
       const dh = DROPS[0].pos();
       hud.draw(t, cam, { h1: C.h1, h2: C.h2, n1: n1At(ts), dropPt: t < 1 ? P(dh) : null, hookA: P(V3(5.0, 1.4, -1.4)), hookB: P(V3(13.6, 4.7, -0.6)),
         clearPt: P(V3(-3.4, 0.05, -1.6)), foodPt: P(V3(-7.8, 0.65, -2.35)), waterPt: P(V3(-2.4, 0.75, -3.5)), surfPt: P(V3(-1.2, 0, 0)), deepPt: P(V3(-1.2, -3.6, 0)), tunPt: P(V3(-1.2, -1.3, -0.5)), storePt: P(V3(-3.3, -2.9, -0.5)),
         topPt: P(V3(14.4, 4.3, -0.6)), slopeA: P(V3(9.5, groundY(9.5, ZS) + 0.15, ZS)), slopeB: P(V3(13.6, groundY(13.6, ZS) + 0.15, ZS)), laughers: [C.w1b, C.h1, C.w1a], workers: [C.w2a, C.w2b],
-        facePt: t > 26.5 && t < 27.6 ? P(C.h1.head.localToWorld(V3(0, 0.3, 0.3))) : null, collPt: P(V3(-1.4, -1.8, 0)), wlPt: P(V3(12, 0.85, 0)), st2Pt: P(V3(16.6, 2.75, 0)), roomPt: P(V3(15.3, 1.4, 0)), room2Pt: P(V3(17.75, 1.4, 0)), plainPt: P(V3(-1.3, 0.05, -0.2)), hillTopPt: P(V3(HX - 2.0, HH, -0.2)),
-        runL: [P(V3(13.2, groundY(13.2, -0.4) + 0.4, -0.4)), P(V3(10.6, groundY(10.6, -0.4) + 0.4, -0.4))], runR: [P(V3(19.0, groundY(19.0, -0.4) + 0.4, -0.4)), P(V3(21.6, groundY(21.6, -0.4) + 0.4, -0.4))] });
+        facePt: t > 26.5 && t < 27.6 ? P(C.h1.head.localToWorld(V3(0, 0.3, 0.3))) : null, collPt: P(V3(-1.4, -1.8, 0)), wlPt: P(V3(8.9, 0.85, -1.4)), topXPt: P(V3(14.6, 4.05, -0.9)), st2Pt: P(V3(16.6, 2.75, 0)), roomPt: P(V3(15.3, 1.4, 0)), room2Pt: P(V3(17.75, 1.4, 0)), plainPt: P(V3(-1.3, 0.05, -0.2)), hillTopPt: P(V3(HX - 2.0, HH, -0.2)),
+        runL: [P(V3(12.6, groundY(12.6, -1.4) + 0.35, -1.4)), P(V3(9.6, groundY(9.6, -1.4) + 0.3, -1.4))], runR: [P(V3(14.0, groundY(14.0, -3.6) + 0.35, -3.6)), P(V3(11.4, groundY(11.4, -4.6) + 0.3, -4.6))] });
     },
   };
   // (DROPS defined below via hoisting of function scope)
