@@ -253,8 +253,8 @@ export async function init(renderer, W, Hh, Q) {
       const hol = box(s.hips, 0.1, 0.16, 0.06, sm(0x4a2a14, { roughness: 0.5 }), -0.2, 0.0, 0.1, 0.02); hol.rotation.y = 0.5; }
     s.hair.visible = false; s.head.children.filter((m) => m.isMesh && m.geometry.type === 'ConeGeometry').forEach((m) => (m.visible = false));
     s.hairMesh = makeHair(o.hair || '#5a3a22'); s.head.add(s.hairMesh);
-    if (hat === 'pilotka') { const p = makePilotka(KH); p.position.set(0.035, 0.44, 0.0); p.rotation.set(-0.04, 0, -0.13); s.head.add(p); }
-    if (hat === 'peaked') { const f = makeFurazhka(KHD); f.position.set(0, 0.47, 0.0); f.rotation.x = -0.06; s.head.add(f); s.hairMesh.scale.set(0.98, 0.9, 0.98); }
+    if (hat === 'pilotka') { const p = makePilotka(KH, { w: 0.285, l: 0.29, h: 0.18 }); p.position.set(0.01, 0.41, 0.0); p.rotation.set(0.04, 0, -0.05); s.head.add(p); s.hairMesh.scale.set(0.97, 0.92, 0.97); }
+    if (hat === 'peaked') { const f = makeFurazhka(KHD, { R: 0.28 }); f.position.set(0, 0.425, 0.0); f.rotation.x = -0.2; s.head.add(f); s.hairMesh.scale.set(0.98, 0.9, 0.98); }
     if (rifle) { const r = makeRifle(); r.position.set(0.04, 0.05, -0.21); r.rotation.set(0.12, 0, -0.38); s.spine.add(r); const sl = box(s.spine, 0.04, 0.72, 0.015, sm(0x6a5a3a), 0.0, 0.33, 0.168, 0.005); sl.rotation.z = 0.62; }
     shadowAll(s.group); s.group.traverse((m) => { if (m === s.faceMesh) m.castShadow = false; });
     return s; };
