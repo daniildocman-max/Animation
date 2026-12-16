@@ -86,7 +86,7 @@ export async function init(renderer, W, Hh, Q) {
   // ---------- world ----------
   const U = tunnelUniforms(); U.time = { value: 0 }; U.wind = { value: 1 };
   const terrain = makeTerrain(); scene.add(terrain);
-  const cut = makeCut(U); scene.add(cut.front, cut.back);
+  const cut = makeCut(U); scene.add(cut.front, cut.back, cut.walls);
   const wf = makeWaterFront(U); scene.add(wf.mesh);
   const flood = makeFlood(); scene.add(flood);
   const dome = makeDome(); scene.add(dome);
@@ -308,7 +308,7 @@ export async function init(renderer, W, Hh, Q) {
   const SHOTS = [
     // hook: the flood in slow motion, then the wide «who was right?» — flooded meadow vs dry hill
     { t0: 0.0, f: fol('h1', 0.5, 0.15), o0: [0.95, 0.75, 2.5], o1: [0.75, 0.65, 2.15], v0: 38, v1: 40 },
-    { t0: 1.05, f: mov([8.5, 1.4, -0.8], [13.6, 3.7, -0.6], 1.05, 2.95), o0: [-4.0, 1.8, 8.0], o1: [-4.5, 1.5, 7.0], v0: 48, v1: 48, tr: 0.9 },
+    { t0: 1.05, f: mov([8.5, 1.4, -0.8], [13.6, 3.7, -0.6], 1.05, 2.95), o0: [-2.8, 1.8, 8.2], o1: [-3.0, 1.5, 7.4], v0: 48, v1: 48, tr: 0.9 },
     // rewind → colony 1 walks onto the clean meadow
     { t0: 2.95, f: (t, ts) => fol('h1')(t, t < 3.55 ? 3.56 : ts), o0: [0.6, 0.5, 3.9], o1: [0.7, 0.55, 3.7], v0: 42, v1: 42, tr: 0.6 },
     { t0: 5.55, f: fix([-7.4, 0.55, -2.3]), o0: [1.2, 0.75, 3.6], o1: [1.0, 0.7, 3.3], v0: 44, v1: 44, tr: 0.8 },   // food
@@ -337,8 +337,8 @@ export async function init(renderer, W, Hh, Q) {
     { t0: 34.15, f: mov([16.3, 2.35, 0], [13.7, 3.1, 0], 34.15, 36.2), o0: [0, 0.45, 7.2], o1: [0, 1.2, 25.0], v0: 47, v1: 54, tr: 0 },
     { t0: 36.2, f: mov([13.7, 3.1, 0], [13.6, 3.15, 0], 36.2, 38.4), o0: [0, 1.2, 25.0], o1: [0, 1.3, 26.0], v0: 54, v1: 54, tr: 0 },
     // finale on the hill top, then pull back to show both places
-    { t0: 38.4, f: fol('h2', 0.8), o0: [-2.6, 0.55, 4.4], o1: [-3.4, 0.9, 5.4], v0: 44, v1: 46, dis: 0.8 },
-    { t0: 40.6, f: mov([16.0, 4.5, -0.4], [12.5, 2.6, -1.5], 40.6, 43.5), o0: [-3.4, 0.9, 5.4], o1: [-8.0, 3.6, 13.0], v0: 46, v1: 50, tr: 0 },
+    { t0: 38.4, f: fol('h2', 0.8), o0: [-1.3, 0.55, 4.6], o1: [-1.6, 0.9, 5.6], v0: 44, v1: 46, dis: 0.8 },
+    { t0: 40.6, f: mov([16.0, 4.5, -0.4], [12.5, 2.6, -1.5], 40.6, 43.5), o0: [-1.6, 0.9, 5.6], o1: [-3.0, 3.4, 14.5], v0: 46, v1: 50, tr: 0 },
   ];
   const shotCam = (i, t) => { const S = SHOTS[i], t1 = i + 1 < SHOTS.length ? SHOTS[i + 1].t0 : DURATION; const u = smoother(clamp((t - S.t0) / (t1 - S.t0)));
     const f = S.f(t, stateT(t)); if (S.c0) return [S.c0.map((v, j) => lerp(v, S.c1[j], u)), f, lerp(S.v0, S.v1, u)];

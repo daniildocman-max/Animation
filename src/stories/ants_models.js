@@ -109,7 +109,13 @@ export function makeCut(U) {
     float d = tunSD(vWP.xy); float k = d < 0.0 ? 0.55 + 0.45 * smoothstep(0.0, -0.45, d) : 0.32;
     diffuseColor.rgb *= vec3(0.78, 0.66, 0.56) * k;`));
   back.receiveShadow = true;
-  return { front, back, soil };
+  // soil walls between the front face and the back wall: slices every 0.035 with the same tunnel SDF — seen from an angle the
+  // tunnels are real 3D holes with walls, ceiling and floor (no hollow "groove" without texture)
+  const walls = new THREE.Group(); const wm = inject(new THREE.MeshStandardMaterial({ map: soil, roughness: 1 }), `
+    float d = tunSD(vWP.xy); if (d < 0.0) discard;
+    float depthW = topY(vWP.x) - vWP.y; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.5, 0.32, 0.2), 0.5) * vec3(0.78, 0.66, 0.56) * mix(1.0, 0.7, smoothstep(0.0, 8.0, depthW)) * 0.62;`);
+  for (let k = 1; k <= 29; k++) { const zz = -0.035 * k; const m = new THREE.Mesh(strip(zz, (x) => groundY(x, zz) - 0.02), wm); m.receiveShadow = true; walls.add(m); }
+  return { front, back, walls, soil };
 }
 export function makeWaterFront(U) {
   const u = { ...U, wl: { value: -99 }, twl: { value: -99 }, time: { value: 0 }, mud: { value: 0 } };
