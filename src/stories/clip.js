@@ -46,15 +46,16 @@ const BlurShader = { uniforms: { tDiffuse: { value: null }, vel: { value: new TH
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
   fragmentShader: 'uniform sampler2D tDiffuse; uniform vec2 vel; varying vec2 vUv; void main(){ vec4 c = vec4(0.0); for(int i=0;i<12;i++){ float k = float(i)/11.0 - 0.5; c += texture2D(tDiffuse, vUv + vel*k); } gl_FragColor = c/12.0; }' };
 const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, res: { value: new THREE.Vector2(1, 1) }, vignette: { value: 0.3 }, grain: { value: 0.022 }, sat: { value: 1.1 }, contrast: { value: 1.07 }, tint: { value: new THREE.Vector3(1, 1, 1) }, flash: { value: 0 }, fade: { value: 0 }, flashCol: { value: new THREE.Vector3(1, 1, 1) }, vhs: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, res: { value: new THREE.Vector2(1, 1) }, vignette: { value: 0.3 }, grain: { value: 0.022 }, sat: { value: 1.1 }, contrast: { value: 1.07 }, tint: { value: new THREE.Vector3(1, 1, 1) }, flash: { value: 0 }, fade: { value: 0 }, flashCol: { value: new THREE.Vector3(1, 1, 1) }, vhs: { value: 0 }, knee: { value: 0.72 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float time, vignette, grain, sat, contrast, flash, fade, vhs; uniform vec2 res; uniform vec3 tint, flashCol; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float time, vignette, grain, sat, contrast, flash, fade, vhs, knee; uniform vec2 res; uniform vec3 tint, flashCol; varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + time*13.17) * 43758.5453); }
     void main(){ vec2 uv = vUv;
       if (vhs > 0.0) { float band = smoothstep(0.06, 0.0, abs(fract(uv.y * 0.7 - time * 1.3) - 0.5)); uv.x += vhs * (0.004 * sin(uv.y * 180.0 + time * 60.0) + band * 0.03 * sin(time * 90.0)); }
       vec3 c = texture2D(tDiffuse, uv).rgb;
       if (vhs > 0.0) { c.r = mix(c.r, texture2D(tDiffuse, uv + vec2(0.006 * vhs, 0.0)).r, 0.9); c.b = mix(c.b, texture2D(tDiffuse, uv - vec2(0.006 * vhs, 0.0)).b, 0.9); c *= 1.0 - vhs * 0.18 * step(0.5, fract(uv.y * res.y * 0.25)); }
       float l = dot(c, vec3(0.299,0.587,0.114)); c = mix(vec3(l), c, sat); c = (c-0.5)*contrast+0.5; c *= tint;
+      { float m = max(max(c.r, c.g), c.b); float k = knee; if (m > k) { float nm = k + (1.0 - k) * (1.0 - exp(-(m - k) / (1.0 - k))) * 0.97; c *= nm / m; } }
       vec2 d = vUv-0.5; c *= mix(1.0-vignette, 1.0, smoothstep(0.85, 0.25, length(d*vec2(0.9,1.0)))); c += (h(vUv*res)-0.5)*(grain + vhs * 0.08);
       c = mix(c, flashCol, flash); c = mix(c, vec3(0.0), fade); gl_FragColor = vec4(clamp(c,0.0,1.0),1.0); }` };
 
@@ -437,7 +438,7 @@ export async function init(renderer, W, Hh, Q) {
       grade.uniforms.tint.value.set(1.03 - tenseK * 0.06, 1.0 - tenseK * 0.04, 0.97 + tenseK * 0.02); grade.uniforms.vignette.value = 0.3 + tenseK * 0.22 + (t < T_REW ? 0.15 : 0);
       grade.uniforms.sat.value = t < T_REW ? 0.85 : 1.1;
       const fl = (tt, w = 0.1, a = 0.4) => Math.max(0, 1 - Math.abs(t - tt) / w) * a;
-      grade.uniforms.flash.value = fl(T_HOOK + 0.01, 0.08, 0.45) + fl(T_GRAB + 0.02, 0.1, 0.35) + fl(T_REW1, 0.08, 0.35) + fl(T_DOOR + 0.1, 0.12, 0.3) + fl(0.25, 0.08, 0.25);
+      grade.uniforms.flash.value = 0.45 * (fl(T_HOOK + 0.01, 0.08, 0.45) + fl(T_GRAB + 0.02, 0.1, 0.35) + fl(T_REW1, 0.08, 0.35) + fl(T_DOOR + 0.1, 0.12, 0.3) + fl(0.25, 0.08, 0.25));
       grade.uniforms.vhs.value = t > T_REW - 0.03 && t < T_REW1 + 0.02 ? 1 : 0;
       // ---- camera ----
       const [, cp0, ct0, fov0] = camAt(t - 1 / 30);
@@ -459,7 +460,7 @@ export async function init(renderer, W, Hh, Q) {
       const vl = vel.length(), DZ = 0.012, ve = Math.max(0, vl - DZ); if (vl > 0) vel.multiplyScalar(ve / vl);
       blur.enabled = !DBG && ve > 0.0015; blur.uniforms.vel.value.copy(vel).multiplyScalar(-1.2);
       if (QS.get('noshadow')) { sun.castShadow = spot.castShadow = insL.castShadow = false; } if (QS.get('nobloom')) bloom.enabled = false;
-      bloom.strength = ins ? 0.12 : 0.28;
+      bloom.strength = ins ? 0.05 : 0.18; grade.uniforms.knee.value = ins ? 0.6 : 0.72;
       composer.render();
       hud.draw(t, cam, { ts, ins, spy, K, M, G1, G2, doc, dL, dR, docPoint, headWorld, CLIPL, CLIPR, rustK, stainK, gk });
     },
