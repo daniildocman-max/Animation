@@ -192,7 +192,7 @@ export async function init(renderer, W, Hh, Q) {
 
   // ---------- позы ----------
   const SIT = { legR: [1.5, 0.08], legL: [1.5, 0.08], kneeR: 1.5, kneeL: 1.5, hipY: -0.2, spine: [0.05, 0, 0] };
-  const SITBAG = { legR: [1.45, 0.18], legL: [1.45, 0.18], kneeR: 1.35, kneeL: 1.35, hipY: -0.5, spine: [-0.28, 0, 0], head: [0.12, 0, 0] };
+  const SITBAG = { legR: [1.05, 0.18], legL: [1.05, 0.18], kneeR: 1.05, kneeL: 1.05, hipY: -0.5, spine: [-0.15, 0, 0], head: [0.05, 0, 0] };
   const PLAY = (ts) => { const w = Math.sin(ts * 11) * 0.05; return { ...SITBAG, armR: [0.42 + w, -0.3, 0.2], elbowR: 1.35, armL: [0.42 - w, -0.3, 0.2], elbowL: 1.35 }; };
   const READ = { ...SIT, armR: [0.75, -0.15, 0.1], elbowR: 0.9, armL: [0.75, -0.15, 0.1], elbowL: 0.9, head: [0.35, 0, 0] };
   const KNEEL = { legR: [0.15, 0.1], legL: [1.2, 0.1], kneeR: 1.95, kneeL: 1.45, hipY: -0.5, spine: [0.3, 0, 0] };
@@ -202,7 +202,7 @@ export async function init(renderer, W, Hh, Q) {
   const path = (pts, t0, t1, ts) => { // ходьба по ломаной: равномерно по длине
     const L = []; let tot = 0; for (let i = 0; i < pts.length - 1; i++) { const d = pts[i].distanceTo(pts[i + 1]); L.push(d); tot += d; }
     let d = smooth(seg(ts, t0, t1)) * tot; for (let i = 0; i < L.length; i++) { if (d <= L[i] || i === L.length - 1) { const u = L[i] ? Math.min(1, d / L[i]) : 1; const dir = pts[i + 1].clone().sub(pts[i]); return { pos: pts[i].clone().lerp(pts[i + 1], u), ry: Math.atan2(dir.x, dir.z), moving: ts > t0 && ts < t1 }; } d -= L[i]; } };
-  const CHAIR = V3(DESK.x, FL, DESK.z - 0.6), WFRONT = V3(0.5, FL, -1.6), WIN_ = V3(-0.32, FL, -1.6), SECIN = V3(-1.45, FL, -1.55), BAG0 = V3(-1.95, FL, -2.75), BAG_RY = -1.0, BAG = BAG0.clone().add(V3(Math.sin(BAG_RY), 0, Math.cos(BAG_RY)).multiplyScalar(0.3));
+  const CHAIR = V3(DESK.x, FL, DESK.z - 0.6), WFRONT = V3(0.5, FL, -1.6), WIN_ = V3(-0.32, FL, -1.6), SECIN = V3(-1.45, FL, -1.55), BAG0 = V3(-1.95, FL, -2.75), BAG_RY = -1.0, BAG = BAG0.clone().add(V3(Math.sin(BAG_RY), 0, Math.cos(BAG_RY)).multiplyScalar(0.3)).setY(FL + 0.22); // сидит НА мешке, а не в нём
   const MOM_DESK = V3(2.1, FL, -3.0), MOM_DOOR = V3((DOOR.x + DOOR.x1) / 2, FL, ZB - 0.7), MOM_IN = V3((DOOR.x + DOOR.x1) / 2, FL, ZB + 0.5);
   const sitOnChair = (ch) => place(ch, CHAIR.x, FL, CHAIR.z + 0.05, 0);
   // вынос манекена: [t, x, z, ry] — манекен идёт перед героем на CARRY_D, путь не задевает шкаф, стол и стену
@@ -225,8 +225,8 @@ export async function init(renderer, W, Hh, Q) {
       else if (tz < 4.0) { place(hero, WIN_.x, FL, WIN_.z, -Math.PI / 2); const k = smooth(seg(tz, 3.45, 3.65)); p = { armR: [1.5 * k, 0.1, 0], elbowR: 0.2, armL: [0.3, 0.2, 0], spine: [0.15 * k, 0, 0] }; f = { eyes: 'wide', mouth: 'grin', brow: 'up' }; }
       else if (tz < 4.75) { const w = walkTo(WIN_, SECIN, 4.0, 4.5, tz, 14, 0.7, 1); place(hero, w.pos.x, FL + Math.max(0, Math.sin(seg(tz, 4.0, 4.5) * Math.PI)) * 0.08, w.pos.z, w.moving ? w.ry : -2.3); p = w.pose; f = { eyes: 'happy', mouth: 'grin' };
         if (tz > 4.5) { place(hero, SECIN.x, FL, SECIN.z, -2.3); p = { armR: [0.4, 0.3, 0], armL: [0.4, 0.3, 0], spine: [0.2, 0, 0], kneeR: 0.4, kneeL: 0.4, hipY: -0.1 }; } }
-      else if (tz < 5.2) { const u = seg(tz, 4.75, 5.15); const pos = SECIN.clone().lerp(BAG, smooth(u)); place(hero, pos.x, FL + Math.sin(u * Math.PI) * 0.45 + (BAG.y - FL), pos.z, lerp(-2.3, BAG_RY, smooth(u))); p = mixPose({ armR: [2.6, 0.4, 0], armL: [2.6, 0.4, 0], legR: [0.6, 0.1], legL: [0.6, 0.1], kneeR: 0.9, kneeL: 0.9 }, SITBAG, smooth(seg(u, 0.5, 1))); f = { eyes: 'happy', mouth: 'grin' }; }
-      else { place(hero, BAG.x, FL, BAG.z, BAG_RY); p = PLAY(tz); padHeld = true; f = tz > 5.85 ? { eyes: 'happy', mouth: 'grin' } : { eyes: 'half', mouth: 'smile', brow: 'up' }; }
+      else if (tz < 5.2) { const u = seg(tz, 4.75, 5.15); const pos = SECIN.clone().lerp(BAG, smooth(u)); place(hero, pos.x, pos.y + Math.sin(u * Math.PI) * 0.45, pos.z, lerp(-2.3, BAG_RY, smooth(u))); p = mixPose({ armR: [2.6, 0.4, 0], armL: [2.6, 0.4, 0], legR: [0.6, 0.1], legL: [0.6, 0.1], kneeR: 0.9, kneeL: 0.9 }, SITBAG, smooth(seg(u, 0.5, 1))); f = { eyes: 'happy', mouth: 'grin' }; }
+      else { place(hero, BAG.x, BAG.y, BAG.z, BAG_RY); p = PLAY(tz); padHeld = true; f = tz > 5.85 ? { eyes: 'happy', mouth: 'grin' } : { eyes: 'half', mouth: 'smile', brow: 'up' }; }
     } else if (ts < T_GO) { // за столом, мама уходит
       sitOnChair(hero); const k = smooth(seg(ts, 7.3, 7.9)); p = { ...SIT, armR: [0.5, 0.3, 0], elbowR: 1.6, armL: [0.5, 0.3, 0], elbowL: 1.6, head: [0, 0.6 * k, 0] }; f = { eyes: 'half', mouth: 'flat', brow: 'worried' };
       if (ts > 7.9) { p.head = [0, lerp(0.6, -0.6, smooth(seg(ts, 7.9, 8.2))), 0]; f = { eyes: 'half', mouth: 'grin', brow: 'angry' }; }
@@ -275,12 +275,12 @@ export async function init(renderer, W, Hh, Q) {
     } else if (ts < T_PLAY) { // уют
       place(hero, -1.6, FL, -1.35, 0.1); p = { armR: [0.6, 0.9, 0], elbowR: 0.4, armL: [0.6, 0.9, 0], elbowL: 0.4 }; f = { eyes: 'happy', mouth: 'grin' };
       if (ts > 31.8) { const j = Math.abs(Math.sin((ts - 31.8) * 6)) * 0.06; hero.group.position.y = FL + j; }
-    } else if (ts < T_PLAY + 0.4) { const u = seg(ts, T_PLAY, T_PLAY + 0.35); const pos = V3(-1.6, FL, -1.35).lerp(BAG, smooth(u)); place(hero, pos.x, FL + Math.sin(u * Math.PI) * 0.25, pos.z, lerp(0.1, BAG_RY, smooth(u))); p = mixPose({}, SITBAG, smooth(u)); f = { eyes: 'happy', mouth: 'grin' };
+    } else if (ts < T_PLAY + 0.4) { const u = seg(ts, T_PLAY, T_PLAY + 0.35); const pos = V3(-1.6, FL, -1.35).lerp(BAG, smooth(u)); place(hero, pos.x, pos.y + Math.sin(u * Math.PI) * 0.25, pos.z, lerp(0.1, BAG_RY, smooth(u))); p = mixPose({}, SITBAG, smooth(u)); f = { eyes: 'happy', mouth: 'grin' };
     } else { // играет; под носом у мамы
-      place(hero, BAG.x, FL, BAG.z, BAG_RY); p = PLAY(ts); padHeld = true; f = { eyes: 'half', mouth: 'smile', brow: 'up' };
+      place(hero, BAG.x, BAG.y, BAG.z, BAG_RY); p = PLAY(ts); padHeld = true; f = { eyes: 'half', mouth: 'smile', brow: 'up' };
       if (ts > 33.6) f = { eyes: 'happy', mouth: 'grin' };
       if (ts > 35.2 && ts < 36.6) { p = { ...SITBAG, armR: [1.4, 0.1, 0.4], elbowR: 2.4, armL: [0.42, -0.3, 0.2], elbowL: 1.35, head: [0, 0.3, 0] }; f = { eyes: 'wide', mouth: 'o', brow: 'up' }; padHeld = false; }
-      if (ts > 38.5) { const k = smooth(seg(ts, 38.5, 39.0)); place(hero, lerp(BAG.x, -1.5, k), FL + Math.sin(k * Math.PI) * 0.15, lerp(BAG.z, -1.65, k), lerp(BAG_RY, 0.0, k)); p = mixPose(SITBAG, { armR: [1.5, 0.3, 0], elbowR: 1.6, armL: [0.2, 0.2, 0], head: [0, 0, 0.1] }, k); padHeld = false; f = { eyes: 'happy', mouth: 'grin' };
+      if (ts > 38.5) { const k = smooth(seg(ts, 38.5, 39.0)); place(hero, lerp(BAG.x, -1.5, k), lerp(BAG.y, FL, k) + Math.sin(k * Math.PI) * 0.15, lerp(BAG.z, -1.65, k), lerp(BAG_RY, 0.0, k)); p = mixPose(SITBAG, { armR: [1.5, 0.3, 0], elbowR: 1.6, armL: [0.2, 0.2, 0], head: [0, 0, 0.1] }, k); padHeld = false; f = { eyes: 'happy', mouth: 'grin' };
         if (ts > 39.1) { p = { armR: [2.6, 0.6, 0], elbowR: 0.4 + 0.4 * Math.sin(ts * 10), armL: [1.5, -0.9, 0], elbowL: 0.1, head: [0, -0.25, 0] }; } }
     }
     if (t >= T_RW && ts > 12.2 && ts < 14.95) { const g = hero.group.position; if (g.x < -0.85 && g.x > -2.7 && g.z > -2.15 && g.z < -1.05) g.y += 0.2; } // стоит на упавшем куске стены

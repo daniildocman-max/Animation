@@ -187,7 +187,7 @@ export function bookMesh(i, w = 0.42, h = 0.07, d = 0.3) {
 export const DESK = { x: 1.0, z: -2.75, top: 0.78 };
 export function makeBedroom() {
   const g = new THREE.Group(); const D = DESK;
-  const desk = new THREE.Group(); box(desk, 1.5, 0.05, 0.7, sm(0xf4f0e8), 0, D.top - 0.025, 0); for (const x of [-0.7, 0.7]) box(desk, 0.05, D.top - 0.05, 0.64, sm(0xd8d4cc), x, (D.top - 0.05) / 2, 0); box(desk, 1.36, 0.4, 0.03, sm(0xd8d4cc), 0, D.top - 0.3, -0.3);
+  const desk = new THREE.Group(); box(desk, 1.5, 0.05, 0.7, sm(0xf4f0e8), 0, D.top - 0.025, 0); for (const x of [-0.7, 0.7]) box(desk, 0.05, D.top - 0.05, 0.64, sm(0xd8d4cc), x, (D.top - 0.05) / 2, 0); box(desk, 1.36, 0.1, 0.03, sm(0xd8d4cc), 0, D.top - 0.1, -0.3); // узкая царга: колени сидящего проходят под ней
   // лампа на столе
   const lp = new THREE.Group(); box(lp, 0.16, 0.03, 0.16, sm(0x2a8ae8), 0, 0.015, 0); const a = box(lp, 0.03, 0.4, 0.03, sm(0x2a8ae8), 0, 0.2, 0); a.rotation.z = 0.2; box(lp, 0.16, 0.1, 0.12, sm(0x2a8ae8), -0.08, 0.42, 0); lp.position.set(-0.58, D.top, -0.15); desk.add(lp);
   // тетрадь и ручка, глобус
