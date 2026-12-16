@@ -29,20 +29,20 @@ const GLSL_TOP = `
 `;
 // tunnel elements: capsules [ax, ay, bx, by, r] or ellipses [cx, cy, rx, ry] (type 1)
 export const TUN = [
-  { t: 0, a: [-1.7, 0.35, -3.3, -0.65], r: 0.6 },   // 0 entrance shaft
-  { t: 0, a: [-3.3, -0.65, 0.4, -1.9], r: 0.6 },    // 1 long gallery
-  { t: 0, a: [0.4, -1.9, -1.5, -3.0], r: 0.6 },     // 2 switchback down
-  { t: 1, a: [-3.1, -2.85, 1.9, 0.75], r: 0.72 },   // 3 storage (stadium: cx, cy, half-w, half-h; r = corner)
-  { t: 0, a: [-3.3, -0.65, -5.2, -1.2], r: 0.55 },  // 4
+  { t: 0, a: [-1.7, 0.35, -3.3, -0.65], r: 0.72 },   // 0 entrance shaft
+  { t: 0, a: [-3.3, -0.65, 0.4, -1.9], r: 0.72 },    // 1 long gallery
+  { t: 0, a: [0.4, -1.9, -1.5, -3.0], r: 0.72 },     // 2 switchback down
+  { t: 1, a: [-3.1, -2.82, 1.9, 0.9], r: 0.72 },   // 3 storage (stadium: cx, cy, half-w, half-h; r = corner)
+  { t: 0, a: [-3.3, -0.65, -5.2, -1.2], r: 0.62 },  // 4
   { t: 1, a: [-6.0, -1.3, 0.85, 0.5], r: 0.48 },    // 5 rest chamber
-  { t: 0, a: [12.0, 3.4, 15.0, 2.72], r: 0.58 },    // 6 hill shaft
-  { t: 1, a: [16.6, 2.75, 1.7, 0.6], r: 0.55 },     // 7 hill storage
+  { t: 0, a: [12.0, 3.4, 15.0, 2.85], r: 0.7 },    // 6 hill shaft
+  { t: 1, a: [16.6, 2.9, 1.7, 0.75], r: 0.55 },     // 7 hill storage
   { t: 0, a: [18.2, 2.5, 18.95, 2.85], r: 0.36 },   // 8
   { t: 1, a: [19.55, 2.88, 0.62, 0.36], r: 0.34 },  // 9 side room
   { t: 0, a: [15.3, 2.2, 14.45, 1.5], r: 0.34 },    // 10 shaft down from the storage
-  { t: 1, a: [15.3, 1.38, 0.95, 0.36], r: 0.34 },   // 11 lower room (bedroom)
+  { t: 1, a: [15.3, 1.45, 0.95, 0.45], r: 0.34 },   // 11 lower room (bedroom)
   { t: 0, a: [16.2, 1.25, 17.0, 1.25], r: 0.3 },    // 12
-  { t: 1, a: [17.75, 1.38, 0.8, 0.36], r: 0.34 },   // 13 lower room (pantry)
+  { t: 1, a: [17.75, 1.45, 0.8, 0.45], r: 0.34 },   // 13 lower room (pantry)
 ];
 // stadium (rounded box) floor / inside test, for piles and walking
 export function stadFloor(e, x) { const [cx, cy, hx, hy] = e.a, rr = e.r; const dx = Math.max(0, Math.abs(x - cx) - (hx - rr)); return cy - (hy - rr) - Math.sqrt(Math.max(0, rr * rr - dx * dx)); }
@@ -53,7 +53,7 @@ const GLSL_SDF = `
   float tunSD(vec2 p){ float d = 1e5;
     for (int i = 0; i < ${NT}; i++) { vec4 a = EA[i]; vec4 b = EB[i]; if (b.y <= 0.001) continue; float di;
       if (b.z < 0.5) { vec2 A = a.xy, B = mix(a.xy, a.zw, b.y); vec2 pa = p - A, ba = B - A; float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-5), 0.0, 1.0); di = length(pa - ba * h) - b.x * b.w * min(1.0, b.y * 6.0); }
-      else { vec2 r = a.zw * vec2(1.0, b.w) * b.y; vec2 c = vec2(a.x, a.y - a.w * (1.0 - b.w) * b.y); float rr = min(b.x * b.y, min(r.x, r.y)); vec2 q = abs(p - c) - (r - vec2(rr)); di = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - rr; }
+      else { vec2 r = vec2(a.z * b.y, a.w * b.w); vec2 c = vec2(a.x, a.y - a.w * (1.0 - b.w)); float rr = min(b.x, min(r.x, r.y)); vec2 q = abs(p - c) - (r - vec2(rr)); di = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - rr; }
       d = min(d, di); }
     return d; }
 `;

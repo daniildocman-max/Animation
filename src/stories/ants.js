@@ -24,7 +24,7 @@ const QS = new URLSearchParams(location.search);
 const DBG = QS.get('cam')?.split(',').map(Number);
 const DBT = QS.get('st') ? +QS.get('st') : null;
 const HS = 0.6;          // character scale (≈1.15 m)
-const ZT = -0.42;        // walking depth inside the tunnels (between the cut at z = 0 and the back wall at z = -1.05)
+const ZT = -0.55;        // walking depth inside the tunnels (between the cut at z = 0 and the back wall at z = -1.05)
 const ZS = -0.65;        // walking depth of the uphill path
 const REW0 = 2.95, REW1 = 3.55;
 // hook: the flood in slow motion (state time 27.9 → 29.8), rewind back to the sunny start, then state = real time
@@ -48,7 +48,7 @@ const GradeShader = {
       c = mix(c, flashCol, flash); c = mix(c, vec3(0.0), fade); gl_FragColor = vec4(clamp(c,0.0,1.0),1.0); }` };
 
 // ---------- world timeline (state time) ----------
-const DIG = [[7.15, 7.6], [7.55, 8.35], [8.3, 8.9], [8.85, 9.9], [9.4, 9.95], [9.9, 10.4], [12.95, 13.9], [13.85, 15.2], [20.0, 21.0], [20.9, 21.8], [15.2, 15.8], [15.7, 16.8], [21.7, 22.2], [22.1, 23.0]];
+const DIG = [[7.0, 7.5], [7.4, 8.2], [8.15, 8.75], [8.7, 9.6], [9.4, 9.95], [9.9, 10.4], [12.95, 13.9], [13.85, 15.2], [20.0, 21.0], [20.9, 21.8], [15.2, 15.8], [15.7, 16.8], [21.7, 22.2], [22.1, 23.0]];
 const wlAt = (st) => (st < 27.5 ? -1 : lerp(-0.05, 0.85, smooth(seg(st, 27.55, 29.6))) - 0.08 * seg(st, 38.5, 43.5));
 const twlAt = (st) => (st < 27.95 ? -99 : lerp(-5.3, -0.45, smooth(seg(st, 27.95, 31.4))));
 const rainAt = (st) => smooth(seg(st, 26.2, 27.0)) * (1 - smooth(seg(st, 37.9, 38.7)));
@@ -60,9 +60,9 @@ const n2At = (st) => Math.round(36 * seg(st, 14.8, 37.5));
 const S1 = TUN[3], S2 = TUN[7];
 const fl1 = (x) => stadFloor(S1, x), fl2 = (x) => stadFloor(S2, x);
 // walking routes (x, y, z); y = null → ground
-const R1 = [[-1.0, 0.0, ZT], [-1.7, -0.26, ZT], [-3.1, -1.3, ZT], [0.2, -2.5, ZT], [-1.5, -3.58, ZT], [-2.6, -3.6, ZT]];
+const R1 = [[-1.0, 0.0, ZT], [-1.7, -0.45, ZT], [-3.1, -1.55, ZT], [0.2, -2.92, ZT], [-1.5, -3.8, ZT], [-2.6, -3.76, ZT]];
 const R1T = [7.1, 7.15, 7.6, 8.35, 8.9, 9.6];
-const R2 = [[11.6, null, ZT], [12.1, 2.8, ZT], [14.9, 2.15, ZT], [16.0, 2.15, ZT]];
+const R2 = [[11.6, null, ZT], [12.1, 2.6, ZT], [14.9, 2.08, ZT], [15.95, 2.12, ZT]];
 
 const C_HAM = [4.4, 0.78, -1.9];
 const whipE = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
@@ -92,11 +92,11 @@ export async function init(renderer, W, Hh, Q) {
   const crumbMat = makeCrumbMat();
   // props
   const sugar = makeSugar(2.0); sugar.position.set(-9.6, 1.0, -3.7); sugar.rotation.y = 0.4; scene.add(sugar);
-  const foodCr = [[-7.8, -2.35, 0.55, 3], [-6.6, -2.95, 0.45, 5], [-5.75, -2.3, 0.34, 7], [-8.8, -2.75, 0.3, 9], [-11.4, -2.6, 0.42, 13]].map(([x, z, s, sd]) => { const c = makeCrumb(sd, s, crumbMat); c.position.set(x, s * 0.6, z); c.rotation.set(0.2, sd, 0.1); scene.add(c); return c; });
+  const foodCr = [[-7.8, -2.6, 0.55, 3], [-6.6, -2.95, 0.45, 5], [-5.75, -2.3, 0.34, 7], [-8.8, -2.75, 0.3, 9], [-11.4, -2.6, 0.42, 13]].map(([x, z, s, sd]) => { const c = makeCrumb(sd, s, crumbMat); c.position.set(x, s * 0.6, z); c.rotation.set(0.2, sd, 0.1); scene.add(c); return c; });
   const bcap = makeCap(1.7, 0.85); bcap.position.set(-2.4, 0, -3.5); scene.add(bcap);
   const apple = makeApple(4); apple.position.set(-13.5, 0, -10); apple.rotation.y = 0.6; scene.add(apple);
   const matchbox = makeMatchbox(); matchbox.position.set(24.5, 0, -7.6); matchbox.rotation.y = -0.28; scene.add(matchbox);
-  for (const [x, z, s, sd] of [[1.6, -2.9, 0.85, 1], [-12.2, -3.4, 0.55, 2], [8.4, -4.8, 1.2, 3], [24.0, -2.3, 1.0, 4], [-3.6, -6.5, 1.6, 5], [11.5, -5.8, 0.9, 6], [21.0, -1.6, 0.6, 7], [-15.5, -3.5, 1.3, 8]]) { const p = makePebble(sd, s); p.position.set(x, groundY(x, z) + s * 0.25, z); p.rotation.y = sd; scene.add(p); }
+  for (const [x, z, s, sd] of [[1.6, -2.9, 0.85, 1], [-12.2, -3.4, 0.55, 2], [4.6, -7.5, 1.2, 3], [24.0, -2.3, 1.0, 4], [-3.6, -6.5, 1.6, 5], [11.5, -5.8, 0.9, 6], [21.0, -1.6, 0.6, 7], [-15.5, -3.5, 1.3, 8]]) { const p = makePebble(sd, s); p.position.set(x, groundY(x, z) + s * 0.25, z); p.rotation.y = sd; scene.add(p); }
   for (const [x, z, s] of [[-5.2, -7.5, 1.2], [9.6, -9.5, 1.5], [-17, -6, 1.3], [27, -4, 1.1]]) { const c = makeClover(s); c.position.set(x, groundY(x, z), z); c.rotation.y = x; scene.add(shadowAll(c)); }
   for (const [x, z, h, pc, cc] of [[-4.5, -12, 13, 0xffffff, 0xf2c21f], [6.5, -13, 17, 0xffd21f, 0xe8902a], [21, -15, 15, 0xffffff, 0xf2c21f], [-20, -14, 16, 0xffd21f, 0xe8902a]]) { const f = makeFlower(h, pc, cc); f.position.set(x, groundY(x, z), z); f.rotation.y = x * 0.3; scene.add(shadowAll(f)); }
   // giant grass blades (keep the clearing, the path, the hill top and the cut-side free)
@@ -132,7 +132,7 @@ export async function init(renderer, W, Hh, Q) {
       const peak = stadFloor(S, x) + 0.25 + 1.25 * Math.sin(Math.PI * clamp((x - xr[0]) / (xr[1] - xr[0]))); if (y > peak || stadSD(S, x, y + s * 0.8) > -0.12) continue;
       const m = makeCrumb(100 + seed + items.length, s, pileMats); m.userData.base = V3(x, y, zr[0] + r() * (zr[1] - zr[0])); m.userData.rot = V3(r() * 3, r() * 6, r() * 3); m.position.copy(m.userData.base); scene.add(m); items.push(m); }
     items.sort((a, b) => a.userData.base.y - b.userData.base.y + (a.userData.base.x - b.userData.base.x) * 0.01); return items; };
-  const pile1 = mkPile(S1, 74, 1, [-4.85, -2.5]), pile2 = mkPile(S2, 36, 2, [15.1, 18.1]);
+  const pile1 = mkPile(S1, 74, 1, [-4.95, -3.3]), pile2 = mkPile(S2, 36, 2, [16.6, 18.15]);
   const pile3 = mkPile(TUN[13], 16, 3, [17.15, 18.4], [-0.9, -0.45]);
   // rubble chunks (tunnel collapse) and mud
   const rubble = []; { const soilM = new THREE.MeshStandardMaterial({ color: 0x7a5034, roughness: 1 }); const r = rng(8); for (let i = 0; i < 26; i++) { const m = makePebble(60 + i, 0.18 + r() * 0.22); m.material = soilM; const k = i % 3; const e = TUN[[1, 2, 3][k]]; let x, y;
@@ -221,9 +221,9 @@ export async function init(renderer, W, Hh, Q) {
     else if (ts < 7.1) { const w = pathAt([[-4.6, null, -1.1], [-1.0, 0, ZT]], 6.75, 7.1, ts); Object.assign(S, { x: w.p.x, y: w.p.y, z: w.p.z, ry: faceCam(w.dir.x, w.dir.z, 0.5) }); S.pose = WALK(ts, 3.0); S.face = { eyes: 'open', mouth: 'grin', brow: 'angry' };
       if (ts < 6.75) { S.pose = { armR: [1.6, 0.3, 0], elbowR: 0.1, head: [0, -0.5, 0] }; S.x = -4.6; S.y = groundY(-4.6, -1.1); S.z = -1.1; S.ry = 0.5; } }
     else if (ts < 9.9) { const w = timedPath(R1, R1T, ts); Object.assign(S, { x: w.p.x, y: w.p.y, z: w.p.z, ry: faceCam(w.dir.x, 0, 0.75) }); S.pose = { ...WALK(ts, 1.0), ...DIGP(ts) }; S.face = { eyes: 'open', mouth: 'grin', brow: 'angry' }; S.dig = true; }
-    else if (ts < 18.8) { const x = -1.7 + 0.15 * Math.sin(ts * 0.8); S.x = x; S.y = fl1(x); S.z = -0.3; S.ry = -0.35; S.pose = ts < 11.2 ? { armR: [1.5, 0.4, 0], elbowR: 0.1, head: [0, 0.4, 0] } : PROUD; S.face = { eyes: ts < 11.2 ? 'open' : 'happy', mouth: 'grin' }; }
+    else if (ts < 18.8) { const x = -2.0 + 0.06 * Math.sin(ts * 0.8); S.x = x; S.y = fl1(x); S.z = -0.6; S.ry = -0.35; S.pose = ts < 11.2 ? { armR: [1.5, 0.4, 0], elbowR: 0.1, head: [0, 0.4, 0] } : PROUD; S.face = { eyes: ts < 11.2 ? 'open' : 'happy', mouth: 'grin' }; }
     else if (ts < 20.7) { S.x = 5.9; S.z = -1.15; S.y = groundY(5.9, -1.15); S.ry = 0.45; S.pose = ts > 19.05 ? LAUGH(ts) : { armR: [1.55, 0.25, 0], elbowR: 0.15, head: [0, 0.3, 0] }; S.face = ts > 19.05 ? { eyes: 'happy', mouth: 'grin' } : { eyes: 'open', mouth: 'smile', brow: 'angry' }; }
-    else if (ts < 23.0) { S.x = -1.42; S.y = fl1(-1.42); S.z = -0.3; S.ry = -0.35; S.pose = PROUD; S.face = { eyes: 'happy', mouth: 'grin' }; if (ts > 22.1 && ts < 22.7) { S.pose = { armR: [2.9, 0.5, 0], elbowR: 0.3, armL: [2.9, 0.5, 0], elbowL: 0.3 }; } }
+    else if (ts < 23.0) { S.x = -2.0; S.y = fl1(-2.0); S.z = -0.6; S.ry = -0.35; S.pose = PROUD; S.face = { eyes: 'happy', mouth: 'grin' }; if (ts > 22.1 && ts < 22.7) { S.pose = { armR: [2.9, 0.5, 0], elbowR: 0.3, armL: [2.9, 0.5, 0], elbowL: 0.3 }; } }
     else if (ts < 28.66) { // hammock
       S.lie = true; S.pose = LIE; S.face = { eyes: 'closed', mouth: 'smile' }; S.shades = ts < 26.9; S.drink = ts < 26.0;
       if (S.drink) { S.pose = { ...LIE, armR: [1.4, 0.3, 0], elbowR: 1.3 }; }
@@ -236,13 +236,13 @@ export async function init(renderer, W, Hh, Q) {
     const A = name === 'w1a', ph = A ? 1.3 : 2.6; const S = { vis: true, ry: 0, pose: {}, face: { eyes: 'open', mouth: 'smile' }, carry: false, ant: 1 };
     if (ts < 6.94) { const w = pathAt([[A ? -12.6 : -13.7, null, A ? -0.85 : -1.55], [A ? -5.6 : -6.6, null, A ? -0.8 : -1.6]], 3.55, A ? 5.6 : 5.8, ts); Object.assign(S, { x: w.p.x, y: w.p.y, z: w.p.z, ry: w.moving ? faceCam(w.dir.x, w.dir.z, 0.9) : 0.2 }); S.pose = w.moving ? WALK(ts, w.speed, ph) : {}; S.face = { eyes: 'happy', mouth: 'grin' };
       if (ts > 6.05) { S.face = { eyes: 'open', mouth: 'o' }; S.pose = { head: [0, -0.4, 0] }; } }
-    else if (ts < 12.0 && A) { const w = timedPath(R1, R1T.map((v) => v + 0.4), ts); if (ts > 9.9) { w.p.set(-2.6, fl1(-2.6), ZT); } Object.assign(S, { x: w.p.x, y: w.p.y, z: w.p.z - 0.08, ry: faceCam(w.dir.x, 0, 0.75) }); S.pose = { ...WALK(ts, 1.0, ph), ...DIGP(ts, 0.2) }; S.face = { eyes: 'open', mouth: 'grin' };
-      if (ts > 10.0) { const x = lerp(-2.6, -2.3, smooth(seg(ts, 10.0, 10.9))); S.x = x; S.y = fl1(x); S.z = -0.32; S.ry = ts < 10.9 ? -0.9 : -0.6; S.pose = ts < 10.9 ? WALK(ts, 2, ph) : { armR: [2.2, 0.2, 0], elbowR: 0.9, armL: [2.2, 0.2, 0], elbowL: 0.9 }; S.face = { eyes: 'happy', mouth: 'grin' }; } }
-    else if (ts < 12.0) { const w = pathAt(R1.slice(1).concat([[-2.25, -3.6, ZT]]), 9.1, 11.35, ts); Object.assign(S, { x: w.p.x, y: w.p.y, z: w.p.z + 0.05, ry: faceCam(w.dir.x, 0, 0.75) }); S.vis = ts > 9.1; S.carry = ts < 11.4; S.pose = ts < 11.35 ? { ...WALK(ts, 3.0, ph), ...CARRY } : {}; S.face = { eyes: 'open', mouth: 'grin' };
+    else if (ts < 12.0 && A) { const w = timedPath(R1, R1T.map((v) => v + 0.4), ts); if (ts > 9.9) { w.p.set(-2.6, fl1(-2.6), ZT); } Object.assign(S, { x: w.p.x, y: w.p.y, z: w.p.z - 0.05, ry: faceCam(w.dir.x, 0, 0.75) }); S.pose = { ...WALK(ts, 1.0, ph), ...DIGP(ts, 0.2) }; S.face = { eyes: 'open', mouth: 'grin' };
+      if (ts > 10.0) { const x = lerp(-2.6, -2.5, smooth(seg(ts, 10.0, 10.9))); S.x = x; S.y = fl1(x); S.z = -0.6; S.ry = ts < 10.9 ? -0.9 : -0.6; S.pose = ts < 10.9 ? WALK(ts, 2, ph) : { armR: [2.2, 0.2, 0], elbowR: 0.9, armL: [2.2, 0.2, 0], elbowL: 0.9 }; S.face = { eyes: 'happy', mouth: 'grin' }; } }
+    else if (ts < 12.0) { const w = pathAt(R1.slice(1).concat([[-3.0, -3.76, ZT]]), 9.1, 11.35, ts); Object.assign(S, { x: w.p.x, y: w.p.y, z: w.p.z, ry: faceCam(w.dir.x, 0, 0.75) }); S.vis = ts > 9.1; S.carry = ts < 11.4; S.pose = ts < 11.35 ? { ...WALK(ts, 3.0, ph), ...CARRY } : {}; S.face = { eyes: 'open', mouth: 'grin' };
       if (ts > 11.35) { S.pose = { armR: [0.4, 0.3, 0], elbowR: 0.3, armL: [0.4, 0.3, 0], elbowL: 0.3 }; S.face = { eyes: 'happy', mouth: 'grin' }; S.ry = 0.2; } }
     else if (ts < 18.8) { S.vis = false; }
     else if (ts < 20.7) { S.x = A ? 6.75 : 5.15; S.z = A ? -0.75 : -0.6; S.y = groundY(S.x, S.z); S.ry = A ? 0.7 : 0.55; S.pose = ts > 19.15 ? LAUGH(ts, ph) : {}; S.face = ts > 19.15 ? { eyes: 'happy', mouth: 'grin' } : { eyes: 'open', mouth: 'smile' }; }
-    else if (ts < 23.0) { const x = A ? -1.95 : -2.42; S.x = x; S.y = fl1(x) + 0.05; S.z = -0.28; S.ry = A ? -0.3 : 0.2; S.pose = { ...SITG, armR: [0.3, 0.4, 0], elbowR: 0.4, armL: [0.3, 0.4, 0], elbowL: 0.4 }; S.face = { eyes: 'happy', mouth: 'smile' }; S.y += 0.0; }
+    else if (ts < 23.0) { const x = A ? -2.5 : -2.95; S.x = x; S.y = fl1(x) + 0.05; S.z = -0.68; S.ry = A ? -0.95 : 0.95; S.pose = { ...SITG, armR: [0.3, 0.4, 0], elbowR: 0.4, armL: [0.3, 0.4, 0], elbowL: 0.4 }; S.face = { eyes: 'happy', mouth: 'smile' }; S.y += 0.0; }
     else if (ts < 27.6) { // w1a sits on a crumb with a drink, w1b sunbathes on a leaf mat
       if (A) { S.seat = true; S.pose = { ...SITC, armR: [1.3, 0.3, 0], elbowR: 1.4 }; S.drink = ts < 26.2; S.face = ts < 26.0 ? { eyes: 'happy', mouth: 'smile' } : { eyes: 'wide', mouth: 'o', brow: 'up' }; }
       else { S.mat = true; S.lie = true; S.pose = LIE; S.face = ts < 26.2 ? { eyes: 'closed', mouth: 'smile' } : { eyes: 'wide', mouth: 'o', brow: 'up' }; if (ts > 26.9) { S.lie = false; S.pose = { ...SITG, ...PANIC(ts, 1) }; } } }
@@ -265,9 +265,9 @@ export async function init(renderer, W, Hh, Q) {
       else if (ts < 38.1) { place(13.85, -0.5, 0.25); S.umb = 0; S.pose = UMB; S.face = { eyes: 'open', mouth: 'smile' }; if (ts > 33.5) S.face = { eyes: 'happy', mouth: 'grin' }; }
       else { const p = { x: DOME.x, z: -0.35 }; S.x = p.x; S.z = p.z; S.y = domeY(p.x) - 1.35 * Math.pow(0.35 / DOME.r, 2) - 0.02; S.ry = -0.15; S.carry = true; S.pose = { ...CHEER(ts), ...CARRY }; S.face = { eyes: 'happy', mouth: 'grin' }; }
     } else if (name === 'w2a') {
-      if (ts < 12.95) { place(12.85, -0.45, 0.6); S.pose = { armR: [0.4, 0.2, 0], elbowR: 0.4 }; }
+      if (ts < 12.95) { place(11.55, -0.5, -0.9); S.pose = { armR: [0.4, 0.2, 0], elbowR: 0.4 }; }
       else if (ts < 15.3) { const w = pathAt(R2, 12.95, 15.2, ts); S.x = w.p.x; S.y = w.p.y; S.z = w.p.z; S.ry = faceCam(w.dir.x, 0, 0.75); S.pose = { ...WALK(ts, 1.0, ph), ...DIGP(ts, 0.5) }; S.face = { eyes: 'open', mouth: 'grin', brow: 'angry' }; S.dig = true; }
-      else if (ts < 18.85) { S.x = 16.3; S.y = fl2(16.3); S.z = ZT; S.ry = 0.3; S.pose = DIGP(ts); }
+      else if (ts < 18.85) { S.x = 15.95; S.y = fl2(15.95); S.z = -0.62; S.ry = 0.3; S.pose = DIGP(ts); }
       else if (ts < 20.7) carryUp(8.9, 11.2, 18.85, 20.7);
       else if (ts < 24.2) { S.vis = false; }
       else if (ts < 25.9) carryUp(9.7, 12.3, 24.2, 25.9);
@@ -279,18 +279,18 @@ export async function init(renderer, W, Hh, Q) {
       else if (ts < 18.9) carryUp(6.9, 12.4, 14.6, 18.9);
       else if (ts < 24.2) { S.vis = false; }
       else if (ts < 25.9) carryUp(11.0, 13.1, 24.2, 25.9);
-      else if (ts < 38.1) { const x = 15.7; S.x = x; S.y = fl2(x) + 0.32; S.z = ZT + 0.05; S.ry = 0.2; S.pose = { ...SITG, hipY: -0.62, armR: [0.4, 0.4, 0], elbowR: 0.4, armL: [0.4, 0.4, 0], elbowL: 0.4 }; S.face = { eyes: 'happy', mouth: 'smile' }; if (ts > 33.5) S.pose = { ...S.pose, armR: [2.6, 0.4, 0], elbowR: 0.4 }; }
+      else if (ts < 38.1) { const x = 15.75; S.x = x; S.y = fl2(x) + 0.05; S.z = -0.7; S.ry = 0.95; S.pose = { ...SITG, armR: [0.4, 0.4, 0], elbowR: 0.4, armL: [0.4, 0.4, 0], elbowL: 0.4 }; S.face = { eyes: 'happy', mouth: 'smile' }; if (ts > 33.5) S.pose = { ...S.pose, armR: [1.7, 0.7, 0], elbowR: 0.3 }; }
       else { place(14.45, -0.66, 0.1); S.pose = CHEER(ts, ph); S.face = { eyes: 'happy', mouth: 'grin' }; }
     } else { // w2c
       if (ts < 25.9) { S.vis = false; }
-      else if (ts < 38.1) { const x = 15.0; S.x = x; S.y = stadFloor(TUN[11], x) + 0.05; S.z = ZT + 0.05; S.ry = 0.4; S.pose = { ...SITG, armR: [1.3, 0.3, 0], elbowR: 1.4 }; S.drink = true; S.face = { eyes: 'happy', mouth: 'smile' }; }
+      else if (ts < 38.1) { const x = 15.0; S.x = x; S.y = stadFloor(TUN[11], x) + 0.05; S.z = -0.7; S.ry = 0.95; S.pose = { ...SITG, armR: [1.3, 0.3, 0], elbowR: 1.4 }; S.drink = true; S.face = { eyes: 'happy', mouth: 'smile' }; }
       else { place(17.85, -0.62, -0.35); S.pose = CHEER(ts, ph); S.face = { eyes: 'happy', mouth: 'grin' }; }
     }
     return S; }
   // rafts (hammock leaf, mat leaf, seat crumb) drift after the water lifts them
-  const RAFT = { ham: { p0: V3(4.5, 0, -1.95), t0: 28.66, path: (u) => V3(lerp(4.5, -0.1, smooth(clamp(u / 3.6))), 0, lerp(-1.95, -1.2, clamp(u / 3.6))), fin: V3(8.75, 0, -1.3) },
-    seat: { p0: V3(2.8, 0, -1.0), t0: 27.95, path: (u) => V3(lerp(2.8, 1.4, clamp(u / 4.4)), 0, lerp(-1.0, -1.6, clamp(u / 4.4))), fin: V3(9.6, 0, -2.0) },
-    mat: { p0: V3(6.1, 0, -1.35), t0: 27.9, path: (u) => V3(lerp(6.1, 5.0, clamp(u / 4.4)), 0, lerp(-1.35, -0.9, clamp(u / 4.4))), fin: V3(7.6, 0, -0.75) } };
+  const RAFT = { ham: { p0: V3(4.5, 0, -1.95), t0: 28.66, path: (u) => V3(lerp(4.5, -0.1, smooth(clamp(u / 3.6))), 0, lerp(-1.95, -1.75, clamp(u / 3.6))), fin: V3(6.9, 0, -1.6) },
+    seat: { p0: V3(2.8, 0, -1.0), t0: 27.95, path: (u) => V3(lerp(2.8, 2.2, clamp(u / 4.4)), 0, lerp(-1.0, -0.4, clamp(u / 4.4))), fin: V3(5.4, 0, -0.45) },
+    mat: { p0: V3(6.8, 0, -0.9), t0: 27.9, path: (u) => V3(lerp(6.8, 7.4, clamp(u / 4.4)), 0, lerp(-0.9, -0.75, clamp(u / 4.4))), fin: V3(7.2, 0, -0.7) } };
   function raftPos(k, ts) { const R = RAFT[k]; const wl = wlAt(ts); if (ts < R.t0) return null; const p = ts > 38 ? R.fin.clone() : R.path(ts - R.t0); p.y = wl + 0.01 + Math.sin(ts * 2.4 + p.x) * 0.025; return p; }
 
   // ---------- camera: shots that keep the action in the centre ----------
@@ -300,43 +300,43 @@ export async function init(renderer, W, Hh, Q) {
   const STF = { h1: (s) => heroOne(s, s), w1a: (s) => workerOne('w1a', s, s), w1b: (s) => workerOne('w1b', s, s), h2: (s) => colonyTwo('h2', s, s), w2a: (s) => colonyTwo('w2a', s, s), w2b: (s) => colonyTwo('w2b', s, s) };
   const posOf = (n, s) => { const S = STF[n](s); if (S.raft) { const p = raftPos(S.raft, s); return p ? [p.x, p.y + 0.15, p.z] : null; }
     if (n === 'h1' && (S.lie || S.sitHam)) return [HAM.x, HAM.y + 0.05, HAM.z]; if (S.x == null || S.vis === false) return null; return [S.x, S.y, S.z]; };
-  const fol = (n, dy = 0.55, w = 0.35) => (t, ts) => { let acc = [0, 0, 0], k = 0; for (let i = -3; i <= 3; i++) { const p = posOf(n, ts + (i / 3) * w); if (!p) continue; const g = 1 - Math.abs(i) / 4; acc = acc.map((v, j) => v + p[j] * g); k += g; }
+  const fol = (n, dy = 0.55, w = 0.5) => (t, ts) => { let acc = [0, 0, 0], k = 0; for (let i = -3; i <= 3; i++) { const p = posOf(n, ts + (i / 3) * w); if (!p) continue; const g = 1 - Math.abs(i) / 4; acc = acc.map((v, j) => v + p[j] * g); k += g; }
     return k ? [acc[0] / k, acc[1] / k + dy, acc[2] / k] : [0, 0, 0]; };
   const fix = (p) => () => p;
   const mov = (p0, p1, a, b) => (t) => { const k = smoother(seg(t, a, b)); return p0.map((v, j) => lerp(v, p1[j], k)); };
   const SHOTS = [
     // hook: the flood in slow motion, then the wide «who was right?» — flooded meadow vs dry hill
     { t0: 0.0, f: fol('h1', 0.5, 0.15), o0: [0.95, 0.75, 2.5], o1: [0.75, 0.65, 2.15], v0: 38, v1: 40 },
-    { t0: 1.05, f: mov([8.5, 1.4, -0.8], [13.6, 3.7, -0.6], 1.05, 2.95), o0: [-4.0, 1.8, 8.0], o1: [-4.5, 1.5, 7.0], v0: 48, v1: 48, tr: 0.55 },
+    { t0: 1.05, f: mov([8.5, 1.4, -0.8], [13.6, 3.7, -0.6], 1.05, 2.95), o0: [-4.0, 1.8, 8.0], o1: [-4.5, 1.5, 7.0], v0: 48, v1: 48, tr: 0.9 },
     // rewind → colony 1 walks onto the clean meadow
     { t0: 2.95, f: (t, ts) => fol('h1')(t, t < 3.55 ? 3.56 : ts), o0: [0.6, 0.5, 3.9], o1: [0.7, 0.55, 3.7], v0: 42, v1: 42, tr: 0.6 },
-    { t0: 5.55, f: fix([-7.4, 0.55, -2.3]), o0: [1.2, 0.75, 3.6], o1: [1.0, 0.7, 3.3], v0: 44, v1: 44, tr: 0.35 },   // food
-    { t0: 6.2, f: fix([-2.6, 0.55, -3.25]), o0: [-0.5, 1.0, 3.5], o1: [-0.4, 0.95, 3.3], v0: 44, v1: 44, tr: 0.3 },  // water
+    { t0: 5.55, f: fix([-7.4, 0.55, -2.3]), o0: [1.2, 0.75, 3.6], o1: [1.0, 0.7, 3.3], v0: 44, v1: 44, tr: 0.8 },   // food
+    { t0: 6.2, f: fix([-2.6, 0.55, -3.25]), o0: [-0.5, 1.0, 3.5], o1: [-0.4, 0.95, 3.3], v0: 44, v1: 44, tr: 0.75 },  // water
     // cutaway: the hero digs down, the camera rides with him
-    { t0: 6.75, f: fol('h1', 0.5, 0.45), o0: [0, 0.45, 6.2], o1: [0, 0.35, 5.6], v0: 46, v1: 46, tr: 0.35 },
-    { t0: 9.9, f: mov([-2.0, -2.95, -0.3], [-2.3, -3.0, -0.3], 9.9, 12.0), o0: [0, 0.3, 5.3], o1: [0, 0.25, 4.8], v0: 46, v1: 46, tr: 0.5 },
+    { t0: 6.75, f: fol('h1', 0.5, 0.45), o0: [0, 0.45, 6.2], o1: [0, 0.35, 5.6], v0: 46, v1: 46, tr: 0.8 },
+    { t0: 9.9, f: mov([-2.0, -2.95, -0.3], [-2.3, -3.0, -0.3], 9.9, 12.0), o0: [0, 0.3, 5.3], o1: [0, 0.25, 4.8], v0: 46, v1: 46, tr: 0.85 },
     // comparison: rise out of the meadow nest (low, flat) and fly to the hill top (high) — one continuous move
-    { t0: 12.0, f: mov([-1.4, -0.2, -0.4], [15.0, 4.35, -0.6], 12.0, 13.7), o0: [-1.0, 3.6, 11.0], o1: [-2.6, 1.5, 6.6], v0: 50, v1: 46, tr: 0.35 },
+    { t0: 12.0, f: mov([-1.4, -0.2, -0.4], [15.0, 4.35, -0.6], 12.0, 13.7), o0: [-1.0, 3.6, 11.0], o1: [-2.6, 1.5, 6.6], v0: 50, v1: 46, tr: 0.8 },
     // colony 2 carries uphill — follow the hero
-    { t0: 14.6, f: fol('h2', 0.75), o0: [1.4, 0.4, 3.7], o1: [1.3, 0.45, 3.5], v0: 44, v1: 44, tr: 0.4 },
+    { t0: 14.6, f: fol('h2', 0.75), o0: [1.4, 0.4, 3.7], o1: [1.3, 0.45, 3.5], v0: 44, v1: 44, tr: 0.85 },
     // colony 1 laughs (seen from the front: the cut and the hill slope behind them)
-    { t0: 18.85, f: fix([7.4, 1.1, -1.2]), o0: [-5.8, 0.45, 3.2], o1: [-5.5, 0.4, 3.0], v0: 52, v1: 50, tr: 0.4 },
+    { t0: 18.85, f: fix([7.4, 1.1, -1.2]), o0: [-5.8, 0.45, 3.2], o1: [-5.5, 0.4, 3.0], v0: 52, v1: 50, tr: 0.85 },
     // huge store, resting
-    { t0: 20.7, f: fix([-1.95, -3.0, -0.3]), o0: [0, 0.3, 5.0], o1: [0, 0.25, 4.6], v0: 46, v1: 46, tr: 0.35 },
+    { t0: 20.7, f: fix([-1.95, -3.0, -0.3]), o0: [0, 0.3, 5.0], o1: [0, 0.25, 4.6], v0: 46, v1: 46, tr: 0.8 },
     // hammock
-    { t0: 23.0, f: fix([4.95, 0.85, -1.95]), o0: [0.35, 1.25, 2.9], o1: [0.3, 1.1, 2.6], v0: 40, v1: 39, tr: 0.35 },
+    { t0: 23.0, f: fix([4.95, 0.85, -1.95]), o0: [0.35, 1.25, 2.9], o1: [0.3, 1.1, 2.6], v0: 40, v1: 39, tr: 0.8 },
     // neighbours keep working
-    { t0: 24.5, f: fol('w2a', 0.75), o0: [1.3, 0.4, 3.6], o1: [1.2, 0.45, 3.4], v0: 44, v1: 44, tr: 0.35 },
+    { t0: 24.5, f: fol('w2a', 0.75), o0: [1.3, 0.4, 3.6], o1: [1.2, 0.45, 3.4], v0: 44, v1: 44, tr: 0.8 },
     // storm over the hammock → the water lifts the leaf
-    { t0: 25.9, f: mov([4.95, 0.85, -1.9], [4.4, 0.9, -1.9], 25.9, 27.45), o0: [0.5, 1.6, 3.5], o1: [0.3, 1.05, 2.6], v0: 44, v1: 40, tr: 0.35 },
+    { t0: 25.9, f: mov([4.95, 0.85, -1.9], [4.4, 0.9, -1.9], 25.9, 27.45), o0: [0.5, 1.6, 3.5], o1: [0.3, 1.05, 2.6], v0: 44, v1: 40, tr: 0.8 },
     { t0: 27.45, f: fol('h1', 0.45, 0.3), o0: [0.3, 1.05, 2.6], o1: [0.5, 1.2, 3.6], v0: 40, v1: 44, tr: 0 },
     // flooded nest (cutaway)
-    { t0: 28.7, f: mov([-2.0, -1.6, 0], [-2.3, -2.35, 0], 28.7, 32.3), o0: [0, 0.6, 8.6], o1: [0, 0.5, 7.8], v0: 47, v1: 47, tr: 0.35 },
+    { t0: 28.7, f: mov([-2.0, -1.6, 0], [-2.3, -2.35, 0], 28.7, 32.3), o0: [0, 0.6, 8.6], o1: [0, 0.5, 7.8], v0: 47, v1: 47, tr: 0.8 },
     // comparison: pan over the flooded meadow to the dry hill and its rooms
-    { t0: 32.3, f: mov([-0.4, 0.3, -0.4], [16.3, 2.35, 0], 32.3, 33.8), o0: [-0.6, 1.6, 7.6], o1: [0, 0.45, 7.2], v0: 48, v1: 47, tr: 0.3 },
+    { t0: 32.3, f: mov([-0.4, 0.3, -0.4], [16.3, 2.35, 0], 32.3, 33.8), o0: [-0.6, 1.6, 7.6], o1: [0, 0.45, 7.2], v0: 48, v1: 47, tr: 0.75 },
     { t0: 33.8, f: mov([16.3, 2.35, 0], [16.4, 2.2, 0], 33.8, 38.4), o0: [0, 0.45, 7.2], o1: [0, 0.4, 8.4], v0: 47, v1: 47, tr: 0 },
     // finale on the hill top, then pull back to show both places
-    { t0: 38.4, f: fol('h2', 0.8), o0: [-2.6, 0.55, 4.4], o1: [-3.4, 0.9, 5.4], v0: 44, v1: 46, tr: 0.4 },
+    { t0: 38.4, f: fol('h2', 0.8), o0: [-2.6, 0.55, 4.4], o1: [-3.4, 0.9, 5.4], v0: 44, v1: 46, tr: 0.85 },
     { t0: 40.6, f: mov([16.0, 4.5, -0.4], [12.5, 2.6, -1.5], 40.6, 43.5), o0: [-3.4, 0.9, 5.4], o1: [-8.0, 3.6, 13.0], v0: 46, v1: 50, tr: 0 },
   ];
   const shotCam = (i, t) => { const S = SHOTS[i], t1 = i + 1 < SHOTS.length ? SHOTS[i + 1].t0 : DURATION; const u = smoother(clamp((t - S.t0) / (t1 - S.t0)));
@@ -344,11 +344,45 @@ export async function init(renderer, W, Hh, Q) {
   function camAt(t) {
     let i = 0; while (i + 1 < SHOTS.length && t >= SHOTS[i + 1].t0) i++;
     const cur = shotCam(i, t); const tr = SHOTS[i].tr || 0; if (!i || !tr || t - SHOTS[i].t0 >= tr) return cur;
-    const prev = shotCam(i - 1, t), k = whipE((t - SHOTS[i].t0) / tr);
-    return [prev[0].map((v, j) => lerp(v, cur[0][j], k)), prev[1].map((v, j) => lerp(v, cur[1][j], k)), lerp(prev[2], cur[2], k)];
+    const prev = shotCam(i - 1, t), u = (t - SHOTS[i].t0) / tr, k = smoother(u), kt = smoother(clamp(u * 1.15)); // target leads a little: the camera turns, then travels
+    const dist = Math.hypot(...prev[0].map((v, j) => v - cur[0][j])); const arc = Math.sin(Math.PI * k) * Math.min(1.4, dist * 0.1);
+    const pos = prev[0].map((v, j) => lerp(v, cur[0][j], k)); pos[1] += arc;
+    return [pos, prev[1].map((v, j) => lerp(v, cur[1][j], kt)), lerp(prev[2], cur[2], k)];
   }
   const BEATS = [0.15, 7.15, 11.4, 19.98, 22.18, 26.86, 27.24, 28.84, 30.8, 33.54, 39.92];
 
+  // ---------- settle: lift the body out of whatever it sinks into (soil, tunnel floor, leaf, dome, seat crumb), keep it behind the cut ----------
+  let leafCache = null, curTs = 0; const sv = new THREE.Vector3();
+  const tunAir = (x, y) => tunJS(x, y) < -0.005;
+  const leafData = () => leafCache || (leafCache = [hamLeaf, matLeaf].filter((l) => l.visible).map((l) => { l.updateMatrixWorld(true); const P = l.geometry.attributes.position, pts = []; for (let i = 0; i < P.count; i++) pts.push(sv.fromBufferAttribute(P, i).applyMatrix4(l.matrixWorld).clone()); return { pts, bb: new THREE.Box3().setFromPoints(pts) }; }));
+  function settle(ch, S) {
+    if (!ch.group.visible) return; ch.group.updateMatrixWorld(true);
+    const onLeaf = S.lie || S.sitHam || S.mat || S.raft === 'ham' || S.raft === 'mat', onSeat = S.seat || S.raft === 'seat';
+    const L = onLeaf ? leafData() : null;
+    let seatS = null; if (onSeat) { seatCrumb.updateMatrixWorld(true); seatCrumb.traverse((o) => { if (o.isMesh && !seatS) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); seatS = o.geometry.boundingSphere.clone().applyMatrix4(o.matrixWorld); } }); }
+    const pen = (p) => { let r = 0; const g = groundY(p.x, p.z); const slab = p.z > -1.05 && p.z < 0.03;
+      if (p.y < g && p.z <= 0.03) { if (!slab) r = g - p.y; else if (!tunAir(p.x, p.y)) { let d = 0; while (d < 0.5 && !tunAir(p.x, p.y + d) && p.y + d < g) d += 0.02; r = d; } }
+      if (L) for (const lf of L) { if (p.x < lf.bb.min.x || p.x > lf.bb.max.x || p.z < lf.bb.min.z || p.z > lf.bb.max.z) continue; let best = 1e9, ly = 0; for (const q of lf.pts) { const d = (q.x - p.x) ** 2 + (q.z - p.z) ** 2; if (d < best) { best = d; ly = q.y; } } if (best < 0.03 && p.y < ly + 0.015 && p.y > ly - 0.45) r = Math.max(r, ly + 0.015 - p.y); }
+      if (seatS) { const dx = p.x - seatS.center.x, dz = p.z - seatS.center.z, Rr = seatS.radius * 0.72; const h2 = Rr * Rr - dx * dx - dz * dz; if (h2 > 0) { const top = seatS.center.y + Math.sqrt(h2); if (p.y < top && p.y > seatS.center.y - Rr) r = Math.max(r, top - p.y); } }
+      const rho = Math.hypot(p.x - DOME.x, p.z); if (dome.visible && p.z < 0 && rho < DOME.r && p.y > HH - 0.1) { const top = HH + DOME.h * U.domeK.value * (1 - (rho / DOME.r) ** 2); if (p.y < top) r = Math.max(r, top - p.y + 0.01); }
+      return r; };
+    const scan = (root, below, cb) => { root.updateMatrixWorld(true); root.traverse((o) => { if (!o.isMesh || !o.visible || o === ch.userData.needle) return; const P = o.geometry.attributes.position; const step = Math.max(1, Math.floor(P.count / 14));
+      for (let i = 0; i < P.count; i += step) { const p = sv.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); if (p.y < below) cb(p); } }); };
+    const legPen = (i, dy = 0) => { let m = 0; scan(ch.legs[i], 1e9, (p) => { p.y += dy; m = Math.max(m, pen(p)); }); return m; };
+    const hy = ch.hips.getWorldPosition(new THREE.Vector3()).y + 0.12;
+    let body = 0, push = 0; const legSet = new Set(); ch.legs.forEach((l) => l.traverse((o) => legSet.add(o)));
+    ch.group.traverse((o) => { if (!o.isMesh || !o.visible || legSet.has(o) || o === ch.userData.needle) return; const P = o.geometry.attributes.position; const step = Math.max(1, Math.floor(P.count / 14));
+      for (let i = 0; i < P.count; i += step) { const p = sv.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); if (p.y < hy) body = Math.max(body, pen(p)); } });
+    const standing = !(S.lie || S.sitHam || S.mat || S.raft || S.seat) && (S.pose.hipY || 0) > -0.3;
+    const pl = [legPen(0), legPen(1)];
+    // standing / walking: the body rests on the higher foot, the other knee bends; seated / lying: lift by the deepest point
+    let lift = standing ? Math.max(body, Math.min(pl[0], pl[1])) : Math.max(body, pl[0], pl[1]); lift = Math.min(lift, 0.5);
+    if (lift > 0) { ch.group.position.y += lift; ch.group.updateMatrixWorld(true); }
+    if (standing) for (let i = 0; i < 2; i++) { let k = 0; while (k < 8 && legPen(i) > 0.012) { ch.legs[i].rotation.x -= 0.09; ch.knees[i].rotation.x += 0.2; ch.group.updateMatrixWorld(true); k++; } }
+    scan(ch.group, 1e9, (p) => { if (p.z > -0.04 && p.x > -8 && p.x < 26 && p.y < groundY(p.x, p.z) - 0.02) push = Math.max(push, p.z + 0.04); });
+    if (push > 0) ch.group.position.z -= Math.min(push, 0.5);
+    if (AUDIT && (lift > 0.15 || push > 0.15)) console.warn(`AUDL ${curTs.toFixed(2)} ${Object.keys(C).find((k) => C[k] === ch)} ${lift.toFixed(2)} ${push.toFixed(2)}`);
+  }
   // ---------- apply a state to a character ----------
   function apply(ch, S, ts, t, name) {
     ch.group.visible = S.vis !== false; if (!ch.group.visible) return; let x = S.x, y = S.y, z = S.z, ry = S.ry;
@@ -357,18 +391,47 @@ export async function init(renderer, W, Hh, Q) {
     const sitY = (surf, hipLocal) => surf + (0.1 - hipLocal) * HS;   // group y so that the hips rest on a surface
     const LIE_ROT = () => ch.group.rotation.set(-Math.PI / 2, -Math.PI / 2, 0, 'YXZ');
     if (S.lie && name === 'h1') { ch.group.position.set(HAM.x - 0.98 * HS, HAM.y + 0.11, HAM.z); LIE_ROT(); }
-    else if (S.mat && S.lie) { ch.group.position.set(6.1 - 0.98 * HS, 0.16, -1.35); LIE_ROT(); }
-    else if (S.mat) { ch.group.position.set(6.1, sitY(0.06, 0.18), -1.3); ch.group.rotation.set(0, 0.3, 0); pose.hipY = -0.8; }
+    else if (S.mat && S.lie) { ch.group.position.set(6.8 - 0.98 * HS, 0.16, -0.9); LIE_ROT(); }
+    else if (S.mat) { ch.group.position.set(6.8, sitY(0.06, 0.18), -0.85); ch.group.rotation.set(0, 0.3, 0); pose.hipY = -0.8; }
     else if (S.sitHam) { ch.group.position.set(HAM.x - 0.25, sitY(HAM.y + 0.17, 0.18), HAM.z); ch.group.rotation.set(0, 1.0, 0); pose.hipY = -0.8; }
-    else if (S.raft) { const p = raftPos(S.raft, ts); if (!p) { ch.group.visible = false; return; } const seatTop = S.raft === 'seat' ? p.y + 0.05 + 0.4 : S.raft === 'ham' ? p.y + 0.02 : p.y + 0.1; const hl = S.raft === 'seat' ? 0.62 : 0.18;
-      ch.group.position.set(p.x, sitY(seatTop, hl), p.z); ch.group.rotation.set(0, 0.3 + Math.sin(ts * 0.7 + p.x) * 0.25 + (S.raft === 'seat' ? 0 : 0.8), 0); pose.hipY = hl - 0.98; }
-    else if (S.seat) { ch.group.position.set(2.8, sitY(0.2 + 0.4, 0.62), -1.0); ch.group.rotation.set(0, 0.35, 0); }
+    else if (S.raft) { const p = raftPos(S.raft, ts); if (!p) { ch.group.visible = false; return; } const seatTop = S.raft === 'seat' ? p.y + 0.05 + 0.36 : S.raft === 'ham' ? p.y + 0.02 : p.y + 0.1; const hl = S.raft === 'seat' ? 0.62 : 0.18;
+      { const ry0 = 0.3 + Math.sin(ts * 0.7 + p.x) * 0.25 + (S.raft === 'seat' ? 0 : 0.8); const fw = S.raft === 'seat' ? 0.28 : 0; ch.group.position.set(p.x + Math.sin(ry0) * fw, sitY(seatTop, hl), p.z + Math.cos(ry0) * fw); } ch.group.rotation.set(0, 0.3 + Math.sin(ts * 0.7 + p.x) * 0.25 + (S.raft === 'seat' ? 0 : 0.8), 0); pose.hipY = hl - 0.98; }
+    else if (S.seat) { ch.group.position.set(2.8 + Math.sin(0.35) * 0.28, sitY(0.2 + 0.36, 0.62), -1.0 + Math.cos(0.35) * 0.28); ch.group.rotation.set(0, 0.35, 0); }
     else { ch.group.position.set(x, y + jump * HS, z); ch.group.rotation.set(0, ry, 0); }
     ch.pose(pose);
     let f = S.face; if (f.eyes === 'open' && blink(ts, x || 0)) f = { ...f, eyes: 'closed' }; ch.setFace({ brow: null, ...f });
     ch.userData.crumb.visible = !!S.carry; ch.userData.needle.visible = !!S.needle; wiggleAntennae(ch, ts, S.dig ? 2 : (f.eyes === 'wide' ? 2.2 : 1), x || 0);
+    settle(ch, S);
   }
 
+  // ---------- audit (?audit=1): body points inside soil / tunnel walls / dome / leaves / props / other people ----------
+  const AUDIT = !!QS.get('audit');
+  const tunJS = (x, y) => { let d = 1e5; const EA = U.EA.value, EB = U.EB.value; for (let i = 0; i < NT; i++) { const a = EA[i], b = EB[i]; if (b.y <= 0.001) continue; let di;
+      if (b.z < 0.5) { const Bx = lerp(a.x, a.z, b.y), By = lerp(a.y, a.w, b.y); const px = x - a.x, py = y - a.y, bx = Bx - a.x, by = By - a.y; const h = clamp((px * bx + py * by) / Math.max(bx * bx + by * by, 1e-5)); di = Math.hypot(px - bx * h, py - by * h) - b.x * b.w * Math.min(1, b.y * 6); }
+      else { const rx = a.z * b.y, ry = a.w * b.w; const cx = a.x, cy = a.y - a.w * (1 - b.w); const rr = Math.min(b.x, rx, ry); const qx = Math.abs(x - cx) - (rx - rr), qy = Math.abs(y - cy) - (ry - rr); di = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - rr; }
+      d = Math.min(d, di); } return d; };
+  const AUD = {}; const vv = new THREE.Vector3();
+  function audit(ts) {
+    scene.updateMatrixWorld(true);
+    const leaves = [hamLeaf, matLeaf].filter((l) => l.visible).map((l) => { const P = l.geometry.attributes.position, pts = []; for (let i = 0; i < P.count; i++) pts.push(vv.fromBufferAttribute(P, i).applyMatrix4(l.matrixWorld).clone()); const bb = new THREE.Box3().setFromPoints(pts); return { pts, bb }; });
+    const props = []; scene.traverse((o) => { if (!o.isMesh || !o.geometry.boundingSphere && !o.geometry.computeBoundingSphere()) return; });
+    for (const m of [...foodCr, ...pile1, ...pile2, ...pile3, seatCrumb, sugar, bcap]) { if (!m.visible) continue; m.traverse((o) => { if (!o.isMesh) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const sph = o.geometry.boundingSphere.clone().applyMatrix4(o.matrixWorld); props.push(sph); }); }
+    const hips = {};
+    for (const n in C) { const c = C[n]; if (!c.group.visible) continue; const cnt = {}; const bump = (k, d) => { cnt[k] = cnt[k] || [0, 0, '']; cnt[k][0]++; if (d > cnt[k][1]) { cnt[k][1] = d; cnt[k][2] = `@${vv.x.toFixed(2)},${vv.y.toFixed(2)},${vv.z.toFixed(2)}#${curO.geometry.type.slice(0, 5)}`; } }; let curO = null;
+      c.hips.getWorldPosition(vv); hips[n] = vv.clone();
+      c.group.traverse((o) => { if (!o.isMesh || !o.visible) return; let vis = true; for (let q = o; q; q = q.parent) if (!q.visible) { vis = false; break; } if (!vis) return; curO = o; const own = o === c.userData.crumb || o === c.userData.needle;
+        const P = o.geometry.attributes.position; const step = Math.max(1, Math.floor(P.count / 60));
+        for (let i = 0; i < P.count; i += step) { const p = vv.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); const g = groundY(p.x, p.z);
+          const slab = p.z > -1.05 && p.z < 0.02, inTun = slab && tunJS(p.x, p.y) < 0;
+          if (p.z <= 0.02 && p.y < g - 0.03 && !inTun) { const dd = slab ? Math.min(g - p.y, tunJS(p.x, p.y)) : g - p.y; if (dd > 0.03) bump(slab ? 'стена/земля' : 'земля', dd); }
+          if (p.z > 0.02 && p.y < g - 0.03 && p.x > -8 && p.x < 26 && !inTun) bump('торчит из среза', p.z);
+          const rho = Math.hypot(p.x - DOME.x, p.z); if (dome.visible && p.z < 0 && rho < DOME.r) { const dy = HH + DOME.h * U.domeK.value * (1 - (rho / DOME.r) ** 2) - p.y; if (dy > 0.03 && p.y > HH - 0.05) bump('купол', dy); }
+          for (const L of leaves) { if (p.x < L.bb.min.x || p.x > L.bb.max.x || p.z < L.bb.min.z || p.z > L.bb.max.z) continue; let best = 1e9, ly = 0; for (const q of L.pts) { const d = (q.x - p.x) ** 2 + (q.z - p.z) ** 2; if (d < best) { best = d; ly = q.y; } } if (best < 0.02 && p.y < ly - 0.02 && p.y > ly - 0.4) bump('лист', ly - p.y); }
+          if (!own) for (const sph of props) { const d = sph.radius * 0.7 - p.distanceTo(sph.center); if (d > 0.03) bump('предмет', d); }
+        } });
+      const out = Object.entries(cnt).filter(([, [k, d]]) => k >= 2 && d > 0.04).map(([k, [m, d, w]]) => `${k.replace(/ /g, '_')}:${m}/${d.toFixed(2)}${w}`); if (out.length) console.warn(`AUD ${ts.toFixed(2)} ${n} ${out.join(' ')}`); }
+    const ns = Object.keys(hips); for (let i = 0; i < ns.length; i++) for (let j = i + 1; j < ns.length; j++) { const d = Math.hypot(hips[ns[i]].x - hips[ns[j]].x, hips[ns[i]].z - hips[ns[j]].z); if (d < 0.32 && Math.abs(hips[ns[i]].y - hips[ns[j]].y) < 0.6) console.warn(`AUD ${ts.toFixed(2)} ${ns[i]}+${ns[j]} люди:${d.toFixed(2)}`); }
+  }
   return {
     render(t) {
       const ts = stateT(t);
@@ -376,7 +439,7 @@ export async function init(renderer, W, Hh, Q) {
       U.time.value = ts; wf.u.time.value = ts;
       const EA = U.EA.value, EB = U.EB.value;
       TUN.forEach((e, i) => { const [d0, d1] = DIG[i]; let k = smooth(seg(ts, d0, d1)); let rs = 1;
-        if (e.t === 1) { const ent = { 3: [-1.5, -3.0], 5: [-5.2, -1.2], 7: [15.0, 2.72], 9: [18.95, 2.85], 11: [14.45, 1.5], 13: [17.0, 1.25] }[i]; EA[i].set(lerp(ent[0], e.a[0], k), lerp(ent[1], e.a[1], k), e.a[2], e.a[3]); }
+        if (e.t === 1) { const ent = { 3: [-1.5, -3.0], 5: [-5.2, -1.2], 7: [15.0, 2.85], 9: [18.95, 2.85], 11: [14.45, 1.5], 13: [17.0, 1.25] }[i]; EA[i].set(lerp(ent[0], e.a[0], k), e.a[1], e.a[2], e.a[3]); }
         if (i === 1) rs = 1 - smooth(seg(ts, 30.8, 31.3)); if (i === 2) rs = 1 - smooth(seg(ts, 30.95, 31.45)); if (i === 4) rs = 1 - smooth(seg(ts, 31.1, 31.6)); if (i === 5) rs = lerp(1, 0.35, smooth(seg(ts, 31.2, 31.7))); if (i === 3) rs = lerp(1, 0.42, smooth(seg(ts, 31.0, 31.7)));
         EB[i].set(e.r, k, e.t, Math.max(rs, 0.001)); if (rs < 0.02) EB[i].y = 0; });
       const domeK = smooth(seg(ts, 12.35, 14.0)); U.domeK.value = Math.max(0.0, domeK); dome.visible = domeK > 0.01; dome.scale.set(1, Math.max(0.01, domeK), 1); dome.userData.needles.visible = domeK > 0.6;
@@ -397,10 +460,11 @@ export async function init(renderer, W, Hh, Q) {
       // hammock leaf / rafts
       { const rp = raftPos('ham', ts); if (!rp) { hamLeaf.position.copy(HAM); hamLeaf.rotation.set(0, 0, 0); ropes.forEach((r, i) => { r.visible = true; const a = V3(i ? 5.68 : 3.32, 1.05, -1.95), b = V3(HAM.x + (i ? 1.25 : -1.25), HAM.y + 0.5, HAM.z); r.position.copy(a).add(b).multiplyScalar(0.5); r.scale.y = a.distanceTo(b); r.quaternion.setFromUnitVectors(V3(0, 1, 0), V3().subVectors(b, a).normalize()); }); }
         else { hamLeaf.position.set(rp.x, rp.y - 0.15, rp.z); hamLeaf.rotation.set(0, 0.3 + Math.sin(ts * 0.7 + rp.x) * 0.25, 0); ropes.forEach((r) => (r.visible = false)); } }
-      { const rp = raftPos('mat', ts); if (!rp) { matLeaf.position.set(6.1, 0.06, -1.35); matLeaf.rotation.set(0, 0, 0); matLeaf.visible = ts > 22.9; } else { matLeaf.visible = true; matLeaf.position.copy(rp); matLeaf.rotation.set(0, 0.3 + Math.sin(ts * 0.7 + rp.x) * 0.25, 0); } }
+      { const rp = raftPos('mat', ts); if (!rp) { matLeaf.position.set(6.8, 0.06, -0.9); matLeaf.rotation.set(0, 0, 0); matLeaf.visible = ts > 22.9; } else { matLeaf.visible = true; matLeaf.position.copy(rp); matLeaf.rotation.set(0, 0.3 + Math.sin(ts * 0.7 + rp.x) * 0.25, 0); } }
       { const rp = raftPos('seat', ts); seatCrumb.visible = ts > 22.9; if (!rp) { seatCrumb.position.set(2.8, 0.2, -1.0); seatCrumb.rotation.set(0, 1, 0); } else { seatCrumb.position.set(rp.x, rp.y + 0.05, rp.z); seatCrumb.rotation.set(0, 1 + ts * 0.2, 0); } }
       // ---- characters ----
       SN = { h1: heroOne(ts, t), w1a: workerOne('w1a', ts, t), w1b: workerOne('w1b', ts, t), h2: colonyTwo('h2', ts, t), w2a: colonyTwo('w2a', ts, t), w2b: colonyTwo('w2b', ts, t), w2c: colonyTwo('w2c', ts, t) };
+      leafCache = null; curTs = ts;
       for (const n in SN) apply(C[n], SN[n], ts, t, n);
       shades.visible = !!SN.h1.shades;
       // drinks in hands
@@ -408,12 +472,13 @@ export async function init(renderer, W, Hh, Q) {
       // umbrellas (leaf over the head, stem down to the raised hand)
       umbrellas.forEach((u, i) => { const n = i === 0 ? 'h2' : 'w2a'; const on = SN[n].umb === i && C[n].group.visible; u.visible = on; if (!on) return; const ch = C[n]; ch.group.updateMatrixWorld(true); const top = ch.head.localToWorld(V3(0, 1.25, 0.05)); const hand = ch.hands[0].localToWorld(V3(0, -0.05, 0));
         u.position.copy(top); u.rotation.set(Math.sin(ts * 1.7 + i) * 0.06, i * 1.2, Math.sin(ts * 1.3 + i) * 0.06); const st = u.userData.stem; const a = u.worldToLocal(hand.clone()); st.position.copy(a).multiplyScalar(0.5); st.scale.y = a.length(); st.quaternion.setFromUnitVectors(V3(0, 1, 0), a.clone().normalize()); });
+      if (AUDIT) { audit(ts); return; }
       // ---- particles ----
       { let n = 0; const col = new THREE.Color(); const put = (p, s, c) => { if (n >= 260) return; m4.compose(p, qq.identity(), V3(s, s, s)); bits.setMatrixAt(n, m4); bits.setColorAt(n, col.setHex(c)); n++; };
         // dirt thrown back by the diggers
         for (const nm of ['h1', 'w1a', 'w2a']) { const s = SN[nm]; if (!s.dig || !C[nm].group.visible) continue; for (let i = 0; i < 14; i++) { const u = ((ts * 2.2 + i / 14 + hash(i + nm.length)) % 1); const back = -Math.sign(Math.sin(s.ry) || 1); put(V3(s.x + back * u * 0.8 + (hash(i * 3) - 0.5) * 0.2, s.y + 0.35 + u * 0.9 - 2.2 * u * u, ZT + (hash(i * 7) - 0.5) * 0.4), 1.3 * (1 - u * 0.5), 0x6a4426); } }
         // crumb dropped onto the pile, splashes of the big drops
-        if (ts > 11.35 && ts < 11.9) { const u = ts - 11.35; for (let i = 0; i < 10; i++) put(V3(-2.5 + Math.cos(i) * u * 1.2, fl1(-2.5) + 0.2 + u * 1.5 - 4.9 * u * u, ZT + Math.sin(i * 2) * 0.2), 1, 0xe8c080); }
+        if (ts > 11.35 && ts < 11.9) { const u = ts - 11.35; for (let i = 0; i < 10; i++) put(V3(-3.3 + Math.cos(i) * u * 1.2, fl1(-3.3) + 0.2 + u * 1.5 - 4.9 * u * u, ZT + Math.sin(i * 2) * 0.2), 1, 0xe8c080); }
         for (const D of DROPS) { const u = ts - D.t; if (u < 0 || u > 0.6) continue; const p = D.pos(); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; const v = 1.6 + hash(i + D.t) * 1.4; put(V3(p.x + Math.cos(a) * v * u, p.y + 2.6 * u - 6 * u * u + 0.05, p.z + Math.sin(a) * v * u * 0.6), 1.4 * (1 - u / 0.6), 0xd8eeff); } }
         bits.count = n; bits.instanceMatrix.needsUpdate = true; if (bits.instanceColor) bits.instanceColor.needsUpdate = true; bits.visible = n > 0; }
       // big drops falling (y before impact), rings, rain, drops sliding down the hill
