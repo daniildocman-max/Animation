@@ -1,5 +1,5 @@
 // Библиотека готовых 3D-моделей (src/assets/models/*.glb, Poly Haven, CC0 — можно использовать где угодно, без указания автора).
-// Реальный масштаб в метрах. Список, размеры и категории — src/assets/models/catalog.json (и раздел в README).
+// Реальный масштаб в метрах. Список, размеры и категории — src/assets/models/catalog.json (и раздел в docs/style3.md).
 //   import { loadModel, modelReady } from '../models.js';
 //   const chair = await loadModel('WoodenChair_01');                 // клон, тени включены, стоит на y = 0
 //   const tree = await loadModel('pine_tree_01', { height: 7 });     // подогнать по высоте (или width / depth / scale)
