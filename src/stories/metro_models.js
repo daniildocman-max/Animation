@@ -85,11 +85,11 @@ export function makeStation() {
   { const pg = [bxg(X1 - X0, PY - BED, NZ - BW, (X0 + X1) / 2, (PY + BED) / 2, (NZ + BW) / 2), bxg(X1 - X0, PY - NY, PE - NZ, (X0 + X1) / 2, (PY + NY) / 2, (PE + NZ) / 2)];
     const sideM = new THREE.MeshStandardMaterial({ map: rep(marbleTex(23, '#9a9284', '#4a4238'), 1, 1), roughness: 0.5 });
     const p0 = merged(pg, sideM, 2.0); G.add(p0);
-    const top = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, PE - BW), granM); top.rotation.x = -Math.PI / 2; top.position.set((X0 + X1) / 2, PY + 0.003, (PE + BW) / 2); top.receiveShadow = true; granM.map.repeat.set((X1 - X0) / 3, (PE - BW) / 3); G.add(top);
+    const top = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, PE - BW), granM); top.rotation.x = -Math.PI / 2; top.position.set((X0 + X1) / 2, PY + 0.012, (PE + BW) / 2); top.receiveShadow = true; granM.map.repeat.set((X1 - X0) / 3, (PE - BW) / 3); G.add(top);
     // safety line + rubber edge
     const yl = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, 0.3), new THREE.MeshStandardMaterial({ map: rep(canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#f2c21f'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,0.12)'; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.beginPath(); g.arc(8 + i * 16, 8 + j * 16, 4, 0, 7); g.fill(); } }), (X1 - X0) / 0.3, 1), roughness: 0.6 }));
-    yl.rotation.x = -Math.PI / 2; yl.position.set((X0 + X1) / 2, PY + 0.006, PE - 0.32); yl.receiveShadow = true; G.add(yl);
-    { const eb = box(G, X1 - X0, 0.06, 0.09, new THREE.MeshLambertMaterial({ color: 0x2a2a2a }), (X0 + X1) / 2, PY - 0.016, PE - 0.045); if (eb) { eb.castShadow = false; eb.receiveShadow = false; } } }
+    yl.rotation.x = -Math.PI / 2; yl.position.set((X0 + X1) / 2, PY + 0.025, PE - 0.32); yl.receiveShadow = true; G.add(yl);
+    { const eb = box(G, X1 - X0, 0.06, 0.09, new THREE.MeshLambertMaterial({ color: 0x2a2a2a }), (X0 + X1) / 2, PY - 0.03, PE - 0.045); if (eb) { eb.castShadow = false; eb.receiveShadow = false; } } }
   // --- back wall with pilasters, signs, lamps; ceiling; end walls with tunnel portals ---
   { const wM = new THREE.MeshStandardMaterial({ map: rep(marbleTex(31, '#ece6d8', '#b0a48e', 16), (X1 - X0) / 4, 1.2), roughness: 0.4 });
     box(G, X1 - X0, CEIL - PY + 0.5, 0.4, wM, (X0 + X1) / 2, (PY + CEIL + 0.5) / 2, BW - 0.2).receiveShadow = true;
