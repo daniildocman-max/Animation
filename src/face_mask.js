@@ -56,8 +56,9 @@ export async function putFaceMask(char, o = {}) {
   if (chin > 1e8) chin = y0;
   const HH = y1 - chin;
   // flat: true — ровная плоскость перед кончиком носа (сбоку зазор); по умолчанию маска прилегает к лицу вплотную, а свет на ней ровный (flatShade) — анфас лицо выглядит плоским
-  const flat = o.flat ?? false, flatShade = o.flatShade ?? true;
-  const width = (o.width ?? 0.8) * hw, ya = chin + (o.bottom ?? 0.02) * HH, yb = chin + (o.top ?? 0.84) * HH, lift = o.lift ?? (flat ? 0.006 : 0.004);
+  // по умолчанию: лицо модели НЕ меняется, маска — пластина перед лицом, слегка изогнутая по горизонтали (bend); flat: false — старые режимы с выравниванием лица
+  const flat = o.flat ?? true, flatShade = o.flatShade ?? false;
+  const width = (o.width ?? 0.8) * hw, ya = chin + (o.bottom ?? 0.02) * HH, yb = chin + (o.top ?? 0.84) * HH, lift = o.lift ?? 0.004;
   // ПЛОСКОЕ ЛИЦО (по умолчанию): нос, губы, брови, подбородок модели вдавливаются в ровную плоскость — в профиль ничего не выпирает,
   // маска лежит на лице без зазора. Меняется только копия геометрии этого персонажа (файл модели и другие персонажи — без изменений).
   let zP = null, surf = null; // surf(x, y) — поверхность маски: чуть выпуклая (curve — глубина изгиба к краю, доля глубины головы)
@@ -100,8 +101,10 @@ export async function putFaceMask(char, o = {}) {
   for (let it = 0; it < (o.smooth ?? 4); it++) { const c = zf.slice(); for (let b = 0; b <= NY; b++) for (let a = 0; a <= NX; a++) { const k = b * (NX + 1) + a;
     let s = 0, m = 0; if (a > 0) { s += c[k - 1]; m++; } if (a < NX) { s += c[k + 1]; m++; } if (b > 0) { s += c[k - NX - 1]; m++; } if (b < NY) { s += c[k + NX + 1]; m++; }
     zf[k] = Math.max(s / m, skin[k]); } }
-  if (flat) { const zs = []; for (let b = 0; b <= NY; b++) for (let a = 0; a <= NX; a++) { const u = a / NX - 0.5, w = b / NY - 0.5; const q = skin[b * (NX + 1) + a]; if (u * u + w * w < 0.25 && q > -1e8) zs.push(q); }
-    zs.sort((p, q) => p - q); zf.fill(zs[Math.floor(zs.length * (o.flatQ ?? 0.995))]); } // ровная плоскость у кончика носа (редкие выбросы вершин не отодвигают маску)
+  if (flat) { const kb = hd * (o.bend ?? 0.06), zs = []; // изгиб: края слева и справа уходят назад на kb (верх и низ — прямые)
+    for (let b = 0; b <= NY; b++) for (let a = 0; a <= NX; a++) { const u = a / NX - 0.5, w = b / NY - 0.5; const q = skin[b * (NX + 1) + a]; if (u * u + w * w < 0.25 && q > -1e8) zs.push(q + kb * (2 * u) ** 2); }
+    zs.sort((p, q) => p - q); const zF = zs[Math.floor(zs.length * (o.flatQ ?? 0.995))]; if (o.debug) console.warn('MASKDBG', char.name, 'zF', zF.toFixed(4), 'max', zs[zs.length - 1].toFixed(4), 'z1', z1.toFixed(4), 'q90', zs[Math.floor(zs.length * 0.9)].toFixed(4), 'hd', hd.toFixed(3), 'hw', hw.toFixed(3)); // перед самой выступающей точкой (кончик носа) — лицо не протыкает маску
+    for (let b = 0; b <= NY; b++) for (let a = 0; a <= NX; a++) zf[b * (NX + 1) + a] = zF - kb * (2 * a / NX - 1) ** 2; }
   const pos = [], uv = [], idx = [];
   for (let b = 0; b <= NY; b++) for (let a = 0; a <= NX; a++) { const u = a / NX, vv = b / NY; pos.push(cxh + (u - 0.5) * width, ya + vv * (yb - ya), zf[b * (NX + 1) + a] + lift); uv.push(u, vv); }
   for (let b = 0; b < NY; b++) for (let a = 0; a < NX; a++) { const k = b * (NX + 1) + a; idx.push(k, k + 1, k + NX + 2, k, k + NX + 2, k + NX + 1); }
