@@ -111,16 +111,17 @@ export function makeStation() {
     { const d = new THREE.Group(); box(d, 1.1, 2.1, 0.08, sm(0x5a6a7a, { roughness: 0.5 }), 0, 1.05, 0); box(d, 0.08, 0.04, 0.06, metal(0xc8c8c8), 0.4, 1.0, 0.06); const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.22), new THREE.MeshBasicMaterial({ map: lbl(['СЛУЖЕБНЫЙ ВХОД'], 512, 140, '#f4f0e6', '#1a1a1a') })); pl.position.set(0, 1.75, 0.05); d.add(pl); d.position.set(3.0, PY, BW + 0.05); shadowAll(d); G.add(d); U.door = d; }
     // end walls with tunnel portals (arch shape with a hole)
     const wallShape = () => { const s = new THREE.Shape(); s.moveTo(-(BW - 0.4), -1.3); s.lineTo(-FZ, -1.3); s.lineTo(-FZ, CEIL + 0.5); s.lineTo(-(BW - 0.4), CEIL + 0.5); s.closePath();
-      const h = new THREE.Path(); const zc = -0.1, r = 1.85, yb = 2.9; h.moveTo(-(zc - r), BED - 0.01); h.lineTo(-(zc - r), yb); h.absarc(-zc, yb, r, Math.PI, 0, true); h.lineTo(-(zc + r), BED - 0.01); h.closePath(); s.holes.push(h); return s; };
+      const h = new THREE.Path(); const zc = -0.1, r = 1.85, yb = 2.9; h.moveTo(-zc + r, BED - 0.01); h.lineTo(-zc + r, yb); h.absarc(-zc, yb, r, 0, Math.PI, false); h.lineTo(-zc - r, BED - 0.01); h.closePath(); s.holes.push(h); return s; };
     const ewM = new THREE.MeshStandardMaterial({ map: rep(marbleTex(37, '#e2dccc', '#a09480', 12), 0.4, 0.4), roughness: 0.45 });
     for (const [xw, dir] of [[X1, 1], [X0, -1]]) { const g = new THREE.ExtrudeGeometry(wallShape(), { depth: 0.5, bevelEnabled: false, curveSegments: 24 }); g.rotateY(Math.PI / 2); // shape.x = -z
       const m = new THREE.Mesh(g, ewM); m.position.x = xw + (dir > 0 ? 0 : -0.5); m.castShadow = true; m.receiveShadow = true; G.add(m);
       // portal frame ring (dark granite)
       const fr = new THREE.Mesh(new THREE.TorusGeometry(1.95, 0.09, 8, 32, Math.PI), sm(0x3a3a3e, { roughness: 0.4 })); fr.rotation.y = Math.PI / 2; fr.position.set(xw + (dir > 0 ? -0.02 : 0.02), 2.9, -0.1); G.add(fr); }
     // tunnels (inside faces) beyond both ends
-    const tT = TX.concrete(13, '#5a5852'); const tM = new THREE.MeshStandardMaterial({ map: rep(tT.map, 8, 2), bumpMap: rep(tT.bump, 8, 2), bumpScale: 1.0, roughness: 0.95, side: THREE.BackSide });
-    for (const [xa, xb] of [[XA, X0 - 0.5], [X1 + 0.5, XB]]) { const L = xb - xa; const t = new THREE.Mesh(new THREE.CylinderGeometry(2.05, 2.05, L, 28, 1, true, Math.PI * 0.5, Math.PI), tM); t.rotation.z = Math.PI / 2; t.position.set((xa + xb) / 2, 2.9, -0.1); t.receiveShadow = true; G.add(t);
-      for (const s of [-1, 1]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(L, 2.9 - BED), new THREE.MeshStandardMaterial({ map: rep(tT.map, 8, 1), roughness: 0.95 })); w.position.set((xa + xb) / 2, (2.9 + BED) / 2, -0.1 - s * 1.95); w.rotation.y = s > 0 ? 0 : Math.PI; G.add(w); }
+    const tT = TX.concrete(13, '#5a5852'); const tM = new THREE.MeshBasicMaterial({ map: rep(tT.map, 8, 2), color: 0x2e2e2e, side: THREE.BackSide });
+    for (const [xa, xb] of [[XA, X0 - 0.5], [X1 + 0.5, XB]]) { const L = xb - xa; const t = new THREE.Mesh(new THREE.CylinderGeometry(2.05, 2.05, L, 28, 1, true, 0, Math.PI), tM); t.rotation.z = Math.PI / 2; t.position.set((xa + xb) / 2, 2.9, -0.1); t.receiveShadow = true; G.add(t);
+      { const cap = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 6), new THREE.MeshBasicMaterial({ color: 0x050505 })); const xe = xa < X0 ? xa + 0.2 : xb - 0.2; cap.position.set(xe, 2.0, -0.1); cap.rotation.y = xa < X0 ? Math.PI / 2 : -Math.PI / 2; G.add(cap); }
+      for (const s of [-1, 1]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(L, 2.9 - BED), new THREE.MeshBasicMaterial({ map: rep(tT.map, 8, 1), color: 0x2a2a2a })); w.position.set((xa + xb) / 2, (2.9 + BED) / 2, -0.1 - s * 1.95); w.rotation.y = s > 0 ? 0 : Math.PI; G.add(w); }
       // cables + small lamps
       const cg = []; for (let k = 0; k < 4; k++) cg.push(bxg(L, 0.035, 0.035, (xa + xb) / 2, 1.4 + k * 0.12, 1.82)); G.add(new THREE.Mesh(mergeGeometries(cg), sm(0x1a1a1a, { roughness: 0.6 })));
       for (let x = xa + 4; x < xb; x += 9) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffe0a0, emissive: 0xffc870, emissiveIntensity: 2 })); l.position.set(x, 2.4, 1.8); G.add(l); } }
