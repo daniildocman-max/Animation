@@ -21,7 +21,8 @@ async function maskTexture(url, color, art, aspect) {
   cx.save(); cx.beginPath(); cx.ellipse(S / 2, S / 2, S / 2 - 6, S / 2 - 6, 0, 0, Math.PI * 2); cx.clip();
   cx.fillStyle = color; cx.fillRect(0, 0, S, S);
   // рисунок: квадратная картинка, растянутая по высоте маски с учётом её пропорций (лицо не сплющивается)
-  const h = S * art.s, w = h / aspect; const x0 = S / 2 - w / 2 + art.x * S, y0 = S / 2 - h / 2 - art.y * S;
+  // квадратная картинка остаётся квадратной на маске (по ширине маски, без сжатия)
+  const w = S * art.s, h = w / aspect; const x0 = S / 2 - w / 2 + art.x * S, y0 = S / 2 - h / 2 - art.y * S;
   cx.globalCompositeOperation = 'multiply'; cx.drawImage(img, x0, y0, w, h); // белый фон картинки исчезает, линии ложатся на цвет маски
   cx.restore();
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
@@ -58,7 +59,7 @@ export async function putFaceMask(char, o = {}) {
   // flat: true — ровная плоскость перед кончиком носа (сбоку зазор); по умолчанию маска прилегает к лицу вплотную, а свет на ней ровный (flatShade) — анфас лицо выглядит плоским
   // по умолчанию: лицо модели НЕ меняется, маска — пластина перед лицом, слегка изогнутая по горизонтали (bend); flat: false — старые режимы с выравниванием лица
   const flat = o.flat ?? false, flatShade = o.flatShade ?? false;
-  const width = (o.width ?? 0.7) * hw, ya = chin + (o.bottom ?? 0.02) * HH, yb = chin + (o.top ?? 0.84) * HH, lift = o.lift ?? 0.003;
+  const width = (o.width ?? 0.8) * hw, ya = chin + (o.bottom ?? 0.02) * HH, yb = chin + (o.top ?? 0.84) * HH, lift = o.lift ?? 0.003;
   // ПЛОСКОЕ ЛИЦО (по умолчанию): нос, губы, брови, подбородок модели вдавливаются в ровную плоскость — в профиль ничего не выпирает,
   // маска лежит на лице без зазора. Меняется только копия геометрии этого персонажа (файл модели и другие персонажи — без изменений).
   let zP = null, surf = null; // surf(x, y) — поверхность маски: чуть выпуклая (curve — глубина изгиба к краю, доля глубины головы)
@@ -138,7 +139,7 @@ export async function putFaceMask(char, o = {}) {
   for (let b = 0; b < NY; b++) for (let a = 0; a < NX; a++) { const k = b * (NX + 1) + a; idx.push(k, k + 1, k + NX + 2, k, k + NX + 2, k + NX + 1); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
   if (flatShade) { const N = geo.attributes.normal; for (let i = 0; i < N.count; i++) N.setXYZ(i, 0, 0, 1); } // нормали «вперёд»: без теней от носа и скул
-  const art = { x: 0, y: 0, s: 1, ...(o.art || {}) };
+  const art = { x: 0, y: 0, s: 0.95, ...(o.art || {}) };
   const map = await maskTexture(url, o.color || '#ffffff', art, (yb - ya) / width);
   const mat = new THREE.MeshStandardMaterial({ map, alphaTest: 0.5, roughness: o.roughness ?? 0.55, metalness: 0, side: THREE.DoubleSide });
   const mask = new THREE.Mesh(geo, mat); mask.name = 'faceMask'; mask.castShadow = false; mask.receiveShadow = true; mask.frustumCulled = false;
