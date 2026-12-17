@@ -58,7 +58,7 @@ export async function putFaceMask(char, o = {}) {
   // flat: true — ровная плоскость перед кончиком носа (сбоку зазор); по умолчанию маска прилегает к лицу вплотную, а свет на ней ровный (flatShade) — анфас лицо выглядит плоским
   // по умолчанию: лицо модели НЕ меняется, маска — пластина перед лицом, слегка изогнутая по горизонтали (bend); flat: false — старые режимы с выравниванием лица
   const flat = o.flat ?? false, flatShade = o.flatShade ?? false;
-  const width = (o.width ?? 0.8) * hw, ya = chin + (o.bottom ?? 0.02) * HH, yb = chin + (o.top ?? 0.84) * HH, lift = o.lift ?? 0.003;
+  const width = (o.width ?? 0.7) * hw, ya = chin + (o.bottom ?? 0.02) * HH, yb = chin + (o.top ?? 0.84) * HH, lift = o.lift ?? 0.003;
   // ПЛОСКОЕ ЛИЦО (по умолчанию): нос, губы, брови, подбородок модели вдавливаются в ровную плоскость — в профиль ничего не выпирает,
   // маска лежит на лице без зазора. Меняется только копия геометрии этого персонажа (файл модели и другие персонажи — без изменений).
   let zP = null, surf = null; // surf(x, y) — поверхность маски: чуть выпуклая (curve — глубина изгиба к краю, доля глубины головы)
@@ -116,7 +116,10 @@ export async function putFaceMask(char, o = {}) {
     char.traverse((m) => { if (skip(m)) return;
       let geo = null; const P0 = m.geometry.attributes.position, SI = m.geometry.attributes.skinIndex, SW = m.geometry.attributes.skinWeight;
       for (let i = 0; i < P0.count; i++) { m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld).applyMatrix4(inv);
-        if (v.z < z1 - hd * 0.6 || ell(v.x, v.y) > 1.03) continue; const target = Sat(v.x, v.y) - 0.007; if (v.z <= target) continue;
+        const e = ell(v.x, v.y); if (v.z < z1 - hd * 0.6 || e > 1.25) continue;
+        // плавный переход: внутри овала кожа уходит под маску на 7 мм, к краю — почти вровень, за краем вдавливание сходит на нет
+        let target = Sat(v.x, v.y) - (0.003 + 0.004 * (1 - THREE.MathUtils.smoothstep(e, 0.75, 1))); if (v.z <= target) continue;
+        if (e > 1) target = v.z + (target - v.z) * (1 - THREE.MathUtils.smoothstep(e, 1, 1.25));
         if (!geo) geo = m.geometry = m.geometry.clone();
         SM.set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0); for (let k = 0; k < 4; k++) { const w = SW.getComponent(i, k); if (!w) continue; const bi = SI.getComponent(i, k);
           BM.multiplyMatrices(m.skeleton.bones[bi].matrixWorld, m.skeleton.boneInverses[bi]); for (let e = 0; e < 16; e++) SM.elements[e] += BM.elements[e] * w; }
