@@ -89,7 +89,7 @@ export function makeStation() {
     // safety line + rubber edge
     const yl = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, 0.3), new THREE.MeshStandardMaterial({ map: rep(canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#f2c21f'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,0.12)'; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.beginPath(); g.arc(8 + i * 16, 8 + j * 16, 4, 0, 7); g.fill(); } }), (X1 - X0) / 0.3, 1), roughness: 0.6 }));
     yl.rotation.x = -Math.PI / 2; yl.position.set((X0 + X1) / 2, PY + 0.006, PE - 0.32); yl.receiveShadow = true; G.add(yl);
-    box(G, X1 - X0, 0.05, 0.08, sm(0x2a2a2a, { roughness: 0.7 }), (X0 + X1) / 2, PY - 0.015, PE - 0.04); }
+    { const eb = box(G, X1 - X0, 0.06, 0.09, new THREE.MeshLambertMaterial({ color: 0x2a2a2a }), (X0 + X1) / 2, PY - 0.016, PE - 0.045); if (eb) { eb.castShadow = false; eb.receiveShadow = false; } } }
   // --- back wall with pilasters, signs, lamps; ceiling; end walls with tunnel portals ---
   { const wM = new THREE.MeshStandardMaterial({ map: rep(marbleTex(31, '#ece6d8', '#b0a48e', 16), (X1 - X0) / 4, 1.2), roughness: 0.4 });
     box(G, X1 - X0, CEIL - PY + 0.5, 0.4, wM, (X0 + X1) / 2, (PY + CEIL + 0.5) / 2, BW - 0.2).receiveShadow = true;
@@ -268,10 +268,10 @@ export function makeDispatcher() {
   const scr = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 2.2), new THREE.MeshBasicMaterial({ map: mapT, toneMapped: false })); scr.position.set(0, 2.5, -4.88); G.add(scr); box(G, 4.6, 2.4, 0.08, sm(0x1a1a1a), 0, 2.5, -4.93);
   // desk with monitors + control panel with the power lever
   box(G, 3.6, 0.1, 1.2, sm(0xc8b090, { roughness: 0.6 }), 0, 0.85, -1.6, 0.03); box(G, 3.4, 0.8, 1.0, sm(0x8a7a6a, { roughness: 0.7 }), 0, 0.4, -1.7, 0.03);
-  for (const x of [-1.0, 0.0]) { const m = new THREE.Group(); box(m, 0.85, 0.52, 0.06, sm(0x1a1a1a), 0, 0.3, 0, 0.02); const s = new THREE.Mesh(new THREE.PlaneGeometry(0.78, 0.45), new THREE.MeshBasicMaterial({ map: canvasTex(256, 148, (g, w, h) => { g.fillStyle = '#10202a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#4ad890'; g.lineWidth = 4; g.beginPath(); for (let i = 0; i < w; i += 8) g.lineTo(i, h / 2 + Math.sin(i * 0.07 + x) * 30); g.stroke(); g.fillStyle = '#ffd21f'; g.fillRect(20, 20, 80, 14); }), toneMapped: false })); s.position.set(0, 0.3, 0.035); m.add(s); box(m, 0.08, 0.2, 0.08, sm(0x2a2a2a), 0, 0, -0.05); m.position.set(x, 0.9, -1.95); m.rotation.y = x * 0.3; G.add(m); }
+  for (const x of [-1.2, -0.25]) { const m = new THREE.Group(); box(m, 0.85, 0.52, 0.06, sm(0x1a1a1a), 0, 0.3, 0, 0.02); const s = new THREE.Mesh(new THREE.PlaneGeometry(0.78, 0.45), new THREE.MeshBasicMaterial({ map: canvasTex(256, 148, (g, w, h) => { g.fillStyle = '#10202a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#4ad890'; g.lineWidth = 4; g.beginPath(); for (let i = 0; i < w; i += 8) g.lineTo(i, h / 2 + Math.sin(i * 0.07 + x) * 30); g.stroke(); g.fillStyle = '#ffd21f'; g.fillRect(20, 20, 80, 14); }), toneMapped: false })); s.position.set(0, 0.3, 0.035); m.add(s); box(m, 0.08, 0.2, 0.08, sm(0x2a2a2a), 0, 0, -0.05); m.position.set(x, 0.9, -1.95); m.rotation.y = x * 0.3; G.add(m); }
   const panel = new THREE.Group(); box(panel, 1.0, 0.5, 0.5, sm(0x5a6068, { roughness: 0.5 }), 0, 0.25, 0, 0.03); panel.position.set(1.25, 0.9, -1.75); G.add(panel);
-  const lab = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.16), new THREE.MeshBasicMaterial({ map: lbl(['КОНТАКТНЫЙ РЕЛЬС'], 512, 90, '#f4f0e6', '#111'), toneMapped: false })); lab.position.set(0, 0.42, 0.26); panel.add(lab);
-  const lampOn = new THREE.MeshStandardMaterial({ color: 0xff3a2a, emissive: 0xff2a1a, emissiveIntensity: 2 }); const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 8), lampOn); lamp.position.set(-0.3, 0.25, 0.26); panel.add(lamp); U.lamp = lamp;
+  const lab = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.26), new THREE.MeshBasicMaterial({ map: lbl(['КОНТАКТНЫЙ', 'РЕЛЬС'], 512, 166, '#f4f0e6', '#111'), toneMapped: false })); lab.position.set(0, 0.33, 0.26); panel.add(lab);
+  const lampOn = new THREE.MeshStandardMaterial({ color: 0xff3a2a, emissive: 0xff2a1a, emissiveIntensity: 2 }); const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 8), lampOn); lamp.position.set(-0.3, 0.11, 0.26); lamp.scale.setScalar(0.8); panel.add(lamp); U.lamp = lamp;
   const lever = new THREE.Group(); lever.position.set(0.2, 0.5, 0.05); panel.add(lever); cyl(lever, 0.025, 0.025, 0.45, metal(0xc8c8c8, 0.3), 0, 0.22, 0, 10); const knob = new THREE.Mesh(new THREE.SphereGeometry(0.07, 14, 10), sm(0xe8302a, { roughness: 0.3 })); knob.position.y = 0.46; lever.add(knob); U.lever = lever;
   const chair = new THREE.Group(); box(chair, 0.6, 0.1, 0.6, sm(0x2a2a30), 0, 0.5, 0, 0.04); box(chair, 0.6, 0.7, 0.1, sm(0x2a2a30), 0, 0.9, -0.3, 0.04); cyl(chair, 0.04, 0.04, 0.45, metal(0x8a8a8a), 0, 0.25, 0, 8); chair.position.set(0.6, 0, -0.55); G.add(chair);
   // mug «ПОДПИШИСЬ»
@@ -300,7 +300,7 @@ export function makePonytail(col) {
 export function makeHeadset() {
   const g = new THREE.Group(); const m = sm(0x1a1a1a, { roughness: 0.5 }); const band = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.025, 8, 24, Math.PI), m); band.position.y = 0.3; g.add(band);
   for (const s of [-1, 1]) { const e = cyl(g, 0.09, 0.09, 0.06, m, s * 0.32, 0.3, 0, 16); e.rotation.z = Math.PI / 2; }
-  const arm = cyl(g, 0.012, 0.012, 0.3, m, -0.25, 0.18, 0.15, 6); arm.rotation.x = 1.2; const mc = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), m); mc.position.set(-0.18, 0.12, 0.3); g.add(mc); shadowAll(g); return g;
+  const cv = new THREE.CatmullRomCurve3([V3(-0.35, 0.27, 0.03), V3(-0.34, 0.2, 0.2), V3(-0.21, 0.15, 0.34), V3(-0.09, 0.15, 0.37)]); g.add(new THREE.Mesh(new THREE.TubeGeometry(cv, 20, 0.012, 6), m)); const mc = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), m); mc.position.set(-0.07, 0.15, 0.37); g.add(mc); shadowAll(g); return g;
 }
 // cartoon skeleton parts to attach to a Char3D (for the electric shock x-ray gag)
 export function makeSkeleton(ch) {

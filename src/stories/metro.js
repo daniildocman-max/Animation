@@ -166,6 +166,7 @@ export async function init(renderer, W, Hh, Q) {
   const S2 = mk({ coat: '#2f5fae', pants: '#24345a', hat: 'helmet', hatColor: '#f2f2f2', hair: '#6a3a1a', skin: '#f2c49b', shoes: '#1a1a1a', sole: '#111111', coatLen: 0.1, mustache: '#5a3a1a' }, 0.76);
   for (const r of [S1, S2]) { const stM = sm(0xd8f040, { roughness: 0.3, metalness: 0.2, emissive: 0x405010 }); for (const y of [0.2, 0.44]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.212, 0.222, 0.05, 28), stM); b.scale.z = 0.75; b.position.y = y; r.spine.add(b); } }
   const headset = makeHeadset(); dsp.head.add(headset);
+  const handset = new THREE.Group(); { const hm = sm(0x1a1a1a, { roughness: 0.5 }); box(handset, 0.07, 0.13, 0.05, hm, 0, 0, 0, 0.02); const gr = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.01, 12), sm(0x555555)); gr.rotation.x = Math.PI / 2; gr.position.set(0, -0.035, 0.028); handset.add(gr); } handset.position.set(0, -0.17, 0.02); handset.visible = false; drv.hands[0].add(handset);
   const scarf = makeScarf(); scarf.position.set(0, 0.62, 0); hero.spine.add(scarf); const SC = scarf.userData.segs;
   const pony = makePonytail('#4a2a18'); pony.position.set(0, 0.52, -0.27); hero.head.add(pony); const PT = pony.userData.segs;
   const phone = makePhone(canvasTex(64, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#3aa8ff'); gr.addColorStop(1, '#8a5ad8'); g.fillStyle = gr; g.fillRect(0, 0, w, h); })); phone.scale.setScalar(1.4); scene.add(phone);
@@ -195,6 +196,7 @@ export async function init(renderer, W, Hh, Q) {
 
   // clipping planes for the tray section shot (all world materials; caps are exempt)
   { const seen = new Set(); scene.traverse((o) => { if (!(o.isMesh || o.isSprite || o.isInstancedMesh)) return; let p = o; while (p) { if (p === caps || p === trainCap) return; p = p.parent; } const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) if (!seen.has(m)) { seen.add(m); m.clippingPlanes = CLIP; m.clipShadows = true; } }); xrayM.clippingPlanes = CLIP; }
+  { const an = Math.min(16, renderer.capabilities.getMaxAnisotropy()); scene.traverse((o) => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) for (const k of ['map', 'bumpMap', 'normalMap', 'roughnessMap']) if (m[k] && m[k].anisotropy !== an) { m[k].anisotropy = an; m[k].needsUpdate = true; } }); }
 
   // ---------- post ----------
   const rt = new THREE.WebGLRenderTarget(W, Hh, { type: THREE.HalfFloatType, samples: 4 });
@@ -277,11 +279,11 @@ export async function init(renderer, W, Hh, Q) {
       if (ts > T.STRIPE - 0.2 && ts < T.REACH) p = { armR: [2.3, 0.2, 0], elbowR: 0.15, head: [-0.35, 0, 0] };
       if (ts > T.REACH) p = { armR: [1.2, 0.15, 0], elbowR: 0.2, spine: [0.15, 0, 0], head: [0.25, 0, 0] };
     } else if (ts < T.HOP) { // inspects the track: looks down into the tray
-      place(H, -3.8, M.BED, STAND.z, Math.PI / 2 - 0.9); const k = smooth(seg(ts, T.S3, T.S3 + 0.5)); p = { spine: [0.35 * k, 0, 0], head: [0.45 * k, 0, 0], armR: [0.4, 0.2, 0], armL: [0.4, 0.2, 0], elbowR: 1.5, elbowL: 1.5 }; f = { eyes: 'open', mouth: 'o', brow: 'up' };
+      place(H, -3.8, M.BED, STAND.z, lerp(lerp(Math.PI / 2 - 0.55, 2.6, smooth(seg(ts, T.S3, T.S3 + 0.5))), 3.67, smooth(seg(ts, T.DANGER, T.DANGER + 0.3)))); const k = smooth(seg(ts, T.S3, T.S3 + 0.5)); p = { spine: [0.35 * k, 0, 0], head: [0.45 * k, 0, 0], armR: [0.4, 0.2, 0], armL: [0.4, 0.2, 0], elbowR: 1.5, elbowL: 1.5 }; f = { eyes: 'open', mouth: 'o', brow: 'up' };
       if (ts > T.TRAY) f = { eyes: 'happy', mouth: 'grin' };
-      if (ts > T.DANGER) { p = { spine: [0.05, 0, 0], head: [-0.05, 0.7, 0], armR: [0.5, 0.5, 0], armL: [0.5, 0.5, 0] }; f = { eyes: 'wide', mouth: 'o', brow: 'up' }; blinkOK = false; }
+      if (ts > T.DANGER) { p = { spine: [0.05, 0, 0], head: [-0.05, 0.25, 0], armR: [0.5, 0.5, 0], armL: [0.5, 0.5, 0] }; f = { eyes: 'wide', mouth: 'o', brow: 'up' }; blinkOK = false; }
     } else if (ts < T.LIE0) { // hop into the tray
-      const u = seg(ts, T.HOP, T.LIE0); place(H, lerp(-3.8, -3.75, u), lerp(M.BED, M.TRY, easeIn(u)) + Math.sin(Math.PI * u) * 0.28, lerp(STAND.z, 0.0, smooth(u)), lerp(Math.PI / 2 - 0.9, Math.PI / 2, u));
+      const u = seg(ts, T.HOP, T.LIE0); place(H, lerp(-3.8, -3.75, u), lerp(M.BED, M.TRY, easeIn(u)) + Math.sin(Math.PI * u) * 0.28, lerp(STAND.z, 0.0, smooth(u)), lerp(3.67, Math.PI / 2, u));
       p = { armR: [1.0, 0.6, 0], armL: [1.0, 0.6, 0], legR: [0.5, 0.1], legL: [0.3, 0.1], kneeR: 0.8, kneeL: 0.6 }; f = { eyes: 'wide', mouth: 'o', brow: 'up' }; blinkOK = false;
     } else if (ts < T.OUT) { // lying face down in the tray
       const k = smooth(seg(ts, T.LIE0, T.LIE)); lieQ = qY(Math.PI / 2).slerp(Q_LIE, k); lieFloor = M.TRY; lieMaxX = -2.95;
@@ -369,16 +371,16 @@ export async function init(renderer, W, Hh, Q) {
     drv.group.visible = ts > TR0 - 0.1 && !(ts > T.DISP - 0.01 && ts < T.CRAIL) && !(sectionOn(t) && xh > -4.6); if (drv.group.visible) { place(drv, xh - 1.22, 0, 0.5, Math.PI / 2); let p = { ...sitPose, armR: [1.25, 0.15, 0], elbowR: 0.7, armL: [1.25, 0.15, 0], elbowL: 0.7, head: [0, 0, 0] }; let f = { eyes: 'open', mouth: 'flat', brow: 'flat' };
       if (ts > 36.5 && ts < T.STOP) f = { eyes: 'wide', mouth: 'o', brow: 'up' };
       if (ts > T.WIT) { p.head = [0.05, -0.6, 0]; f = { eyes: 'open', mouth: 'o', brow: 'up' }; }
-      if (ts > T.RADIO) { p = { ...p, armR: [1.45, 0.05, 0.25], elbowR: 2.25, head: [0, -0.25, 0] }; f = { eyes: 'open', mouth: Math.sin(t * 18) > 0 ? 'open' : 'flat', brow: 'angry' }; }
+      if (ts > T.RADIO) { p = { ...p, armR: [1.05, 0.25, 0.3], elbowR: 1.35, head: [0, -0.25, 0] }; f = { eyes: 'open', mouth: Math.sin(t * 18) > 0 ? 'open' : 'flat', brow: 'angry' }; }
       drv.pose(p); drv.group.position.y = 1.68 - 0.98 * 0.72; drv.setFace(blink(t, 2) && f.eyes === 'open' ? { ...f, eyes: 'closed' } : f);
-      if (ts > T.RADIO) { if (TU.mic.parent !== drv.hands[0]) { drv.hands[0].add(TU.mic); } TU.mic.position.set(0, -0.08, 0.05); TU.mic.rotation.set(-1.4, 0, 0); TU.mic.scale.setScalar(1.3); }
-      else if (TU.mic.parent !== TU.cars[0]) { TU.cars[0].add(TU.mic); TU.mic.position.set(-0.25, 1.9, -0.2); TU.mic.rotation.set(0, 0, 0); TU.mic.scale.setScalar(1); } }
+      if (ts > T.RADIO) { TU.mic.visible = false; handset.visible = true; }
+      else if (TU.mic.parent !== TU.cars[0]) { TU.cars[0].add(TU.mic); TU.mic.position.set(-0.25, 1.9, -0.2); TU.mic.rotation.set(0, 0, 0); TU.mic.scale.setScalar(1); TU.mic.visible = true; handset.visible = false; } }
     // dispatcher (separate room)
     const inRoom = ts > T.DISP - 0.05 && ts < T.CRAIL; room.visible = inRoom; dsp.group.visible = inRoom;
-    if (inRoom) { place(dsp, DISP.x + 0.6, DISP.y, DISP.z - 0.55, Math.PI - 1.0); let base = { ...sitPose, armR: [1.0, 0.2, 0], elbowR: 1.2, head: [0, 0.2, 0] }; let f = { eyes: 'open', mouth: Math.sin(t * 16) > 0 && ts < T.OFF ? 'open' : 'smile', brow: 'up' };
+    if (inRoom) { place(dsp, DISP.x + 0.6, DISP.y, DISP.z - 0.55, Math.PI - 1.0); let base = { ...sitPose, armL: [1.0, 0.2, 0], elbowL: 1.2, head: [0, 0.2, 0] }; let f = { eyes: 'open', mouth: Math.sin(t * 16) > 0 && ts < T.OFF ? 'open' : 'smile', brow: 'up' };
       const lv = smooth(seg(ts, T.OFF, T.OFF + 0.3)); RU.lever.rotation.x = lerp(-0.7, 0.7, lv); RU.lamp.material.color.setHex(lv > 0.5 ? 0x3ad85a : 0xff3a2a); RU.lamp.material.emissive.setHex(lv > 0.5 ? 0x2ac84a : 0xff2a1a);
       const rk = smooth(seg(ts, T.OFF - 0.6, T.OFF - 0.1)); RU.lever.updateMatrixWorld(true); const knob = RU.lever.localToWorld(V3(0, 0.46, 0)); dsp.group.position.y = DISP.y + 0.62 - 0.98 * 0.74; dsp.pose(base);
-      if (rk > 0) base = reach(dsp, 'armL', { ...base, armL: [1.0, 0.1, 0], elbowL: 1.0 }, knob, rk); else dsp.pose(base); if (ts > T.OFF + 0.2) f = { eyes: 'happy', mouth: 'grin' }; dsp.setFace(f); }
+      if (rk > 0) base = reach(dsp, 'armR', { ...base, armR: [1.0, 0.1, 0], elbowR: 1.0 }, knob, rk); else dsp.pose(base); if (ts > T.OFF + 0.2) f = { eyes: 'happy', mouth: 'grin' }; dsp.setFace(f); }
     // staff: come from the service door, kneel at the edge, pull the hero up, then clap
     const sv = ts > T.STAFF - 0.1; S1.group.visible = S2.group.visible = sv;
     if (sv) { [[S1, 1.35, -1.95, 0], [S2, 2.6, -2.05, 1]].forEach(([c, xs, zs, i]) => { const u = seg(ts, T.STAFF, T.STAFF + 0.9 + i * 0.15); let p = {}, f = { eyes: 'open', mouth: 'flat', brow: 'angry' };
