@@ -37,7 +37,7 @@ function faceTex(f, opt) {
       case 'squeeze': g.lineWidth = 18; g.beginPath(); g.moveTo(x - s * 42, ey - 34); g.lineTo(x + s * 34, ey); g.lineTo(x - s * 42, ey + 34); g.stroke(); break;
       case 'happy': g.lineWidth = 18; g.beginPath(); g.moveTo(x - 42, ey + 18); g.quadraticCurveTo(x, ey - 44, x + 42, ey + 18); g.stroke(); break;
       case 'dizzy': g.lineWidth = 9; g.beginPath(); for (let k = 0; k < 40; k++) { const a = k * 0.45, r = 3 + k * 0.85; const px = x + Math.cos(a) * r, py = ey + Math.sin(a) * r; k ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke(); break;
-      case 'half': g.beginPath(); g.ellipse(x, ey + 10, eyeW, eyeH * 0.5, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = opt.skin; g.fillRect(x - 50, ey - 60, 100, 60); g.fillStyle = '#141010'; g.lineWidth = 10; g.beginPath(); g.moveTo(x - 40, ey + 2); g.lineTo(x + 40, ey + 2); g.stroke(); break;
+      case 'half': g.save(); g.beginPath(); g.rect(x - 70, ey, 140, 90); g.clip(); g.beginPath(); g.ellipse(x, ey + 10, eyeW, eyeH * 0.5, 0, 0, Math.PI * 2); g.fill(); g.restore(); g.fillStyle = '#141010'; /* lid = the real skin showing through */ g.lineWidth = 10; g.beginPath(); g.moveTo(x - 40, ey + 2); g.lineTo(x + 40, ey + 2); g.stroke(); break;
       default: { g.beginPath(); g.ellipse(x, ey, eyeW, eyeH * 0.5, 0, 0, Math.PI * 2); g.fill();
         g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(x - 13, ey - 24, 13, 17, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = '#141010'; }
     }
