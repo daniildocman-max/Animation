@@ -64,8 +64,9 @@ export async function putFaceMask(char, o = {}) {
   if (!flat && (o.flatten ?? true)) {
     const fy = (ya + yb) / 2, rx = width / 2, ry = (yb - ya) / 2, ell = (x, y) => Math.hypot((x - cxh) / rx, (y - fy) / ry);
     const zs = []; for (let i = 0; i < n; i++) if (pts[i * 3 + 2] > z1 - hd * 0.5 && ell(pts[i * 3], pts[i * 3 + 1]) < 0.75) zs.push(pts[i * 3 + 2]);
-    zs.sort((p, q) => p - q); const zPlane = zP = zs[Math.floor(zs.length * (o.depth ?? 0.5))], soft = hd * 1.2, kc = hd * (o.curve ?? 0.07);
-    surf = (x, y) => zPlane - kc * Math.min(1, ell(x, y)) ** 2;
+    zs.sort((p, q) => p - q); const zPlane = zP = zs[Math.floor(zs.length * (o.depth ?? 0.5))], soft = hd * 1.6, kc = hd * (o.curve ?? 0.12);
+    const kr = hd * (o.edgeRound ?? 0.08); // края овала дополнительно загибаются назад — в профиль кромка дугой, а не вертикальной линией
+    surf = (x, y) => { const e = Math.min(1, ell(x, y)); return zPlane - kc * e * e - kr * THREE.MathUtils.smoothstep(e, 0.6, 1) ** 2; };
     const cw = new THREE.Matrix3().setFromMatrix4(char.matrixWorld), S = new THREE.Matrix4(), T = new THREE.Matrix4(), BM = new THREE.Matrix4(), L = new THREE.Matrix3(), d = new THREE.Vector3();
     char.traverse((m) => { if (skip(m)) return;
       let geo = null; const P0 = m.geometry.attributes.position, SI = m.geometry.attributes.skinIndex, SW = m.geometry.attributes.skinWeight;
