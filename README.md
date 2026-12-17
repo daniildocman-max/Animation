@@ -646,6 +646,13 @@ node render.js video --story stories/armor --to 37 --w 1080 --h 1920 --q final -
 businesswoman `suit`, builder `vest`, woman `shirt`, woman2 `jeans`, guy `outfit`, prisoner `suit`, businessman `suit`, swat `uniform`,
 teen `shirt/shorts`, soldier2 `uniform`. Превью — `docs/models_preview/outfits.jpg`, `docs/models_preview/outfits_army.jpg`
 (`node render.js stills --story stories/outfit_test --times 0 --w 2400 --h 1000 [--extra army=1 | --extra seed=5]`).
+
+**Маска на лице (белая маска с нарисованным лицом):** `castMember('hero', { faceMask: true })` — по умолчанию лицо
+`src/assets/faces/meme_face.png`; своё — `faceMask: { image: 'assets/faces/my.png' }` (квадрат, белый фон, рисунок по центру).
+Маска строится по рельефу лица модели (гладкая «плёнка» поверх кожи, без пересечений), крепится к кости головы и двигается с ней
+во всех анимациях; работает у всех Mixamo-персонажей. Настройки (`src/face_mask.js`): `width`, `top`, `bottom` (размер овала),
+`lift` (отступ от кожи), `color` (цвет маски), `art: { x, y, s }` (сдвиг/масштаб рисунка). Уже загруженному — `await putFaceMask(p)`.
+Превью — `docs/models_preview/face_mask.jpg` (`node render.js stills --story stories/face_mask_test --times 0 --w 1200 --h 1200 --extra ids=hero,man,woman2,businessman`).
 **Библиотека из 192 анимаций Mixamo** (бег, крадётся, ползёт, плывёт, лезет по стене, прыжки, падения, удары, эмоции, разговор,
 сидя/лёжа, оружие…) — `src/assets/characters/anims/mixamo_anims.glb`, работает на **всех** этих персонажах: `hero.anim('SneakWalk2', t)`.
 Полный список с длительностями — **`docs/mixamo_animations.md`**. Пополнить: скачать FBX с Mixamo (лучше *Without Skin*) и пересобрать

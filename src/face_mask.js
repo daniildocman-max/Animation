@@ -1,0 +1,78 @@
+// Маска на лицо для реалистичных персонажей стиля 3 (Mixamo-скелет): белая пластина по форме лица с нарисованным лицом.
+//   import { putFaceMask } from '../face_mask.js';
+//   const hero = await castMember('hero');
+//   await putFaceMask(hero);                                   // лицо по умолчанию: src/assets/faces/meme_face.png
+//   await putFaceMask(hero, { image: 'assets/faces/my.png' }); // своя картинка (квадрат, белый фон, рисунок по центру)
+// Маска повторяет рельеф лица модели (нос, скулы, подбородок), крепится к кости головы и двигается с ней во всех анимациях.
+// Ставить ПОСЛЕ castMember и до первого кадра. Настройки (доли размера лица; по умолчанию подобраны под всех Mixamo-персонажей):
+//   width (ширина маски, 1 = ширина головы), top / bottom (верх/низ маски, доли от подбородка до макушки),
+//   lift (отступ над кожей, м), color (цвет маски, '#ffffff'), art { x, y, s } — сдвиг и масштаб рисунка на маске.
+import * as THREE from 'three';
+
+const texCache = new Map();
+const loadImg = (url) => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('нет картинки ' + url)); im.src = url; });
+
+async function maskTexture(url, color, art, aspect) {
+  const key = url + '|' + color + '|' + JSON.stringify(art) + '|' + aspect.toFixed(3);
+  if (texCache.has(key)) return texCache.get(key);
+  const img = await loadImg(url);
+  const S = 1024, cv = document.createElement('canvas'); cv.width = S; cv.height = S; const cx = cv.getContext('2d');
+  // овал маски (вне овала — прозрачно, отсекается alphaTest: край чёткий, без полупрозрачности)
+  cx.save(); cx.beginPath(); cx.ellipse(S / 2, S / 2, S / 2 - 6, S / 2 - 6, 0, 0, Math.PI * 2); cx.clip();
+  cx.fillStyle = color; cx.fillRect(0, 0, S, S);
+  // рисунок: квадратная картинка, растянутая по высоте маски с учётом её пропорций (лицо не сплющивается)
+  const h = S * art.s, w = h / aspect; const x0 = S / 2 - w / 2 + art.x * S, y0 = S / 2 - h / 2 - art.y * S;
+  cx.globalCompositeOperation = 'multiply'; cx.drawImage(img, x0, y0, w, h); // белый фон картинки исчезает, линии ложатся на цвет маски
+  cx.restore();
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  texCache.set(key, t); return t;
+}
+
+export async function putFaceMask(char, o = {}) {
+  const url = o.image || new URL('./assets/faces/meme_face.png', import.meta.url).href;
+  const head = char.getObjectByName('mixamorigHead'); if (!head) throw new Error(`${char.name}: нет кости mixamorigHead — маска только для персонажей стиля 3`);
+  if (char.userData.faceMask) { char.userData.faceMask.removeFromParent(); }
+  // поза покоя: Idle, первый кадр, — точки головы в системе персонажа (вперёд +Z, вверх +Y)
+  char.anim && char.anim('Idle', 0); char.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(char.matrixWorld).invert();
+  const pts = []; const v = new THREE.Vector3(); let best = 0, bone = head; // кость головы — из скелета меша с лицом (у клонов имена с суффиксом _N)
+  char.traverse((m) => {
+    if (!m.isSkinnedMesh || /hair|hat|helmet|cap/i.test(m.name + ' ' + (m.material.name || ''))) return;
+    const hb = new Set(m.skeleton.bones.map((b, i) => (/Head(Top_End)?(_\d+)?$/.test(b.name) ? i : -1)).filter((i) => i >= 0)); if (!hb.size) return;
+    let cnt = 0; const P = m.geometry.attributes.position, SI = m.geometry.attributes.skinIndex, SW = m.geometry.attributes.skinWeight;
+    for (let i = 0; i < P.count; i++) { let w = 0; for (let k = 0; k < 4; k++) if (hb.has(SI.getComponent(i, k))) w += SW.getComponent(i, k);
+      if (w < 0.5) continue; cnt++; m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld).applyMatrix4(inv); pts.push(v.x, v.y, v.z); }
+    if (cnt > best) { best = cnt; bone = m.skeleton.bones.find((b) => /Head(_\d+)?$/.test(b.name)) || bone; }
+  });
+  const n = pts.length / 3; if (n < 50) throw new Error(`${char.name}: не нашёл вершин головы для маски`);
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
+  for (let i = 0; i < n; i++) { const x = pts[i * 3], y = pts[i * 3 + 1], z = pts[i * 3 + 2]; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+  const cxh = (x0 + x1) / 2, hw = x1 - x0, hd = z1 - z0;
+  // подбородок — самая нижняя точка передней части головы
+  let chin = 1e9; for (let i = 0; i < n; i++) if (pts[i * 3 + 2] > z1 - hd * 0.3 && Math.abs(pts[i * 3] - cxh) < hw * 0.15) chin = Math.min(chin, pts[i * 3 + 1]);
+  if (chin > 1e8) chin = y0;
+  const HH = y1 - chin;
+  const width = (o.width ?? 0.66) * hw, ya = chin + (o.bottom ?? 0.03) * HH, yb = chin + (o.top ?? 0.74) * HH, lift = o.lift ?? 0.006;
+  // рельеф: для каждого узла сетки — самая выдвинутая вперёд точка кожи рядом, затем сглаживание (маска гладкая, как пластик)
+  const NX = 44, NY = 52, r = Math.max(width / NX, (yb - ya) / NY) * 1.8, zf = new Float32Array((NX + 1) * (NY + 1)).fill(-1e9);
+  for (let i = 0; i < n; i++) { const x = pts[i * 3], y = pts[i * 3 + 1], z = pts[i * 3 + 2]; if (z < z1 - hd * 0.7) continue;
+    const gx = ((x - cxh) / width + 0.5) * NX, gy = (y - ya) / (yb - ya) * NY, rr = Math.ceil(r / (width / NX)) + 1;
+    for (let a = Math.max(0, Math.floor(gx - rr)); a <= Math.min(NX, Math.ceil(gx + rr)); a++) for (let b = Math.max(0, Math.floor(gy - rr)); b <= Math.min(NY, Math.ceil(gy + rr)); b++) {
+      const px = cxh + (a / NX - 0.5) * width, py = ya + b / NY * (yb - ya); if (Math.hypot(px - x, py - y) > r) continue; const k = b * (NX + 1) + a; if (z > zf[k]) zf[k] = z; } }
+  // гладкая «плёнка»: каждый узел тянется к среднему соседей, но не ниже кожи (маска гладкая, как пластик, и не проваливается в лицо)
+  const skin = zf.slice(); let zmin = 1e9; for (const q of skin) if (q > -1e8) zmin = Math.min(zmin, q);
+  for (let k = 0; k < zf.length; k++) if (zf[k] < -1e8) zf[k] = zmin;
+  for (let it = 0; it < (o.smooth ?? 24); it++) { const c = zf.slice(); for (let b = 0; b <= NY; b++) for (let a = 0; a <= NX; a++) { const k = b * (NX + 1) + a;
+    let s = 0, m = 0; if (a > 0) { s += c[k - 1]; m++; } if (a < NX) { s += c[k + 1]; m++; } if (b > 0) { s += c[k - NX - 1]; m++; } if (b < NY) { s += c[k + NX + 1]; m++; }
+    zf[k] = Math.max(s / m, skin[k]); } }
+  const pos = [], uv = [], idx = [];
+  for (let b = 0; b <= NY; b++) for (let a = 0; a <= NX; a++) { const u = a / NX, vv = b / NY; pos.push(cxh + (u - 0.5) * width, ya + vv * (yb - ya), zf[b * (NX + 1) + a] + lift + hd * 0.03 * Math.min(1, (2 * u - 1) ** 2 + (2 * vv - 1) ** 2) ** 2); uv.push(u, vv); }
+  for (let b = 0; b < NY; b++) for (let a = 0; a < NX; a++) { const k = b * (NX + 1) + a; idx.push(k, k + 1, k + NX + 2, k, k + NX + 2, k + NX + 1); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+  const art = { x: 0, y: 0, s: 1, ...(o.art || {}) };
+  const map = await maskTexture(url, o.color || '#ffffff', art, (yb - ya) / width);
+  const mat = new THREE.MeshStandardMaterial({ map, alphaTest: 0.5, roughness: o.roughness ?? 0.55, metalness: 0, side: THREE.DoubleSide });
+  const mask = new THREE.Mesh(geo, mat); mask.name = 'faceMask'; mask.castShadow = false; mask.receiveShadow = true; mask.frustumCulled = false;
+  char.add(mask); char.updateMatrixWorld(true); bone.attach(mask); // в системе персонажа → на кость головы (дальше двигается вместе с головой)
+  char.userData.faceMask = mask; return mask;
+}

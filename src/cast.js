@@ -44,11 +44,14 @@ export const CAST = {
 // OUTFIT_ZONES/OUTFIT_PALETTES в characters.js). Зерно одно на весь ролик (render.js), поэтому наряды не меняются между
 // кадрами и сценами, а в новом ролике — другие. outfit: false — оригинальный наряд; outfit: {зона: '#hex'} — свой цвет.
 // Несколько персонажей одной модели различаются порядком вызова (или opts.key — стабильнее, если порядок может меняться).
+import { putFaceMask } from './face_mask.js';
 const outfitCount = new Map();
 export function castMember(role, opts = {}) {
   const c = CAST[role] || { model: role };
   const o = { ...c, ...opts };
   if (o.outfit === undefined) { const n = outfitCount.get(c.model) || 0; outfitCount.set(c.model, n + 1); o.outfit = randomOutfit(c.model, opts.key ?? role + '#' + n) || undefined; }
   else if (o.outfit === false) o.outfit = undefined;
-  return loadCharacter(c.model, o);
+  if (!o.faceMask) return loadCharacter(c.model, o);
+  // faceMask: true — белая маска с нарисованным лицом (src/face_mask.js); { image, width, top, bottom, art… } — свои настройки
+  return loadCharacter(c.model, o).then(async (g) => { await putFaceMask(g, o.faceMask === true ? {} : o.faceMask); return g; });
 }
