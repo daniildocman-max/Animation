@@ -576,6 +576,24 @@ ffmpeg -i renders/bunker_1080.mp4 -i frames/bunker_mix.wav -map 0:v -map 1:a -c:
 
 ---
 
+## Ролик «Грабители» (стиль 4, новогодний)
+
+`src/stories/robbers.js` (+ `robbers_models.js`, `robbers_hud.js`) — зимняя ночь, дом в разрезе (подвал, 1-й и 2-й этаж),
+гирлянды на доме, ёлках, заборе (`Bulbs` — мигающие лампочки InstancedMesh), ёлка и камин внутри.
+Главный герой — стандартный герой канала (как в «Бункере» и `avatar_hero.js`), масштаб 0.74; два грабителя.
+Ловушки: лёд на крыльце, утюг на ручке двери, смола на ступенях подвала (ботинки остаются), гвоздь на лестнице,
+битые игрушки под окном, банки с краской на верёвках (маятник), звонок 102.
+Хук 0–3,55 с — финал (герой отпускает банки → «БАМ!» → общий план), затем VHS-перемотка на начало (`tzOf`, `storyT`).
+Звук — `sfx_robbers.py` (свой мотив с колокольчиками, ветер). Отладка: `--extra "style=4&st=21.5"`, `--extra "style=4&cam=x,y,z,tx,ty,tz,fov"`.
+
+```bash
+python3 sfx_robbers.py audio/robbers_voice.mp3 frames/robbers_mix.wav
+scripts/render_parallel.sh stories/robbers renders/robbers_1080.mp4 46 --extra "style=4" --w 1080 --h 1920 --q final --seed 4612
+ffmpeg -i renders/robbers_1080.mp4 -i frames/robbers_mix.wav -map 0:v -map 1:a -c:v libx264 -crf 24 -preset slow -c:a aac -b:a 160k -shortest renders/robbers_1080_web.mp4
+```
+
+---
+
 ## ★ СТИЛЬ 2 — КОМИКС (для Claude) — только если в промте «Стиль: 2»
 
 Образец: `renders/tornado_comic_test_web.mp4` (первые 10 с «Торнадо»; включение — `--extra "style=2"` у `tornado.js`).
