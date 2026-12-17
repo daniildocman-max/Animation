@@ -9,7 +9,7 @@ export async function init(renderer, W, H) {
   const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
   const key = new THREE.DirectionalLight(0xffffff, 1.4); key.position.set(2, 5, 6); scene.add(key);
   const anim = QS.get('anim') || 'Idle', ids = (QS.get('ids') || 'hero').split(',');
-  const ppl = []; for (const [i, r] of ids.entries()) { const p = await castMember(r, { outfit: false, shadows: false, faceMask: !QS.get('nomask') }); p.position.x = i * 3; scene.add(p); ppl.push(p); }
+  const HIDE = QS.get('hidemask'); const ppl = []; for (const [i, r] of ids.entries()) { const p = await castMember(r, { outfit: false, shadows: false, faceMask: !QS.get('nomask') }); p.position.x = i * 3; if (HIDE && p.userData.faceMask) p.userData.faceMask.visible = false; scene.add(p); ppl.push(p); }
   const views = [[0, 0.05, 1, 1.0], [0.7, 0.05, 0.75, 1.0], [1, 0.05, 0, 1.0], [0, 0.2, 1, 4.5]]; // направление камеры, дистанция
   const cam = new THREE.PerspectiveCamera(24, 1, 0.05, 50); renderer.setScissorTest(true);
   return { render(t) {
