@@ -222,6 +222,9 @@ export async function loadCharacter(id, o = {}) {
   if (skin) g.recolor({ Skin: SKIN[skin] || skin, Face: o.eyes ?? '#1d1612' }); // в оригинале кожа чёрная, а глаза белые — на светлой коже глаза делаем тёмными
   if (o.colors) g.recolor(o.colors);
   g.repaint = (outfit) => { repaintMats(id, mats, outfit); return g; };
+  // сломанные ресницы: у некоторых моделей (Remy) ресницам досталась текстура тела без прозрачности — рисуются чёрной «подводкой»; скрываем
+  { const bodyMaps = new Set(); inner.traverse((m) => { if (m.isMesh && /body/i.test(m.material.name || '') && m.material.map) bodyMaps.add(m.material.map.source); });
+    inner.traverse((m) => { if (m.isMesh && /eyelash/i.test(m.name + ' ' + (m.material.name || '')) && m.material.map && bodyMaps.has(m.material.map.source) && o.lashes !== true) m.visible = false; }); }
   g.userData.outfitZones = Object.keys(OUTFIT_ZONES[id] || {});
   if (o.outfit) g.repaint(o.outfit);
   g.anim('Idle', 0);
