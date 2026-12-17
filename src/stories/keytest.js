@@ -8,6 +8,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { clamp, lerp, seg, smooth, smoother, easeOut, easeOutBack, wobble, rng, canvasTex } from '../lib.js';
 import { Char3D, walkPose, mixPose } from '../char3d.js';
 import * as TX from '../tex.js';
@@ -94,6 +95,19 @@ function applyClay(people, maps) {
   const done = new Set();
   for (const p of people) p.group.traverse((o) => { if (!o.isMesh || o === p.faceMesh || done.has(o.material) || o.material.transparent || o.material.metalness > 0.5) return;
     const m = o.material; done.add(m); if (!m.map) m.map = maps.tone; m.bumpMap = maps.bump; m.bumpScale = 6.0; m.roughness = 0.5; m.metalness = 0; m.needsUpdate = true; });
+}
+
+// ---------- мягкий «пластилиновый» кирпич: крупные скруглённые кирпичи, спокойный цвет, без фото-шума ----------
+function clayBrick() {
+  const r = rng(11), W = 1024, ROWS = 7, BH = W / ROWS, BW = BH * 2.1, M = 14;
+  const cols = ['#c8704e', '#bf6648', '#cf7a56', '#c46c4c', '#d08060'];
+  const map = canvasTex(W, W, (g) => { g.fillStyle = '#e8d8c4'; g.fillRect(0, 0, W, W);
+    for (let row = 0; row < ROWS; row++) for (let col = -1; col * BW < W + BW; col++) { const x = col * BW + (row % 2) * BW / 2, y = row * BH;
+      g.fillStyle = cols[(r() * cols.length) | 0]; g.beginPath(); g.roundRect(x + M / 2, y + M / 2, BW - M, BH - M, 22); g.fill();
+      const gr = g.createLinearGradient(0, y, 0, y + BH); gr.addColorStop(0, 'rgba(255,230,200,0.18)'); gr.addColorStop(1, 'rgba(90,40,20,0.14)'); g.fillStyle = gr; g.beginPath(); g.roundRect(x + M / 2, y + M / 2, BW - M, BH - M, 22); g.fill(); } });
+  const bump = canvasTex(W, W, (g) => { g.fillStyle = '#303030'; g.fillRect(0, 0, W, W); g.filter = 'blur(6px)';
+    for (let row = 0; row < ROWS; row++) for (let col = -1; col * BW < W + BW; col++) { const x = col * BW + (row % 2) * BW / 2, y = row * BH; g.fillStyle = '#c8c8c8'; g.beginPath(); g.roundRect(x + M / 2 + 4, y + M / 2 + 4, BW - M - 8, BH - M - 8, 26); g.fill(); } }, [1, 1], false);
+  return { map, bump };
 }
 
 // ---------- ключ ----------
@@ -184,17 +198,19 @@ export async function init(renderer, W, Hh, Q) {
 
   // ---------- дом: кирпичная стена, дверь, ступенька, окно ----------
   const H = new THREE.Group(); scene.add(H);
-  { const br = TX.brick(1, [178, 92, 66]); br.map.repeat.set(3, 1.6); const wallM = new THREE.MeshStandardMaterial({ map: br.map, bumpMap: br.bump, bumpScale: 1.5, roughness: 0.85 });
+  const clay = clayMaps(); const clayW = (m, k = 2.5) => { m.bumpMap = clay.bump; m.bumpScale = k; m.roughness = Math.max(m.roughness, 0.55); m.metalness = 0; return m; };
+  { const br = clayBrick(); br.map.wrapS = br.map.wrapT = br.bump.wrapS = br.bump.wrapT = THREE.RepeatWrapping; const wallM = new THREE.MeshStandardMaterial({ map: br.map, bumpMap: br.bump, bumpScale: 2.5, roughness: 0.7 });
     const parts = [[-4.5, -DOORW / 2, 0, 3.4], [DOORW / 2, 4.5, 0, 3.4], [-DOORW / 2, DOORW / 2, DOORH, 3.4]];
     for (const [x0, x1, y0, y1] of parts) { const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, 0.3); const uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + (x0 + x1) / 2) / 1.6, (p.getY(i) + (y0 + y1) / 2) / 1.6);
       const m = new THREE.Mesh(g, wallM); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, WALLZ - 0.15); H.add(m); }
-    const roofM = sm(0x8a3a2a, { roughness: 0.6 }); const roof = new THREE.Mesh(new THREE.BoxGeometry(9.4, 0.22, 1.6), roofM); roof.position.set(0, 3.5, WALLZ - 0.4); roof.rotation.x = 0.35; H.add(roof);
-    const pl = TX.planks(4, ['#5a8ac8', '#4a7ab8', '#5a8ac8', '#4f80c0']); const doorM = new THREE.MeshStandardMaterial({ map: pl.map, roughness: 0.6 }); pl.map.repeat.set(1, 0.6);
+    const roofM = clayW(sm(0x8a3a2a, { roughness: 0.6 })); const roof = new THREE.Mesh(new THREE.BoxGeometry(9.4, 0.22, 1.6), roofM); roof.position.set(0, 3.5, WALLZ - 0.4); roof.rotation.x = 0.35; H.add(roof);
+    const doorM = clayW(sm(0x4f86c8, { roughness: 0.55 }), 3); const panM = clayW(sm(0x5a92d4, { roughness: 0.55 }), 3);
     const door = new THREE.Mesh(new THREE.BoxGeometry(DOORW, DOORH, 0.06), doorM); door.position.set(0, DOORH / 2, WALLZ - 0.12); H.add(door);
-    const frM = sm(0xf2ece0, { roughness: 0.6 }); for (const [w, h, x, y] of [[0.1, DOORH + 0.1, -DOORW / 2 - 0.05, DOORH / 2], [0.1, DOORH + 0.1, DOORW / 2 + 0.05, DOORH / 2], [DOORW + 0.2, 0.1, 0, DOORH + 0.05]]) { const f = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.1), frM); f.position.set(x, y, WALLZ + 0.02); H.add(f); }
+    for (const [px, py, ph] of [[-0.22, 1.45, 0.7], [0.22, 1.45, 0.7], [-0.22, 0.5, 0.75], [0.22, 0.5, 0.75]]) { const pn = new THREE.Mesh(new RoundedBoxGeometry(0.34, ph, 0.05, 3, 0.02), panM); pn.position.set(px, py, WALLZ - 0.08); H.add(pn); }
+    const frM = clayW(sm(0xf2ece0, { roughness: 0.6 })); for (const [w, h, x, y] of [[0.1, DOORH + 0.1, -DOORW / 2 - 0.05, DOORH / 2], [0.1, DOORH + 0.1, DOORW / 2 + 0.05, DOORH / 2], [DOORW + 0.2, 0.1, 0, DOORH + 0.05]]) { const f = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.1), frM); f.position.set(x, y, WALLZ + 0.02); H.add(f); }
     const knob = new THREE.Mesh(new THREE.SphereGeometry(0.04, 16, 10), new THREE.MeshStandardMaterial({ color: 0xe0b040, metalness: 0.8, roughness: 0.3 })); knob.position.set(0.36, 1.0, WALLZ - 0.06); H.add(knob);
     const keyhole = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.05, 0.01), sm(0x111111)); keyhole.position.set(0.36, 0.9, WALLZ - 0.085); H.add(keyhole);
-    const step = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.14, 0.55), new THREE.MeshStandardMaterial({ map: TX.concrete(3).map, roughness: 0.9 })); step.position.set(0, 0.07, WALLZ + 0.27); H.add(step);
+    const step = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.14, 0.55), clayW(sm(0xb8b4ac, { roughness: 0.8 }), 3)); step.position.set(0, 0.07, WALLZ + 0.27); H.add(step);
     // окно справа (за кустом)
     const winM = new THREE.MeshStandardMaterial({ color: 0x9ac8e8, roughness: 0.15, metalness: 0.1, envMapIntensity: 1.2 });
     for (const wx of [-2.6, 2.6]) { const gl = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.95), winM); gl.position.set(wx, 1.65, WALLZ + 0.005); H.add(gl);
@@ -214,7 +230,7 @@ export async function init(renderer, W, Hh, Q) {
   { const r = rng(17); const trunkM = sm(0x6a4a2a); const lM = sm(0x4a9a3a, { roughness: 0.85 });
     for (const [x, z] of [[-5.5, -3.5], [5.2, -4.0], [-8, -6], [8.5, -7], [3.5, -9]]) { const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, 2.2, 10), trunkM); tr.position.set(x, 1.1, z); scene.add(tr);
       for (let k = 0; k < 6; k++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.8 + r() * 0.4, 2), lM); b.position.set(x + (r() - 0.5) * 1.2, 2.5 + r() * 1.0, z + (r() - 0.5) * 1.0); b.castShadow = true; scene.add(b); } }
-    const fM = sm(0xf0ece0); for (let i = 0; i < 26; i++) { const x = -6.5 + i * 0.5; if (Math.abs(x) < 4.6) continue; const p = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.9, 0.05), fM); p.position.set(x, 0.45, WALLZ + 0.1); p.castShadow = true; scene.add(p); } }
+    const fM = clayW(sm(0xf0ece0)); for (let i = 0; i < 26; i++) { const x = -6.5 + i * 0.5; if (Math.abs(x) < 4.6) continue; const p = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.9, 0.05), fM); p.position.set(x, 0.45, WALLZ + 0.1); p.castShadow = true; scene.add(p); } }
   // горшок
   const pot = makePot(potSoilM); pot.back.position.copy(POT); pot.front.position.copy(POT); scene.add(pot.back, pot.front);
   const keyPot = makeKey(1.0); keyPot.rotation.set(0, 0, 0.12); keyPot.position.set(-0.05, 0.075, -0.04); pot.back.add(keyPot);
@@ -226,7 +242,8 @@ export async function init(renderer, W, Hh, Q) {
   // полоски на свитере вора
   for (let i = 0; i < 3; i++) { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.205 + i * 0.008, 0.21 + i * 0.008, 0.05, 28, 1, true), sm(0xe8e4d8)); st.scale.z = 0.73; st.position.y = 0.17 + i * 0.16; thief.spine.add(st); }
   const keyHand = makeKey(1.7); keyHand.position.set(0.0, -0.1, 0.09); keyHand.rotation.set(Math.PI / 2, 0, Math.PI / 2 + 0.3); hero.hands[0].add(keyHand);
-  applyClay([hero, thief], clayMaps());
+  applyClay([hero, thief], clay);
+  for (const g of [pot.back, pot.front]) g.traverse((o) => { if (o.isMesh && o.material !== potSoilM && !o.material.userData.clay) { o.material.userData.clay = 1; clayW(o.material, 2); } });
 
   // ---------- пост ----------
   const rt = new THREE.WebGLRenderTarget(W, Hh, { type: THREE.HalfFloatType, samples: 4 });
