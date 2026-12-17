@@ -33,6 +33,7 @@ export async function putFaceMask(char, o = {}) {
   const head = char.getObjectByName('mixamorigHead'); if (!head) throw new Error(`${char.name}: нет кости mixamorigHead — маска только для персонажей стиля 3`);
   if (char.userData.faceMask) { char.userData.faceMask.removeFromParent(); }
   // поза покоя: Idle, первый кадр, — точки головы в системе персонажа (вперёд +Z, вверх +Y)
+  char.traverse((m) => { if (m.isMesh && /eyelash/i.test(m.name)) m.visible = !!o.keepLashes; }); // ресницы под маской не нужны (иначе торчат по краям)
   char.anim && char.anim('Idle', 0); char.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(char.matrixWorld).invert();
   const v = new THREE.Vector3(); let best = 0, bone = head; // кость головы — из скелета меша с лицом (у клонов имена с суффиксом _N)
@@ -59,18 +60,19 @@ export async function putFaceMask(char, o = {}) {
   const width = (o.width ?? 0.8) * hw, ya = chin + (o.bottom ?? 0.02) * HH, yb = chin + (o.top ?? 0.84) * HH, lift = o.lift ?? (flat ? 0.006 : 0.004);
   // ПЛОСКОЕ ЛИЦО (по умолчанию): нос, губы, брови, подбородок модели вдавливаются в ровную плоскость — в профиль ничего не выпирает,
   // маска лежит на лице без зазора. Меняется только копия геометрии этого персонажа (файл модели и другие персонажи — без изменений).
-  let zP = null;
+  let zP = null, surf = null; // surf(x, y) — поверхность маски: чуть выпуклая (curve — глубина изгиба к краю, доля глубины головы)
   if (!flat && (o.flatten ?? true)) {
     const fy = (ya + yb) / 2, rx = width / 2, ry = (yb - ya) / 2, ell = (x, y) => Math.hypot((x - cxh) / rx, (y - fy) / ry);
     const zs = []; for (let i = 0; i < n; i++) if (pts[i * 3 + 2] > z1 - hd * 0.5 && ell(pts[i * 3], pts[i * 3 + 1]) < 0.75) zs.push(pts[i * 3 + 2]);
-    zs.sort((p, q) => p - q); const zPlane = zP = zs[Math.floor(zs.length * (o.depth ?? 0.5))], soft = hd * 1.2;
+    zs.sort((p, q) => p - q); const zPlane = zP = zs[Math.floor(zs.length * (o.depth ?? 0.5))], soft = hd * 1.2, kc = hd * (o.curve ?? 0.07);
+    surf = (x, y) => zPlane - kc * Math.min(1, ell(x, y)) ** 2;
     const cw = new THREE.Matrix3().setFromMatrix4(char.matrixWorld), S = new THREE.Matrix4(), T = new THREE.Matrix4(), BM = new THREE.Matrix4(), L = new THREE.Matrix3(), d = new THREE.Vector3();
     char.traverse((m) => { if (skip(m)) return;
       let geo = null; const P0 = m.geometry.attributes.position, SI = m.geometry.attributes.skinIndex, SW = m.geometry.attributes.skinWeight;
       for (let i = 0; i < P0.count; i++) { m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld).applyMatrix4(inv);
-        if (v.z < z1 - hd * 0.6) continue; const e = ell(v.x, v.y); let allow = zPlane + Math.max(0, e - 1) * soft;
+        if (v.z < z1 - hd * 0.6) continue; const e = ell(v.x, v.y); const zS = surf(v.x, v.y); let allow = zS + Math.max(0, e - 1) * soft;
         // впадины внутри овала (глаза, щёки у края) — подтягиваем вперёд до плоскости: лицо — ровный диск, маска лежит без зазора и не загибается на бока
-        if (v.z < zPlane && e < 1 && v.z > zPlane - hd * 0.3) allow = v.z + (zPlane - v.z) * (1 - THREE.MathUtils.smoothstep(e, 0.7, 0.95)); else if (v.z <= allow) continue;
+        if (v.z < zS && e < 1 && v.z > zS - hd * 0.3) allow = v.z + (zS - v.z) * (1 - THREE.MathUtils.smoothstep(e, 0.7, 0.95)); else if (v.z <= allow) continue;
         if (Math.abs(allow - v.z) < 1e-5) continue;
         if (!geo) { geo = m.geometry = m.geometry.clone(); }
         // сдвиг назад (в системе персонажа) → в систему геометрии через матрицу скиннинга этой вершины
@@ -93,7 +95,7 @@ export async function putFaceMask(char, o = {}) {
     let s = 0, m = 0; for (const [da, db] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const aa = a + da, bb = b + db; if (aa < 0 || bb < 0 || aa > NX || bb > NY) continue; const q = c0[bb * (NX + 1) + aa]; if (q > -1e8) { s += q; m++; } }
     if (m) zf[k] = s / m; else left++; } if (!left) break; }
   const skin = zf.slice();
-  if (zP !== null) { zf.fill(zP); skin.fill(zP); } // маска — ровная плоскость на выровненном лице: сбоку видно только тонкий край
+  if (surf) { for (let b = 0; b <= NY; b++) for (let a = 0; a <= NX; a++) { const k = b * (NX + 1) + a; zf[k] = skin[k] = surf(cxh + (a / NX - 0.5) * width, ya + b / NY * (yb - ya)); } } // маска — слегка выпуклый овал на выровненном лице: сбоку видно только тонкий край
   for (let it = 0; it < (o.smooth ?? 4); it++) { const c = zf.slice(); for (let b = 0; b <= NY; b++) for (let a = 0; a <= NX; a++) { const k = b * (NX + 1) + a;
     let s = 0, m = 0; if (a > 0) { s += c[k - 1]; m++; } if (a < NX) { s += c[k + 1]; m++; } if (b > 0) { s += c[k - NX - 1]; m++; } if (b < NY) { s += c[k + NX + 1]; m++; }
     zf[k] = Math.max(s / m, skin[k]); } }
