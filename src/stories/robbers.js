@@ -155,10 +155,14 @@ export async function init(renderer, W, Hh, Q) {
   const SY = -0.15, LX = HX0 - WT, RX = HX1 + WT, ZBK = HZ0 - WT, FAR = -60;
   { const geos = [[-40, CEL.x0, -12, SY, FAR, 0], [CEL.x0, LX, -12, BF - 0.25, FAR, 0], [CEL.x0, LX, BF - 0.25, SY, FAR, CEL.z0], [LX, RX, -12, BF - 0.25, FAR, 0], [LX, RX, BF - 0.25, SY, FAR, ZBK], [RX, 40, -12, SY, FAR, 0]].map((a) => boxGeo(...a));
     const soil = new THREE.Mesh(mergeGeometries(geos), soilM); soil.receiveShadow = true; G.add(soil); }
+  // крышка над приямком подвала: земля и снег вне сцены со смолой (иначе у окна — дыра в земле)
+  const pitCap = new THREE.Group(); G.add(pitCap);
+  { const m = new THREE.Mesh(boxGeo(CEL.x0, LX, BF - 0.25, SY, CEL.z0, 0), soilM); m.receiveShadow = true; pitCap.add(m); }
   const snowT = TX.sand(10); snowT.map.repeat.set(6, 6); const snowM = new THREE.MeshStandardMaterial({ color: 0xf2f6ff, map: snowT.map, roughness: 0.85 });
   const snowCut = sm(0xf8fbff, { roughness: 0.9 });
   for (const [x0, x1, z0, z1] of [[-40, CEL.x0, FAR, 0], [CEL.x0, LX, FAR, CEL.z0], [LX, RX, FAR, ZBK], [RX, 40, FAR, 0]]) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, -SY, z1 - z0), [snowCut, snowCut, snowM, snowCut, snowCut, snowCut]); m.position.set((x0 + x1) / 2, SY / 2, (z0 + z1) / 2); m.receiveShadow = true; G.add(m); }
+  { const m = new THREE.Mesh(new THREE.BoxGeometry(LX - CEL.x0, -SY, -CEL.z0), [snowCut, snowCut, snowM, snowCut, snowCut, snowCut]); m.position.set((CEL.x0 + LX) / 2, SY / 2, CEL.z0 / 2); m.receiveShadow = true; pitCap.add(m); }
   { const g = new THREE.PlaneGeometry(800, 700); g.rotateX(-Math.PI / 2); g.translate(0, -0.01, FAR - 350); const m = new THREE.Mesh(g, snowM); m.receiveShadow = true; G.add(m); }
   // сугробы (мягкие кубы) вдоль дома и у забора
   { const r = rng(4); for (let i = 0; i < 26; i++) { const x = -16 + r() * 32, z = -1 - r() * 14; if (x > LX - 0.6 && x < RX + 1.8 && z > ZBK - 0.6) continue; if (x > CEL.x0 - 0.5 && x < LX && z > -2.2) continue; const s = 0.4 + r() * 0.7; const m = new THREE.Mesh(block(s * 1.6, s * 0.5, s, s * 0.2), snowM); m.position.set(x, s * 0.2, z); m.rotation.y = r() * 3; m.receiveShadow = m.castShadow = true; G.add(m); } }
@@ -394,6 +398,7 @@ export async function init(renderer, W, Hh, Q) {
       IU.fire.children.forEach((c, i) => { c.scale.y = 0.75 + 0.35 * Math.abs(Math.sin(t * 7 + i * 1.3)); });
       fireL.intensity = 1.4 + 0.4 * Math.sin(t * 9) * Math.sin(t * 5.3);
       // ---- герои ----
+      pitCap.visible = !(ts > 15.3 && ts < 22.15);
       const H = heroUpdate(ts); const R = robUpdate(ts);
       hero.group.updateMatrixWorld(true); robA.group.updateMatrixWorld(true); robB.group.updateMatrixWorld(true);
       // ---- ведро воды: между кистями, наклоняется ----
