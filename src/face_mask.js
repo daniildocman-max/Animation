@@ -57,12 +57,12 @@ export async function putFaceMask(char, o = {}) {
   const HH = y1 - chin;
   // flat: true — ровная плоскость перед кончиком носа (сбоку зазор); по умолчанию маска прилегает к лицу вплотную, а свет на ней ровный (flatShade) — анфас лицо выглядит плоским
   // по умолчанию: лицо модели НЕ меняется, маска — пластина перед лицом, слегка изогнутая по горизонтали (bend); flat: false — старые режимы с выравниванием лица
-  const flat = o.flat ?? true, flatShade = o.flatShade ?? false;
-  const width = (o.width ?? 0.8) * hw, ya = chin + (o.bottom ?? 0.02) * HH, yb = chin + (o.top ?? 0.84) * HH, lift = o.lift ?? 0.004;
+  const flat = o.flat ?? false, flatShade = o.flatShade ?? false;
+  const width = (o.width ?? 0.8) * hw, ya = chin + (o.bottom ?? 0.02) * HH, yb = chin + (o.top ?? 0.84) * HH, lift = o.lift ?? 0.003;
   // ПЛОСКОЕ ЛИЦО (по умолчанию): нос, губы, брови, подбородок модели вдавливаются в ровную плоскость — в профиль ничего не выпирает,
   // маска лежит на лице без зазора. Меняется только копия геометрии этого персонажа (файл модели и другие персонажи — без изменений).
   let zP = null, surf = null; // surf(x, y) — поверхность маски: чуть выпуклая (curve — глубина изгиба к краю, доля глубины головы)
-  if (!flat && (o.flatten ?? true)) {
+  if (!flat && (o.flatten ?? false)) {
     const fy = (ya + yb) / 2, rx = width / 2, ry = (yb - ya) / 2, ell = (x, y) => Math.hypot((x - cxh) / rx, (y - fy) / ry);
     const zs = []; for (let i = 0; i < n; i++) if (pts[i * 3 + 2] > z1 - hd * 0.5 && ell(pts[i * 3], pts[i * 3 + 1]) < 0.75) zs.push(pts[i * 3 + 2]);
     zs.sort((p, q) => p - q); const zPlane = zP = zs[Math.floor(zs.length * (o.depth ?? 0.5))], soft = hd * 1.6, kc = hd * (o.curve ?? 0.12);
@@ -101,9 +101,34 @@ export async function putFaceMask(char, o = {}) {
   for (let it = 0; it < (o.smooth ?? 4); it++) { const c = zf.slice(); for (let b = 0; b <= NY; b++) for (let a = 0; a <= NX; a++) { const k = b * (NX + 1) + a;
     let s = 0, m = 0; if (a > 0) { s += c[k - 1]; m++; } if (a < NX) { s += c[k + 1]; m++; } if (b > 0) { s += c[k - NX - 1]; m++; } if (b < NY) { s += c[k + NX + 1]; m++; }
     zf[k] = Math.max(s / m, skin[k]); } }
+  // ПОСАДКА ПО ЛИЦУ (по умолчанию): поверхность маски = форма лица без выпуклостей (нос, брови, губы срезаны, лоб/щёки/подбородок сохранены);
+  // выступающее из-под маски вдавливается под неё — только внутри овала маски, всё вне маски остаётся оригинальным.
+  if (!flat && (o.fit ?? true)) {
+    const blur = (A, it) => { for (let t = 0; t < it; t++) { const c = A.slice(); for (let b = 0; b <= NY; b++) for (let a = 0; a <= NX; a++) { const k = b * (NX + 1) + a;
+      let s = c[k] * 2, m = 2; if (a > 0) { s += c[k - 1]; m++; } if (a < NX) { s += c[k + 1]; m++; } if (b > 0) { s += c[k - NX - 1]; m++; } if (b < NY) { s += c[k + NX + 1]; m++; } A[k] = s / m; } } return A; };
+    const S = skin.slice(); for (let r = 0; r < (o.fitPasses ?? 12); r++) { const B = blur(S.slice(), 6); for (let k = 0; k < S.length; k++) S[k] = Math.min(S[k], B[k]); } // срезаем бугры
+    blur(S, 8); // гладкая, как настоящая маска
+    const Sat = (x, y) => { const gx = Math.min(NX, Math.max(0, ((x - cxh) / width + 0.5) * NX)), gy = Math.min(NY, Math.max(0, (y - ya) / (yb - ya) * NY));
+      const a0 = Math.min(NX - 1, Math.floor(gx)), b0 = Math.min(NY - 1, Math.floor(gy)), fx = gx - a0, fy = gy - b0, k = b0 * (NX + 1) + a0;
+      return (S[k] * (1 - fx) + S[k + 1] * fx) * (1 - fy) + (S[k + NX + 1] * (1 - fx) + S[k + NX + 2] * fx) * fy; };
+    const fy0 = (ya + yb) / 2, rx = width / 2, ry = (yb - ya) / 2, ell = (x, y) => Math.hypot((x - cxh) / rx, (y - fy0) / ry);
+    const cw = new THREE.Matrix3().setFromMatrix4(char.matrixWorld), SM = new THREE.Matrix4(), T = new THREE.Matrix4(), BM = new THREE.Matrix4(), L = new THREE.Matrix3(), d = new THREE.Vector3();
+    char.traverse((m) => { if (skip(m)) return;
+      let geo = null; const P0 = m.geometry.attributes.position, SI = m.geometry.attributes.skinIndex, SW = m.geometry.attributes.skinWeight;
+      for (let i = 0; i < P0.count; i++) { m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld).applyMatrix4(inv);
+        if (v.z < z1 - hd * 0.6 || ell(v.x, v.y) > 1.03) continue; const target = Sat(v.x, v.y) - 0.007; if (v.z <= target) continue;
+        if (!geo) geo = m.geometry = m.geometry.clone();
+        SM.set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0); for (let k = 0; k < 4; k++) { const w = SW.getComponent(i, k); if (!w) continue; const bi = SI.getComponent(i, k);
+          BM.multiplyMatrices(m.skeleton.bones[bi].matrixWorld, m.skeleton.boneInverses[bi]); for (let e = 0; e < 16; e++) SM.elements[e] += BM.elements[e] * w; }
+        T.copy(m.matrixWorld).multiply(m.bindMatrixInverse).multiply(SM).multiply(m.bindMatrix); L.setFromMatrix4(T).invert();
+        d.set(0, 0, target - v.z).applyMatrix3(cw).applyMatrix3(L); geo.attributes.position.setXYZ(i, P0.getX(i) + d.x, P0.getY(i) + d.y, P0.getZ(i) + d.z); }
+      if (geo) { geo.attributes.position.needsUpdate = true; geo.computeBoundingSphere(); } });
+    char.updateMatrixWorld(true);
+    zf.set(S);
+  }
   if (flat) { const kb = hd * (o.bend ?? 0.06), zs = []; // изгиб: края слева и справа уходят назад на kb (верх и низ — прямые)
     for (let b = 0; b <= NY; b++) for (let a = 0; a <= NX; a++) { const u = a / NX - 0.5, w = b / NY - 0.5; const q = skin[b * (NX + 1) + a]; if (u * u + w * w < 0.25 && q > -1e8) zs.push(q + kb * (2 * u) ** 2); }
-    zs.sort((p, q) => p - q); const zF = zs[Math.floor(zs.length * (o.flatQ ?? 0.995))]; if (o.debug) console.warn('MASKDBG', char.name, 'zF', zF.toFixed(4), 'max', zs[zs.length - 1].toFixed(4), 'z1', z1.toFixed(4), 'q90', zs[Math.floor(zs.length * 0.9)].toFixed(4), 'hd', hd.toFixed(3), 'hw', hw.toFixed(3)); // перед самой выступающей точкой (кончик носа) — лицо не протыкает маску
+    zs.sort((p, q) => p - q); const zF = zs[Math.floor(zs.length * (o.flatQ ?? 0.995))]; // перед самой выступающей точкой (кончик носа) — лицо не протыкает маску
     for (let b = 0; b <= NY; b++) for (let a = 0; a <= NX; a++) zf[b * (NX + 1) + a] = zF - kb * (2 * a / NX - 1) ** 2; }
   const pos = [], uv = [], idx = [];
   for (let b = 0; b <= NY; b++) for (let a = 0; a <= NX; a++) { const u = a / NX, vv = b / NY; pos.push(cxh + (u - 0.5) * width, ya + vv * (yb - ya), zf[b * (NX + 1) + a] + lift); uv.push(u, vv); }
