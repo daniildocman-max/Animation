@@ -159,6 +159,40 @@ function repaintMats(id, mats, outfit) {
     mt.map = paintTexture(src, rules, id + '|' + mn + '|' + JSON.stringify(rules.map((r) => [r.z, r.color]))); mt.color.set('#ffffff'); mt.needsUpdate = true; }
 }
 
+
+// ---- кожа под волосами ----
+// У некоторых моделей (Remy) сквозь просветы в причёске видна телесная кожа головы — светлые «проплешины» в волосах.
+// Кожу, лежащую прямо под волосами, подкрашиваем (цвета вершин) в средний цвет волос с плавным краем. Считается один раз на модель.
+const texReader = (tex) => { const img = tex && tex.image; if (!img || !img.width) return null; const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
+  const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(img, 0, 0); const d = cx.getImageData(0, 0, img.width, img.height).data, W = img.width, H = img.height;
+  return (u, v) => { u -= Math.floor(u); v -= Math.floor(v); if (tex.flipY) v = 1 - v; const i = (Math.min(H - 1, Math.floor(v * H)) * W + Math.min(W - 1, Math.floor(u * W))) * 4; return [d[i] / 255, d[i + 1] / 255, d[i + 2] / 255, d[i + 3] / 255]; }; };
+function tintScalp(inner) {
+  const hair = [], body = []; inner.traverse((m) => { if (!m.isSkinnedMesh) return; if (/hair/i.test(m.name)) hair.push(m); else if (/body/i.test(m.material.name || '')) body.push(m); });
+  const head = inner.getObjectByName('mixamorigHead'); if (!hair.length || !body.length || !head) return;
+  inner.updateMatrixWorld(true); const c = head.getWorldPosition(new THREE.Vector3()), v = new THREE.Vector3();
+  const topB = inner.getObjectByName('mixamorigHeadTop_End'); const HH = topB ? topB.getWorldPosition(new THREE.Vector3()).y - c.y : 0; if (HH <= 0) return;
+  const hp = []; const hb = new THREE.Box3(); const hc = [0, 0, 0]; let hn = 0;
+  for (const m of hair) { const P = m.geometry.attributes.position, UV = m.geometry.attributes.uv, rd = texReader(m.material.map);
+    for (let i = 0; i < P.count; i++) { m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld); hp.push(v.x, v.y, v.z); hb.expandByPoint(v);
+      if (rd && UV) { const px = rd(UV.getX(i), UV.getY(i)); if (px[3] > 0.5) { hc[0] += px[0]; hc[1] += px[1]; hc[2] += px[2]; hn++; } } } }
+  if (!hn) return; hc[0] /= hn; hc[1] /= hn; hc[2] /= hn;
+  const hs = hb.getSize(new THREE.Vector3()).length(), r1 = 0.02 * hs, r2 = 0.045 * hs, cell = r2, grid = new Map(), key = (x, y, z) => Math.floor(x / cell) + ',' + Math.floor(y / cell) + ',' + Math.floor(z / cell);
+  for (let i = 0; i < hp.length; i += 3) { const k = key(hp[i], hp[i + 1], hp[i + 2]); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(i); }
+  for (const m of body) { const g = m.geometry; if (g.userData.scalpDone) continue; g.userData.scalpDone = true;
+    const P = g.attributes.position, UV = g.attributes.uv, rd = texReader(m.material.map); if (!rd || !UV) continue;
+    const col = new Float32Array(P.count * 3).fill(1); let any = false;
+    for (let i = 0; i < P.count; i++) { m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld);
+      const zone = v.z < c.z ? THREE.MathUtils.smoothstep(v.y, c.y - 0.1 * HH, c.y) : THREE.MathUtils.smoothstep(v.y, c.y + 0.55 * HH, c.y + 0.7 * HH); if (zone <= 0) continue; // только кожа головы: выше бровей и затылок, лицо не трогаем
+      const dv = v.distanceTo(c); let best = 1e9;
+      const gx = Math.floor(v.x / cell), gy = Math.floor(v.y / cell), gz = Math.floor(v.z / cell);
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let e = -1; e <= 1; e++) { const L = grid.get((gx + a) + ',' + (gy + b) + ',' + (gz + e)); if (!L) continue;
+        for (const j of L) { const dx = hp[j] - v.x, dy = hp[j + 1] - v.y, dz = hp[j + 2] - v.z, dd = Math.hypot(dx, dy, dz); if (dd >= best) continue;
+          if (Math.hypot(hp[j] - c.x, hp[j + 1] - c.y, hp[j + 2] - c.z) < dv + 0.002 * hs) continue; best = dd; } } // волосы снаружи кожи
+      const w = zone * (1 - THREE.MathUtils.smoothstep(best, r1, r2)); if (w <= 0) continue;
+      const sk = rd(UV.getX(i), UV.getY(i)); any = true;
+      for (let k = 0; k < 3; k++) col[i * 3 + k] = 1 + (Math.min(1.6, Math.max(0.05, hc[k] / Math.max(0.03, sk[k]))) - 1) * w; }
+    if (any) g.setAttribute('color', new THREE.BufferAttribute(col, 3)); }
+}
 // opts: height (м, по умолчанию 1.75), skin ('light'|'fair'|'medium'|'tan'|'brown'|'dark'|'#hex'|null = оставить),
 //       eyes (цвет глаз, '#1d1612'), colors {Материал: цвет}, outfit {зона: '#hex' | число-зерно} (см. OUTFIT_ZONES), shadows (true), runSpeed (1.7 — множитель Walk для Run)
 export async function loadCharacter(id, o = {}) {
@@ -172,7 +206,9 @@ export async function loadCharacter(id, o = {}) {
     if (!m.isMesh) return;
     m.castShadow = o.shadows ?? true; m.receiveShadow = true; m.frustumCulled = false;
     const arr = Array.isArray(m.material) ? m.material : [m.material];
-    const cl = arr.map((mt) => { const c = mt.clone(); c.roughness = 0.85; c.metalness = 0; (mats[c.name] ||= []).push(c); return c; });
+    const cl = arr.map((mt) => { const c = mt.clone(); c.roughness = 0.85; c.metalness = 0; (mats[c.name] ||= []).push(c);
+      for (const tx of [c.map, c.normalMap]) if (tx && tx.anisotropy < 8) { tx.anisotropy = 8; tx.needsUpdate = true; } // текстуры не мылятся под углом (ткань, волосы, щёки в профиль)
+      return c; });
     m.material = Array.isArray(m.material) ? cl : cl[0];
   });
   const g = new THREE.Group(); g.name = id; g.add(inner);
@@ -189,6 +225,7 @@ export async function loadCharacter(id, o = {}) {
   for (const n of Object.keys(clips)) clips[n] = RT(clips[n], 'own:' + n);
   // рост: измеряем в позе Idle (первый кадр) по реальным (скиннинговым) вершинам
   if (clips.Idle) { const a0 = mixer.clipAction(clips.Idle); a0.play(); mixer.update(0); a0.stop(); }
+  if (o.scalpTint !== false) { tintScalp(inner); inner.traverse((m) => { if (m.isMesh && m.geometry.attributes.color && !Array.isArray(m.material)) { m.material.vertexColors = true; m.material.needsUpdate = true; } }); }
   inner.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(inner, true); const size = box.getSize(new THREE.Vector3());
   const k = (o.height ?? 1.75) / size.y;
@@ -222,6 +259,9 @@ export async function loadCharacter(id, o = {}) {
   if (skin) g.recolor({ Skin: SKIN[skin] || skin, Face: o.eyes ?? '#1d1612' }); // в оригинале кожа чёрная, а глаза белые — на светлой коже глаза делаем тёмными
   if (o.colors) g.recolor(o.colors);
   g.repaint = (outfit) => { repaintMats(id, mats, outfit); return g; };
+  // сломанные ресницы: у некоторых моделей (Remy) ресницам досталась текстура тела без прозрачности — рисуются чёрной «подводкой»; скрываем
+  { const bodyMaps = new Set(); inner.traverse((m) => { if (m.isMesh && /body/i.test(m.material.name || '') && m.material.map) bodyMaps.add(m.material.map.source); });
+    inner.traverse((m) => { if (m.isMesh && /eyelash/i.test(m.name + ' ' + (m.material.name || '')) && m.material.map && bodyMaps.has(m.material.map.source) && o.lashes !== true) m.visible = false; }); }
   g.userData.outfitZones = Object.keys(OUTFIT_ZONES[id] || {});
   if (o.outfit) g.repaint(o.outfit);
   g.anim('Idle', 0);
