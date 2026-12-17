@@ -78,7 +78,7 @@ export function makeStation() {
     const im = new THREE.Mesh(mergeGeometries(ins), sm(0xf0eadc, { roughness: 0.3 })); im.castShadow = true; G.add(im); const bm = new THREE.Mesh(mergeGeometries(brk), metal(0x4a4a4e, 0.5)); G.add(bm);
     // warning stripes on the niche back wall above the rail
     const st = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, 0.16), new THREE.MeshStandardMaterial({ map: rep(canvasTex(128, 32, (g, w, h) => { g.fillStyle = '#f2c21f'; g.fillRect(0, 0, w, h); g.fillStyle = '#1a1a1a'; for (let i = -h; i < w; i += 32) { g.beginPath(); g.moveTo(i, h); g.lineTo(i + 16, h); g.lineTo(i + 16 + h, 0); g.lineTo(i + h, 0); g.fill(); } }), (X1 - X0) / 0.6, 1), roughness: 0.6 }));
-    st.position.set((X0 + X1) / 2, 0.62, NZ + 0.006); G.add(st); }
+    st.position.set((X0 + X1) / 2, 0.62, NZ + 0.02); G.add(st); }
   // --- platform: base behind the niche + overhang slab; marble faces, granite top ---
   const mar = marbleTex(21, '#e6dfd0', '#8a7f70'); const marM = new THREE.MeshStandardMaterial({ map: rep(mar, 1, 1), roughness: 0.35 });
   const gran = TX.tiles(11, '#b8b0a2', '#8e877c'); const granM = new THREE.MeshStandardMaterial({ map: gran.map, roughness: 0.45 });
@@ -89,7 +89,7 @@ export function makeStation() {
     // safety line + rubber edge
     const yl = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, 0.3), new THREE.MeshStandardMaterial({ map: rep(canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#f2c21f'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,0.12)'; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.beginPath(); g.arc(8 + i * 16, 8 + j * 16, 4, 0, 7); g.fill(); } }), (X1 - X0) / 0.3, 1), roughness: 0.6 }));
     yl.rotation.x = -Math.PI / 2; yl.position.set((X0 + X1) / 2, PY + 0.025, PE - 0.32); yl.receiveShadow = true; G.add(yl);
-    { const eb = box(G, X1 - X0, 0.06, 0.09, new THREE.MeshLambertMaterial({ color: 0x2a2a2a }), (X0 + X1) / 2, PY - 0.03, PE - 0.045); if (eb) { eb.castShadow = false; eb.receiveShadow = false; } } }
+    { const eb = box(G, X1 - X0, 0.06, 0.09, new THREE.MeshLambertMaterial({ color: 0x2a2a2a }), (X0 + X1) / 2, PY - 0.03, PE - 0.035); if (eb) { eb.castShadow = false; eb.receiveShadow = false; } } }
   // --- back wall with pilasters, signs, lamps; ceiling; end walls with tunnel portals ---
   { const wM = new THREE.MeshStandardMaterial({ map: rep(marbleTex(31, '#ece6d8', '#b0a48e', 16), (X1 - X0) / 4, 1.2), roughness: 0.4 });
     box(G, X1 - X0, CEIL - PY + 0.5, 0.4, wM, (X0 + X1) / 2, (PY + CEIL + 0.5) / 2, BW - 0.2).receiveShadow = true;
