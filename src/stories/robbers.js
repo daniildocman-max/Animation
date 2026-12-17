@@ -50,8 +50,8 @@ const GradeShader = {
 
 // ---------- камера: [t, pos, target, fov, ease] ----------
 const CK_TZ = [
-  [0.0, [-0.15, 4.95, 2.5], [-1.25, 4.45, -0.62], 44],
-  [0.22, [-0.1, 4.9, 2.55], [-1.15, 4.4, -0.62], 44],
+  [0.0, [0.45, 4.95, 2.5], [-0.65, 4.45, -0.62], 44],
+  [0.22, [0.5, 4.9, 2.55], [-0.55, 4.4, -0.62], 44],
   [0.55, [2.0, 2.45, 2.75], [3.0, 2.05, -0.6], 50, 'whip'],
   [0.95, [2.1, 2.4, 2.8], [3.1, 2.0, -0.6], 50],
   [1.5, [3.3, 1.7, 10.4], [1.35, 2.7, -0.7], 57, 'whip'],
@@ -60,8 +60,8 @@ const CK_TZ = [
 const CK = [
   [T_RW, [6.7, 1.75, 3.6], [5.15, 1.05, -0.7], 46],
   [7.35, [6.8, 1.6, 3.4], [5.35, 0.85, -0.7], 46],
-  [7.65, [7.6, 1.45, 4.3], [6.7, 0.75, -0.7], 46],
-  [8.95, [7.4, 1.35, 4.0], [6.7, 0.55, -0.7], 46],
+  [7.65, [8.3, 1.55, 4.7], [7.0, 0.7, -1.1], 48],
+  [8.95, [8.1, 1.45, 4.4], [7.0, 0.55, -1.1], 48],
   [9.25, [3.9, 1.8, 2.2], [4.1, 1.4, -0.6], 46, 'whip'],
   [12.15, [3.95, 1.7, 1.9], [4.15, 1.4, -0.6], 44],
   [12.45, [6.8, 1.75, 3.0], [5.2, 1.2, -0.65], 44, 'whip'],
@@ -84,8 +84,8 @@ const CK = [
   [31.95, [-2.8, 1.75, 1.6], [-4.05, 1.1, -1.75], 46],
   [32.3, [2.7, 2.6, 7.4], [2.2, 2.3, -0.7], 54, 'whip'],
   [33.95, [2.6, 2.55, 7.1], [2.1, 2.3, -0.7], 54],
-  [34.3, [0.15, 4.65, 2.3], [-1.05, 4.35, -0.62], 44, 'whip'],
-  [36.15, [0.25, 4.6, 2.4], [-0.95, 4.3, -0.62], 44],
+  [34.3, [0.75, 4.65, 2.3], [-0.45, 4.35, -0.62], 44, 'whip'],
+  [36.15, [0.85, 4.6, 2.4], [-0.35, 4.3, -0.62], 44],
   [36.55, [3.3, 1.7, 10.4], [1.35, 2.7, -0.7], 57],
   [37.7, [3.2, 1.75, 10.0], [1.35, 2.7, -0.7], 57],
   [38.05, [2.4, 1.75, 2.7], [3.6, 0.95, -0.6], 44],
@@ -171,7 +171,7 @@ export async function init(renderer, W, Hh, Q) {
   for (const [x, z, h, s, lit] of [[-9.5, -3.5, 3.6, 2, true], [9.2, -3.4, 3.2, 3, true], [-12.5, -7.5, 4.4, 4, false], [12.5, -8.0, 4.8, 5, false], [-6.5, -9.5, 4.0, 6, true], [6.8, -10.5, 4.2, 7, false], [0.5, -12.5, 5.0, 8, true], [-15.5, -3.2, 3.8, 9, false], [15.5, -3.6, 4.0, 10, false]]) {
     const f = makeFir(h, s, { snow: true, deco: false, bulbs: lit }); f.position.set(x, 0, z); G.add(f);
     if (lit) for (const L of f.userData.bulbLines) bulbs.line(L.map((p) => p.clone().add(f.position)), null, { sag: 0, step: 0.2, seed: s, wire: false }); }
-  { const sn = makeSnowman(); sn.position.set(8.2, 0, -1.6); sn.rotation.y = -0.6; G.add(sn); }
+  { const sn = makeSnowman(); sn.position.set(9.0, 0, -2.7); sn.rotation.y = -0.6; G.add(sn); }
   { const fM = sm(0xf4f0e8, { roughness: 0.7 }); const pts = []; for (let x = -16; x <= 16; x += 1.6) { if (Math.abs(x) < 1.0) continue; box(G, 0.12, 1.0, 0.12, fM, x, 0.5, -14); box(G, 0.2, 0.06, 0.2, snowCut, x, 1.03, -14); } box(G, 32, 0.08, 0.06, fM, 0, 0.85, -14); box(G, 32, 0.08, 0.06, fM, 0, 0.4, -14);
     for (let x = -16; x < 16; x += 1.6) bulbs.line([V3(x, 0.95, -13.9), V3(x + 1.6, 0.95, -13.9)], G, { sag: 0.15, step: 0.2, seed: Math.round(x + 20) }); }
   const lamps = []; for (const x of [-11, 11]) { const l = new THREE.Group(); box(l, 0.12, 3.0, 0.12, sm(0x2a2a30), 0, 1.5, 0); box(l, 0.4, 0.4, 0.4, new THREE.MeshBasicMaterial({ color: 0xffd890, toneMapped: false }), 0, 3.15, 0); box(l, 0.5, 0.08, 0.5, sm(0x2a2a30), 0, 3.4, 0); l.position.set(x, 0, -1.6); G.add(l); const pl = new THREE.PointLight(0xffc880, 2.0, 7, 1.4); pl.position.set(x, 3.0, -1.4); scene.add(pl); }
@@ -259,7 +259,7 @@ export async function init(renderer, W, Hh, Q) {
   const talk = (t) => (Math.sin(t * 19) > -0.1 ? 'open' : 'smile');
   const handleW = (i) => { HU.handles[i].updateMatrixWorld(true); return HU.handles[i].localToWorld(V3(0, 0, 0.07)); };
   // маятник: угол банки k (0, 1) во времени
-  const th0 = -Math.acos((PEND.y - 4.75) / PEND.L), thHit = Math.asin((2.95 - PEND.x) / PEND.L);
+  const th0 = -Math.acos((PEND.y - 4.75) / PEND.L), thHit = Math.asin((3.12 - PEND.x) / PEND.L);
   const pendTh = (ts, k) => { const tr = T_PEND - 0.18 + k * 0.12, th = T_HIT + k * 0.12; if (ts < tr) return th0; if (ts < th) return lerp(th0, thHit, easeIn(seg(ts, tr, th)) * 0.6 + smooth(seg(ts, tr, th)) * 0.4); const u = ts - th; return thHit * Math.cos(u * 1.9) * Math.exp(-u * 0.25) - 0.55 * Math.sin(u * 1.9) * Math.exp(-u * 0.6); };
   const pendPos = (th, k) => V3(PEND.x + PEND.L * Math.sin(th), PEND.y - PEND.L * Math.cos(th), PEND.z[k]);
 
@@ -285,7 +285,7 @@ export async function init(renderer, W, Hh, Q) {
     } else if (ts >= T_UP && ts < 24.9) { // наверх по лестнице, забивает гвоздь
       const xs = ST.x0 + 0.45, xe = stairX(NAIL_I + 1);
       if (ts < 22.95) { p = walk(hero, V3(xs, 0, -1.85), V3(xe, 0, -1.85), T_UP, 22.95, ts, { speed: 13, amp: 0.6, yFn: (x) => stairY(x + 0.05) }); f = { eyes: 'open', mouth: 'grin', brow: 'up' }; }
-      else { place(hero, xe, stairTop(NAIL_I + 1), -1.85, toCam(Math.PI / 2, 0.55)); hammer.visible = ts > 23.2 && ts < 24.55; const w = ts > 23.6 && ts < 24.5 ? Math.sin((ts - 23.6) * 22) : 0;
+      else { place(hero, xe, stairTop(NAIL_I + 1), -2.0, toCam(Math.PI / 2, 0.12)); hammer.visible = ts > 23.2 && ts < 24.55; const w = ts > 23.6 && ts < 24.5 ? Math.sin((ts - 23.6) * 22) : 0;
         p = { ...KNEEL, spine: [0.55, 0, 0], armR: [1.35 + 0.55 * w, 0.05, 0], elbowR: 0.35, armL: [0.7, 0.2, 0], elbowL: 0.8, head: [0.25, 0, 0] }; f = { eyes: 'half', mouth: 'grin', brow: 'angry' };
         if (ts > 24.5) { const k = smooth(seg(ts, 24.5, 24.75)); p = mixPose(p, { spine: [0, 0, 0], armR: [2.5, 0.3, 0], elbowR: 0.3, armL: [0.3, 0.2, 0], hipY: 0, kneeR: 0, kneeL: 0, legR: [0, 0.05], legL: [0, 0.05] }, k); f = { eyes: 'happy', mouth: 'grin' }; } }
     } else if (ts >= 27.3 && ts < 29.6) { // рассыпает битые игрушки под окном
@@ -293,10 +293,10 @@ export async function init(renderer, W, Hh, Q) {
       p = { ...HOLD2, armR: [1.2 + sh * 0.25, 0.12, 0.2], armL: [1.2 + sh * 0.25, 0.12, 0.2], elbowR: 0.6, elbowL: 0.6, spine: [0.3, 0, 0], kneeR: 0.3, kneeL: 0.3, hipY: -0.05 }; f = { eyes: 'half', mouth: 'grin', brow: 'angry' };
       if (ts > 29.2) f = { eyes: 'happy', mouth: 'grin' };
     } else if (ts >= T_HALL && ts < T_POLICE) { // наверху: смотрит вниз, вешает банки, отпускает, смеётся
-      place(hero, -1.55, FL2, -0.62, toCam(Math.PI / 2, 0.6)); p = { head: [0.35, 0, 0], armR: [0.3, 0.2, 0], armL: [0.3, 0.2, 0] }; f = { eyes: 'half', mouth: 'grin', brow: 'angry' };
-      if (ts > T_CANS) { const k = smooth(seg(ts, T_CANS, T_CANS + 0.3)); place(hero, -1.55, FL2, -0.62, toCam(Math.PI / 2, 0.6 * (1 - smooth(seg(ts, 36.45, 36.75))))); p = { armR: [1.5 * k, 0.05, 0], elbowR: 0.15, armL: [1.5 * k, 0.05, 0], elbowL: 0.15, head: [0.15, 0, 0] }; f = { eyes: 'half', mouth: 'grin', brow: 'angry' }; }
+      place(hero, -0.95, FL2, -0.62, toCam(Math.PI / 2, 0.6)); p = { head: [0.35, 0, 0], armR: [0.3, 0.2, 0], armL: [0.3, 0.2, 0] }; f = { eyes: 'half', mouth: 'grin', brow: 'angry' };
+      if (ts > T_CANS) { const k = smooth(seg(ts, T_CANS, T_CANS + 0.3)); place(hero, -0.95, FL2, -0.62, toCam(Math.PI / 2, 0.6 * (1 - smooth(seg(ts, 36.45, 36.75))))); p = { armR: [1.5 * k, 0.05, 0], elbowR: 0.15, armL: [1.5 * k, 0.05, 0], elbowL: 0.15, head: [0.15, 0, 0] }; f = { eyes: 'half', mouth: 'grin', brow: 'angry' }; }
       if (ts > T_PEND - 0.2) { const k = smooth(seg(ts, T_PEND - 0.2, T_PEND + 0.05)); p = mixPose(p, { armR: [1.9, 0.4, 0], elbowR: 0.2, armL: [1.9, 0.4, 0], elbowL: 0.2, head: [0.4, 0, 0] }, k); f = { eyes: 'wide', mouth: 'o', brow: 'up' }; }
-      if (ts > T_HIT + 0.1) { const lf = Math.abs(Math.sin((ts - T_HIT) * 14)); place(hero, -1.55, FL2 + lf * 0.04, -0.62, toCam(Math.PI / 2, 0.6)); p = { armR: [0.4, 0.6, 0], elbowR: 1.8, armL: [0.4, 0.6, 0], elbowL: 1.8, spine: [-0.15 - lf * 0.1, 0, 0], head: [-0.2, 0, 0] }; f = { eyes: 'happy', mouth: 'grin' };
+      if (ts > T_HIT + 0.1) { const lf = Math.abs(Math.sin((ts - T_HIT) * 14)); place(hero, -0.95, FL2 + lf * 0.04, -0.62, toCam(Math.PI / 2, 0.6)); p = { armR: [0.4, 0.6, 0], elbowR: 1.8, armL: [0.4, 0.6, 0], elbowL: 1.8, spine: [-0.15 - lf * 0.1, 0, 0], head: [-0.2, 0, 0] }; f = { eyes: 'happy', mouth: 'grin' };
         if (ts > 37.8) { p = { armR: [2.6, 0.4, 0], elbowR: 0.3, armL: [0.3, 0.2, 0], head: [0.1, 0, 0.1] }; } }
     } else if (ts >= T_POLICE && ts < T_CONGR + 0.5) { // спокойно звонит в полицию, сидя на краю
       place(hero, -1.25, FL2, -0.62, toCam(Math.PI / 2, 0.55)); phone.visible = true; mug.visible = true;
@@ -321,7 +321,7 @@ export async function init(renderer, W, Hh, Q) {
         place(robA, x, y, -0.75, -Math.PI / 2 + 0.35, -lerp(0, Math.PI / 2, easeOut(seg(ts, T_SLIP, T_SLIP + 0.45))));
         pa = u < 1 ? { legR: [1.6, 0.2], legL: [1.2, 0.3], kneeR: 0.2, kneeL: 0.5, armR: [2.6, 0.8, 0], armL: [2.4, 0.9, 0], elbowR: 0.2, elbowL: 0.3 } : { ...LIE }; fa = u < 1 ? { eyes: 'wide', mouth: 'scream', brow: 'up' } : { eyes: 'dizzy', mouth: 'wavy', brow: 'worried' };
         if (u >= 1) robA.group.position.y = 0.16; }
-      pb = walk(robB, A0.clone().add(V3(0.9, 0, -0.15)), V3(bot.x + 1.25, 0, -0.95), 7.5, 8.05, ts, { speed: 10, amp: 0.5, ryHold: toCam(-Math.PI / 2) });
+      pb = walk(robB, A0.clone().add(V3(0.6, 0, -0.9)), V3(bot.x + 0.35, 0, -2.6), 7.5, 8.05, ts, { speed: 10, amp: 0.5, ryHold: toCam(-Math.PI / 2) });
       if (ts > 8.1) { const l = Math.abs(Math.sin(ts * 14)); pb = { armR: [1.3, 0.1, 0], elbowR: 0.1, armL: [0.5, 0.6, 0], elbowL: 1.8, spine: [-0.15 - 0.1 * l, 0, 0], head: [-0.25, 0, 0] }; fb = { eyes: 'happy', mouth: 'grin' }; }
     } else if (ts < T_GRAB - 0.1) { va = vb = false; }
     else if (ts < 15.5) { // B хватается за раскалённую ручку, оба уходят за дом
@@ -371,7 +371,7 @@ export async function init(renderer, W, Hh, Q) {
         pa = { legL: [1.0, 0.25], kneeL: 1.9, legR: [0.1, 0.05], kneeR: 0.2 + 0.3 * h, armL: [0.9, 0.3, 0.2], elbowL: 1.2, armR: [2.5, 0.7, 0], elbowR: 0.3, spine: [0.2, 0, 0.1], head: [-0.25, 0, 0] }; fa = { eyes: 'squeeze', mouth: 'scream', brow: 'worried' }; }
     } else if (ts < T_HALL - 0.1) { va = vb = false; }
     else { // прихожая: злые у двери → идут к лестнице → банки → лежат
-      sa = sb = true; const xa0 = 3.95, xa1 = 3.25; const Z = PEND.z;
+      sa = sb = true; const xa0 = 3.95, xa1 = 3.32; const Z = PEND.z;
       for (const [ch, k, z, x0] of [[robA, 0, Z[0], xa0], [robB, 1, Z[1], xa0 + 0.15]]) {
         let p = {}, f = { eyes: 'half', mouth: 'frown', brow: 'angry' }; const hitT = T_HIT + k * 0.12;
         if (ts < 36.2) { place(ch, x0, FL1, z, toCam(-Math.PI / 2, 0.7)); const sh = Math.sin(ts * 12 + k) * 0.25; p = { armR: [1.7 + sh, 0.3, 0], elbowR: 1.4, armL: [0.3, 0.2, 0], head: [-0.45, 0, 0] }; f = { eyes: 'half', mouth: 'frown', brow: 'angry' }; }
@@ -450,7 +450,7 @@ export async function init(renderer, W, Hh, Q) {
       { const on = ts > T_CONGR; confetti.visible = on; if (on) { for (let i = 0; i < 140; i++) { const u = ((ts - T_CONGR) * 0.18 + hash(i * 2.3)) % 1; const x = -8 + hash(i) * 16, z = -0.5 - hash(i * 7) * 3 + 2.5; m4.compose(tmp.set(x + Math.sin(ts * 2 + i) * 0.4, 12 - u * 13, z), qq.setFromEuler(eu.set(ts * 4 + i, ts * 3 + i, 0)), tmp2.setScalar(2.2)); confetti.setMatrixAt(i, m4); } confetti.instanceMatrix.needsUpdate = true; } }
       // ---- цвет ----
       const vhs = t > T_TZ - 0.05 && t < T_RW ? smooth(seg(t, T_TZ - 0.05, T_TZ + 0.05)) * (1 - smooth(seg(t, T_RW - 0.08, T_RW))) : 0;
-      grade.uniforms.vhs.value = vhs; grade.uniforms.sat.value = STYLE4.sat + 0.12 - vhs * 0.3; grade.uniforms.contrast.value = 1.12;
+      grade.uniforms.vhs.value = vhs; grade.uniforms.sat.value = STYLE4.sat + 0.26 - vhs * 0.3; grade.uniforms.contrast.value = 1.2;
       grade.uniforms.flash.value = 0;
       // ---- камера ----
       const [, cp1, ct1, fov] = camAt(t), [, cp0, ct0, fov0] = camAt(Math.max(0, t - 1 / 30));

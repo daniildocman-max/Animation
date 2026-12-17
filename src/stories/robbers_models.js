@@ -27,7 +27,7 @@ export const CEL = { x0: -7.3, x1: -4.75, n: 9, z0: -1.7, z1: -0.4 }; CEL.run = 
 export const celY = (x) => { if (x < CEL.x0) return 0; const i = Math.floor((x - CEL.x0) / CEL.run); return i >= CEL.n ? BF : -(i + 1) * CEL.rise; };
 export const celX = (i) => CEL.x0 + (i + 0.5) * CEL.run;
 // маятник: крюк под потолком 2-го этажа
-export const PEND = { x: 2.5, y: 6.1, L: 3.85, z: [-0.34, -0.9] };
+export const PEND = { x: 3.15, y: 6.1, L: 3.85, z: [-0.34, -0.9] };
 
 const pl = (c, e = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, ...e });
 
@@ -93,9 +93,9 @@ export function makeHouse(bulbs) {
   RW(BF - 0.25, FL1, ZBB, 0, conc, stone); RW(FL1, CEIL2 + 0.2, ZBB, DOOR.z0, hall, outerB); RW(FL1, CEIL2 + 0.2, DOOR.z1, 0, hall, outerB); RW(DOOR.y1, CEIL2 + 0.2, DOOR.z0, DOOR.z1, hall, outerB);
   // задняя стена: окна 1-го этажа (гостиная) и 2-го этажа
   const BW = (x0, x1, y0, y1, inner) => W(x0, x1, y0, y1, ZBB, ZB, [cut, cut, cut, cut, inner, outerB]);
-  BW(L0, R1, BF - 0.25, FL1, conc);
-  BW(L0, -1.0, FL1, FL2 - 0.25, liv); BW(-1.0, R1, FL1, FL2 - 0.25, hall);
-  BW(L0, -3.6, FL2 - 0.25, CEIL2 + 0.2, up); BW(-2.2, R1, FL2 - 0.25, CEIL2 + 0.2, up); BW(-3.6, -2.2, FL2 - 0.25, FL2 + 0.9, up); BW(-3.6, -2.2, FL2 + 2.1, CEIL2 + 0.2, up);
+  BW(HX0, HX1, BF - 0.25, FL1, conc);
+  BW(HX0, -1.0, FL1, FL2 - 0.25, liv); BW(-1.0, HX1, FL1, FL2 - 0.25, hall);
+  BW(HX0, -3.6, FL2 - 0.25, CEIL2 + 0.2, up); BW(-2.2, HX1, FL2 - 0.25, CEIL2 + 0.2, up); BW(-3.6, -2.2, FL2 - 0.25, FL2 + 0.9, up); BW(-3.6, -2.2, FL2 + 2.1, CEIL2 + 0.2, up);
   // перекрытия: потолок подвала / пол 1-го этажа
   const pk = TX.planks(4); pk.map.repeat.set(2.4, 2.4); const parquet = new THREE.MeshStandardMaterial({ map: pk.map, roughness: 0.7 });
   const pk2 = TX.planks(6, ['#b07a4a', '#a06a3a', '#b8865a', '#946238']); pk2.map.repeat.set(2, 2); const parquet2 = new THREE.MeshStandardMaterial({ map: pk2.map, roughness: 0.7 });
@@ -104,7 +104,7 @@ export function makeHouse(bulbs) {
   W(HX0, HX1, BF - 0.25, BF, ZBB, 0, [cutW, cutW, conc, conc, cut, cut]);
   // перекрытие 2-го этажа с проёмом над лестницей (маятник проходит сквозь)
   const slab = (x0, x1, z0, z1) => W(x0, x1, FL2 - 0.25, FL2, z0, z1, [cutW, cutW, parquet2, ceilW, cutW, cutW]);
-  slab(HX0, -0.95, ZB, 0); slab(-0.95, HX1, ZB, ST.z0); slab(-0.95, 0.0, ST.z0, ST.z1); slab(3.9, HX1, ST.z0, 0);
+  slab(HX0, -0.95, ZB, 0); slab(-0.95, HX1, ZB, ST.z0); slab(-0.95, 0.0, ST.z0, 0); slab(3.9, HX1, ST.z0, 0);
   // потолок 2-го этажа + балка с крюками
   W(L0, R1, CEIL2, CEIL2 + 0.2, ZBB, 0, [cut, cut, cut, ceilW, cut, cut]);
   box(g, 0.14, 0.12, 2.3, sm(0x7a4a2a), PEND.x, CEIL2 - 0.06, -1.15);
