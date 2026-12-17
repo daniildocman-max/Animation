@@ -35,16 +35,18 @@ export async function putFaceMask(char, o = {}) {
   // поза покоя: Idle, первый кадр, — точки головы в системе персонажа (вперёд +Z, вверх +Y)
   char.anim && char.anim('Idle', 0); char.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(char.matrixWorld).invert();
-  const pts = []; const v = new THREE.Vector3(); let best = 0, bone = head; // кость головы — из скелета меша с лицом (у клонов имена с суффиксом _N)
-  char.traverse((m) => {
-    if (!m.isSkinnedMesh || /hair|hat|helmet|cap/i.test(m.name + ' ' + (m.material.name || ''))) return;
+  const v = new THREE.Vector3(); let best = 0, bone = head; // кость головы — из скелета меша с лицом (у клонов имена с суффиксом _N)
+  const skip = (m) => !m.isSkinnedMesh || /hair|hat|helmet|cap/i.test(m.name + ' ' + (m.material.name || ''));
+  const collect = () => { const pts = []; char.traverse((m) => {
+    if (skip(m)) return;
     const hb = new Set(m.skeleton.bones.map((b, i) => (/Head(Top_End)?(_\d+)?$/.test(b.name) ? i : -1)).filter((i) => i >= 0)); if (!hb.size) return;
     let cnt = 0; const P = m.geometry.attributes.position, SI = m.geometry.attributes.skinIndex, SW = m.geometry.attributes.skinWeight;
     for (let i = 0; i < P.count; i++) { let w = 0; for (let k = 0; k < 4; k++) if (hb.has(SI.getComponent(i, k))) w += SW.getComponent(i, k);
       if (w < 0.5) continue; cnt++; m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld).applyMatrix4(inv); pts.push(v.x, v.y, v.z); }
     if (cnt > best) { best = cnt; bone = m.skeleton.bones.find((b) => /Head(_\d+)?$/.test(b.name)) || bone; }
-  });
-  const n = pts.length / 3; if (n < 50) throw new Error(`${char.name}: не нашёл вершин головы для маски`);
+  }); return pts; };
+  let pts = collect();
+  let n = pts.length / 3; if (n < 50) throw new Error(`${char.name}: не нашёл вершин головы для маски`);
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
   for (let i = 0; i < n; i++) { const x = pts[i * 3], y = pts[i * 3 + 1], z = pts[i * 3 + 2]; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
   const cxh = (x0 + x1) / 2, hw = x1 - x0, hd = z1 - z0;
@@ -55,6 +57,26 @@ export async function putFaceMask(char, o = {}) {
   // flat: true — ровная плоскость перед кончиком носа (сбоку зазор); по умолчанию маска прилегает к лицу вплотную, а свет на ней ровный (flatShade) — анфас лицо выглядит плоским
   const flat = o.flat ?? false, flatShade = o.flatShade ?? true;
   const width = (o.width ?? 0.9) * hw, ya = chin + (o.bottom ?? 0) * HH, yb = chin + (o.top ?? 0.86) * HH, lift = o.lift ?? (flat ? 0.006 : 0.004);
+  // ПЛОСКОЕ ЛИЦО (по умолчанию): нос, губы, брови, подбородок модели вдавливаются в ровную плоскость — в профиль ничего не выпирает,
+  // маска лежит на лице без зазора. Меняется только копия геометрии этого персонажа (файл модели и другие персонажи — без изменений).
+  if (!flat && (o.flatten ?? true)) {
+    const fy = (ya + yb) / 2, rx = width / 2, ry = (yb - ya) / 2, ell = (x, y) => Math.hypot((x - cxh) / rx, (y - fy) / ry);
+    const zs = []; for (let i = 0; i < n; i++) if (pts[i * 3 + 2] > z1 - hd * 0.5 && ell(pts[i * 3], pts[i * 3 + 1]) < 0.75) zs.push(pts[i * 3 + 2]);
+    zs.sort((p, q) => p - q); const zPlane = zs[Math.floor(zs.length * (o.depth ?? 0.5))], soft = hd * 1.2;
+    const cw = new THREE.Matrix3().setFromMatrix4(char.matrixWorld), S = new THREE.Matrix4(), T = new THREE.Matrix4(), BM = new THREE.Matrix4(), L = new THREE.Matrix3(), d = new THREE.Vector3();
+    char.traverse((m) => { if (skip(m)) return;
+      let geo = null; const P0 = m.geometry.attributes.position, SI = m.geometry.attributes.skinIndex, SW = m.geometry.attributes.skinWeight;
+      for (let i = 0; i < P0.count; i++) { m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld).applyMatrix4(inv);
+        if (v.z < z1 - hd * 0.6) continue; const allow = zPlane + Math.max(0, ell(v.x, v.y) - 1) * soft; if (v.z <= allow) continue;
+        if (!geo) { geo = m.geometry = m.geometry.clone(); }
+        // сдвиг назад (в системе персонажа) → в систему геометрии через матрицу скиннинга этой вершины
+        S.set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0); for (let k = 0; k < 4; k++) { const w = SW.getComponent(i, k); if (!w) continue; const bi = SI.getComponent(i, k);
+          BM.multiplyMatrices(m.skeleton.bones[bi].matrixWorld, m.skeleton.boneInverses[bi]); for (let e = 0; e < 16; e++) S.elements[e] += BM.elements[e] * w; }
+        T.copy(m.matrixWorld).multiply(m.bindMatrixInverse).multiply(S).multiply(m.bindMatrix); L.setFromMatrix4(T).invert();
+        d.set(0, 0, allow - v.z).applyMatrix3(cw).applyMatrix3(L); geo.attributes.position.setXYZ(i, P0.getX(i) + d.x, P0.getY(i) + d.y, P0.getZ(i) + d.z); }
+      if (geo) { geo.attributes.position.needsUpdate = true; geo.computeBoundingSphere(); } });
+    char.updateMatrixWorld(true); pts = collect(); n = pts.length / 3;
+  }
   // рельеф: для каждого узла сетки — самая выдвинутая вперёд точка кожи рядом, затем сглаживание (маска гладкая, как пластик)
   const NX = 44, NY = 52, r = Math.max(width / NX, (yb - ya) / NY) * 1.8, zf = new Float32Array((NX + 1) * (NY + 1)).fill(-1e9);
   for (let i = 0; i < n; i++) { const x = pts[i * 3], y = pts[i * 3 + 1], z = pts[i * 3 + 2]; if (z < z1 - hd * 0.7) continue;
