@@ -647,6 +647,11 @@ businesswoman `suit`, builder `vest`, woman `shirt`, woman2 `jeans`, guy `outfit
 teen `shirt/shorts`, soldier2 `uniform`. Превью — `docs/models_preview/outfits.jpg`, `docs/models_preview/outfits_army.jpg`
 (`node render.js stills --story stories/outfit_test --times 0 --w 2400 --h 1000 [--extra army=1 | --extra seed=5]`).
 
+**Исправления лиц при загрузке (все модели стиля 3, автоматически):** (1) ресницы, которым в файле досталась текстура тела без
+прозрачности (у `hero`/Remy — чёрная «подводка»), скрываются (`lashes: true` — оставить); (2) кожа головы под волосами подкрашивается
+в средний цвет волос (цвета вершин, только выше бровей и на затылке) — сквозь просветы в причёске не видно светлых «проплешин»
+(`scalpTint: false` — выключить). Проверка лиц крупно: `node render.js stills --story stories/faces_test --times 0 --w 1600 --h 1600`.
+
 **Маска на лице (белая маска с нарисованным лицом):** `castMember('hero', { faceMask: true })` — по умолчанию лицо
 `src/assets/faces/meme_face.png`; своё — `faceMask: { image: 'assets/faces/my.png' }` (квадрат, белый фон, рисунок по центру).
 Маска садится ПО ФОРМЕ ЛИЦА без зазора: её поверхность — лицо модели без выпуклостей (нос, брови, губы срезаны; лоб, щёки,
