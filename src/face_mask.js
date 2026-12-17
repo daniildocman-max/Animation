@@ -3,7 +3,7 @@
 //   const hero = await castMember('hero');
 //   await putFaceMask(hero);                                   // лицо по умолчанию: src/assets/faces/meme_face.png
 //   await putFaceMask(hero, { image: 'assets/faces/my.png' }); // своя картинка (квадрат, белый фон, рисунок по центру)
-// Маска повторяет рельеф лица модели (нос, скулы, подбородок), крепится к кости головы и двигается с ней во всех анимациях.
+// По умолчанию маска плоская, на всё лицо (flat: false — по рельефу лица: нос, скулы, подбородок); крепится к кости головы и двигается с ней во всех анимациях.
 // Ставить ПОСЛЕ castMember и до первого кадра. Настройки (доли размера лица; по умолчанию подобраны под всех Mixamo-персонажей):
 //   width (ширина маски, 1 = ширина головы), top / bottom (верх/низ маски, доли от подбородка до макушки),
 //   lift (отступ над кожей, м), color (цвет маски, '#ffffff'), art { x, y, s } — сдвиг и масштаб рисунка на маске.
@@ -52,7 +52,8 @@ export async function putFaceMask(char, o = {}) {
   let chin = 1e9; for (let i = 0; i < n; i++) if (pts[i * 3 + 2] > z1 - hd * 0.3 && Math.abs(pts[i * 3] - cxh) < hw * 0.15) chin = Math.min(chin, pts[i * 3 + 1]);
   if (chin > 1e8) chin = y0;
   const HH = y1 - chin;
-  const width = (o.width ?? 0.66) * hw, ya = chin + (o.bottom ?? 0.03) * HH, yb = chin + (o.top ?? 0.74) * HH, lift = o.lift ?? 0.006;
+  const flat = o.flat ?? true; // плоская маска на всё лицо (по умолчанию); flat: false — маска по рельефу лица, поменьше
+  const width = (o.width ?? (flat ? 0.9 : 0.66)) * hw, ya = chin + (o.bottom ?? (flat ? 0 : 0.03)) * HH, yb = chin + (o.top ?? (flat ? 0.86 : 0.74)) * HH, lift = o.lift ?? 0.006;
   // рельеф: для каждого узла сетки — самая выдвинутая вперёд точка кожи рядом, затем сглаживание (маска гладкая, как пластик)
   const NX = 44, NY = 52, r = Math.max(width / NX, (yb - ya) / NY) * 1.8, zf = new Float32Array((NX + 1) * (NY + 1)).fill(-1e9);
   for (let i = 0; i < n; i++) { const x = pts[i * 3], y = pts[i * 3 + 1], z = pts[i * 3 + 2]; if (z < z1 - hd * 0.7) continue;
@@ -65,8 +66,10 @@ export async function putFaceMask(char, o = {}) {
   for (let it = 0; it < (o.smooth ?? 24); it++) { const c = zf.slice(); for (let b = 0; b <= NY; b++) for (let a = 0; a <= NX; a++) { const k = b * (NX + 1) + a;
     let s = 0, m = 0; if (a > 0) { s += c[k - 1]; m++; } if (a < NX) { s += c[k + 1]; m++; } if (b > 0) { s += c[k - NX - 1]; m++; } if (b < NY) { s += c[k + NX + 1]; m++; }
     zf[k] = Math.max(s / m, skin[k]); } }
+  if (flat) { const zs = []; for (let b = 0; b <= NY; b++) for (let a = 0; a <= NX; a++) { const u = a / NX - 0.5, w = b / NY - 0.5; const q = skin[b * (NX + 1) + a]; if (u * u + w * w < 0.25 && q > -1e8) zs.push(q); }
+    zs.sort((p, q) => p - q); zf.fill(zs[Math.floor(zs.length * (o.flatQ ?? 0.995))]); } // ровная плоскость у кончика носа (редкие выбросы вершин не отодвигают маску)
   const pos = [], uv = [], idx = [];
-  for (let b = 0; b <= NY; b++) for (let a = 0; a <= NX; a++) { const u = a / NX, vv = b / NY; pos.push(cxh + (u - 0.5) * width, ya + vv * (yb - ya), zf[b * (NX + 1) + a] + lift + hd * 0.03 * Math.min(1, (2 * u - 1) ** 2 + (2 * vv - 1) ** 2) ** 2); uv.push(u, vv); }
+  for (let b = 0; b <= NY; b++) for (let a = 0; a <= NX; a++) { const u = a / NX, vv = b / NY; pos.push(cxh + (u - 0.5) * width, ya + vv * (yb - ya), zf[b * (NX + 1) + a] + lift + (flat ? 0 : hd * 0.03) * Math.min(1, (2 * u - 1) ** 2 + (2 * vv - 1) ** 2) ** 2); uv.push(u, vv); }
   for (let b = 0; b < NY; b++) for (let a = 0; a < NX; a++) { const k = b * (NX + 1) + a; idx.push(k, k + 1, k + NX + 2, k, k + NX + 2, k + NX + 1); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
   const art = { x: 0, y: 0, s: 1, ...(o.art || {}) };
