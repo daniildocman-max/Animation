@@ -206,7 +206,9 @@ export async function loadCharacter(id, o = {}) {
     if (!m.isMesh) return;
     m.castShadow = o.shadows ?? true; m.receiveShadow = true; m.frustumCulled = false;
     const arr = Array.isArray(m.material) ? m.material : [m.material];
-    const cl = arr.map((mt) => { const c = mt.clone(); c.roughness = 0.85; c.metalness = 0; (mats[c.name] ||= []).push(c); return c; });
+    const cl = arr.map((mt) => { const c = mt.clone(); c.roughness = 0.85; c.metalness = 0; (mats[c.name] ||= []).push(c);
+      for (const tx of [c.map, c.normalMap]) if (tx && tx.anisotropy < 8) { tx.anisotropy = 8; tx.needsUpdate = true; } // текстуры не мылятся под углом (ткань, волосы, щёки в профиль)
+      return c; });
     m.material = Array.isArray(m.material) ? cl : cl[0];
   });
   const g = new THREE.Group(); g.name = id; g.add(inner);
