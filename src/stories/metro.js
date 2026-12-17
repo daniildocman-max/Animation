@@ -67,45 +67,48 @@ const CK = [
   [1.2, [-8.3, 2.3, 3.0], [-10.0, 1.1, -0.9], 46],
   [1.65, [-8.7, 1.9, 2.5], [-10.0, 0.3, -0.45], 46],
   [2.5, [-8.8, 1.6, 3.3], [-10.0, 0.55, 0.3], 46],
-  [3.5, [-8.9, 1.3, 4.3], [-10.0, 0.9, 0.7], 42],
-  [4.42, [-8.9, 1.3, 4.1], [-10.0, 0.9, 0.7], 42],
+  [2.95, [-9.9, 1.6, 5.8], [-10.1, 0.8, 0.6], 52],
+  [3.5, [-9.75, 1.35, 4.5], [-10.0, 0.9, 0.7], 42],
+  [4.42, [-9.7, 1.35, 4.3], [-10.0, 0.9, 0.7], 42],
   [5.3, [-7.3, 1.7, 2.7], [-10.0, 0.9, -1.2], 44],
   [7.0, [-7.6, 1.6, 2.3], [-10.0, 0.7, -1.4], 42],
   [7.6, [-8.3, 0.62, 0.6], [-10.3, 0.3, -1.9], 50, 'whip'],
   [10.5, [-8.5, 0.6, 0.4], [-10.25, 0.3, -1.9], 48],
   [11.1, [-7.2, 1.5, 2.4], [-10.0, 0.75, -1.3], 44, 'whip'],
-  [13.55, [-7.1, 1.55, 2.8], [-10.0, 0.7, -1.2], 46],
+  [12.95, [-7.2, 1.55, 2.6], [-10.0, 0.7, -1.2], 44],
+  [13.55, [-6.9, 1.8, 3.4], [-10.2, 0.3, -0.1], 46],
   [13.58, [-8.4, 1.45, 4.4], [-10.0, 0.8, 0.0], 46, 'cut'],
   [14.85, [-8.5, 1.35, 4.3], [-10.0, 0.9, 0.3], 44],
   [15.4, [-8.8, 0.75, 4.7], [-10.25, 1.75, -2.0], 44, 'whip'],
   [17.3, [-9.0, 0.7, 5.0], [-10.25, 1.85, -2.4], 46],
   [17.95, [-6.6, 1.95, 2.0], [-30, 0.1, -2.6], 40, 'whip'],
   [18.9, [-6.8, 1.9, 1.95], [-30, 0.1, -2.6], 38],
-  [19.4, [-7.88, 1.25, 5.3], [-8.48, 0.95, 0.3], 46, 'whip'],
-  [21.2, [-2.9, 1.25, 5.3], [-3.5, 0.95, 0.3], 46, 'lin'],
-  [21.85, [-6.6, 3.0, 0.0], [4.0, 1.5, -0.9], 44, 'whip'],
-  [23.4, [-6.2, 3.05, -0.1], [4.0, 1.6, -0.9], 42],
+  [19.4, [-8.18, 1.25, 5.3], [-8.78, 0.95, 0.3], 46, 'whip'],
+  [21.2, [-3.2, 1.25, 5.3], [-3.8, 0.95, 0.3], 46, 'lin'],
+  [21.85, [-7.8, 1.7, 1.6], [4.0, 0.5, 0.0], 46, 'whip'],
+  [23.4, [-7.4, 1.75, 1.55], [4.0, 0.55, 0.0], 44],
   [24.0, [-2.9, 2.05, 0.95], [0.0, 2.95, -1.95], 42, 'whip'],
   [25.5, [-2.7, 2.15, 0.85], [0.0, 3.05, -2.0], 40],
   [26.2, [-2.7, 1.9, 2.7], [0.0, 0.0, 1.0], 44],
   [26.86, [-2.6, 1.95, 2.75], [0.0, 0.05, 1.0], 44],
   [27.35, [-2.3, 2.7, 2.9], [-4.3, -0.3, 0.0], 46, 'whip'],
   [27.84, [-2.3, 2.65, 2.85], [-4.3, -0.3, 0.0], 46],
-  [28.35, [2.3, 0.75, 0.35], [-6.0, 0.15, -0.1], 46, 'whip'],
-  [31.2, [2.0, 0.7, 0.3], [-6.0, 0.1, -0.1], 46],
+  [28.35, [2.3, 0.75, 0.35], [-6.0, 0.15, 0.4], 46, 'whip'],
+  [31.2, [2.0, 0.7, 0.3], [-6.0, 0.1, 0.3], 46],
   [33.0, [1.4, 0.55, 0.2], [-6.0, -0.05, -0.05], 46],
   [37.0, [1.0, 0.45, 0.15], [-6.0, -0.1, 0.0], 44],
   [38.9, [1.3, 0.6, 0.2], [-6.0, 0.0, -0.05], 46],
   [39.5, [1.3, 0.62, 0.2], [-6.0, 0.0, -0.05], 46],
-  [39.95, [6.7, 2.45, 2.45], [0.0, 1.9, -1.6], 44, 'whip'],
-  [41.4, [6.3, 2.35, 2.2], [0.0, 1.95, -1.4], 42],
+  [39.95, [6.9, 2.5, 2.6], [0.4, 1.7, -1.5], 54, 'whip'],
+  [41.4, [6.5, 2.4, 2.35], [0.3, 1.75, -1.35], 52],
   [42.1, [3.4, 2.5, 1.2], [-1.0, 2.25, 0.4], 40],
   [42.78, [3.2, 2.5, 1.1], [-1.0, 2.25, 0.4], 40],
-  [42.8, dp([3.3, 1.85, 1.9]), dp([0.45, 1.05, -1.1]), 46, 'cut'],
-  [44.74, dp([3.1, 1.8, 1.6]), dp([0.5, 1.1, -1.15]), 44],
+  [42.8, dp([3.7, 1.95, 2.1]), dp([0.85, 1.1, -1.3]), 48, 'cut'],
+  [44.74, dp([3.5, 1.9, 1.85]), dp([0.9, 1.15, -1.35]), 46],
   [44.76, [4.4, 0.6, 0.45], [2.0, 0.25, -1.95], 44, 'cut'],
   [45.8, [4.2, 0.55, 0.25], [2.0, 0.25, -1.95], 42],
-  [46.3, [7.3, 2.3, 2.9], [1.8, 0.85, -1.3], 46, 'whip'],
+  [46.3, [6.6, 2.0, 3.4], [1.0, 0.25, -0.5], 50, 'whip'],
+  [47.3, [7.0, 2.3, 3.0], [1.8, 0.9, -1.4], 48],
   [48.2, [6.7, 2.35, 2.7], [1.8, 1.25, -1.7], 44],
   [51.5, [7.0, 2.6, 3.1], [1.8, 1.75, -2.1], 46],
 ];
@@ -251,7 +254,7 @@ export async function init(renderer, W, Hh, Q) {
       p = mixPose({ armR: [2.9, 0.7, 0], armL: [2.9, 0.7, 0], head: [-0.35, 0.3, 0] }, { armR: [0.3, 0.3, 0], armL: [0.3, 0.3, 0], kneeR: 0.3, kneeL: 0.3, hipY: -0.05 }, u); f = { eyes: 'dizzy', mouth: 'wavy' };
       H.pose(p); const b = boxOf(H, bodies.get(H)); H.group.position.y += lerp(0.0, M.BED, u) - b.min.y; H.setFace(f); return;
     } else if (ts < T.NO) { // panic: runs back and forth screaming (frozen at T.FREEZE), then calms down
-      if (ts < T.UNFREEZE) { const ph = (ts - T.PANIC) * 7; const x = HX + 0.75 * Math.sin(ph); const dir = Math.cos(ph) > 0 ? 1 : -1; place(H, x, M.BED, STAND.z, dir * 1.0);
+      if (ts < T.UNFREEZE) { const ph = (ts - T.PANIC) * 7; const x = HX + 0.4 * Math.sin(ph); const dir = Math.cos(ph) > 0 ? 1 : -1; place(H, x, M.BED, STAND.z, dir * 1.0);
         const r = walkPose(ts * 16, 0.7, 1); p = { ...r, armR: [2.6 + Math.sin(ts * 20) * 0.3, 0.6, 0], elbowR: 0.4, armL: [2.6 - Math.sin(ts * 20) * 0.3, 0.6, 0], elbowL: 0.4, head: [-0.2, 0, 0] }; f = { eyes: 'wide', mouth: 'scream', brow: 'up' }; blinkOK = false;
         H.group.position.y += Math.abs(Math.sin(ts * 16)) * 0.06; scarfPose(-0.9, 0.3, 0.3, dir * 0.3); }
       else { place(H, HX, M.BED, STAND.z, 0.25); const k = smooth(seg(ts, T.UNFREEZE, T.NO)); p = { armR: [0.2, 0.3, 0], armL: [0.2, 0.3, 0], spine: [-0.05 * k, 0, 0], head: [-0.1, 0, 0] }; f = { eyes: 'closed', mouth: 'o', brow: 'flat' }; blinkOK = false; }
@@ -261,7 +264,7 @@ export async function init(renderer, W, Hh, Q) {
     } else if (ts < T.S2) { // shouts for help, then waves
       place(H, HX, M.BED, STAND.z, 0.1); const sh = Math.sin(t * 9);
       if (ts < T.ATT) { p = { armR: [1.45, 0.05, 0.2], elbowR: 2.35, armL: [1.45, 0.05, -0.2], elbowL: 2.35, spine: [-0.15, 0, 0], head: [-0.25, 0, 0] }; f = { eyes: 'squeeze', mouth: 'scream', brow: 'up' }; blinkOK = false; H.group.position.y += Math.max(0, Math.sin(t * 6)) * 0.02; }
-      else { p = { armR: [2.7, 0.55 + sh * 0.35, 0], elbowR: 0.3, armL: [2.7, 0.55 - sh * 0.35, 0], elbowL: 0.3, head: [-0.2, 0, 0.1 * sh] }; f = { eyes: 'open', mouth: 'scream', brow: 'up' }; blinkOK = false; H.group.position.y += Math.abs(sh) * 0.04; }
+      else { p = { armR: [0.35, 2.45 + sh * 0.3, 0], elbowR: 0.3, armL: [0.35, 2.45 - sh * 0.3, 0], elbowL: 0.3, head: [-0.2, 0, 0.1 * sh] }; f = { eyes: 'open', mouth: 'scream', brow: 'up' }; blinkOK = false; H.group.position.y += Math.abs(sh) * 0.04; }
       scarfPose(0.1, 0.1, 0.1, sh * 0.15);
     } else if (ts < T.WALK0) { // looks down the tunnel (-x), hand over eyes
       const k = smooth(seg(ts, T.S2, T.S2 + 0.4)); place(H, HX, M.BED, STAND.z, lerp(0.1, -1.35, k)); p = { armR: [2.5, 0.1, 0.4], elbowR: 2.0, head: [0.05, 0, 0] }; f = { eyes: 'half', mouth: 'flat', brow: 'angry' };
@@ -289,7 +292,7 @@ export async function init(renderer, W, Hh, Q) {
         if (hairT > 0 && hairT < 1) { p.armL = [lerp(0.55, 2.9, Math.sin(Math.PI * hairT)), 0.3, 0]; p.elbowL = lerp(2.4, 1.6, Math.sin(Math.PI * hairT)); } }
       // scarf: sticks out sideways (across the rail) until tucked under the chest; ponytail up until flattened
       const flap = Math.sin(t * 23) * 0.15 * wind; scarfPose(lerp(-1.4, 0.1, tuck) + flap, lerp(0.3, 0.05, tuck) + flap, 0.2 * (1 - tuck) + flap, lerp(1.35, 0, tuck));
-      ponyPose(lerp(1.05, -0.1, hairT), lerp(0.25, 0.05, hairT), Math.sin(t * 25) * 0.2 * wind * (1 - hairT));
+      ponyPose(-0.1, lerp(0.2, 0.05, hairT), (1.15 + Math.sin(t * 25) * 0.25 * wind) * (1 - hairT));
       f = { eyes: ts > 36.3 && ts < 39.2 ? 'squeeze' : 'open', mouth: ts > 36.3 && ts < 39.2 ? 'wavy' : 'flat', brow: 'angry' }; blinkOK = false;
     } else if (ts < T.UPR) { // crawls out along the tray in front of the train
       const u = seg(ts, T.OUT, T.UPR); lieQ = Q_LIE.clone(); lieFloor = M.TRY; lieMaxX = lerp(-2.95, 2.6, smooth(u)); const c = Math.sin(ts * 14);
@@ -300,10 +303,10 @@ export async function init(renderer, W, Hh, Q) {
       H.group.quaternion.copy(Q_LIE.clone().slerp(qY(Math.PI - 0.75), k)); H.group.position.set(1.9, 0, z); p = mixPose({ armR: [2.7, 0.3, 0], armL: [2.7, 0.3, 0], head: [-0.5, 0, 0] }, { armR: [2.4, 0.3, 0], armL: [2.4, 0.3, 0], elbowR: 0.4, elbowL: 0.4, head: [-0.3, 0, 0] }, k);
       f = { eyes: 'open', mouth: 'grin', brow: 'up' }; H.pose(p); const b = boxOf(H, bodies.get(H)); H.group.position.y += yF + 0.002 - b.min.y; if (blink(t)) f.eyes = 'closed'; H.setFace(f); return;
     } else if (ts < T.ONPL) { // pulled up onto the platform by the staff
-      const u = smooth(seg(ts, T.PULL, T.ONPL)); place(H, 1.95, lerp(M.BED, M.PY, u) + Math.sin(Math.PI * u) * 0.12, lerp(-1.0, -2.5, u), Math.PI - 0.75 * (1 - u) - 0.0);
+      const u = seg(ts, T.PULL, T.ONPL); place(H, 1.95, lerp(M.BED, M.PY, smooth(seg(u, 0, 0.6))) + Math.sin(Math.PI * u) * 0.1, lerp(-1.0, -2.5, smooth(seg(u, 0.45, 1))), Math.PI - 0.75 * (1 - u) - 0.0);
       p = { armR: [2.5 - u * 1.2, 0.25, 0], elbowR: 0.3, armL: [2.5 - u * 1.2, 0.25, 0], elbowL: 0.3, legR: [0.9 * Math.sin(Math.PI * u), 0.1], legL: [0.2, 0.1], kneeR: 1.4 * Math.sin(Math.PI * u), kneeL: 0.5 * Math.sin(Math.PI * u), spine: [0.3 * (1 - u), 0, 0] }; f = { eyes: 'open', mouth: 'grin', brow: 'up' };
     } else { // saved! celebrates on the platform
-      const k = smooth(seg(ts, T.ONPL, T.ONPL + 0.35)); place(H, lerp(1.95, 2.1, k), M.PY, lerp(-2.5, -2.6, k), lerp(Math.PI, 0.75, k)); f = { eyes: 'happy', mouth: 'grin' };
+      const k = smooth(seg(ts, T.ONPL + 0.1, T.ONPL + 0.6)); place(H, lerp(1.95, 2.0, k), M.PY, lerp(-2.5, -2.15, k), lerp(Math.PI, 0.75, k)); f = { eyes: 'happy', mouth: 'grin' };
       if (ts > T.SAVED) { const j = Math.abs(Math.sin((ts - T.SAVED) * 4.6)); const on = ts < 50.3; H.group.position.y += on ? j * 0.42 : 0;
         p = on ? { armR: [2.8, 0.55, 0], elbowR: 0.2 + j * 0.3, armL: [2.8, 0.55, 0], elbowL: 0.2 + j * 0.3, legR: [0.3 * j, 0.15], legL: [0.3 * j, 0.15], kneeR: 0.5 * j, kneeL: 0.5 * j, head: [-0.15, 0, 0] } : { armR: [1.35, 0.35, 0], elbowR: 1.45, armL: [2.7, 0.5, 0], elbowL: 0.25, head: [0, 0, 0.12], spine: [0, 0, 0.05] };
         if (!on) f = { eyes: 'open', mouth: 'grin', brow: 'angry' }; scarfPose(-0.3 * j, 0.2, 0.2); }
@@ -316,14 +319,14 @@ export async function init(renderer, W, Hh, Q) {
   }
   // climbing attempt → foot on the contact rail → electric shock → falls (replayed backwards by the VHS rewind)
   function heroClimb(ts, t) {
-    const H = hero; let f = { eyes: 'open', mouth: 'grin', brow: 'angry' }; const ry = Math.PI - 0.6; const zC = -1.1;
+    const H = hero; let f = { eyes: 'open', mouth: 'grin', brow: 'angry' }; const ry = Math.PI - 0.6; const zC = -1.25;
     if (ts < T.HANDS) { const u = seg(ts, T.NO, T.HANDS); place(H, HX, M.BED + Math.sin(Math.PI * smooth(u)) * 0.32, lerp(STAND.z, zC, smooth(u)), lerp(0.25, ry, smooth(seg(u, 0, 0.4))));
       H.pose({ armR: [1.6, 0.4, 0], armL: [1.6, 0.4, 0], elbowR: 0.6, elbowL: 0.6, legR: [0.6 * Math.sin(Math.PI * u), 0.1], legL: [0.2, 0.1], kneeR: 1.0 * Math.sin(Math.PI * u), kneeL: 0.4 * Math.sin(Math.PI * u) }); H.setFace(f); return; }
     place(H, HX, M.BED, zC, ry); const zap = ts >= T.ZAP && ts < T.FALLZ; const k = smooth(seg(ts, T.HANDS, T.HANDS + 0.6));
     let base = { spine: [0.18 * k, 0, 0], head: [-0.25, 0, 0], legL: [0, 0.04] };
     // foot: lifts at T.LEG toward the niche, hovers, then steps on the rail at T.STEPON
-    const lk = smooth(seg(ts, T.LEG, T.LEG + 0.8)); const down = smooth(seg(ts, 9.9, T.STEPON)); const fy = lerp(M.CRY + 0.42, M.CRY + 0.1, down);
-    if (lk > 0) base = reach(H, 'legR', { ...base, legR: [0.4, 0.05], kneeR: 1.2 }, V3(HX + 0.12, fy, M.CRZ + 0.02), lk);
+    const lk = smooth(seg(ts, T.LEG, T.LEG + 0.8)); const down = smooth(seg(ts, 9.9, T.STEPON)); const fy = lerp(M.CRY + 0.26, M.CRY + 0.08, down);
+    if (lk > 0) base = reach(H, 'legR', { ...base, legR: [0.4, 0.05], kneeR: 1.2 }, V3(HX + 0.12, fy, M.CRZ + 0.1), lk);
     if (!zap) { for (const [lm, dx] of [['armR', -0.27], ['armL', 0.27]]) { const tg = V3(HX + dx * Math.cos(0.6) - 0.05, M.PY + 0.05, M.PE - 0.12); base = reach(H, lm, { ...base, [lm]: [1.9, 0.2, 0], [lm === 'armR' ? 'elbowR' : 'elbowL']: 0.4 }, tg, k); }
       f = ts > T.UNDER ? { eyes: 'open', mouth: 'flat', brow: 'angry' } : f; if (ts > 9.9) f = { eyes: 'squeeze', mouth: 'grin', brow: 'angry' }; H.setFace(f); return; }
     // ZAP: rigid, shaking, x-ray flicker, hair up
@@ -335,7 +338,7 @@ export async function init(renderer, W, Hh, Q) {
   }
   function heroFallZ(ts, t) { // sooty, falls backwards stiff like a plank
     const H = hero; const u = easeIn(seg(ts, T.FALLZ, T.FALLZ + 0.45)); setSoot(1); H.hair.scale.set(1, 1.6, 1);
-    H.group.position.set(HX, 0, -1.1);
+    H.group.position.set(HX, 0, -1.25);
     H.group.quaternion.copy(qAx(V3(1, 0, 0), Math.PI / 2 * u * 0.92)).multiply(qY(Math.PI - 0.6));
     H.pose({ armR: [0.1, 0.9, 0], armL: [0.1, 0.9, 0], legR: [0, 0.1], legL: [0, 0.1], head: [0.1, 0, 0] }); const b = boxOf(H, bodies.get(H)); H.group.position.y += lerp(M.BED, 0.0, u) - b.min.y + (ts > T.FALLZ + 0.45 ? Math.abs(bump(ts, T.FALLZ + 0.45, 0.06, 18, 8)) : 0);
     H.setFace({ eyes: 'x', mouth: 'wavy', brow: null });
@@ -356,14 +359,14 @@ export async function init(renderer, W, Hh, Q) {
         if (ts > 17.6 && ts < T.WIT - 0.6) { p = { head: [0.1, 0, 0] }; f = { eyes: 'open', mouth: 'flat', brow: 'worried' }; c.group.rotation.y = ry + 1.1; }
         c.pose(p); c.setFace(blink(t, i) && f.eyes === 'open' ? { ...f, eyes: 'closed' } : f); });
       p3phone.visible = ts > 16.6 && ts < 17.6;
-    } else { const spots = [[1.5, -2.3, 1.75], [0.55, -2.75, 1.35], [2.75, -3.1, 1.2]]; p3phone.visible = false;
+    } else { const spots = ts > T.CRAIL ? [[0.1, -3.4, 1.75], [-0.8, -3.7, 1.35], [4.1, -3.5, 1.2]] : [[1.5, -2.3, 1.75], [0.55, -2.75, 1.35], [2.75, -3.1, 1.2]]; p3phone.visible = false;
       pas.forEach((c, i) => { const [x, z, ry] = spots[i]; place(c, x, M.PY, z, ry); let p = {}, f = { eyes: 'open', mouth: 'open', brow: 'up' }; const w = Math.sin(t * 9 + i);
         if (ts < T.STAFF) { if (i === 0) p = { armR: [1.2, 0.2, 0], elbowR: 0.1, spine: [0.25, 0, 0], head: [0.3, -0.3, 0] }; if (i === 1) p = { armL: [2.7, 0.5 + w * 0.3, 0], elbowL: 0.4, head: [0.1, -0.5, 0] }; if (i === 2) p = { armR: [1.3, 0.1, 0.2], elbowR: 2.2, armL: [1.3, 0.1, -0.2], elbowL: 2.2, head: [0.2, 0, 0] }; }
         else if (ts < T.SAVED) { p = { head: [0.3, 0, 0], armR: [1.3, 0.1, 0.2], elbowR: 2.2, armL: [1.3, 0.1, -0.2], elbowL: 2.2 }; f = { eyes: 'open', mouth: 'o', brow: 'worried' }; }
         else { const c2 = Math.sin(t * 14 + i); p = { armR: [1.2, 0.25, 0.6 + c2 * 0.25], elbowR: 1.6, armL: [1.2, 0.25, -0.6 - c2 * 0.25], elbowL: 1.6 }; f = { eyes: 'happy', mouth: 'grin' }; c.group.position.y += Math.abs(Math.sin(t * 7 + i)) * 0.05; }
         c.pose(p); c.setFace(f); }); }
     // driver (in the cab, moves with the train)
-    drv.group.visible = ts > TR0 - 0.1 && !(ts > T.DISP - 0.01 && ts < T.CRAIL); if (drv.group.visible) { place(drv, xh - 1.22, 0, 0.5, Math.PI / 2); let p = { ...sitPose, armR: [1.25, 0.15, 0], elbowR: 0.7, armL: [1.25, 0.15, 0], elbowL: 0.7, head: [0, 0, 0] }; let f = { eyes: 'open', mouth: 'flat', brow: 'flat' };
+    drv.group.visible = ts > TR0 - 0.1 && !(ts > T.DISP - 0.01 && ts < T.CRAIL) && !(sectionOn(t) && xh > -4.6); if (drv.group.visible) { place(drv, xh - 1.22, 0, 0.5, Math.PI / 2); let p = { ...sitPose, armR: [1.25, 0.15, 0], elbowR: 0.7, armL: [1.25, 0.15, 0], elbowL: 0.7, head: [0, 0, 0] }; let f = { eyes: 'open', mouth: 'flat', brow: 'flat' };
       if (ts > 36.5 && ts < T.STOP) f = { eyes: 'wide', mouth: 'o', brow: 'up' };
       if (ts > T.WIT) { p.head = [0.05, -0.6, 0]; f = { eyes: 'open', mouth: 'o', brow: 'up' }; }
       if (ts > T.RADIO) { p = { ...p, armR: [1.45, 0.05, 0.25], elbowR: 2.25, head: [0, -0.25, 0] }; f = { eyes: 'open', mouth: Math.sin(t * 18) > 0 ? 'open' : 'flat', brow: 'angry' }; }
@@ -383,7 +386,7 @@ export async function init(renderer, W, Hh, Q) {
         else if (ts < T.ONPL + 0.1) { place(c, xs, M.PY, zs, i ? -0.45 : 0.35); const kn = smooth(seg(ts, T.STAFF + 1.0, T.STAFF + 1.4)) * (1 - smooth(seg(ts, T.PULL + 0.25, T.ONPL))); p = mixPose({}, { legR: [1.45, 0.15], kneeR: 2.3, legL: [-0.1, 0.2], kneeL: 1.65, footL: -0.5, hipY: -0.56, spine: [0.45, 0, 0], head: [0.2, 0, 0] }, kn);
           if (ts > T.UPR - 0.2) { const hh = worldOf(hero.hands[i === 0 ? 1 : 0]); p = reach(c, i ? 'armL' : 'armR', { ...p, [i ? 'armR' : 'armL']: [0.6, 0.3, 0] }, hh, smooth(seg(ts, T.UPR - 0.2, T.PULL))); }
           else c.pose(p); f = { eyes: 'open', mouth: 'grin', brow: 'up' }; c.setFace(f); if (ts > T.UPR - 0.2) { c.pose(p); const b = boxOf(c, bodies.get(c)); c.group.position.y += M.PY + 0.002 - b.min.y; } else { c.pose(p); const b = boxOf(c, bodies.get(c)); c.group.position.y += M.PY + 0.002 - b.min.y; } return; }
-        else { place(c, xs + (i ? 0.25 : -0.25), M.PY, zs - 0.3, i ? -0.5 : 0.5); const c2 = Math.sin(t * 14 + i); p = { armR: [1.2, 0.25, 0.6 + c2 * 0.25], elbowR: 1.6, armL: [1.2, 0.25, -0.6 - c2 * 0.25], elbowL: 1.6 }; f = { eyes: 'happy', mouth: 'grin' }; }
+        else { const k2 = smooth(seg(ts, T.ONPL + 0.1, T.ONPL + 0.6)); place(c, lerp(xs, i ? 3.3 : 0.7, k2), M.PY, lerp(zs, -2.95, k2), i ? -0.5 : 0.5); const c2 = Math.sin(t * 14 + i); p = { armR: [1.2, 0.25, 0.6 + c2 * 0.25], elbowR: 1.6, armL: [1.2, 0.25, -0.6 - c2 * 0.25], elbowL: 1.6 }; f = { eyes: 'happy', mouth: 'grin' }; }
         c.pose(p); c.setFace(f); }); }
   }
 
@@ -396,8 +399,8 @@ export async function init(renderer, W, Hh, Q) {
       // ---- train ----
       const xh = trainX(ts); train.visible = ts > TR0 - 0.05; train.position.x = xh; const dist = xh + 300; TU.wheels.forEach((w) => (w.rotation.z = -dist / 0.39));
       trainCap.visible = sec && train.visible && xh > M.XS + 0.25;
-      const hl = TU.glows; glows.forEach((g, i) => { g.visible = train.visible && !(sec && xh > M.XS - 0.2); if (g.visible) { hl[i].updateMatrixWorld(true); g.position.copy(hl[i].getWorldPosition(V3())).add(V3(0.2, 0, 0)); g.scale.setScalar(xh < M.X0 ? 1.9 : 1.3); } });
-      trainL.intensity = train.visible ? 18 : 0; trainL.position.set(xh + 2.5, 1.4, 0);
+      const hl = TU.glows; glows.forEach((g, i) => { g.visible = train.visible && !(sec && xh > M.XS - 0.2); if (g.visible) { hl[i].updateMatrixWorld(true); g.position.copy(hl[i].getWorldPosition(V3())).add(V3(0.2, 0, 0)); g.scale.setScalar(xh < M.X0 ? 1.9 : lerp(1.3, 0.45, smooth(seg(ts, T.STOP, T.STOP + 0.8)))); } });
+      trainL.intensity = train.visible ? lerp(18, 3, smooth(seg(ts, T.STOP, T.STOP + 0.8))) : 0; trainL.position.set(xh + 2.5, 1.4, 0);
       // ---- contact rail voltage glow ----
       let volt = 0; if (ts > 7.7 && ts < 13.5) volt = 0.55 + 0.35 * Math.sin(t * 13) * Math.sin(t * 7.1); if (t > T.CRAIL && t < 46) volt = (0.6 + 0.3 * Math.sin(t * 13)) * (1 - smooth(seg(t, 45.05, 45.45)));
       SU.crM.emissiveIntensity = volt * 1.4; caps.userData.crCap.material.emissiveIntensity = 0;
