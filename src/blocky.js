@@ -487,3 +487,10 @@ export function applyStyle4({ scene, renderer, composer, grade, bloom, W, H, hud
   sharpenTextures(scene, renderer);
   if (hud && hud.enableBlocky && !hud.blocky) hud.enableBlocky();
 }
+
+// ================= ГЛАВНЫЙ ГЕРОЙ (утверждён пользователем) — во всех роликах стиля 4 только он =================
+// Образ — docs/main_hero.jpg (герой «Бункера дома»): бирюзовая футболка с круглым воротом и кармашком, тёмно-синие штаны,
+// коричневая «плита» волос, квадратные глаза с зелёной радужкой, толстые брови, короткая шея. Масштаб в сцене 0.74.
+// Не менять цвета и форму без прямой просьбы пользователя. Использование: const hero = makeMainHero(); scene.add(hero.group);
+export const MAIN_HERO = { eyeStyle: 'square', top: 'tee', neck: 0.015, coat: '#1d9e94', cuff: '#1d9e94', pants: '#2c4a78', shoes: '#4a4f58', sole: '#2a2c30', hair: '#7a4520', hairStyle: 'slab', browColor: '#5a3418', eyeColor: '#2f9a3c', skin: '#f2c49b' };
+export function makeMainHero(extra = {}) { const h = new BlockyChar({ ...MAIN_HERO, ...extra }); h.group.scale.setScalar(0.74); return h; }

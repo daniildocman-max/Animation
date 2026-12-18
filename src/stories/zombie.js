@@ -16,6 +16,8 @@ import { BlockyChar, applyStyle4, STYLE4, makeBlockyTree, makeBlockyBush } from 
 import * as TX from '../tex.js';
 import { ZombieHUD } from './zombie_hud.js';
 import { makeShovel } from './well_models.js';
+import { makeHouse as makeNHouse, makeFence } from './bus_models.js';
+import { block, makeMainHero } from '../blocky.js';
 import { V3, sm, metal, box, shadowAll, HOUSE, TR, BRIDGE, TREE, BELL, WINDOW, WINCH, LEVER, makeHouse, slateGeo, slateMat, stakeGeo, makeBell, makePlank, makeBridge, makeHinges, makeWinch, makeLever, makeRopeSeg, makeCord, makeTower, makeWallRun, makeZombie, zombiePose } from './zombie_models.js';
 
 export const DURATION = 48.0;
@@ -64,10 +66,10 @@ const CK = [
   [3.1, [8.0, 2.0, -3.1], [2.8, 1.05, -6.5], 46],
   [3.5, [0, 13.5, 14.5], [0, -0.6, -6.5], 52, 'whip'],
   [4.3, [0, 12.8, 13.6], [0, -0.6, -6.5], 52],
-  [4.9, [0.8, 0.6, 6.6], [0.6, -1.3, -1.2], 46],
-  [5.4, [0.7, 0.55, 6.3], [0.6, -1.3, -1.2], 46],
-  [5.85, [5.5, 1.3, 7.6], [5.5, -0.9, -1.5], 46],
-  [6.9, [5.4, 1.2, 7.2], [5.5, -0.9, -1.5], 46],
+  [4.9, [0.9, 1.5, 7.2], [0.7, -0.9, -2.0], 48],
+  [5.4, [0.8, 1.45, 6.9], [0.7, -0.9, -2.0], 48],
+  [5.68, [4.6, 2.0, 7.6], [4.3, -0.6, -2.5], 48, 'whip'],
+  [6.9, [4.5, 1.9, 7.2], [4.3, -0.6, -2.5], 48],
   [7.3, [-0.9, 0.35, 6.3], [-0.6, -1.6, -1.0], 46],
   [8.55, [0.1, 0.3, 6.0], [0.3, -1.6, -1.0], 46],
   [8.95, [1.3, -0.5, 4.5], [1.0, -1.25, -2.0], 44],
@@ -161,12 +163,17 @@ export async function init(renderer, W, Hh, Q) {
     g.setAttribute('color', new THREE.BufferAttribute(cols, 3)); return g;
   }
   const G = new THREE.Group(); scene.add(G);
-  const CELLS = [[-90, TR.ox0, -100, 0, -7, 0], [TR.ox1, 90, -100, 0, -7, 0], [TR.ox0, TR.ox1, -100, TR.oz0, -7, 0], [TR.ix0, TR.ix1, TR.iz0, TR.iz1, -7, 0],
-    [TR.ox0, TR.ox1, TR.iz1, 0, -7, -D], [TR.ox0, TR.ix0, TR.oz0, TR.iz1, -7, -D], [TR.ix1, TR.ox1, TR.oz0, TR.iz1, -7, -D], [TR.ix0, TR.ix1, TR.oz0, TR.iz0, -7, -D]];
+  const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), eul = new THREE.Euler();
+  const NX = 8.5; // ширина выреза-разреза у рва; по бокам земля продолжается вперёд (без пустоты в кадре)
+  const CELLS = [[-90, TR.ox0, -100, 0, -40, 0], [TR.ox1, 90, -100, 0, -40, 0], [TR.ox0, TR.ox1, -100, TR.oz0, -40, 0], [TR.ix0, TR.ix1, TR.iz0, TR.iz1, -40, 0],
+    [TR.ox0, TR.ox1, TR.iz1, 0, -40, -D], [TR.ox0, TR.ix0, TR.oz0, TR.iz1, -40, -D], [TR.ix1, TR.ox1, TR.oz0, TR.iz1, -40, -D], [TR.ix0, TR.ix1, TR.oz0, TR.iz0, -40, -D]];
   { const soil = new THREE.Mesh(mergeGeometries(CELLS.map((c) => boxGeo(c[0], c[1], c[4], c[5], c[2], c[3]))), soilM); soil.receiveShadow = true; G.add(soil); }
   const RINGS = CELLS.slice(4); // 4 отрезка рва
+  const FRONT = [[-90, -NX, 0, 90, -40, 0], [NX, 90, 0, 90, -40, 0]];
+  { const soil2 = new THREE.Mesh(mergeGeometries(FRONT.map((c) => boxGeo(c[0], c[1], c[4], c[5], c[2], c[3]))), soilM); soil2.receiveShadow = true; G.add(soil2); }
   const grassPlane = (x0, x1, z0, z1) => { const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0); g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, 0.004, (z0 + z1) / 2); const uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 3, p.getZ(i) / 3); const m = new THREE.Mesh(g, grassM); m.receiveShadow = true; G.add(m); return m; };
-  CELLS.slice(0, 4).forEach((c) => grassPlane(c[0], c[1], c[2], c[3]));
+  CELLS.slice(0, 4).forEach((c) => grassPlane(c[0], c[1], c[2], c[3])); FRONT.forEach((c) => grassPlane(c[0], c[1], c[2], c[3]));
+  { const g = new THREE.PlaneGeometry(1400, 1400); g.rotateX(-Math.PI / 2); g.translate(0, -0.02, 0); const uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 3, p.getZ(i) / 3); const far = new THREE.Mesh(g, grassM); far.position.z = -800; G.add(far); }
   const ringGrass = RINGS.map((c) => grassPlane(c[0], c[1], c[2], c[3]));
   const fills = RINGS.map(() => { const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), fillM); m.receiveShadow = true; G.add(m); return m; });
   const setBox = (m, x0, x1, y0, y1, z0, z1) => { const ok = x1 - x0 > 0.003 && y1 - y0 > 0.003 && z1 - z0 > 0.003; m.visible = ok; if (!ok) return; m.scale.set(x1 - x0, y1 - y0, z1 - z0); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); };
@@ -180,9 +187,28 @@ export async function init(renderer, W, Hh, Q) {
   // ---------- дом, деревья ----------
   const house = makeHouse(); scene.add(house); const door = house.userData.door;
   const trees = [];
-  { const r = rng(4); const spots = [[-14, -18], [-9, -24], [12, -20], [17, -15], [-20, -12], [22, -26], [4, -28], [-4, -30], [-26, -24], [28, -10], [-12, -3.5], [13, -2.8], [30, -30], [-38, -18]];
+  { const r = rng(4); const spots = [[-14, -18], [-9, -24], [12, -20], [17, -15], [-20, -12], [22, -26], [4, -28], [-4, -30], [-26, -24], [28, -10], [-12, -3.5], [13, -2.8], [30, -30], [-38, -18], [-13, 7], [-24, 12], [14, 6], [24, 13], [-30, -2], [-28, -12], [-40, -16], [-36, 8], [32, 2], [8, -36], [-18, -32]];
     spots.forEach(([x, z], i) => { const t = makeBlockyTree(4 + r() * 2.5, 30 + i, [0x4f8a3a, 0x5a9a3a, 0x478a40][i % 3]); t.position.set(x, 0, z); t.rotation.y = r() * 3; scene.add(t); trees.push(t); });
     for (let i = 0; i < 12; i++) { const b = makeBlockyBush(50 + i, 0.9 + r() * 0.5); const a = r() * 6.28; b.position.set(Math.cos(a) * (16 + r() * 12), 0, -6.5 + Math.sin(a) * (12 + r() * 8) - 6); if (b.position.z > -1) b.position.z -= 8; if (Math.abs(b.position.x) < 10 && b.position.z > -16) b.position.x += Math.sign(b.position.x || 1) * 10; scene.add(b); } }
+  // ---------- окружение: соседи, заборы, столбы, трава, цветы, облака ----------
+  for (const [x, z, w, d, wc, rc, sd] of [[-15, -17, 5.0, 4.2, '#f2e2c2', '#8a3a2a', 3], [13, -19, 4.6, 4.0, '#cfe3f2', '#3a5a8a', 5], [21, -2.5, 5.2, 4.2, '#f4d9a8', '#6a3a2a', 7], [-20, 4.0, 4.6, 4.0, '#e8c8c8', '#5a6a3a', 9]]) {
+    const nh = makeNHouse(w, d, wc, rc, sd); nh.position.set(x, 0, z); scene.add(nh);
+    G.add(makeFence(x - w / 2 - 1.5, z + d / 2 + 2.2, x + w / 2 + 1.5, z + d / 2 + 2.2)); G.add(makeFence(x - w / 2 - 1.5, z - d / 2 - 1.5, x - w / 2 - 1.5, z + d / 2 + 2.2)); }
+  G.add(makeFence(8.2, -8.2, 17, -8.2)); G.add(makeFence(8.2, -4.8, 17.5, -4.8)); G.add(makeFence(-8.6, -14.5, -8.6, -1.5));
+  { const pm = sm(0x7a5a3a, { roughness: 0.9 }); for (let x = 10; x < 60; x += 9) { box(G, 0.18, 4.2, 0.18, pm, x, 2.1, -8.6); box(G, 1.3, 0.12, 0.12, pm, x, 3.9, -8.6); } }
+  { const r = rng(9); for (let i = 0; i < 12; i++) { const c = new THREE.Group(); for (let k = 0; k < 6; k++) { const bl = new THREE.Mesh(new THREE.IcosahedronGeometry(4 + r() * 4, 2), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xdde6f0, emissiveIntensity: 0.5, roughness: 1, fog: false })); bl.position.set(k * 5 - 12 + r() * 3, r() * 3, r() * 4); bl.scale.y = 0.6; c.add(bl); } c.position.set(-160 + i * 30 + r() * 10, 45 + r() * 25, -200 - r() * 80); scene.add(c); }
+    for (let i = 0; i < 6; i++) { const c = new THREE.Group(); for (let k = 0; k < 5; k++) { const bl = new THREE.Mesh(new THREE.IcosahedronGeometry(4 + r() * 3, 2), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xdde6f0, emissiveIntensity: 0.5, roughness: 1, fog: false })); bl.position.set(k * 5 - 10, r() * 3, r() * 4); bl.scale.y = 0.6; c.add(bl); } const a = -1.2 + i * 0.45; c.position.set(Math.cos(a) * 220 - 40, 55 + r() * 25, Math.sin(a) * 220); c.lookAt(0, 60, 0); scene.add(c); } }
+  const noGrass = (x, z) => (x > TR.ox0 - 0.1 && x < TR.ox1 + 0.1 && z > TR.oz0 - 0.1 && z < 0.1 && !(x > TR.ix0 + 0.1 && x < TR.ix1 - 0.1 && z > TR.iz0 + 0.1 && z < TR.iz1 - 0.1)) || (Math.abs(x) < NX + 0.1 && z > -0.1)
+    || (x > HOUSE.x0 - 0.2 && x < HOUSE.x1 + 1.4 && z > HOUSE.z0 - 0.2 && z < HOUSE.z1 + 0.2) || (x > TR.ox1 && z > -7.4 && z < -5.6) || (x > HOUSE.x1 && x < TR.ix1 && z > -7.1 && z < -5.9);
+  { const bladeG = new THREE.BufferGeometry(); bladeG.setAttribute('position', new THREE.Float32BufferAttribute([-0.012, 0, 0, 0.012, 0, 0, 0.004, 0.5, 0.0, -0.004, 0.5, 0, 0.0, 1.0, 0.03], 3)); bladeG.setIndex([0, 1, 2, 0, 2, 3, 3, 2, 4]); bladeG.computeVertexNormals();
+    const N = 60000; const gr = new THREE.InstancedMesh(bladeG, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, side: THREE.DoubleSide }), N); const col = new THREE.Color(); const r = rng(N); let n = 0; const greens = [0x6f9a3e, 0x82ad4a, 0x5a8434, 0x93b85a, 0x7a9e44];
+    const put = (x, z) => { if (noGrass(x, z)) return; qq.setFromEuler(eul.set((r() - 0.5) * 0.5, r() * 6.28, (r() - 0.5) * 0.5)); m4.compose(V3(x, -0.01, z), qq, V3(1, (0.1 + r() * 0.16) * 1.15, 1)); gr.setMatrixAt(n, m4); gr.setColorAt(n, col.setHex(greens[Math.floor(r() * 5)]).offsetHSL(0, 0, (r() - 0.5) * 0.06)); n++; };
+    for (let i = 0; i < 45000 && n < N; i++) put(-16 + r() * 32, -22 + r() * 30);           // вокруг дома
+    for (let i = 0; i < 9000 && n < N; i++) put(TREE.x - 6 + r() * 12, TREE.z - 6 + r() * 12); // у дерева с колокольчиком
+    for (let i = 0; i < 20000 && n < N; i++) put(-40 + r() * 80, -30 + r() * 45);
+    gr.count = n; gr.receiveShadow = true; gr.frustumCulled = false; G.add(gr);
+    const fl = new THREE.InstancedMesh(new THREE.BoxGeometry(0.06, 0.06, 0.06), new THREE.MeshStandardMaterial({ roughness: 0.6 }), 700); let nf = 0; const fc = [0xffffff, 0xffe066, 0xc77dff, 0xff6b6b, 0x74c0fc];
+    for (let i = 0; i < 1400 && nf < 700; i++) { const far = i % 3 === 0; const x = far ? TREE.x - 6 + r() * 12 : -18 + r() * 36, z = far ? TREE.z - 6 + r() * 12 : -22 + r() * 30; if (noGrass(x, z)) continue; m4.makeTranslation(x, 0.16 + r() * 0.12, z); fl.setMatrixAt(nf, m4); fl.setColorAt(nf, col.setHex(fc[i % 5])); nf++; } fl.count = nf; fl.frustumCulled = false; G.add(fl); }
   // дерево с колокольчиком «в 100 м» (левее, далеко)
   const bellTree = makeBlockyTree(7, 77, 0x4f8a3a); bellTree.position.set(TREE.x, 0, TREE.z); bellTree.userData.crown.position.y = 5.9; bellTree.userData.crown.position.x = -0.6; scene.add(bellTree);
   box(bellTree, 2.05, 0.16, 0.16, sm(0x6b4426, { roughness: 0.9 }), 1.02, TREE.branchY, 0, 0.03).castShadow = true;
@@ -226,9 +252,9 @@ export async function init(renderer, W, Hh, Q) {
   const towerTop = (i, ts) => Math.max(0, towerK(i, ts)) * 5.0;
   // ---------- персонажи ----------
   const sq = { eyeStyle: 'square', top: 'tee', neck: 0.015 };
-  const hero = new BlockyChar({ ...sq, coat: '#f08a24', cuff: '#f08a24', pants: '#2c4a78', shoes: '#4a4f58', sole: '#2a2c30', hair: '#7a4520', hairStyle: 'slab', browColor: '#5a3418', eyeColor: '#3a7ad8', skin: '#f2c49b' });
-  const mom = new BlockyChar({ ...sq, top: 'shirt', coat: '#c85a9a', cuff: '#c85a9a', skirt: '#3a3a6a', pants: '#e8b896', shoes: '#5a2a3a', hair: '#5a3418', hairStyle: 'long', browColor: '#4a2a14', eyeColor: '#6a4a2a', skin: '#f2c49b' });
-  hero.group.scale.setScalar(0.74); mom.group.scale.setScalar(0.76);
+  const hero = makeMainHero(); // главный герой — всегда он (src/blocky.js, docs/main_hero.jpg)
+  const mom = new BlockyChar({ top: 'shirt', coat: '#c85a9a', cuff: '#c85a9a', skirt: '#3a3a6a', pants: '#e8b896', shoes: '#5a2a3a', hair: '#5a3418', hairStyle: 'long', browColor: '#4a2a14', eyeColor: '#6a4a2a', skin: '#f2c49b' });
+  mom.group.scale.setScalar(0.76);
   const Z = []; for (let i = 0; i < 22; i++) { const z = makeZombie(i); z.group.scale.setScalar(0.74 * (0.96 + hash(i * 9) * 0.08)); scene.add(z.group); Z.push(z); }
   for (const p of [hero, mom]) { scene.add(p.group); p.group.traverse((o) => { if (o.isMesh) o.castShadow = true; }); }
   const holdIn = (obj, ch, i, rx = -Math.PI / 2) => { ch.hands[i].add(obj); obj.rotation.set(rx, 0, 0); obj.position.set(0, -0.045, -0.02); return obj; };
@@ -245,7 +271,7 @@ export async function init(renderer, W, Hh, Q) {
   const grade = new ShaderPass(GradeShader); grade.uniforms.res.value.set(W, Hh); composer.addPass(grade);
   const hud = new ZombieHUD(renderer, W, Hh, DURATION);
   applyStyle4({ scene, renderer, composer, grade, bloom, W, H: Hh, hud, skipCubify: [cord, stakes, slates] });
-  const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), eul = new THREE.Euler();
+  const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
 
   // ---------- позы и утилиты ----------
   const place = (ch, x, y, z, ry, rx = 0, rz = 0) => { ch.group.visible = true; ch.group.position.set(x, y, z); ch.group.rotation.set(rx, ry, rz, 'YXZ'); };
