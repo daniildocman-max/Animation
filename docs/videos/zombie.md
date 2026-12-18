@@ -16,6 +16,6 @@ scripts/render_parallel.sh stories/zombie renders/zombie_1080.mp4 48 --extra "st
 ffmpeg -i renders/zombie_1080.mp4 -i frames/zombie_mix.wav -map 0:v -map 1:a -c:v libx264 -crf 24 -preset slow -c:a aac -b:a 160k -shortest renders/zombie_1080_web.mp4
 ```
 
-Герой — `makeMainHero()` (`src/blocky.js`). Окружение — посёлок из ~26 соседских домов (`NBH` в `zombie.js`, `makeHouse`/`makeFence`
-из `bus_models.js`): ряды позади участка (z −22, −34), по обе стороны дороги (южный ряд развёрнут к дороге, без забора у дороги — там
-идёт камера за мамой), слева и спереди; линия шнура к колоколу (z ≈ −5) свободна; деревья фильтруются, чтобы не стоять в домах.
+Герой — `makeMainHero()` (`src/blocky.js`). Окружение — ~15 соседских домов без заборов (`NBH` в `zombie.js`, `makeHouse` из `bus_models.js`):
+ряд позади участка, по обе стороны дороги (южный ряд дальше от дороги — там камера за мамой), слева и спереди; линия верёвки (z ≈ −5) свободна.
+Вырез земли перед рвом закрывается `notchFill` вне планов-разрезов (4.6–11 с). Длинные переходы — склейки `'cut'`.

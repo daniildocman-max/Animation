@@ -76,23 +76,23 @@ const CK = [
   [10.7, [1.1, -0.45, 4.2], [1.0, -1.25, -2.0], 44],
   [11.1, [-1.0, 2.4, 6.4], [-1.2, 0.9, -3.5], 46, 'whip'],
   [12.5, [-1.2, 2.3, 6.0], [-1.2, 0.9, -3.5], 46],
-  [12.95, [7.5, 9.0, -2.5], [-20, 0, -5.5], 50, 'whip'],
-  [13.6, [7.0, 8.7, -2.7], [-20, 0, -5.5], 50],
-  [13.95, [-29.9, 2.1, 1.6], [-32.3, 2.0, -5], 44, 'whip'],
+  [12.95, [1.2, 3.4, -1.6], [-24, 1.0, -5.5], 40, 'cut'],
+  [13.6, [0.6, 3.3, -1.7], [-24, 1.0, -5.5], 40],
+  [13.95, [-29.9, 2.1, 1.6], [-32.3, 2.0, -5], 44, 'cut'],
   [14.85, [-30.2, 2.15, 1.3], [-32.3, 2.05, -5], 44],
-  [15.25, [-36.2, 3.1, -1.3], [-6, 1.2, -5.2], 40],
-  [16.2, [-36.0, 3.0, -1.6], [-6, 1.2, -5.2], 40],
-  [16.55, [-1.15, 1.75, -0.7], [-1.4, 1.5, -4.6], 42, 'whip'],
+  [15.25, [-30.8, 3.6, -3.4], [-6, 1.3, -5.2], 40],
+  [16.2, [-30.2, 3.5, -3.5], [-6, 1.3, -5.2], 40],
+  [16.55, [-1.15, 1.75, -0.7], [-1.4, 1.5, -4.6], 42, 'cut'],
   [16.8, [-1.15, 1.75, -0.75], [-1.4, 1.5, -4.6], 42],
-  [17.2, [1.6, 3.6, -8.4], [-1.5, 0.2, -14], 50, 'whip'],
+  [17.2, [1.6, 3.6, -8.4], [-1.5, 0.2, -14], 50, 'cut'],
   [17.6, [1.3, 3.5, -8.7], [-1.5, 0.2, -14], 50],
-  [17.95, [-1.15, 1.7, -1.1], [-1.4, 1.45, -4.6], 42, 'whip'],
+  [17.95, [-1.15, 1.7, -1.1], [-1.4, 1.45, -4.6], 42, 'cut'],
   [18.55, [-1.2, 1.7, -1.3], [-1.4, 1.45, -4.6], 42],
-  [18.9, [-30.9, 2.1, -1.4], [-32.3, 2.0, -5], 40, 'whip'],
+  [18.9, [-30.9, 2.1, -1.4], [-32.3, 2.0, -5], 40, 'cut'],
   [19.6, [-31.0, 2.1, -1.6], [-32.3, 2.0, -5], 40],
-  [20.0, [-4, 11, 15], [-9, 0, -6.5], 52, 'whip'],
+  [20.0, [-4, 11, 15], [-9, 0, -6.5], 52, 'cut'],
   [21.0, [-5, 10.5, 14], [-10, 0, -6.5], 52],
-  [21.4, [6.4, 1.6, -3.0], [3.2, 1.0, -6.4], 44, 'whip'],
+  [21.4, [6.4, 1.6, -3.0], [3.2, 1.0, -6.4], 44, 'cut'],
   [22.1, [6.2, 1.55, -3.2], [3.2, 1.0, -6.4], 44],
   // 22.14 … 23.9 — камера идёт за мамой (momCam)
   [24.2, [3.9, 1.7, -3.3], [6.8, 0.2, -6.9], 46],
@@ -121,7 +121,7 @@ const lerpK = (a, b, k, t) => [t, a[1].map((v, j) => lerp(v, b[1][j], k)), a[2].
 function keysAt(K, t) {
   if (t <= K[0][0]) return K[0];
   for (let i = 0; i < K.length - 1; i++) { const a = K[i], b = K[i + 1];
-    if (t <= b[0]) { const u = (t - a[0]) / (b[0] - a[0]); const k = b[4] === 'whip' ? (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2) : smoother(u); return lerpK(a, b, k, t); } }
+    if (t <= b[0]) { const u = (t - a[0]) / (b[0] - a[0]); if (b[4] === 'cut') return a; const k = b[4] === 'whip' ? (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2) : smoother(u); return lerpK(a, b, k, t); } }
   return K[K.length - 1];
 }
 // мама: дорога → край рва
@@ -129,7 +129,7 @@ const momRoadX = (t) => lerp(13, 7.3, smooth(seg(t, T_MOM, 23.75)));
 
 export async function init(renderer, W, Hh, Q) {
   for (const f of ['nunito-cyrillic-900-normal', 'nunito-latin-900-normal']) { const ff = new FontFace('Mont', `url(./fonts/${f}.woff2)`, { weight: '800' }); await ff.load(); document.fonts.add(ff); }
-  const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0xcfe6f5, 60, 260);
+  const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0xcfe6f5, 35, 120);
   const cam = new THREE.PerspectiveCamera(44, W / Hh, 0.1, 2000); const camPrev = cam.clone(); scene.add(cam);
 
   // ---------- небо / свет ----------
@@ -173,6 +173,8 @@ export async function init(renderer, W, Hh, Q) {
   { const soil2 = new THREE.Mesh(mergeGeometries(FRONT.map((c) => boxGeo(c[0], c[1], c[4], c[5], c[2], c[3]))), soilM); soil2.receiveShadow = true; G.add(soil2); }
   const grassPlane = (x0, x1, z0, z1) => { const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0); g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, 0.004, (z0 + z1) / 2); const uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 3, p.getZ(i) / 3); const m = new THREE.Mesh(g, grassM); m.receiveShadow = true; G.add(m); return m; };
   CELLS.slice(0, 4).forEach((c) => grassPlane(c[0], c[1], c[2], c[3])); FRONT.forEach((c) => grassPlane(c[0], c[1], c[2], c[3]));
+  // заглушка выреза: земля перед рвом видна во всех планах, кроме планов-разрезов (4.6 … 11.0 с)
+  const notchFill = new THREE.Group(); { const m = new THREE.Mesh(boxGeo(-NX, NX, -40, 0, 0, 90), soilM); m.receiveShadow = true; notchFill.add(m); const gp = grassPlane(-NX, NX, 0, 90); G.remove(gp); notchFill.add(gp); } G.add(notchFill);
   { const g = new THREE.PlaneGeometry(1400, 1400); g.rotateX(-Math.PI / 2); g.translate(0, -0.02, 0); const uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 3, p.getZ(i) / 3); const far = new THREE.Mesh(g, grassM); far.position.z = -800; G.add(far); }
   const ringGrass = RINGS.map((c) => grassPlane(c[0], c[1], c[2], c[3]));
   const fills = RINGS.map(() => { const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), fillM); m.receiveShadow = true; G.add(m); return m; });
@@ -191,22 +193,18 @@ export async function init(renderer, W, Hh, Q) {
   const NBH = [];
   { let n = 0; const add = (x, z, ry = 0) => { NBH.push([x, z, 4.4 + hash(n * 3) * 1.4, 3.8 + hash(n * 5) * 0.8, WC[n % WC.length], RC[(n * 3) % RC.length], 3 + n * 2, ry]); n++; };
     for (const x of [-26, -14, -2, 10, 22, 34]) add(x, -22);            // ряд позади участка
-    for (const x of [-20, -8, 4, 16, 28]) add(x, -34);                  // второй ряд
-    for (const x of [16, 27, 38, 49]) add(x, -14);                      // дорога, северная сторона
-    for (const x of [16, 27, 38, 49]) add(x, 6.0, Math.PI);             // дорога, южная сторона
+    for (const x of [16, 27, 38]) add(x, -14);                      // дорога, северная сторона
+    for (const x of [16, 27, 38]) add(x, 6.0, Math.PI);             // дорога, южная сторона
     for (const x of [-16, -27]) add(x, -14);                            // слева
-    for (const [x, z] of [[-17, 8], [-29, 9], [-15, 19], [16, 13], [28, 14]]) add(x, z); }
-  { const r = rng(4); const spots = [[-14, -18], [-9, -24], [12, -20], [17, -15], [-20, -12], [22, -26], [4, -28], [-4, -30], [-26, -24], [28, -10], [-12, -3.5], [13, -2.8], [30, -30], [-38, -18], [-40, -28], [-36, -40], [44, -26], [58, -10], [60, 8], [-46, 14], [6, 28], [-6, 30], [36, -42], [-13, 7], [-24, 12], [14, 6], [24, 13], [-30, -2], [-28, -12], [-40, -16], [-36, 8], [32, 2], [8, -36], [-18, -32]];
+    for (const [x, z] of [[-17, 8], [-29, 9]]) add(x, z); }
+  { const r = rng(4); const spots = [[-14, -18], [-9, -24], [12, -20], [17, -15], [-20, -12], [22, -26], [4, -28], [-4, -30], [-26, -24], [28, -10], [30, -30], [-38, -18], [-40, -28], [-36, -40], [44, -26], [58, -10], [60, 8], [-46, 14], [6, 28], [-6, 30], [36, -42], [-13, 7], [-24, 12], [14, 6], [24, 13], [-28, -12], [-40, -16], [-36, 8], [32, 2], [8, -36], [-18, -32]];
     spots.filter(([x, z]) => NBH.every((h) => Math.hypot(h[0] - x, h[1] - z) > 6)).forEach(([x, z], i) => { const t = makeBlockyTree(4 + r() * 2.5, 30 + i, [0x4f8a3a, 0x5a9a3a, 0x478a40][i % 3]); t.position.set(x, 0, z); t.rotation.y = r() * 3; scene.add(t); trees.push(t); });
     for (let i = 0; i < 12; i++) { const b = makeBlockyBush(50 + i, 0.9 + r() * 0.5); const a = r() * 6.28; b.position.set(Math.cos(a) * (16 + r() * 12), 0, -6.5 + Math.sin(a) * (12 + r() * 8) - 6); if (b.position.z > -1) b.position.z -= 8; if (Math.abs(b.position.x) < 10 && b.position.z > -16) b.position.x += Math.sign(b.position.x || 1) * 10; scene.add(b); } }
   // ---------- окружение: соседи, заборы, столбы, трава, цветы, облака ----------
   // посёлок: дома с заборами — ряды позади участка, по обе стороны дороги, слева и спереди (не на линии шнура z ≈ −5); южный ряд — без забора у дороги (камера за мамой)
   for (const [x, z, w, d, wc, rc, sd, ry] of NBH) {
-    const nh = makeNHouse(w, d, wc, rc, sd); nh.position.set(x, 0, z); nh.rotation.y = ry; scene.add(nh); const f = ry ? -1 : 1;
-    if (!ry) G.add(makeFence(x - w / 2 - 1.5, z + f * (d / 2 + 2.2), x + w / 2 + 1.5, z + f * (d / 2 + 2.2)));
-    G.add(makeFence(x - w / 2 - 1.5, z - f * (d / 2 + 1.5), x - w / 2 - 1.5, z + f * (d / 2 + 2.2))); G.add(makeFence(x + w / 2 + 1.5, z - f * (d / 2 + 1.5), x + w / 2 + 1.5, z + f * (d / 2 + 2.2))); }
-  G.add(makeFence(8.2, -8.2, 17, -8.2)); G.add(makeFence(-8.6, -14.5, -8.6, -1.5));
-  { const pm = sm(0x7a5a3a, { roughness: 0.9 }); for (let x = 10; x < 60; x += 9) { box(G, 0.18, 4.2, 0.18, pm, x, 2.1, -8.6); box(G, 1.3, 0.12, 0.12, pm, x, 3.9, -8.6); } }
+    const nh = makeNHouse(w, d, wc, rc, sd); nh.position.set(x, 0, z); nh.rotation.y = ry; scene.add(nh);
+    }
   { const r = rng(9); for (let i = 0; i < 12; i++) { const c = new THREE.Group(); for (let k = 0; k < 6; k++) { const bl = new THREE.Mesh(new THREE.IcosahedronGeometry(4 + r() * 4, 2), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xdde6f0, emissiveIntensity: 0.5, roughness: 1, fog: false })); bl.position.set(k * 5 - 12 + r() * 3, r() * 3, r() * 4); bl.scale.y = 0.6; c.add(bl); } c.position.set(-160 + i * 30 + r() * 10, 45 + r() * 25, -200 - r() * 80); scene.add(c); }
     for (let i = 0; i < 6; i++) { const c = new THREE.Group(); for (let k = 0; k < 5; k++) { const bl = new THREE.Mesh(new THREE.IcosahedronGeometry(4 + r() * 3, 2), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xdde6f0, emissiveIntensity: 0.5, roughness: 1, fog: false })); bl.position.set(k * 5 - 10, r() * 3, r() * 4); bl.scale.y = 0.6; c.add(bl); } const a = -1.2 + i * 0.45; c.position.set(Math.cos(a) * 220 - 40, 55 + r() * 25, Math.sin(a) * 220); c.lookAt(0, 60, 0); scene.add(c); } }
   const noGrass = (x, z) => (x > TR.ox0 - 0.1 && x < TR.ox1 + 0.1 && z > TR.oz0 - 0.1 && z < 0.1 && !(x > TR.ix0 + 0.1 && x < TR.ix1 - 0.1 && z > TR.iz0 + 0.1 && z < TR.iz1 - 0.1)) || (Math.abs(x) < NX + 0.1 && z > -0.1)
@@ -215,13 +213,13 @@ export async function init(renderer, W, Hh, Q) {
     const N = 60000; const gr = new THREE.InstancedMesh(bladeG, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, side: THREE.DoubleSide }), N); const col = new THREE.Color(); const r = rng(N); let n = 0; const greens = [0x6f9a3e, 0x82ad4a, 0x5a8434, 0x93b85a, 0x7a9e44];
     const put = (x, z) => { if (noGrass(x, z)) return; qq.setFromEuler(eul.set((r() - 0.5) * 0.5, r() * 6.28, (r() - 0.5) * 0.5)); m4.compose(V3(x, -0.01, z), qq, V3(1, (0.1 + r() * 0.16) * 1.15, 1)); gr.setMatrixAt(n, m4); gr.setColorAt(n, col.setHex(greens[Math.floor(r() * 5)]).offsetHSL(0, 0, (r() - 0.5) * 0.06)); n++; };
     for (let i = 0; i < 45000 && n < N; i++) put(-16 + r() * 32, -22 + r() * 30);           // вокруг дома
-    for (let i = 0; i < 9000 && n < N; i++) put(TREE.x - 6 + r() * 12, TREE.z - 6 + r() * 12); // у дерева с колокольчиком
+    for (let i = 0; i < 9000 && n < N; i++) { const a = r() * 6.283, rr = 9 * Math.pow(r(), 0.75); put(TREE.x + Math.cos(a) * rr, TREE.z + Math.sin(a) * rr); } // у дерева с колокольчиком
     for (let i = 0; i < 20000 && n < N; i++) put(-40 + r() * 80, -30 + r() * 45);
     gr.count = n; gr.receiveShadow = true; gr.frustumCulled = false; G.add(gr);
     const fl = new THREE.InstancedMesh(new THREE.BoxGeometry(0.06, 0.06, 0.06), new THREE.MeshStandardMaterial({ roughness: 0.6 }), 700); let nf = 0; const fc = [0xffffff, 0xffe066, 0xc77dff, 0xff6b6b, 0x74c0fc];
-    for (let i = 0; i < 1400 && nf < 700; i++) { const far = i % 3 === 0; const x = far ? TREE.x - 6 + r() * 12 : -18 + r() * 36, z = far ? TREE.z - 6 + r() * 12 : -22 + r() * 30; if (noGrass(x, z)) continue; m4.makeTranslation(x, 0.16 + r() * 0.12, z); fl.setMatrixAt(nf, m4); fl.setColorAt(nf, col.setHex(fc[i % 5])); nf++; } fl.count = nf; fl.frustumCulled = false; G.add(fl); }
+    for (let i = 0; i < 1400 && nf < 700; i++) { const far = i % 3 === 0; const fa = r() * 6.283, fr = 8 * Math.sqrt(r()); const x = far ? TREE.x + Math.cos(fa) * fr : -18 + r() * 36, z = far ? TREE.z + Math.sin(fa) * fr : -22 + r() * 30; if (noGrass(x, z)) continue; m4.makeTranslation(x, 0.16 + r() * 0.12, z); fl.setMatrixAt(nf, m4); fl.setColorAt(nf, col.setHex(fc[i % 5])); nf++; } fl.count = nf; fl.frustumCulled = false; G.add(fl); }
   // дерево с колокольчиком «в 100 м» (левее, далеко)
-  const bellTree = makeBlockyTree(7, 77, 0x4f8a3a); bellTree.position.set(TREE.x, 0, TREE.z); bellTree.userData.crown.position.y = 5.9; bellTree.userData.crown.position.x = -0.6; scene.add(bellTree);
+  const bellTree = makeBlockyTree(7, 77, 0x4f8a3a); bellTree.position.set(TREE.x, 0, TREE.z); bellTree.userData.crown.position.y = 5.9; bellTree.userData.crown.position.x = -0.6; { const tr = bellTree.children[0]; tr.scale.y = 6.3 / 4.2; tr.position.y = 3.15; } scene.add(bellTree);
   box(bellTree, 2.05, 0.16, 0.16, sm(0x6b4426, { roughness: 0.9 }), 1.02, TREE.branchY, 0, 0.03).castShadow = true;
   const bell = makeBell(); bell.position.set(BELL.x, BELL.y + 0.04, BELL.z); scene.add(bell); const bellPiv = bell.userData.pivot;
   const cordA = V3(BELL.x, BELL.y - 0.46, BELL.z), cordB = V3(WINDOW.x + 0.15, 1.52, WINDOW.z - 0.55);
@@ -399,7 +397,7 @@ export async function init(renderer, W, Hh, Q) {
 
   return {
     render(t) {
-      const ts = DBT || t; const [, cpos, ctgt] = camAt(t);
+      const ts = DBT || t; const [, cpos, ctgt] = camAt(t); notchFill.visible = !(t > 4.6 && t < 11.0);
       skyMat.uniforms.top.value.setHex(STYLE4.skyTop); skyMat.uniforms.hor.value.setHex(STYLE4.skyHor); scene.fog.color.copy(skyMat.uniforms.hor.value);
       sun.target.position.set(ctgt[0], 0, ctgt[2]); sun.position.copy(sun.target.position).add(SUN_OFF);
       pitFill.intensity = cpos[1] < 0.2 ? 0.8 : 0.12;
@@ -460,7 +458,7 @@ export async function init(renderer, W, Hh, Q) {
       const fp = V3(...ct1), a = fp.clone().project(cam), b = fp.clone().project(camPrev);
       const shake = (t < 0.45 ? wobble(t, 0.0, 9, 6) * 0.03 : 0) + (ts > 2.0 && ts < 3.1 ? Math.sin(ts * 9) * 0.008 : 0) + (ts > T_RISE + 0.3 && ts < T_RISE + 0.9 ? wobble(ts, T_RISE + 0.4, 9, 7) * 0.03 : 0);
       if (!DBG) cam.position.y += shake;
-      const vel = new THREE.Vector2((b.x - a.x) * 0.5, (b.y - a.y) * 0.5); if (vel.length() > 0.08) vel.setLength(0.08); if (vel.length() < 0.004) vel.set(0, 0);
+      const vel = new THREE.Vector2((b.x - a.x) * 0.5, (b.y - a.y) * 0.5); if (CK.some((k) => k[4] === 'cut' && k[0] > t - 1 / 30 - 1e-6 && k[0] <= t + 1e-6)) vel.set(0, 0); if (vel.length() > 0.08) vel.setLength(0.08); if (vel.length() < 0.004) vel.set(0, 0);
       blur.enabled = !DBG && vel.length() > 0.003; blur.uniforms.vel.value.copy(vel).multiplyScalar(-STYLE4.blurK);
       composer.render();
       hud.draw(t, cam, { ts, hero, mom, Z, deck, bridge, cordTip: ropeTip(ts), bellPos: V3(BELL.x, BELL.y - 0.3, BELL.z), planks });
