@@ -1,5 +1,5 @@
 // Models for «Обманка солдата»: TT-style pistol, ruined brick wall, loose bricks, shell crater, barbed-wire posts,
-// white cloth (surrender rag), birch trees, ammo crate «ПОДПИШИСЬ», the fake raised arm (clone of a Char3D arm + harness).
+// birch trees, ammo crate «ПОДПИШИСЬ», the fake raised arm (clone of a Char3D arm + harness).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, lerp, rng, canvasTex } from '../lib.js';
@@ -25,7 +25,7 @@ export function makePistol() {
 }
 
 // ---------- ruined brick wall along z (x = const), ragged broken top, brick texture in world units ----------
-export function makeRuinWall(z0, z1, { thick = 0.38, hMax = 2.2, seed = 5, prof: profZ = null } = {}) {
+export function makeRuinWall(z0, z1, { thick = 0.38, hMax = 2.2, seed = 5, prof: profZ = null, nLoose = 26, avoid = null } = {}) {
   const g = new THREE.Group(); const r = rng(seed); const tb = TX.brick(4, [158, 78, 56]);
   const mat = new THREE.MeshStandardMaterial({ map: tb.map, bumpMap: tb.bump, bumpScale: 2.5, roughness: 0.9, color: 0xf0e0d8 });
   const BW = 0.25, BH = 0.11; // brick in metres (texture: 8 × 18 bricks)
@@ -43,8 +43,11 @@ export function makeRuinWall(z0, z1, { thick = 0.38, hMax = 2.2, seed = 5, prof:
   const m = new THREE.Mesh(mergeGeometries(geos.map((q) => q.toNonIndexed())), mat); m.castShadow = m.receiveShadow = true; g.add(m);
   // loose bricks on the ground on both sides
   const bm = new THREE.MeshStandardMaterial({ color: 0xa8583c, roughness: 0.9 });
-  for (let i = 0; i < 26; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.07, 0.11), bm); const side = r() > 0.5 ? 1 : -1; b.position.set(side * (0.35 + r() * 0.9), 0.035 + (r() > 0.8 ? 0.07 : 0), lerp(z0, z1, r()));
-    b.rotation.set(0, r() * 3, (r() - 0.5) * 0.3); b.castShadow = b.receiveShadow = true; g.add(b); }
+  // rejection sampling: no two bricks closer than 0.3 (no overlaps), none where `avoid(x, z)` says so (wall-local x)
+  const placed = []; for (let tries = 0; placed.length < nLoose && tries < 600; tries++) { const side = r() > 0.5 ? 1 : -1; const x = side * (0.4 + r() * 0.85), z = lerp(z0, z1, r()), ry = r() * 3, rz = (r() - 0.5) * 0.12;
+    if (avoid && avoid(x, z)) continue; if (placed.some((q) => Math.hypot(q.x - x, q.z - z) < 0.3)) continue; placed.push({ x, z });
+    const b = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.07, 0.11), bm); b.position.set(x, 0.036, z); b.rotation.set(0, ry, rz); b.castShadow = b.receiveShadow = true; g.add(b); }
+  g.userData.loose = placed;
   g.userData.mat = mat; return g;
 }
 
@@ -80,17 +83,7 @@ export function makeBirch(h = 5, seed = 1) {
   shadowAll(g); return g;
 }
 
-// ---------- surrender rag (white cloth, hangs from the fist, waves) ----------
-export function makeRag() {
-  const geo = new THREE.PlaneGeometry(0.32, 0.24, 12, 8); geo.translate(0.16, -0.12, 0);
-  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xf4f2ea, roughness: 0.85, side: THREE.DoubleSide }));
-  m.castShadow = true; m.userData.base = geo.attributes.position.array.slice(); return m;
-}
-export function waveRag(m, t, k = 1) { const p = m.geometry.attributes.position, b = m.userData.base;
-  for (let i = 0; i < p.count; i++) { const x = b[i * 3], y = b[i * 3 + 1]; const u = x / 0.32; p.setZ(i, Math.sin(t * 9 - u * 5 + y * 6) * 0.05 * u * k + Math.sin(t * 5 + u * 3) * 0.02 * u); p.setY(i, y - u * u * 0.05 * (1 - k)); }
-  p.needsUpdate = true; m.geometry.computeVertexNormals(); }
-
-// ---------- wooden ammo crate with a stencil ----------
+// ---------- wooden ammo crate with a stencilled label ----------
 export function makeStencilCrate(w, h, d, label, col = 0x7a7a4a) { const g = new THREE.Group(); const m = woodM(col); box(g, w, h, d, m, 0, h / 2, 0, 0.01);
   for (const y of [0.05, h - 0.05]) box(g, w + 0.012, 0.045, d + 0.012, woodM(0x5a5a36), 0, y, 0);
   if (label) { const t = canvasTex(512, 160, (c, W, H) => { c.clearRect(0, 0, W, H); c.fillStyle = 'rgba(245,240,220,0.9)'; c.font = '800 70px Mont'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(label, W / 2, H / 2); });
@@ -101,10 +94,10 @@ export function makeStencilCrate(w, h, d, label, col = 0x7a7a4a) { const g = new
 // returns { arm (Group, goes to ch.spine at the right shoulder), elbow, hand, harness (Group on ch.spine) }
 export function makeFakeArm(ch) {
   const arm = ch.arms[0].clone(true); const elbow = arm.children.find((c) => c.isGroup); const hand = elbow.children.find((c) => c.isGroup);
-  // inner wooden rod + a hidden steel socket at the shoulder (seen only in the reveal)
-  const harness = new THREE.Group(); const L = sm(0x5a3418, { roughness: 0.55 }), Bk = metal(0xb8a060, 0.3);
-  for (const [a, x] of [[0.62, 0.0], [-0.62, 0.0]]) { const s = box(harness, 0.05, 0.72, 0.022, L, x, 0.36, -0.172, 0.008); s.rotation.z = a; }
-  box(harness, 0.07, 0.07, 0.03, Bk, 0, 0.36, -0.19, 0.008);
-  const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.022, 8, 24), L); cuff.position.set(-0.25, 0.5, 0); cuff.rotation.set(0, 0, 0.2); harness.add(cuff);
+  // harness: a leather band hugging the back half of the torso (radius just above the torso's at that height) + a buckle
+  const harness = new THREE.Group(); const L = sm(0x5a3418, { roughness: 0.55, side: THREE.DoubleSide }), Bk = metal(0xb8a060, 0.3);
+  const y = 0.47, rT = 0.235 - 0.035 * (y - 0.02) / 0.62 + 0.01;
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(rT, rT + 0.001, 0.055, 40, 1, true, Math.PI / 2 - 0.35, Math.PI + 0.7), L); band.position.y = y; band.scale.z = 0.74; harness.add(band);
+  box(harness, 0.075, 0.075, 0.03, Bk, 0, y, -rT * 0.74 - 0.008, 0.008);
   shadowAll(harness); return { arm, elbow, hand, harness };
 }

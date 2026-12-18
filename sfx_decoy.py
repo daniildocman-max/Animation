@@ -318,7 +318,7 @@ steps(2.6, 6.3, 7, 0.55, 0.2)
 add(3.38, M(ding(1568) * 0.6, harp([523.25, 659.25, 783.99, 1046.5], 0.05)), 0.4)
 add(4.95, whoosh(0.3, 300, 2500), 0.5); add(5.5, M(pop(), bleep(880)), 0.5)
 add(6.55, whoosh(0.25, 500, 3000), 0.5)
-for k in range(7): add(6.5 + k * 0.28, whoosh(0.22, 900, 3500) * 0.5, 0.25, 0.3)  # the rag flaps
+# for k in range(7): add(6.5 + k * 0.28, whoosh(0.22, 900, 3500) * 0.5, 0.25, 0.3)  # the rag flaps
 add(6.45, M(pop(), bleep(1046)), 0.5); add(7.4, M(tick(), click(900) * 0.3), 0.4)
 # ---------------- no danger, rifles down ----------------
 add(8.85, whoosh(0.3, 300, 2500), 0.5)

@@ -20,7 +20,7 @@ import { steelHelmet, makeHair, makeSandbag } from './spy_models.js';
 import { makeRifle } from './clip_models.js';
 import { flashTex } from './duel_models.js';
 import { puffTex } from './train_models.js';
-import { V3, sm, metal, box, cyl, sph, shadowAll, makePistol, makeRuinWall, makeCrater, makeBarbedWire, makeBirch, makeRag, waveRag, makeStencilCrate, makeFakeArm } from './decoy_models.js';
+import { V3, sm, metal, box, cyl, sph, shadowAll, makePistol, makeRuinWall, makeCrater, makeBarbedWire, makeBirch, makeStencilCrate, makeFakeArm } from './decoy_models.js';
 
 export const DURATION = 30.2;
 const QS = new URLSearchParams(location.search);
@@ -38,9 +38,9 @@ const isFB = (ts) => ts >= T_FB0 && ts < T_FB1;
 // ---------- layout ----------
 const CS = 0.85;
 const HP = V3(1.4, 0, 0.3), YH = -Math.PI / 2;                     // hero: final spot
-const H_PATH = [V3(4.9, 0, 1.1), V3(4.85, 0, 2.1), V3(3.2, 0, 1.25), HP]; // out from behind the wall
+const H_PATH = [V3(5.15, 0, 1.1), V3(5.1, 0, 2.3), V3(3.3, 0, 1.55), HP]; // out from behind the wall
 const HF = V3(6.35, 0, -0.45);                                        // hero in the flashback (faces +z)
-const C1F = V3(5.45, 0, -0.3), C2F = V3(6.95, 0, -1.25);             // comrades in the flashback
+const C1F = V3(5.2, 0, -0.25), C2F = V3(6.75, 0, -1.12);             // comrades in the flashback
 const C1E = V3(4.95, 0, -1.12), C2E = V3(4.95, 0, -0.52);            // comrades in the finale (behind the gap in the wall)
 const EP = [V3(-2.2, 0, -0.55), V3(-2.6, 0, 0.3), V3(-2.2, 0, 1.15)]; // enemies
 const WX = 4.3, WZ0 = -2.4, WZ1 = 1.6;                                 // wall
@@ -89,8 +89,8 @@ const CK = [
   [11.45, [0.3, 1.52, 2.8], [-2.4, 0.95, 0.3], 45],
   [11.75, 'H', 'Ht', 34, 'whip'],
   [13.95, 'H2', 'Ht', 32],
-  [14.3, [6.35, 1.75, 3.4], [6.15, 1.25, -0.6], 46, 'whip'],
-  [16.2, [6.2, 1.68, 3.0], [6.1, 1.35, -0.6], 44],
+  [14.3, [6.05, 1.75, 3.4], [5.9, 1.25, -0.6], 46, 'whip'],
+  [16.2, [6.0, 1.68, 3.0], [5.95, 1.35, -0.6], 44],
   [16.55, 'J', 'Jt', 34, 'whip'],
   [17.999, 'J2', 'Jt', 33],
   [18.001, [-2.1, 1.55, 0.65], [1.4, 1.62, 0.22], 40, 'cut'],
@@ -146,28 +146,41 @@ export async function init(renderer, W, Hh, Q) {
   const G = new THREE.Group(); scene.add(G);
   const tGr = TX.grass(8); tGr.map.repeat.set(90, 90);
   { const g = new THREE.Mesh(new THREE.PlaneGeometry(400, 400, 160, 160), new THREE.MeshStandardMaterial({ map: tGr.map, color: 0xa8cc78, roughness: 0.95 })); g.rotation.x = -Math.PI / 2; g.receiveShadow = true; G.add(g); }
+  // bare earth (enemies' clearing, the hero's trail, rubble by the wall, craters, sandbags): one soft-edged dirt layer; grass grows only outside it
+  const DIRT_PATH = [V3(-2.6, 0, 0.3), HP, V3(3.3, 0, 1.55), V3(5.1, 0, 2.3)];
+  const segD = (x, z, a, b) => { const dx = b.x - a.x, dz = b.z - a.z; const u = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz)); return Math.hypot(x - a.x - dx * u, z - a.z - dz * u); };
+  const nz = (x, z) => 0.5 + 0.25 * Math.sin(x * 3.1 + z * 1.7) + 0.25 * Math.sin(x * 1.3 - z * 4.2 + 1.5);
+  const dirtMask = (x, z) => { let m = smooth(clamp((1 - Math.hypot((x + 3.0) / 2.6, (z - 0.35) / 2.3)) * 4));
+    for (let i = 0; i < DIRT_PATH.length - 1; i++) m = Math.max(m, smooth(clamp((0.62 - segD(x, z, DIRT_PATH[i], DIRT_PATH[i + 1])) * 4)));
+    m = Math.max(m, smooth(clamp((1.45 - Math.abs(x - WX)) * 3)) * smooth(clamp((Math.min(z - WZ0, WZ1 + 0.3 - z) + 0.3) * 3)));
+    m = Math.max(m, smooth(clamp((0.45 - Math.max(Math.abs(x + 6.3) - 0.3, Math.abs(z + 0.35) - 1.7, 0)) * 4)));
+    for (const [cx, cz, R] of [[-0.6, -2.6, 1.0], [2.6, 3.6, 0.8]]) m = Math.max(m, smooth(clamp((R * 1.75 - Math.hypot(x - cx, z - cz)) * 3)));
+    return clamp(m * (0.85 + 0.3 * nz(x, z))); };
+  { const X0 = -7.5, X1 = 6.8, Z0 = -4.2, Z1 = 5.2, PPM = 70; const cw = Math.round((X1 - X0) * PPM), ch = Math.round((Z1 - Z0) * PPM);
+    const am = canvasTex(cw, ch, (g, w, h) => { const img = g.createImageData(w, h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const v = Math.round(255 * dirtMask(X0 + (i + 0.5) / PPM, Z0 + (j + 0.5) / PPM)); const o = (j * w + i) * 4; img.data[o] = img.data[o + 1] = img.data[o + 2] = v; img.data[o + 3] = 255; } g.putImageData(img, 0, 0); }, [1, 1], false);
+    const ts = TX.soil(7, '#9a7a52'); ts.map.repeat.set((X1 - X0) / 2.2, (Z1 - Z0) / 2.2);
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, Z1 - Z0), new THREE.MeshStandardMaterial({ map: ts.map, alphaMap: am, color: 0xc8b090, roughness: 1, transparent: true, depthWrite: false }));
+    p.rotation.x = -Math.PI / 2; p.position.set((X0 + X1) / 2, 0.012, (Z0 + Z1) / 2); p.receiveShadow = true; G.add(p); }
   { const r = rng(3); const bladeG = new THREE.ConeGeometry(0.02, 0.18, 3); bladeG.translate(0, 0.09, 0); const NB = 9000; const im = new THREE.InstancedMesh(bladeG, sm(0x6aa83a, { roughness: 0.9 }), NB); const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color();
-    for (let i = 0; i < NB; i++) { let x = -9 + r() * 20, z = -7 + r() * 13; if (Math.abs(x - WX) < 0.3 && z > WZ0 && z < WZ1) { x += 0.7; } q.setFromEuler(new THREE.Euler((r() - 0.5) * 0.5, r() * 6, (r() - 0.5) * 0.5)); const s = 0.6 + r() * 0.9; m4.compose(V3(x, 0, z), q, V3(s, s * (0.8 + r() * 0.6), s)); im.setMatrixAt(i, m4); im.setColorAt(i, c.setHSL(0.24 + r() * 0.06, 0.55, 0.3 + r() * 0.18)); }
+    for (let i = 0; i < NB; i++) { let x, z; do { x = -9 + r() * 20; z = -7 + r() * 13; } while (dirtMask(x, z) > 0.12); q.setFromEuler(new THREE.Euler((r() - 0.5) * 0.5, r() * 6, (r() - 0.5) * 0.5)); const s = 0.6 + r() * 0.9; m4.compose(V3(x, 0, z), q, V3(s, s * (0.8 + r() * 0.6), s)); im.setMatrixAt(i, m4); im.setColorAt(i, c.setHSL(0.24 + r() * 0.06, 0.55, 0.3 + r() * 0.18)); }
     im.receiveShadow = true; G.add(im); }
-  // dirt path from the wall to the enemies
-  { const ts = TX.soil(7, '#9a7a52'); ts.map.repeat.set(4, 1); const p = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.6, 40, 4), new THREE.MeshStandardMaterial({ map: ts.map, color: 0xc8b090, roughness: 1, transparent: true, opacity: 0.85, depthWrite: false })); p.rotation.x = -Math.PI / 2; p.position.set(0.6, 0.02, 0.35); p.receiveShadow = true; G.add(p); }
-  const wall = makeRuinWall(WZ0, WZ1, { thick: 0.38, prof: wallH }); wall.position.x = WX; G.add(wall);
+  const wall = makeRuinWall(WZ0, WZ1, { thick: 0.38, prof: wallH, nLoose: 16, avoid: (x, z) => (x > 0 ? z > -1.75 : z > 0.75 || (z > -2.15 && z < -1.05)) }); wall.position.x = WX; G.add(wall);
   const crater = makeCrater(1.0, 4); crater.position.set(-0.6, 0, -2.6); G.add(crater);
   const crater2 = makeCrater(0.8, 7); crater2.position.set(2.6, 0, 3.6); G.add(crater2);
   G.add(makeBarbedWire(-7, 9, -4.2));
   { const r = rng(9); for (const [x, z, h] of [[-6, -9, 5.5], [-3.5, -11, 6.2], [0.5, -10, 5.2], [3.5, -12, 6.5], [7.5, -9.5, 5.8], [10, -6, 5], [-9, -7, 5], [12, -11, 6], [-11, 2, 5.5], [-8, 6, 6]]) { const b = makeBirch(h, (x * 7 + z) | 0); b.position.set(x, 0, z); G.add(b); }
     const hM = new THREE.MeshStandardMaterial({ color: 0x8ab860, roughness: 1 }); for (let i = 0; i < 8; i++) { const hl = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), hM); hl.position.set(-70 + i * 22 + r() * 6, -4, -55 - r() * 25); hl.scale.set(18 + r() * 12, 8 + r() * 6, 10); G.add(hl); } }
   // sandbags at the enemies' side, crates by the wall (easter egg «ПОДПИШИСЬ»)
-  { const r = rng(12); for (let i = 0; i < 7; i++) { const sb = makeSandbag(); sb.position.set(-3.6 - (i % 2) * 0.05, 0.12 + Math.floor(i / 4) * 0.24, -1.6 + (i % 4) * 0.62 + Math.floor(i / 4) * 0.3); sb.rotation.y = Math.PI / 2 + (r() - 0.5) * 0.3; sb.castShadow = sb.receiveShadow = true; G.add(sb); } }
+  { const r = rng(12); for (let i = 0; i < 7; i++) { const sb = makeSandbag(); const row = i < 4 ? 0 : 1; sb.position.set(-6.3 - (i % 2) * 0.04, 0.12 + row * 0.235, -1.6 + (row ? (i - 4) * 0.86 + 0.43 : i * 0.86)); sb.rotation.y = Math.PI / 2 + (r() - 0.5) * 0.12; sb.castShadow = sb.receiveShadow = true; G.add(sb); } }
   const crate = makeStencilCrate(0.7, 0.42, 0.45, 'ПОДПИШИСЬ'); crate.position.set(3.75, 0, -1.6); crate.rotation.y = -Math.PI / 2 + 0.12; G.add(crate);
-  const crate2 = makeStencilCrate(0.55, 0.36, 0.4, null); crate2.position.set(3.8, 0.42, -1.55); crate2.rotation.y = -Math.PI / 2 - 0.1; G.add(crate2);
+  const crate2 = makeStencilCrate(0.55, 0.36, 0.4, null); crate2.position.set(3.8, 0.423, -1.55); crate2.rotation.y = -Math.PI / 2 - 0.1; G.add(crate2);
   // smoke column far away
   const smokeCol = []; for (let i = 0; i < 9; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffT, color: 0x6a6460, transparent: true, opacity: 0.45, depthWrite: false })); scene.add(s); smokeCol.push(s); }
 
   // ---------- characters ----------
   const KH = '#8f8b5a', KH2 = '#6b6846';
   const GREY = '#878b85', GREY2 = '#6c706a', COLLAR = '#3f4a3c';
-  const mkSov = (o, { rifle = false } = {}) => {
+  const mkSov = (o, { rifle = false, tilt = 1 } = {}) => {
     const s = new Char3D({ smooth: true, coat: KH, pants: KH2, shoes: '#1c1a18', sole: '#100f0e', coatLen: 0.16, cuff: KH, skin: '#f0c098', hair: '#5a3a22', ...o });
     s.group.scale.setScalar(CS); scene.add(s.group);
     const col = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.09, 24, 1, true), sm(KH, { side: THREE.DoubleSide })); col.position.y = 0.66; col.scale.z = 0.85; s.spine.add(col);
@@ -176,7 +189,7 @@ export async function init(renderer, W, Hh, Q) {
     box(s.hips, 0.5, 0.07, 0.37, sm(0x5a3418, { roughness: 0.55 }), 0, 0.08, 0, 0.02); box(s.hips, 0.09, 0.075, 0.03, metal(0xc8a040, 0.3), 0, 0.08, 0.185, 0.008); { const st = makeStar(0.022, 0xb08a30); st.position.set(0, 0.08, 0.2); s.hips.add(st); }
     for (let i = 0; i < 2; i++) { box(s.arms[i], 0.08, 0.025, 0.13, sm(KH), 0, 0.085, 0, 0.008); box(s.arms[i], 0.082, 0.026, 0.02, sm(0xb8281e), 0, 0.087, 0.05); const bt = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.112, 0.3, 24, 1), sm('#1c1a18', { roughness: 0.45 })); bt.position.y = -0.29; s.knees[i].add(bt); }
     putHat(s, 'pilotka', { color: KH, hair: o.hair || '#5a3a22' });
-    if (rifle) { const r = makeRifle(); r.position.set(0.04, 0.05, -0.21); r.rotation.set(0.12, 0, -0.38); s.spine.add(r); const sl = box(s.spine, 0.04, 0.72, 0.015, sm(0x6a5a3a), 0.0, 0.33, 0.168, 0.005); sl.rotation.z = 0.62; }
+    if (rifle) { const r = makeRifle(); r.position.set(0.04, 0.05, -0.21); r.position.x *= tilt; r.rotation.set(0.12, 0, -0.38 * tilt); s.spine.add(r); const sl = box(s.spine, 0.04, 0.72, 0.015, sm(0x6a5a3a), 0.0, 0.33, 0.168, 0.005); sl.rotation.z = 0.62 * tilt; }
     shadowAll(s.group); s.group.traverse((m) => { if (m === s.faceMesh) m.castShadow = false; });
     return s; };
   const mkEnemy = (o) => {
@@ -188,18 +201,25 @@ export async function init(renderer, W, Hh, Q) {
     s.hair.visible = false; s.head.children.filter((m) => m.isMesh && m.geometry.type === 'ConeGeometry').forEach((m) => (m.visible = false));
     s.hairMesh = makeHair(o.hair || '#5a3a22'); s.head.add(s.hairMesh);
     const hm = steelHelmet('#6a6e68'); hm.position.set(0, 0.33, -0.02); hm.rotation.x = -0.22; s.head.add(hm); s.helmet = hm;
-    const rf = makeRifle(); rf.scale.setScalar(0.75); s.group.add(rf); s.rifle = rf;
+    const rf = makeRifle(); rf.scale.setScalar(0.75); s.spine.add(rf); s.rifle = rf;
     shadowAll(s.group); s.group.traverse((m) => { if (m === s.faceMesh) m.castShadow = false; });
     return s; };
   const H = mkSov({ hair: '#6a4426', skin: '#f2c49b' });
-  const C1 = mkSov({ hair: '#3a2a1a', skin: '#eab488', mustache: '#3a2a1a' }, { rifle: true });
+  const C1 = mkSov({ hair: '#3a2a1a', skin: '#eab488', mustache: '#3a2a1a' }, { rifle: true, tilt: -1 }); // rifle slung the other way: in the finale it leans away from C2
   const C2 = mkSov({ hair: '#c89848', skin: '#f6caa2', stubble: true }, { rifle: true });
   const E = [mkEnemy({ hair: '#6a4a2a', skin: '#eab488', stubble: true }), mkEnemy({ hair: '#2a2018', mustache: '#4a3020' }), mkEnemy({ hair: '#a8501c', skin: '#f6caa2' })];
-  // the hero's kit: pistol in the real right hand, surrender rag in the left, fake right arm + harness
+  // the hero's kit: pistol in the real right hand, fake right arm + harness
   const fake = makeFakeArm(H); H.spine.add(fake.arm); H.spine.add(fake.harness);
+  // the real right arm's shoulder ball / epaulet / stripe coincide with the fake arm's at the same pivot: never draw both
+  const realShoulderBall = H.arms[0].children[0], realStrap = H.arms[0].children.filter((o, i) => o.isMesh && i > 1);
+  for (const o of realStrap) o.visible = false;
   const pistol = makePistol(); H.hands[0].add(pistol); pistol.position.set(0, -0.045, -0.005); pistol.rotation.set(Math.PI / 2, 0, 0);
-  const rag = makeRag(); H.hands[1].add(rag); rag.position.set(0, -0.06, 0.0);
-  const ragQ = new THREE.Quaternion(), _qh = new THREE.Quaternion();
+  const PQ_NORM = pistol.quaternion.clone();
+  // hidden: barrel straight down along the back, top of the slide away from the body (spine frame)
+  const PQ_HID_SP = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V3(-1, 0, 0), V3(0, 0, -1), V3(0, -1, 0)));
+  const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion();
+  const pistolHidden = (k) => { // k = 0 hidden orientation, 1 normal grip
+    H.group.updateMatrixWorld(true); H.hands[0].getWorldQuaternion(_qa).invert(); H.spine.getWorldQuaternion(_qb); pistol.quaternion.copy(_qa.multiply(_qb).multiply(PQ_HID_SP)).slerp(PQ_NORM, k); };
   const people = [H, C1, C2, ...E];
   // plasticine look (bumpMap with finger prints + tone map)
   { const clayBump = canvasTex(1024, 1024, (g, w, h) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); const r = rng(42);
@@ -208,7 +228,7 @@ export async function init(renderer, W, Hh, Q) {
       for (let i = 0; i < 2600; i++) { g.fillStyle = r() > 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)'; g.beginPath(); g.arc(r() * w, r() * h, 1 + r() * 3, 0, 7); g.fill(); }
       for (let i = 0; i < 40; i++) { g.strokeStyle = 'rgba(50,50,50,0.35)'; g.lineWidth = 2 + r() * 2; g.beginPath(); const x = r() * w, y = r() * h; g.moveTo(x, y); g.quadraticCurveTo(x + (r() - 0.5) * 80, y + (r() - 0.5) * 80, x + (r() - 0.5) * 140, y + (r() - 0.5) * 140); g.stroke(); } }, [1.5, 1.5], false);
     const clayTone = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#f4f4f4'; g.fillRect(0, 0, w, h); const r = rng(7); for (let i = 0; i < 60; i++) { const x = r() * w, y = r() * h, rad = 30 + r() * 70; const gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, `rgba(${r() > 0.5 ? '255,255,255' : '190,190,190'},0.35)`); gr.addColorStop(1, 'rgba(240,240,240,0)'); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); } }, [1.5, 1.5]);
-    const done = new Set(); for (const p of people) p.group.traverse((o) => { if (!o.isMesh || o === p.faceMesh || done.has(o.material) || o.material.transparent || o.material.metalness > 0.5 || o.material.emissiveIntensity > 0.1 || o === rag) return; const m = o.material; done.add(m); if (!m.map) m.map = clayTone; m.bumpMap = clayBump; m.bumpScale = 6.0; m.roughness = 0.5; m.metalness = 0; m.needsUpdate = true; }); }
+    const done = new Set(); for (const p of people) p.group.traverse((o) => { if (!o.isMesh || o === p.faceMesh || done.has(o.material) || o.material.transparent || o.material.metalness > 0.5 || o.material.emissiveIntensity > 0.1) return; const m = o.material; done.add(m); if (!m.map) m.map = clayTone; m.bumpMap = clayBump; m.bumpScale = 6.0; m.roughness = 0.5; m.metalness = 0; m.needsUpdate = true; }); }
 
   // ---------- post ----------
   const rt = new THREE.WebGLRenderTarget(W, Hh, { type: THREE.HalfFloatType, samples: 4 });
@@ -246,6 +266,10 @@ export async function init(renderer, W, Hh, Q) {
     arm.quaternion.setFromRotationMatrix(_m.makeBasis(X, Y, Z)); elbow.rotation.set(-bend, 0, 0); }
   // hands-up: hand above the shoulder, elbow out to the side (spine-local)
   const UP_R = V3(-0.43, 1.1, 0.07), UP_L = V3(0.43, 1.1, 0.07), POLE_UR = V3(-1, -0.25, 0.1), POLE_UL = V3(1, -0.25, 0.1);
+  // the real right hand hidden behind the back (spine-local, rigid with the torso): elbow tucked in behind the back so it never shows
+  // past the silhouette from the front, forearm clear of the coat, hand in the middle of the lower back
+  const HID_T = V3(0.0, 0.19, -0.36), HID_POLE = V3(0.4, -0.3, -1);
+  const hideArm = () => { ikLocal(H.arms[0], H.elbows[0], HID_T, HID_POLE); pistolHidden(0); };
   const restHand = (ch, i) => ch.hands[i].getWorldPosition(V3());
   const spineW = (ch, x, y, z) => { ch.group.updateMatrixWorld(true); return ch.spine.localToWorld(V3(x, y, z)); };
   const facing = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
@@ -259,7 +283,8 @@ export async function init(renderer, W, Hh, Q) {
   const muzzleW = () => { H.group.updateMatrixWorld(true); return pistol.userData.muzzle.getWorldPosition(V3()); };
   // enemy rifle (group-local): aimed (k = 1) or lowered (k = 0)
   const RQ = new THREE.Quaternion(), UPV = V3(0, 1, 0);
-  const rifleLocal = (k, lift = 0) => { const butt = V3(lerp(-0.2, -0.1, k), lerp(1.02, 1.45, k) + lift, lerp(0.16, 0.05, k)); const dir = V3(lerp(0.18, 0, k), lerp(-0.8, 0.02, k) + lift * 0.4, lerp(0.58, 1, k)).normalize();
+  // spine-local: the butt rests in front of the chest (aimed) or hangs in front of the coat, muzzle down (lowered) — never inside the body
+  const rifleLocal = (k) => { const butt = V3(lerp(-0.15, -0.14, k), lerp(0.3, 0.46, k), lerp(0.26, 0.22, k)); const dir = V3(lerp(0.2, 0.18, k), lerp(-0.85, 0.03, k), lerp(0.45, 1, k)).normalize();
     RQ.setFromUnitVectors(UPV, dir); return { butt, dir, q: RQ.clone() }; };
   const gripW = (e, y) => { e.rifle.updateMatrixWorld(true); return e.rifle.localToWorld(V3(0, y, 0)); };
   // fake arm transforms (spine-local)
@@ -269,7 +294,12 @@ export async function init(renderer, W, Hh, Q) {
   const aimEnemy = (ts) => (ts < SHOTS[0] + 0.2 ? 0 : ts < SHOTS[1] + 0.2 ? 1 : 2);
   const chestW = (e) => V3(e.group.position.x, 1.25, e.group.position.z);
   // enemy rifle at the moment of the hit (to fly from there)
-  const rifleAt = (i, k) => { const e = E[i]; const ry = facing(EP[i], HP); const m = new THREE.Matrix4().compose(EP[i], new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), V3(CS, CS, CS)); const L = rifleLocal(k); const ml = new THREE.Matrix4().compose(L.butt, L.q, V3(0.75, 0.75, 0.75)); return m.multiply(ml); };
+  const rifleAt = (i, k) => { const ry = facing(EP[i], HP); const m = new THREE.Matrix4().compose(EP[i], new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), V3(CS, CS, CS));
+    m.multiply(new THREE.Matrix4().makeTranslation(0, 0.98, 0)).multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0.05, 0, 0)));
+    const L = rifleLocal(k); return m.multiply(new THREE.Matrix4().compose(L.butt, L.q, V3(0.75, 0.75, 0.75))); };
+  // where the dropped rifles and the knocked-off helmets come to rest (on the ground, clear of the bodies and of each other)
+  const RIFLE_REST = EP.map((p, i) => ({ p: V3(p.x + 0.1, 0.02, p.z + 0.32), q: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V3(0, 0, 1), V3(1, 0, 0), V3(0, 1, 0))).premultiply(new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), (i - 1) * 0.18)) }));
+  const HELM_REST = [V3(EP[0].x - 1.0, 0.09, EP[0].z - 0.8), V3(EP[1].x - 2.75, 0.09, EP[1].z), V3(EP[2].x - 1.0, 0.09, EP[2].z + 0.8)];
 
   // ---------- per-frame logic ----------
   function update(t, ts) {
@@ -277,7 +307,7 @@ export async function init(renderer, W, Hh, Q) {
     const fb = isFB(ts);
     // ===== hero =====
     const hP = { armR: [0, 0.08, 0], armL: [0, 0.08, 0], elbowL: 0.2, elbowR: 0.3, spine: [0.02, 0, 0] }; let upL = 1, waveL = 0; let hF = { eyes: 'open', mouth: 'smile', brow: 'worried' };
-    let faOn = 1; rag.visible = !fb;
+    let faOn = 1;
     const jobs = [];
     if (fb) {
       place(H, HF, 0.1);
@@ -286,7 +316,7 @@ export async function init(renderer, W, Hh, Q) {
       upL = up;
       hF = { eyes: ts > T_ATT1 + 0.4 ? 'happy' : 'open', mouth: ts > T_ATT1 ? 'grin' : 'smile', brow: null };
       look(H, ts < T_ATT1 ? spineW(H, -0.6, 0.5, 0.3) : V3(6.3, 1.6, 2.6), hP, 0.7);
-      jobs.push(() => ik(H, 0, spineW(H, -0.03, 0.2, -0.27), V3(-1, -0.2, -0.5)));
+      jobs.push(hideArm);
     } else {
       // walk out from behind the wall, stop facing the enemies
       const w = walkPath(ts, T_OUT, T_STOP, H_PATH); place(H, w.pos, w.u < 0.82 ? w.ry : lerpAng(w.ry, YH, smooth(seg(w.u, 0.82, 1))));
@@ -295,22 +325,21 @@ export async function init(renderer, W, Hh, Q) {
       hF = { eyes: 'open', mouth: ts < T_STOP ? 'smile' : 'smile', brow: 'worried' };
       if (ts > 3.38 && ts < 4.6) { hF = { eyes: 'happy', mouth: 'smile', brow: 'worried' }; hP.head = [0.08, 0, Math.sin(ts * 3) * 0.1]; }
       look(H, ts < T_OUT + 1.2 ? headC(E[1]) : headC(E[1]), hP, ts < 3.38 || ts > 4.6 ? 0.6 : 0.2);
-      if (ts >= T_RAG0 && ts < T_RAG1 + 0.4) { const k = smooth(seg(ts, T_RAG0, T_RAG0 + 0.3)) * (1 - smooth(seg(ts, T_RAG1, T_RAG1 + 0.4))); waveL = k; hP.head = [0.1 * k + (hP.head?.[0] || 0), hP.head?.[1] || 0, Math.sin(ts * 4.5) * 0.12 * k]; hF = { eyes: 'open', mouth: Math.sin(ts * 14) > 0 ? 'open' : 'smile', brow: 'worried' }; }
+      if (ts >= T_RAG0 && ts < T_RAG1 + 0.4) { const k = smooth(seg(ts, T_RAG0, T_RAG0 + 0.3)) * (1 - smooth(seg(ts, T_RAG1, T_RAG1 + 0.4))); hP.head = [0.1 * k + (hP.head?.[0] || 0), hP.head?.[1] || 0, Math.sin(ts * 4.5) * 0.12 * k]; hF = { eyes: 'open', mouth: Math.sin(ts * 14) > 0 ? 'open' : 'smile', brow: 'worried' }; }
       if (ts >= T_SUS - 0.7 && ts < T_FB0) { hF = { eyes: 'half', mouth: 'smile', brow: 'angry' }; if (ts > T_TRAP - 0.2) hF.mouth = 'grin'; }
       if (ts >= T_FB1) hF = { eyes: 'open', mouth: 'smile', brow: 'worried' };
       if (ts >= T_RELAX + 0.6 && ts < T_DRAW) hF = { eyes: 'half', mouth: 'smile', brow: 'angry' };
       // hidden real arm behind the back → draw → aim → shots → smoke
-      const behind = spineW(H, -0.03, 0.2, -0.27);
-      if (ts < T_DRAW) jobs.push(() => ik(H, 0, behind, V3(-1, -0.2, -0.5)));
+      if (ts < T_DRAW) jobs.push(hideArm);
       else if (ts < T_END) {
-        const k = smooth(seg(ts, T_DRAW, T_DRAW + 0.3)); const sh = H.arms[0].getWorldPosition(V3()); const ei = aimEnemy(ts);
-        const aimAt = (i) => { const sh2 = spineW(H, -0.25, 0.58, 0); return sh2.clone().add(chestW(E[i]).sub(sh2).normalize().multiplyScalar(0.6 * CS)); };
-        let tgt = aimAt(0); if (ts > SHOTS[0] + 0.15) tgt = aimAt(0).lerp(aimAt(1), smooth(seg(ts, SHOTS[0] + 0.15, SHOTS[1] - 0.12))); if (ts > SHOTS[1] + 0.15) tgt = aimAt(1).lerp(aimAt(2), smooth(seg(ts, SHOTS[1] + 0.15, SHOTS[2] - 0.12)));
-        for (const s of SHOTS) if (ts > s && ts < s + 0.3) tgt.y += Math.exp(-(ts - s) * 18) * 0.12 * (1 - Math.exp(-(ts - s) * 60));
-        const side = spineW(H, -0.62, 0.32, 0.05);
-        const p = k < 1 ? behind.clone().multiplyScalar((1 - k) * (1 - k)).add(side.multiplyScalar(2 * k * (1 - k))).add(tgt.clone().multiplyScalar(k * k)) : tgt;
-        const pole = V3(-1, -0.2, -0.5).lerp(V3(-0.4, -1, -0.1), k);
-        jobs.push(() => ik(H, 0, p, pole));
+        const k = smooth(seg(ts, T_DRAW, T_DRAW + 0.3)); const ei = aimEnemy(ts);
+        jobs.push(() => {
+          const aimAt = (i) => { const sh2 = spineW(H, -0.25, 0.58, 0); return sh2.clone().add(chestW(E[i]).sub(sh2).normalize().multiplyScalar(0.6 * CS)); };
+          let tgt = aimAt(0); if (ts > SHOTS[0] + 0.15) tgt = aimAt(0).lerp(aimAt(1), smooth(seg(ts, SHOTS[0] + 0.15, SHOTS[1] - 0.12))); if (ts > SHOTS[1] + 0.15) tgt = aimAt(1).lerp(aimAt(2), smooth(seg(ts, SHOTS[1] + 0.15, SHOTS[2] - 0.12)));
+          for (const s of SHOTS) if (ts > s && ts < s + 0.3) tgt.y += Math.exp(-(ts - s) * 18) * 0.12 * (1 - Math.exp(-(ts - s) * 60));
+          const behind = spineW(H, HID_T.x, HID_T.y, HID_T.z), side = spineW(H, -0.7, 0.3, -0.05);
+          const p = k < 1 ? behind.multiplyScalar((1 - k) * (1 - k)).add(side.multiplyScalar(2 * k * (1 - k))).add(tgt.clone().multiplyScalar(k * k)) : tgt;
+          ik(H, 0, p, HID_POLE.clone().lerp(V3(-0.4, -1, -0.1), smooth(clamp(k * 1.6)))); pistolHidden(smooth(clamp(k * 1.4))); });
         hF = { eyes: 'half', mouth: 'flat', brow: 'angry' }; hP.spine = [0.02, lerp(0, -0.25 + ei * 0.12, k), 0]; look(H, headC(E[ei]), hP, 0.8);
         if (ts > SHOTS[0] - 0.05) hF.mouth = 'grin';
         // muzzle flashes
@@ -318,14 +347,17 @@ export async function init(renderer, W, Hh, Q) {
         jobs.push(() => { for (const s of SHOTS) smokeTrail(muzzleW(), ts, s + 0.05, 4, 0.4); });
       } else {
         // finale: pistol up to the face, blow the smoke off
-        const k = smooth(seg(ts, T_END, T_END + 0.45)); const sh2 = spineW(H, -0.25, 0.58, 0); const aim = sh2.clone().add(chestW(E[2]).sub(sh2).normalize().multiplyScalar(0.6 * CS)); const face = spineW(H, -0.2, 0.86, 0.36);
-        jobs.push(() => ik(H, 0, aim.lerp(face, k), V3(-0.4, -1, -0.1).lerp(V3(-1, -0.6, 0.2), k)));
+        const k = smooth(seg(ts, T_END, T_END + 0.45));
+        jobs.push(() => { const sh2 = spineW(H, -0.25, 0.58, 0); const aim = sh2.clone().add(chestW(E[2]).sub(sh2).normalize().multiplyScalar(0.6 * CS)); const face = spineW(H, -0.1, 0.75, 0.45);
+          ik(H, 0, aim.lerp(face, k), V3(-0.4, -1, -0.1).lerp(V3(-0.3, -1, 0), k)); });
+        const face = spineW(H, -0.1, 0.75, 0.45);
         const blow = ts > 28.05 && ts < 28.85; hF = { eyes: blow ? 'closed' : 'happy', mouth: blow ? 'blow' : 'grin', brow: null };
         if (ts > 29.1) { look(H, headC(C1), hP, 0.5); hF = { eyes: 'happy', mouth: 'grin', brow: null }; } else look(H, face.clone().add(V3(-0.3, 0.1, 0)), hP, 0.3);
         jobs.push(() => { if (ts > 28.05) smokeTrail(muzzleW(), ts, 28.1, 6, 0.6); else smokeTrail(muzzleW(), ts, SHOTS[2] + 0.05, 4, 0.4); });
       }
     }
     // fake arm: held by comrade C1 → attached, raised
+    realShoulderBall.visible = faOn < 0.5; fake.harness.visible = faOn > 0.02 || !fb;
     fake.arm.position.copy(FA_HELD.p).lerp(FA_ON.p, faOn); fake.arm.quaternion.copy(FA_HELD.q).slerp(FA_ON.q, faOn); fake.elbow.rotation.set(-lerp(0.2, FA_ON.bend, faOn), 0, 0);
     // ===== comrades =====
     const cP = [{ armR: [0.04, 0.12, 0], armL: [0.04, 0.12, 0], elbowR: 0.22, elbowL: 0.22 }, { armR: [0.04, 0.12, 0], armL: [0.04, 0.12, 0], elbowR: 0.22, elbowL: 0.22 }];
@@ -335,22 +367,23 @@ export async function init(renderer, W, Hh, Q) {
     if (fb) {
       const back1 = smooth(seg(ts, T_ATT1 + 0.25, T_ATT1 + 0.8));
       place(C1, C1F.clone().add(V3(-0.35 * back1, 0, 0.15 * back1)), facing(C1F, HF) + 0.2); look(C1, ts < T_ATT1 ? spineW(H, -0.4, 0.7, 0.2) : headC(H), cP[0], 0.8);
-      if (ts < T_ATT1 + 0.25) jobs.push(() => { fake.arm.updateMatrixWorld(true); const a = fake.elbow.localToWorld(V3(0, -0.02, 0.02)), b = fake.arm.localToWorld(V3(0, -0.12, 0.03)); ik(C1, 1, a, V3(1, -0.4, -0.2)); ik(C1, 0, b, V3(-1, -0.4, -0.2)); });
+      if (ts < T_ATT1 + 0.25) jobs.push(() => { fake.arm.updateMatrixWorld(true); const a = fake.elbow.localToWorld(V3(0, -0.06, 0)), b = fake.arm.localToWorld(V3(0, -0.14, 0)); // fists on the sleeve's surface, not inside it
+        const toC = (p, i) => { const sh = C1.arms[i].getWorldPosition(V3()); return p.clone().add(sh.sub(p).setY(0).normalize().multiplyScalar(0.135)); }; ik(C1, 1, toC(a, 1), V3(1, -0.4, -0.2)); ik(C1, 0, toC(b, 0), V3(-1, -0.4, -0.2)); });
       else { const k = smooth(seg(ts, T_ATT1 + 0.6, T_ATT1 + 0.9)); Object.assign(cP[0], { armL: [lerp(0.04, 1.4, k), 0.25, 0], elbowL: lerp(0.22, 1.7, k) }); cF[0] = { eyes: 'happy', mouth: 'grin', brow: null }; }
       place(C2, C2F, facing(C2F, HF)); look(C2, spineW(H, 0, 0.45, -0.3), cP[1], 0.8); cF[1] = { eyes: 'open', mouth: 'flat', brow: 'angry' };
-      if (ts > T_ATT0 + 0.2 && ts < T_ATT1 + 0.3) { const wig = Math.sin(ts * 22) * 0.03; jobs.push(() => { ik(C2, 0, spineW(H, -0.12 + wig, 0.42, -0.24), V3(-1, -0.4, 0)); ik(C2, 1, spineW(H, 0.12 - wig, 0.36, -0.24), V3(1, -0.4, 0)); }); }
+      if (ts > T_ATT0 + 0.2 && ts < T_ATT1 + 0.3) { const wig = Math.sin(ts * 22) * 0.03; jobs.push(() => { ik(C2, 0, spineW(H, -0.11 + wig, 0.47, -0.23), V3(-1, -0.4, 0)); ik(C2, 1, spineW(H, 0.11 - wig, 0.47, -0.23), V3(1, -0.4, 0)); }); }
       if (ts >= T_ATT1 + 0.3) { cF[1] = { eyes: 'happy', mouth: 'smile', brow: null }; const k = smooth(seg(ts, T_ATT1 + 0.4, T_ATT1 + 0.8)); Object.assign(cP[1], { armR: [lerp(0.04, 1.4, k), 0.25, 0], elbowR: lerp(0.22, 1.7, k) }); }
     } else if (finale) {
       for (const [i, C, P0] of [[0, C1, C1E], [1, C2, C2E]]) { const k = easeOut(seg(ts, T_END + 0.15 + i * 0.18, T_END + 0.55 + i * 0.18)); const pop = wobble(ts, T_END + 0.55 + i * 0.18, 3, 5) * 0.03;
         place(C, P0.clone().add(V3(0, 0, 0)), -Math.PI / 2 + (i ? -0.25 : 0.25)); Object.assign(cP[i], { hipY: lerp(-0.75, 0, k) + pop, kneeR: lerp(1.6, 0.05, k), kneeL: lerp(1.6, 0.05, k), legR: [lerp(0.8, 0, k), 0.05], legL: [lerp(0.8, 0, k), 0.05] });
-        const th = smooth(seg(ts, T_END + 0.5 + i * 0.2, T_END + 0.8 + i * 0.2)); if (i === 0) Object.assign(cP[0], { armL: [lerp(0.04, 1.5, th), 0.35, 0], elbowL: lerp(0.22, 1.6, th) }); else Object.assign(cP[1], { armR: [lerp(0.04, 1.5, th), 0.35, 0], elbowR: lerp(0.22, 1.6, th) });
+        const th = smooth(seg(ts, T_END + 0.5 + i * 0.2, T_END + 0.8 + i * 0.2)); if (i === 0) Object.assign(cP[0], { armR: [lerp(0.04, 1.5, th), 0.35, 0], elbowR: lerp(0.22, 1.6, th) }); else Object.assign(cP[1], { armL: [lerp(0.04, 1.5, th), 0.35, 0], elbowL: lerp(0.22, 1.6, th) }); // outer arms: no crossing
         cF[i] = { eyes: 'happy', mouth: Math.sin(ts * 8 + i) > -0.3 ? 'grin' : 'smile', brow: null }; look(C, headC(H), cP[i], 0.7); }
     }
     // ===== enemies =====
     for (let i = 0; i < 3; i++) { const e = E[i]; const P = { armR: [0.04, 0.12, 0], armL: [0.04, 0.12, 0], elbowR: 0.22, elbowL: 0.22, spine: [0.02 + Math.sin(t * 2.1 + i) * 0.012, 0, 0] }; let Fc = { eyes: 'half', mouth: 'flat', brow: 'angry' };
       e.group.visible = !fb; if (fb) continue;
       const ry = facing(EP[i], HP); const hit = hitT(i); const fall = ts > hit ? easeIn(seg(ts, hit, hit + 0.42)) : 0;
-      if (fall > 0) { const a = fall * Math.PI / 2; const bounce = ts > hit + 0.42 ? Math.abs(wobble(ts, hit + 0.42, 2.2, 7)) * 0.06 : 0; e.group.position.set(EP[i].x - Math.sin(ry) * fall * 0.35, Math.sin(a) * 0.17 * CS + bounce, EP[i].z - Math.cos(ry) * fall * 0.35); e.group.rotation.set(-a, ry, 0, 'YXZ'); }
+      if (fall > 0) { const a = fall * Math.PI / 2; const bounce = ts > hit + 0.42 ? Math.abs(wobble(ts, hit + 0.42, 2.2, 7)) * 0.06 : 0; e.group.position.set(EP[i].x - Math.sin(ry) * fall * 0.35, Math.sin(a) * 0.19 * CS + bounce, EP[i].z - Math.cos(ry) * fall * 0.35); e.group.rotation.set(-a, ry, 0, 'YXZ'); }
       else place(e, EP[i], ry);
       // aim: at the wall, then at the hero; lower after "опасности нет"
       let aimK = 1 - smooth(seg(ts, T_LOW0 + i * 0.15, T_LOW1 + i * 0.1)); if (ts >= T_DRAW + 0.05) aimK = Math.max(aimK, 0.45 * smooth(seg(ts, T_DRAW + 0.1, T_DRAW + 0.45)));
@@ -361,23 +394,26 @@ export async function init(renderer, W, Hh, Q) {
       if (ts >= T_REL) { const k = smooth(seg(ts, T_REL, T_SAFE + 0.3)); Fc = { eyes: 'open', mouth: k > 0.6 ? 'smile' : 'flat', brow: k > 0.5 ? null : 'up' }; }
       let leftOff = false;
       if (ts >= T_RELAX && ts < T_DRAW) { // relaxed: scratch head / laugh / yawn
-        if (i === 0) { leftOff = true; const k = smooth(seg(ts, T_RELAX, T_RELAX + 0.4)); jobs.push(() => ik(e, 1, restHand(e, 1).lerp(e.head.localToWorld(V3(0.3, 0.5, 0.0)).add(V3(0, Math.sin(ts * 16) * 0.02, 0)), k), V3(1, 0.3, 0))); Fc = { eyes: 'half', mouth: 'smile', brow: 'worried' }; }
+        if (i === 0) { leftOff = true; const k = smooth(seg(ts, T_RELAX, T_RELAX + 0.4)); jobs.push(() => ik(e, 1, restHand(e, 1).lerp(e.head.localToWorld(V3(0.32, 0.1, -0.12)).add(V3(0, Math.sin(ts * 16) * 0.02, 0)), k), V3(1, 0.3, 0))); Fc = { eyes: 'half', mouth: 'smile', brow: 'worried' }; }
         if (i === 1) { Fc = { eyes: 'happy', mouth: Math.sin(ts * 14) > -0.2 ? 'grin' : 'open', brow: null }; P.head = [-0.25 + Math.sin(ts * 14) * 0.05, P.head[1], 0]; P.spine = [-0.05 + Math.sin(ts * 14) * 0.03, 0, 0]; }
-        if (i === 2) { leftOff = true; const k = smooth(seg(ts, T_RELAX + 0.2, T_RELAX + 0.7)) * (1 - smooth(seg(ts, 25.1, 25.45))); Object.assign(P, { armL: [lerp(0.04, 2.8, k), 0.3, 0], elbowL: lerp(0.22, 0.3, k) }); P.head = [-0.3 * k, P.head[1], 0]; Fc = { eyes: k > 0.5 ? 'closed' : 'half', mouth: k > 0.3 ? 'o' : 'smile', brow: null }; }
+        if (i === 2) { leftOff = true; const k = smooth(seg(ts, T_RELAX + 0.2, T_RELAX + 0.7)) * (1 - smooth(seg(ts, 25.1, 25.45))); jobs.push(() => ik(e, 1, restHand(e, 1).lerp(e.head.localToWorld(V3(0.04, 0.16, 0.42)), k), V3(1, -0.6, 0.2))); P.head = [-0.3 * k, P.head[1], 0]; Fc = { eyes: k > 0.5 ? 'closed' : 'half', mouth: k > 0.3 ? 'o' : 'smile', brow: null }; }
       }
       if (ts >= T_DRAW && ts < hit) Fc = { eyes: 'wide', mouth: 'o', brow: 'up' };
-      if (fall > 0) { Fc = { eyes: 'x', mouth: 'o', brow: 'up' }; Object.assign(P, { armR: [0.4 + fall * 1.6, 0.7 * fall, 0], armL: [0.4 + fall * 1.6, 0.7 * fall, 0], elbowR: 0.3, elbowL: 0.3, legR: [0.35 * fall, 0.12], legL: [0.1 * fall, 0.12], head: [-0.2 * fall, 0, 0], spine: [0, 0, 0] }); }
+      if (fall > 0) { Fc = { eyes: 'x', mouth: 'o', brow: 'up' }; Object.assign(P, { armR: [0.4 + fall * 2.5, 0.95 * fall, 0], armL: [0.4 + fall * 2.5, 0.95 * fall, 0], elbowR: 0.3, elbowL: 0.3, legR: [0.0, 0.1], legL: [0.0, 0.14], head: [0.55 * fall, 0, 0], spine: [0, 0, 0] }); }
       if ((Fc.eyes === 'open' || Fc.eyes === 'half') && blink(t, i * 0.9)) Fc.eyes = 'closed';
       e.pose(P); e.setFace(Fc);
       // rifle
-      if (fall <= 0) { if (e.rifle.parent !== e.group) e.group.add(e.rifle); const L = rifleLocal(aimK); e.rifle.position.copy(L.butt); e.rifle.quaternion.copy(L.q); e.rifle.scale.setScalar(0.75);
-        jobs.push(() => { ik(e, 0, gripW(e, 0.36).add(V3(0, 0.04, 0)), V3(-1, -0.6, -0.3)); if (!leftOff) ik(e, 1, gripW(e, 0.56).add(V3(0, 0.03, 0)), V3(1, -0.8, 0)); }); }
+      if (fall <= 0) { if (e.rifle.parent !== e.spine) e.spine.add(e.rifle); const L = rifleLocal(aimK); e.rifle.position.copy(L.butt); e.rifle.quaternion.copy(L.q); e.rifle.scale.setScalar(0.75);
+        const wL = smooth(clamp((aimK - 0.62) / 0.33));
+        jobs.push(() => { ik(e, 0, gripW(e, lerp(0.2, 0.24, aimK)).add(V3(0, 0.035, 0)), V3(-1, -0.6, -0.3));
+          if (!leftOff && wL > 0.001) { const fwd = V3(Math.sin(ry), 0, Math.cos(ry)); const tg = restHand(e, 1).lerp(gripW(e, 0.5).add(V3(0, 0.03, 0)), wL).add(fwd.multiplyScalar(0.12 * Math.sin(Math.PI * wL))); ik(e, 1, tg, V3(1, -0.8, 0)); } }); }
       else { if (e.rifle.parent !== scene) scene.add(e.rifle); const m0 = rifleAt(i, 0.45); const p0 = V3(), q0 = new THREE.Quaternion(), s0 = V3(); m0.decompose(p0, q0, s0); const u = clamp((ts - hit) / 0.75);
-        const land = V3(EP[i].x + 0.5 + i * 0.1, 0.035, EP[i].z + (i - 1) * 0.5 + 0.35); const qf = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0.6 + i));
-        e.rifle.position.copy(p0).lerp(land, u); e.rifle.position.y += Math.sin(Math.PI * u) * 0.8; e.rifle.quaternion.copy(q0).slerp(qf, smooth(u)); if (u < 1) e.rifle.rotateZ(u * 6 * (1 - u)); e.rifle.scale.copy(s0); }
+        const R = RIFLE_REST[i]; e.rifle.position.copy(p0).lerp(R.p, u); e.rifle.position.y += Math.sin(Math.PI * u) * 0.7; e.rifle.quaternion.copy(q0).slerp(R.q, smooth(u)); if (u < 1) e.rifle.rotateX(u * 6 * (1 - u)); e.rifle.scale.copy(s0); }
       // helmet flies off
-      if (fall > 0) { const u = clamp((ts - hit) / 0.7); e.helmet.position.set(0, 0.33 + Math.sin(Math.PI * u) * 0.9 + u * 0.15, -0.02 - u * 0.55); e.helmet.rotation.set(-0.22 - u * 5, 0, u * 2); }
-      else { e.helmet.position.set(0, 0.33, -0.02); e.helmet.rotation.set(-0.22, 0, 0); }
+      if (fall > 0) { if (e.helmet.parent !== scene) scene.add(e.helmet); const u = clamp((ts - hit) / 0.75);
+        const p0 = V3(EP[i].x, (0.98 + 0.7 + 0.33) * CS, EP[i].z), q0 = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.22, ry, 0, 'YXZ')), qf = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry + 1.3 * (i - 1) + 0.4, 0, 'YXZ'));
+        e.helmet.position.copy(p0).lerp(HELM_REST[i], easeOut(u)); e.helmet.position.y = lerp(p0.y, HELM_REST[i].y, u) + Math.sin(Math.PI * u) * 0.75; e.helmet.quaternion.copy(q0).slerp(qf, u); if (u < 1) e.helmet.rotateX(Math.sin(Math.PI * u) * 4.5); e.helmet.scale.setScalar(CS); }
+      else { if (e.helmet.parent !== e.head) e.head.add(e.helmet); e.helmet.position.set(0, 0.33, -0.02); e.helmet.rotation.set(-0.22, 0, 0); e.helmet.scale.setScalar(1); }
     }
     // faces & poses
     if ((hF.eyes === 'open' || hF.eyes === 'half') && blink(t, 0.4)) hF.eyes = 'closed';
@@ -385,10 +421,6 @@ export async function init(renderer, W, Hh, Q) {
     H.pose(hP); H.setFace(hF); C1.pose(cP[0]); C1.setFace(cF[0]); C2.pose(cP[1]); C2.setFace(cF[1]);
     { const tgt = UP_L.clone().add(V3(Math.sin(ts * 9) * 0.16 * waveL, Math.cos(ts * 18) * 0.03 * waveL, 0)); H.group.updateMatrixWorld(true); const rest = H.spine.worldToLocal(restHand(H, 1)); if (upL > 0.001) ikLocal(H.arms[1], H.elbows[1], rest.lerp(tgt, upL), POLE_UL); }
     for (const j of jobs) j();
-    // the rag: hangs from the fist and flutters to +z (world), whatever the hand does
-    { const X = V3(0.12, 0.05, 1).normalize(), Y0 = V3(0, 1, 0); const Z = V3().crossVectors(X, Y0).normalize(), Y = V3().crossVectors(Z, X); ragQ.setFromRotationMatrix(_m.makeBasis(X, Y, Z));
-      H.hands[1].updateMatrixWorld(true); H.hands[1].getWorldQuaternion(_qh); rag.quaternion.copy(_qh.invert().multiply(ragQ)); }
-    waveRag(rag, t, ts > T_RAG0 && ts < T_RAG1 ? 1 : 0.4);
   }
 
   // ---------- camera tracking functions ----------
@@ -444,7 +476,7 @@ export async function init(renderer, W, Hh, Q) {
       if (QS.get('noshadow')) sun.castShadow = false; if (QS.get('nobloom')) bloom.enabled = false;
       setSoftHighlights(soft, false);
       composer.render();
-      hud.draw(t, cam, { ts, fb, H, C1, C2, E, fake, pistol, rag, muzzleW, headC, SHOTS, hitT });
+      hud.draw(t, cam, { ts, fb, H, C1, C2, E, fake, pistol, muzzleW, headC, SHOTS, hitT });
     },
   };
 }
