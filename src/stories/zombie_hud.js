@@ -29,8 +29,8 @@ export class ZombieHUD extends HUDBase {
     if (t > 9.6 && t < 10.75) lab('ШИФЕР', V(2.4, -0.9, -1.95), 40, -300, seg(t, 9.62, 9.9), '#ffffff');
     if (t > 11.2 && t < 12.5) { const [x, y] = Hd(c.hero, 0.28); this.question(x, y, seg(t, 11.2, 12.5), 0.85); }
     // ---- 100 метров, колокольчик, шнур ----
-    if (t > 12.9 && t < 13.65) { const k = seg(t, 12.9, 13.1) * (1 - seg(t, 13.5, 13.65)); const pts = [V(-2.6, 0.5, -4.2), V(-18, 0.5, -4.6), V(-33.4, 0.5, -5.0)].map((v) => P(v)).map((q) => [q[0], q[1]]); this.arrowDashed(pts, t * 1.6, k, '#ffd21f');
-      const [x, y] = P(V(-12, 0.5, -4.4)); this.blockyTile('100 МЕТРОВ', x, y - 90 * s, easeOutBack(seg(t, 12.95, 13.2), 2) * (1 - seg(t, 13.5, 13.65)), '#ffd21f', '#1d2230', 60 * s); }
+    if (t > 12.9 && t < 13.65) { const k = seg(t, 12.9, 13.1) * (1 - seg(t, 13.5, 13.65)); const pts = [V(-2.6, 0.5, -4.0), V(-18, 0.5, 2.7), V(-33.4, 0.5, 9.6)].map((v) => P(v)).map((q) => [q[0], q[1]]); this.arrowDashed(pts, t * 1.6, k, '#ffd21f');
+      const [x, y] = P(V(-12, 0.5, 0.3)); this.blockyTile('100 МЕТРОВ', x, y - 90 * s, easeOutBack(seg(t, 12.95, 13.2), 2) * (1 - seg(t, 13.5, 13.65)), '#ffd21f', '#1d2230', 60 * s); }
     if (t > 14.35 && t < 14.9) lab('КОЛОКОЛЬЧИК', c.bellPos, -150, -250, seg(t, 14.4, 14.65));
     if (t > 15.4 && t < 16.3) lab('ВЕРЁВКА', c.cordTip, -60, -230, seg(t, 15.45, 15.7), '#ffffff');
     if (t > 17.75 && t < 18.5) { const [x, y] = Hd(c.hero, -0.2); this.text('ДЁРГ!', x + 190 * s, y + 140 * s, 74 * s, '#ffd21f', { scale: easeOutBack(seg(t, 17.75, 17.95), 2.4), rot: 0.1 }); }

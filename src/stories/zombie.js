@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { makeDissolve } from '../real.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -62,34 +63,32 @@ const CK = [
   [0.42, [4.0, 1.48, -0.8], [4.0, 1.42, -3.0], 40],
   [1.15, [13, 12, 12], [0, 0.3, -6.5], 48, 'whip'],
   [1.7, [12, 11.3, 11.2], [0, 0.3, -6.5], 48],
-  [2.05, [8.6, 2.1, -2.7], [2.8, 1.05, -6.5], 46, 'whip'],
+  [2.05, [8.6, 2.1, -2.7], [2.8, 1.05, -6.5], 46, 'cut'],
   [3.1, [8.0, 2.0, -3.1], [2.8, 1.05, -6.5], 46],
-  [3.5, [0, 13.5, 14.5], [0, -0.6, -6.5], 52, 'whip'],
+  [3.5, [0, 13.5, 14.5], [0, -0.6, -6.5], 52, 'cut'],
   [4.3, [0, 12.8, 13.6], [0, -0.6, -6.5], 52],
   [4.9, [0.9, 1.5, 7.2], [0.7, -0.9, -2.0], 48],
   [5.4, [0.8, 1.45, 6.9], [0.7, -0.9, -2.0], 48],
-  [5.68, [4.6, 2.0, 7.6], [4.3, -0.6, -2.5], 48, 'whip'],
+  [5.68, [4.6, 2.0, 7.6], [4.3, -0.6, -2.5], 48, 'cut'],
   [6.9, [4.5, 1.9, 7.2], [4.3, -0.6, -2.5], 48],
   [7.3, [-0.9, 0.35, 6.3], [-0.6, -1.6, -1.0], 46],
   [8.55, [0.1, 0.3, 6.0], [0.3, -1.6, -1.0], 46],
   [8.95, [1.3, -0.5, 4.5], [1.0, -1.25, -2.0], 44],
   [10.7, [1.1, -0.45, 4.2], [1.0, -1.25, -2.0], 44],
-  [11.1, [-1.0, 2.4, 6.4], [-1.2, 0.9, -3.5], 46, 'whip'],
+  [11.1, [-1.0, 2.4, 6.4], [-1.2, 0.9, -3.5], 46, 'cut'],
   [12.5, [-1.2, 2.3, 6.0], [-1.2, 0.9, -3.5], 46],
-  [12.95, [1.2, 3.4, -1.6], [-24, 1.0, -5.5], 40, 'cut'],
-  [13.6, [0.6, 3.3, -1.7], [-24, 1.0, -5.5], 40],
-  [13.95, [-29.9, 2.1, 1.6], [-32.3, 2.0, -5], 44, 'cut'],
-  [14.85, [-30.2, 2.15, 1.3], [-32.3, 2.05, -5], 44],
-  [15.25, [-30.8, 3.6, -3.4], [-6, 1.3, -5.2], 40],
-  [16.2, [-30.2, 3.5, -3.5], [-6, 1.3, -5.2], 40],
-  [16.55, [-1.15, 1.75, -0.7], [-1.4, 1.5, -4.6], 42, 'cut'],
+  [12.95, [1.6, 3.3, -2.2], [-24, 1.0, 6.0], 40, 'cut'],
+  [13.6, [1.0, 3.2, -2.3], [-24, 1.0, 6.0], 40],
+  [13.95, [-29.9, 2.1, 16.6], [-32.3, 2.0, 10], 44, 'cut'],
+  [14.85, [-30.2, 2.15, 16.3], [-32.3, 2.05, 10], 44],
+  // 14.85 … 16.8 — камера ведёт конец верёвки от колокольчика до окна (ropeCam)
   [16.8, [-1.15, 1.75, -0.75], [-1.4, 1.5, -4.6], 42],
   [17.2, [1.6, 3.6, -8.4], [-1.5, 0.2, -14], 50, 'cut'],
   [17.6, [1.3, 3.5, -8.7], [-1.5, 0.2, -14], 50],
   [17.95, [-1.15, 1.7, -1.1], [-1.4, 1.45, -4.6], 42, 'cut'],
   [18.55, [-1.2, 1.7, -1.3], [-1.4, 1.45, -4.6], 42],
-  [18.9, [-30.9, 2.1, -1.4], [-32.3, 2.0, -5], 40, 'cut'],
-  [19.6, [-31.0, 2.1, -1.6], [-32.3, 2.0, -5], 40],
+  [18.9, [-30.9, 2.1, 13.6], [-32.3, 2.0, 10], 40, 'cut'],
+  [19.6, [-31.0, 2.1, 13.4], [-32.3, 2.0, 10], 40],
   [20.0, [-4, 11, 15], [-9, 0, -6.5], 52, 'cut'],
   [21.0, [-5, 10.5, 14], [-10, 0, -6.5], 52],
   [21.4, [6.4, 1.6, -3.0], [3.2, 1.0, -6.4], 44, 'cut'],
@@ -196,8 +195,8 @@ export async function init(renderer, W, Hh, Q) {
     for (const x of [16, 27, 38]) add(x, -14);                      // дорога, северная сторона
     for (const x of [16, 27, 38]) add(x, 6.0, Math.PI);             // дорога, южная сторона
     for (const x of [-16, -27]) add(x, -14);                            // слева
-    for (const [x, z] of [[-17, 8], [-29, 9]]) add(x, z); }
-  { const r = rng(4); const spots = [[-14, -18], [-9, -24], [12, -20], [17, -15], [-20, -12], [22, -26], [4, -28], [-4, -30], [-26, -24], [28, -10], [30, -30], [-38, -18], [-40, -28], [-36, -40], [44, -26], [58, -10], [60, 8], [-46, 14], [6, 28], [-6, 30], [36, -42], [-13, 7], [-24, 12], [14, 6], [24, 13], [-28, -12], [-40, -16], [-36, 8], [32, 2], [8, -36], [-18, -32]];
+    for (const [x, z] of [[-14, 26], [-30, 27]]) add(x, z); }
+  { const r = rng(4); const spots = [[-14, -18], [-9, -24], [12, -20], [17, -15], [-20, -12], [22, -26], [4, -28], [-4, -30], [-26, -24], [28, -10], [30, -30], [-38, -18], [-40, -28], [-36, -40], [44, -26], [58, -10], [60, 8], [-46, 14], [6, 28], [-6, 30], [36, -42], [14, 6], [24, 13], [-28, -12], [-40, -16], [32, 2], [8, -36], [-18, -32]];
     spots.filter(([x, z]) => NBH.every((h) => Math.hypot(h[0] - x, h[1] - z) > 6)).forEach(([x, z], i) => { const t = makeBlockyTree(4 + r() * 2.5, 30 + i, [0x4f8a3a, 0x5a9a3a, 0x478a40][i % 3]); t.position.set(x, 0, z); t.rotation.y = r() * 3; scene.add(t); trees.push(t); });
     for (let i = 0; i < 12; i++) { const b = makeBlockyBush(50 + i, 0.9 + r() * 0.5); const a = r() * 6.28; b.position.set(Math.cos(a) * (16 + r() * 12), 0, -6.5 + Math.sin(a) * (12 + r() * 8) - 6); if (b.position.z > -1) b.position.z -= 8; if (Math.abs(b.position.x) < 10 && b.position.z > -16) b.position.x += Math.sign(b.position.x || 1) * 10; scene.add(b); } }
   // ---------- окружение: соседи, заборы, столбы, трава, цветы, облака ----------
@@ -274,6 +273,7 @@ export async function init(renderer, W, Hh, Q) {
   // ---------- пост-обработка ----------
   const rt = new THREE.WebGLRenderTarget(W, Hh, { type: THREE.HalfFloatType, samples: 4 });
   const composer = new EffectComposer(renderer, rt); composer.setPixelRatio(1); composer.setSize(W, Hh);
+  const dissolve = makeDissolve(renderer, composer, W, Hh); const CUTS = CK.filter((k) => k[4] === 'cut').map((k) => k[0]);
   composer.addPass(new RenderPass(scene, cam)); composer.addPass(new ShaderPass(ClampShader));
   const bloom = new UnrealBloomPass(new THREE.Vector2(W, Hh), 0.32, 0.5, 0.86); composer.addPass(bloom);
   const blur = new ShaderPass(BlurShader); composer.addPass(blur); composer.addPass(new OutputPass());
@@ -346,9 +346,8 @@ export async function init(renderer, W, Hh, Q) {
     else if (ts < 6.95) { place(hero, 3.3, -D, -1.0, -0.35); p = { armR: [1.4, 0.4, 0], elbowR: 0.1, armL: [0.2, 0.1, 0], head: [0, -0.3, 0] }; f = { eyes: 'open', mouth: talk(ts), brow: 'up' }; }
     else if (ts < 8.6) { place(hero, -1.45, -D, -1.0, -Math.PI / 2); p = HAMMER(ts, { spine: [0.35, 0, 0], kneeR: 0.3, kneeL: 0.3, hipY: -0.05 }); mallet.visible = true; f = { eyes: 'open', mouth: 'grin', brow: 'angry' }; }
     else if (ts < 10.75) { place(hero, 1.6, -D, -1.25, Math.PI * 0.82); const push = Math.sin(ts * 7) * 0.05; p = { armR: [1.45 + push, 0.12, 0], elbowR: 0.25, armL: [1.45 - push, 0.12, 0], elbowL: 0.25, spine: [0.15, 0, 0] }; f = { eyes: 'squeeze', mouth: 'grin', brow: 'angry' }; }
-    else if (ts < 12.55) { place(hero, -1.25, 0, -3.1, 0.15); p = { armR: [0.4, 0.9, 0], elbowR: 1.4, armL: [0.4, 0.9, 0], elbowL: 1.4, head: [0.1, 0.25 * Math.sin(ts * 3), 0.12] }; f = { eyes: 'open', mouth: 'frown', brow: 'worried' }; }
-    else if (ts < 14.9) { place(hero, BELL.x + 0.15, 0, BELL.z + 0.62, Math.PI * 0.92); const tie = Math.sin(ts * 9) * 0.12; p = { armR: [2.75 + tie, 0.15, 0], elbowR: 0.55, armL: [2.75 - tie, 0.15, 0], elbowL: 0.55, head: [-0.45, 0, 0] }; f = { eyes: 'open', mouth: 'smile', brow: null }; }
-    else if (ts < T_ROPE1 - 0.05) { hide(hero); return; }
+    else if (ts < 13.2) { place(hero, -1.25, 0, -3.1, 0.15); p = { armR: [0.4, 0.9, 0], elbowR: 1.4, armL: [0.4, 0.9, 0], elbowL: 1.4, head: [0.1, 0.25 * Math.sin(ts * 3), 0.12] }; f = { eyes: 'open', mouth: 'frown', brow: 'worried' }; }
+    else if (ts < 15.5) { place(hero, BELL.x + 0.15, 0, BELL.z + 0.62, Math.PI * 0.92); const tie = Math.sin(ts * 9) * 0.12; p = { armR: [2.75 + tie, 0.15, 0], elbowR: 0.55, armL: [2.75 - tie, 0.15, 0], elbowL: 0.55, head: [-0.45, 0, 0] }; f = { eyes: 'open', mouth: 'smile', brow: null }; }
     else if (ts < 21.12) { // в окне со шнуром
       place(hero, HOUSE.winX + 0.15, 0.3, HOUSE.z1 - 0.72, 0); const pull = ts > T_PULL ? smooth(seg(ts, T_PULL, T_PULL + 0.18)) * (1 - smooth(seg(ts, T_PULL + 0.5, T_PULL + 0.9))) : 0;
       p = { armR: [1.3 - pull * 1.1, 0.1, 0], elbowR: 0.4 + pull * 0.6, armL: [0.3, 0.1, 0], spine: [-0.1 * pull, 0, 0] };
@@ -385,13 +384,18 @@ export async function init(renderer, W, Hh, Q) {
 
   // ---------- камера: особые участки ----------
   const ropeTip = (ts) => cord.userData.curve.getPoint(smooth(seg(ts, T_ROPE0, T_ROPE1)));
-  const ropeCam = (ts) => { const p = ropeTip(ts); return [ts, [p.x + 2.4, p.y + 1.0, p.z + 6.6], [p.x - 0.6, p.y - 0.3, p.z - 0.5], 46]; };
+  const rDir = cordB.clone().sub(cordA).setY(0).normalize(), rSide = V3(-rDir.z, 0, rDir.x); // сбоку-спереди от верёвки
+  const ropeCam = (ts) => { const p = ropeTip(ts); const c = p.clone().addScaledVector(rSide, 4.2).addScaledVector(rDir, -3.2); const g = p.clone().addScaledVector(rDir, 0.3);
+    return [ts, [c.x, Math.max(1.6, p.y + 0.7), c.z], [g.x, p.y - 0.1, g.z], 44]; };
   const momCam = (ts) => { const x = momRoadX(ts); return [ts, [x + 2.6, 1.55, -6.5 + 4.4], [x - 1.0, 0.9, -6.5], 46]; };
   const keyAt = (tk) => CK.find((c) => c[0] === tk);
   function camAt(t) {
     if (t >= 22.45 && t <= 23.9) return momCam(t);
     if (t > 22.1 && t < 22.45) { const u = seg(t, 22.1, 22.45); return lerpK(keyAt(22.1), momCam(22.45), u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2, t); }
     if (t > 23.9 && t < 24.2) return lerpK(momCam(23.9), keyAt(24.2), smoother(seg(t, 23.9, 24.2)), t);
+    if (t > 14.85 && t < 15.2) return lerpK(keyAt(14.85), ropeCam(15.2), smoother(seg(t, 14.85, 15.2)), t);
+    if (t >= 15.2 && t <= 16.3) return ropeCam(t);
+    if (t > 16.3 && t < 16.8) return lerpK(ropeCam(16.3), keyAt(16.8), smoother(seg(t, 16.3, 16.8)), t);
     return keysAt(CK, t);
   }
 
@@ -450,6 +454,15 @@ export async function init(renderer, W, Hh, Q) {
       grade.uniforms.time.value = t; grade.uniforms.sat.value = STYLE4.sat + 0.15; grade.uniforms.contrast.value = 1.15;
       grade.uniforms.flash.value = Math.max(0, 1 - Math.abs(t - 0.05) / 0.08) * 0.18;
       // ---- камера ----
+      // склейка 'cut' = мягкое растворение 0,5 с (вместо резкого переключения и свипа)
+      const DH = 0.25, tc = CUTS.find((c) => Math.abs(t - c) < DH);
+      if (tc !== undefined && !DBG) {
+        const setC = (tt) => { const [, p, g, f] = camAt(tt); cam.position.set(...p); cam.lookAt(...g); cam.fov = f; cam.updateProjectionMatrix(); };
+        blur.enabled = false; const k = smoother(seg(t, tc - DH, tc + DH));
+        dissolve(k, () => setC(Math.min(t, tc - 1e-3)), () => setC(Math.max(t, tc + 1e-3)));
+        setC(k < 0.5 ? Math.min(t, tc - 1e-3) : Math.max(t, tc + 1e-3));
+        hud.draw(t, cam, { ts, hero, mom, Z, deck, bridge, cordTip: ropeTip(ts), bellPos: V3(BELL.x, BELL.y - 0.3, BELL.z), planks }); return;
+      }
       const [, cp1, ct1, fov] = camAt(t), [, cp0, ct0, fov0] = camAt(Math.max(0, t - 1 / 30));
       cam.position.set(...cp1); cam.lookAt(...ct1); cam.fov = fov;
       if (DBG) { cam.position.set(DBG[0], DBG[1], DBG[2]); cam.lookAt(DBG[3], DBG[4], DBG[5]); cam.fov = DBG[6] || 40; }
@@ -459,7 +472,7 @@ export async function init(renderer, W, Hh, Q) {
       const shake = (t < 0.45 ? wobble(t, 0.0, 9, 6) * 0.03 : 0) + (ts > 2.0 && ts < 3.1 ? Math.sin(ts * 9) * 0.008 : 0) + (ts > T_RISE + 0.3 && ts < T_RISE + 0.9 ? wobble(ts, T_RISE + 0.4, 9, 7) * 0.03 : 0);
       if (!DBG) cam.position.y += shake;
       const vel = new THREE.Vector2((b.x - a.x) * 0.5, (b.y - a.y) * 0.5); if (CK.some((k) => k[4] === 'cut' && k[0] > t - 1 / 30 - 1e-6 && k[0] <= t + 1e-6)) vel.set(0, 0); if (vel.length() > 0.08) vel.setLength(0.08); if (vel.length() < 0.004) vel.set(0, 0);
-      blur.enabled = !DBG && vel.length() > 0.003; blur.uniforms.vel.value.copy(vel).multiplyScalar(-STYLE4.blurK);
+      blur.enabled = !DBG && vel.length() > 0.003 && !(t > 14.9 && t < 16.8);   // пролёт за верёвкой — без размытия blur.uniforms.vel.value.copy(vel).multiplyScalar(-STYLE4.blurK);
       composer.render();
       hud.draw(t, cam, { ts, hero, mom, Z, deck, bridge, cordTip: ropeTip(ts), bellPos: V3(BELL.x, BELL.y - 0.3, BELL.z), planks });
     },

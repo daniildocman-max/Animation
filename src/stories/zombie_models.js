@@ -14,7 +14,7 @@ export const HOUSE = { x0: -2.5, x1: 2.5, z0: -8.5, z1: -4.5, H: 2.8, doorZ: -6.
 // траншея-кольцо шириной 2 м: внутренний остров и внешняя граница; передний отрезок обрезан плоскостью разреза z = 0
 export const TR = { ix0: -4.5, ix1: 4.5, iz0: -10.5, iz1: -2.0, ox0: -6.5, ox1: 6.5, oz0: -12.5, oz1: 0, D: 2.4 };
 export const BRIDGE = { x: 4.42, z: -6.5, L: 2.55, W: 1.6, T: 0.14 };
-export const TREE = { x: -34, z: -5.0, branchY: 3.15 };
+export const TREE = { x: -34, z: 10.0, branchY: 3.15 };  // впереди-слева: верёвка подходит к окну спереди, а не вдоль стены
 export const BELL = V3(TREE.x + 1.75, TREE.branchY - 0.12, TREE.z + 0.0);
 export const WINDOW = V3(HOUSE.winX, 1.55, HOUSE.z1);
 
