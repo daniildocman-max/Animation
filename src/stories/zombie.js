@@ -187,14 +187,25 @@ export async function init(renderer, W, Hh, Q) {
   // ---------- дом, деревья ----------
   const house = makeHouse(); scene.add(house); const door = house.userData.door;
   const trees = [];
-  { const r = rng(4); const spots = [[-14, -18], [-9, -24], [12, -20], [17, -15], [-20, -12], [22, -26], [4, -28], [-4, -30], [-26, -24], [28, -10], [-12, -3.5], [13, -2.8], [30, -30], [-38, -18], [-13, 7], [-24, 12], [14, 6], [24, 13], [-30, -2], [-28, -12], [-40, -16], [-36, 8], [32, 2], [8, -36], [-18, -32]];
-    spots.forEach(([x, z], i) => { const t = makeBlockyTree(4 + r() * 2.5, 30 + i, [0x4f8a3a, 0x5a9a3a, 0x478a40][i % 3]); t.position.set(x, 0, z); t.rotation.y = r() * 3; scene.add(t); trees.push(t); });
+  const WC = ['#f2e2c2', '#cfe3f2', '#f4d9a8', '#e8c8c8', '#d8ecc8', '#f6f0e0', '#e0d0f0', '#f8e0b0'], RC = ['#8a3a2a', '#3a5a8a', '#6a3a2a', '#5a6a3a', '#2f6a6a', '#9a4a2a', '#4a4a5a'];
+  const NBH = [];
+  { let n = 0; const add = (x, z, ry = 0) => { NBH.push([x, z, 4.4 + hash(n * 3) * 1.4, 3.8 + hash(n * 5) * 0.8, WC[n % WC.length], RC[(n * 3) % RC.length], 3 + n * 2, ry]); n++; };
+    for (const x of [-26, -14, -2, 10, 22, 34]) add(x, -22);            // ряд позади участка
+    for (const x of [-20, -8, 4, 16, 28]) add(x, -34);                  // второй ряд
+    for (const x of [16, 27, 38, 49]) add(x, -14);                      // дорога, северная сторона
+    for (const x of [16, 27, 38, 49]) add(x, 6.0, Math.PI);             // дорога, южная сторона
+    for (const x of [-16, -27]) add(x, -14);                            // слева
+    for (const [x, z] of [[-17, 8], [-29, 9], [-15, 19], [16, 13], [28, 14]]) add(x, z); }
+  { const r = rng(4); const spots = [[-14, -18], [-9, -24], [12, -20], [17, -15], [-20, -12], [22, -26], [4, -28], [-4, -30], [-26, -24], [28, -10], [-12, -3.5], [13, -2.8], [30, -30], [-38, -18], [-40, -28], [-36, -40], [44, -26], [58, -10], [60, 8], [-46, 14], [6, 28], [-6, 30], [36, -42], [-13, 7], [-24, 12], [14, 6], [24, 13], [-30, -2], [-28, -12], [-40, -16], [-36, 8], [32, 2], [8, -36], [-18, -32]];
+    spots.filter(([x, z]) => NBH.every((h) => Math.hypot(h[0] - x, h[1] - z) > 6)).forEach(([x, z], i) => { const t = makeBlockyTree(4 + r() * 2.5, 30 + i, [0x4f8a3a, 0x5a9a3a, 0x478a40][i % 3]); t.position.set(x, 0, z); t.rotation.y = r() * 3; scene.add(t); trees.push(t); });
     for (let i = 0; i < 12; i++) { const b = makeBlockyBush(50 + i, 0.9 + r() * 0.5); const a = r() * 6.28; b.position.set(Math.cos(a) * (16 + r() * 12), 0, -6.5 + Math.sin(a) * (12 + r() * 8) - 6); if (b.position.z > -1) b.position.z -= 8; if (Math.abs(b.position.x) < 10 && b.position.z > -16) b.position.x += Math.sign(b.position.x || 1) * 10; scene.add(b); } }
   // ---------- окружение: соседи, заборы, столбы, трава, цветы, облака ----------
-  for (const [x, z, w, d, wc, rc, sd] of [[-15, -17, 5.0, 4.2, '#f2e2c2', '#8a3a2a', 3], [13, -19, 4.6, 4.0, '#cfe3f2', '#3a5a8a', 5], [21, -2.5, 5.2, 4.2, '#f4d9a8', '#6a3a2a', 7], [-20, 4.0, 4.6, 4.0, '#e8c8c8', '#5a6a3a', 9]]) {
-    const nh = makeNHouse(w, d, wc, rc, sd); nh.position.set(x, 0, z); scene.add(nh);
-    G.add(makeFence(x - w / 2 - 1.5, z + d / 2 + 2.2, x + w / 2 + 1.5, z + d / 2 + 2.2)); G.add(makeFence(x - w / 2 - 1.5, z - d / 2 - 1.5, x - w / 2 - 1.5, z + d / 2 + 2.2)); }
-  G.add(makeFence(8.2, -8.2, 17, -8.2)); G.add(makeFence(8.2, -4.8, 17.5, -4.8)); G.add(makeFence(-8.6, -14.5, -8.6, -1.5));
+  // посёлок: дома с заборами — ряды позади участка, по обе стороны дороги, слева и спереди (не на линии шнура z ≈ −5); южный ряд — без забора у дороги (камера за мамой)
+  for (const [x, z, w, d, wc, rc, sd, ry] of NBH) {
+    const nh = makeNHouse(w, d, wc, rc, sd); nh.position.set(x, 0, z); nh.rotation.y = ry; scene.add(nh); const f = ry ? -1 : 1;
+    if (!ry) G.add(makeFence(x - w / 2 - 1.5, z + f * (d / 2 + 2.2), x + w / 2 + 1.5, z + f * (d / 2 + 2.2)));
+    G.add(makeFence(x - w / 2 - 1.5, z - f * (d / 2 + 1.5), x - w / 2 - 1.5, z + f * (d / 2 + 2.2))); G.add(makeFence(x + w / 2 + 1.5, z - f * (d / 2 + 1.5), x + w / 2 + 1.5, z + f * (d / 2 + 2.2))); }
+  G.add(makeFence(8.2, -8.2, 17, -8.2)); G.add(makeFence(-8.6, -14.5, -8.6, -1.5));
   { const pm = sm(0x7a5a3a, { roughness: 0.9 }); for (let x = 10; x < 60; x += 9) { box(G, 0.18, 4.2, 0.18, pm, x, 2.1, -8.6); box(G, 1.3, 0.12, 0.12, pm, x, 3.9, -8.6); } }
   { const r = rng(9); for (let i = 0; i < 12; i++) { const c = new THREE.Group(); for (let k = 0; k < 6; k++) { const bl = new THREE.Mesh(new THREE.IcosahedronGeometry(4 + r() * 4, 2), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xdde6f0, emissiveIntensity: 0.5, roughness: 1, fog: false })); bl.position.set(k * 5 - 12 + r() * 3, r() * 3, r() * 4); bl.scale.y = 0.6; c.add(bl); } c.position.set(-160 + i * 30 + r() * 10, 45 + r() * 25, -200 - r() * 80); scene.add(c); }
     for (let i = 0; i < 6; i++) { const c = new THREE.Group(); for (let k = 0; k < 5; k++) { const bl = new THREE.Mesh(new THREE.IcosahedronGeometry(4 + r() * 3, 2), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xdde6f0, emissiveIntensity: 0.5, roughness: 1, fog: false })); bl.position.set(k * 5 - 10, r() * 3, r() * 4); bl.scale.y = 0.6; c.add(bl); } const a = -1.2 + i * 0.45; c.position.set(Math.cos(a) * 220 - 40, 55 + r() * 25, Math.sin(a) * 220); c.lookAt(0, 60, 0); scene.add(c); } }

@@ -15,3 +15,7 @@ python3 sfx_zombie.py audio/zombie_voice.mp3 frames/zombie_mix.wav
 scripts/render_parallel.sh stories/zombie renders/zombie_1080.mp4 48 --extra "style=4" --w 1080 --h 1920 --q final --seed 4242
 ffmpeg -i renders/zombie_1080.mp4 -i frames/zombie_mix.wav -map 0:v -map 1:a -c:v libx264 -crf 24 -preset slow -c:a aac -b:a 160k -shortest renders/zombie_1080_web.mp4
 ```
+
+Герой — `makeMainHero()` (`src/blocky.js`). Окружение — посёлок из ~26 соседских домов (`NBH` в `zombie.js`, `makeHouse`/`makeFence`
+из `bus_models.js`): ряды позади участка (z −22, −34), по обе стороны дороги (южный ряд развёрнут к дороге, без забора у дороги — там
+идёт камера за мамой), слева и спереди; линия шнура к колоколу (z ≈ −5) свободна; деревья фильтруются, чтобы не стоять в домах.
