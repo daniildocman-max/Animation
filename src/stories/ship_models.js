@@ -146,11 +146,12 @@ export function makeShip() {
     const lab = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.45), new THREE.MeshStandardMaterial({ map: lt })); lab.position.set(0, 0.38, 0.305); vb.add(lab); const lid = new THREE.Group(); box(lid, 1.04, 0.08, 0.64, sm(0xe8661a), 0, 0, 0.32, 0.03); lid.position.set(0, 0.72, -0.32); vb.add(lid); vb.userData.lid = lid;
     vb.position.set(-4.6, SH.D[2], -2.0); S.add(vb); U.vestBox = vb; }
   // ---- lifeboat on davits (over the cut edge) ----
-  { const [xa, xb] = SH.boat; const dav = new THREE.Group(); for (const x of [xa, xb]) { const arm = new THREE.Group(); const m = metal(0xe8e8e8, 0.4);
-      const c = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.07, 8, 16, Math.PI * 0.75), m); c.rotation.z = Math.PI * 0.12; c.position.set(0, 1.1, -0.5); c.rotation.y = Math.PI / 2; arm.add(c); cyl(arm, 0.08, 0.1, 1.0, m, 0, 0.5, -1.0, 10); arm.position.set(x, SH.D[2], 0); dav.add(arm); }
+  { const [xa, xb] = SH.boat; const dav = new THREE.Group(); const m = metal(0xe8e8e8, 0.4);
+    for (const x of [xa, xb]) { cyl(dav, 0.07, 0.09, 1.95, m, x, SH.D[2] + 0.97, -0.55, 10); const arm = cyl(dav, 0.06, 0.06, 1.1, m, x, SH.D[2] + 1.95, -0.05, 10); arm.rotation.x = Math.PI / 2;
+      const el = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), m); el.position.set(x, SH.D[2] + 1.95, -0.55); dav.add(el); const blk = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.08, 10), sm(0x333333)); blk.rotation.z = Math.PI / 2; blk.position.set(x, SH.D[2] + 1.9, 0.45); dav.add(blk); }
     S.add(dav); U.davits = dav;
-    const lb = makeLifeboat(xb - xa + 0.4); lb.position.set((xa + xb) / 2, SH.D[2] + 1.15, 0.45); S.add(lb); U.boat = lb;
-    U.boatRopes = [xa, xb].map((x) => { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1, 6), sm(0xd8c8a0)); r.geometry.translate(0, -0.5, 0); r.position.set(x, SH.D[2] + 1.95, 0.45); S.add(r); return r; }); }
+    const lb = makeLifeboat(xb - xa + 0.6); lb.position.set((xa + xb) / 2, SH.D[2] + 1.15, 0.45); S.add(lb); U.boat = lb;
+    U.boatRopes = [xa, xb].map((x) => { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1, 6), sm(0xd8c8a0)); r.geometry.translate(0, -0.5, 0); r.position.set(x, SH.D[2] + 1.86, 0.45); S.add(r); return r; }); }
   // ---- the hole in the bow (inside view, lower deck): dark jagged patch on the inner shell ----
   { const ht = canvasTex(256, 256, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#0a1a2a'; g.beginPath(); for (let i = 0; i < 22; i++) { const a = i / 22 * Math.PI * 2; const r = (i % 2 ? 0.55 : 0.95) * w * 0.45; g.lineTo(w / 2 + Math.cos(a) * r, h / 2 + Math.sin(a) * r * 0.7); } g.closePath(); g.fill(); g.strokeStyle = '#8a8a8a'; g.lineWidth = 8; g.stroke(); });
     const hole = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.2), new THREE.MeshBasicMaterial({ map: ht, transparent: true, side: THREE.DoubleSide })); const x = 13.2; hole.position.set(x, 0.95, -halfW(x) + 0.06); hole.rotation.y = 0.45; S.add(hole); U.hole = hole; U.holePos = V3(x, 0.95, -halfW(x) + 0.25); }
@@ -164,15 +165,28 @@ export function makeSunbed(col = 0x3a9ae8) { const g = new THREE.Group(); const 
   for (const x of [-0.8, 0.8]) for (const z of [-0.3, 0.3]) cyl(g, 0.03, 0.03, 0.38, fr, x, 0.19, z, 6);
   shadowAll(g); return g; }
 
-export function makeLifeboat(L = 4.2) { const g = new THREE.Group(); const s = new THREE.Shape(); // hull outline in plan (x, z)
-  const hw = 0.75; s.moveTo(-L / 2, 0); for (let i = 0; i <= 20; i++) { const u = i / 20; const x = lerp(-L / 2, L / 2, u); s.lineTo(x, hw * Math.pow(Math.sin(u * Math.PI), 0.45)); } for (let i = 20; i >= 0; i--) { const u = i / 20; const x = lerp(-L / 2, L / 2, u); s.lineTo(x, -hw * Math.pow(Math.sin(u * Math.PI), 0.45)); }
-  const geo = new THREE.ExtrudeGeometry(s, { depth: 0.7, bevelEnabled: true, bevelThickness: 0.1, bevelSize: 0.1, bevelSegments: 3, curveSegments: 6 }); geo.rotateX(-Math.PI / 2); geo.translate(0, -0.35, 0);
-  const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y < 0) { const k = clamp(-y / 0.45); p.setZ(i, p.getZ(i) * (1 - k * 0.45)); } } geo.computeVertexNormals();
-  const hull = new THREE.Mesh(geo, sm(0xff6a1a, { roughness: 0.5 })); g.add(hull);
-  const rim = new THREE.Mesh(new THREE.BoxGeometry(L - 0.3, 0.06, 1.3), sm(0xffffff)); rim.position.y = 0.45; rim.scale.z = 1; // seats
-  for (const x of [-1.2, -0.3, 0.6, 1.5].filter((x) => Math.abs(x) < L / 2 - 0.3)) box(g, 0.25, 0.06, 1.25, sm(0xc89a5a), x, 0.12, 0);
-  const st = canvasTex(256, 64, (c, w, h) => { c.fillStyle = '#ff6a1a'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffffff'; c.fillRect(0, h * 0.62, w, 6); c.font = '800 30px sans-serif'; c.textAlign = 'center'; c.fillText('ШЛЮПКА 1', w / 2, 36); });
-  const lab = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.35), new THREE.MeshStandardMaterial({ map: st, transparent: false })); lab.position.set(0, 0.12, 0.83); g.add(lab);
+// open lifeboat: hollow double-ended hull (outer orange, white rim stripe, name), gunwale tube, floorboards,
+// a long bench along the back side (top y = BOAT.bench) and cross thwarts. Passengers sit on the bench at z = BOAT.seatZ.
+export const BOAT = { rim: 0.35, floor: -0.42, bench: -0.07, seatZ: -0.27 };
+export function makeLifeboat(L = 4.6) { const g = new THREE.Group(); const NU = 48, NV = 24; const pos = [], uv = [], idx = [];
+  const wOf = (u) => 0.8 * Math.pow(Math.max(0, Math.sin(u * Math.PI)), 0.45) + 0.015, rimOf = (u) => BOAT.rim + 0.16 * (2 * u - 1) ** 2;
+  for (let i = 0; i <= NU; i++) { const u = i / NU; const x = (u - 0.5) * L; const w = wOf(u), rim = rimOf(u);
+    for (let j = 0; j <= NV; j++) { const v = j / NV; const ph = (v - 0.5) * Math.PI; pos.push(x, rim - (rim - BOAT.floor + 0.05) * Math.cos(ph), w * Math.sin(ph)); uv.push(u, v); }
+    if (i < NU) for (let j = 0; j < NV; j++) { const a = i * (NV + 1) + j, b = a + NV + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); } }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+  const tex = canvasTex(1024, 256, (c, w, h) => { c.fillStyle = '#ff6a1a'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, 16); c.fillRect(0, h - 16, w, 16); c.fillStyle = '#d84a10'; c.fillRect(0, h * 0.5 - 4, w, 8);
+    c.fillStyle = '#ffffff'; c.font = '800 44px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('ШЛЮПКА 1', w / 2, 52); });
+  const hull = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, side: THREE.DoubleSide })); g.add(hull);
+  // inner lining (slightly inside, lighter) so the inside reads as a hollow boat
+  const inner = new THREE.Mesh(geo.clone(), sm(0xf2e6d0, { roughness: 0.7, side: THREE.BackSide })); inner.scale.set(0.985, 0.97, 0.93); inner.position.y = 0.012; g.add(inner);
+  // gunwale tubes along both rims
+  for (const sd of [-1, 1]) { const pts = []; for (let i = 0; i <= 40; i++) { const u = i / 40; pts.push(V3((u - 0.5) * L, rimOf(u), sd * wOf(u))); } const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.04, 8), sm(0xffffff, { roughness: 0.4 })); g.add(tube); }
+  // floorboards, bench along the back, thwarts
+  const wood = sm(0xc89a5a, { roughness: 0.7 }); box(g, L * 0.62, 0.03, 0.46, wood, 0, BOAT.floor + 0.02, 0);
+  box(g, L * 0.7, 0.06, 0.26, wood, 0, BOAT.bench - 0.03, BOAT.seatZ, 0.02); for (const x of [-1.2, 0, 1.2]) box(g, 0.06, BOAT.bench - BOAT.floor - 0.06, 0.06, wood, x, (BOAT.bench + BOAT.floor) / 2 - 0.02, BOAT.seatZ);
+  for (const x of [-L * 0.36, L * 0.36]) { const u = 0.5 + x / L; box(g, 0.2, 0.05, wOf(u) * 1.7, wood, x, BOAT.rim - 0.12, 0, 0.02); }
+  // lifting hooks
+  for (const x of [-L / 2 + 0.25, L / 2 - 0.25]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.015, 6, 12), metal(0x888888)); r.position.set(x * 0.98, rimOf(0.5 + x / L) + 0.07, 0); g.add(r); }
   shadowAll(g); return g; }
 
 // life vest: worn on Char3D spine (local frame of spine)

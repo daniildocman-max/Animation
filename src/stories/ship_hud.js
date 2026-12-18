@@ -91,8 +91,6 @@ export class ShipHUD extends HUDBase {
     if (t > 28.75 && t < 29.4) { const [x, y] = P(V(c.CR.x, 0.4, c.CR.z)); this.burst(x, y, 140 * s, seg(t, 28.75, 29.4), '#bff4ff', 'БУЛЬ!'); }
     // ---- Rose ----
     if (t > 30.3 && t < 31.3) { const [x, y] = Hd(c.rose, 0.3); this.callout('РОЗА', x, y, x - 120 * s, y - 200 * s, seg(t, 30.3, 30.6), { size: 66, color: '#ff8ab0' }); }
-    if (t > 31.25 && t < 32.25) { const [x, y] = Hd(c.hero, 0.0); this.speech(['Простите, не могли бы', 'вы НЕМНОГО подвинуться?'], x + 20 * s, y - 10 * s, x - 120 * s, y - 250 * s, seg(t, 31.25, 32.25), 46); }
-    if (t > 31.6 && t < 32.25) { const [x, y] = Hd(c.rose, 0.3); this.text('Конечно!', x - 60 * s, y - 40 * s, 52 * s, '#ffffff', { scale: easeOutBack(seg(t, 31.6, 31.8), 2), rot: 0.08 }); }
     if (t > 32.3 && t < 32.95) this.text('ВЕЖЛИВО!', this.W * 0.5, this.H * 0.14, 110 * s, '#ffd21f', { scale: easeOutBack(seg(t, 32.3, 32.5), 2.5), rot: -0.1 });
     if (t > 32.95 && t < 33.6) { const [x, y] = P(V(c.DOOR.x - 2.9, 0.4, c.DOOR.z + 0.2)); this.burst(x, y, 160 * s, seg(t, 32.95, 33.6), '#bff4ff', 'ПЛЮХ!'); }
     if (t > 33.4 && t < 34.6) { const k = seg(t, 33.4, 34.6); this.thermo(this.W * 0.16, this.H * 0.16, k * (1 - smooth(seg(k, 0.92, 1))) + (k > 0.92 ? 0 : 0), null); if (k < 0.95) this.text('ВОДА +28°', this.W * 0.56, this.H * 0.13, 92 * s, '#ff8a3a', { scale: easeOutBack(seg(t, 33.5, 33.75), 2) }); if (t > 33.8 && k < 0.95) this.text('ничего страшного', this.W * 0.56, this.H * 0.13 + 90 * s, 50 * s, '#ffffff', { scale: easeOutBack(seg(t, 33.8, 34.0), 2) }); }

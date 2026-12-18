@@ -9,8 +9,9 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { clamp, lerp, seg, smooth, smoother, easeIn, easeOut, easeOutBack, wobble, hash, rng, canvasTex } from '../lib.js';
 import { Char3D, walkPose } from '../char3d.js';
 import { makeSoftHighlights, makeSmoothHair, STYLE1_BLOOM } from '../style1.js';
+const LIE_Y = 0.19; // hero lying on the door (door-local feet height)
 import { ShipHUD } from './ship_hud.js';
-import { V3, sm, metal, box, cyl, shadowAll, SH, halfW, makeShip, makeVest, makeCocktail, makeDoor, makeCrate, makeBarrel, makeDeckChair, makeSeagull, makeHelicopter, makeReef, makePalm, makeFish, makeSeaweed, makeStarfish, makeShell } from './ship_models.js';
+import { V3, sm, metal, box, cyl, shadowAll, SH, BOAT, halfW, makeShip, makeVest, makeCocktail, makeDoor, makeCrate, makeBarrel, makeDeckChair, makeSeagull, makeHelicopter, makeReef, makePalm, makeFish, makeSeaweed, makeStarfish, makeShell } from './ship_models.js';
 
 export const DURATION = 40.0;
 const QS = new URLSearchParams(location.search);
@@ -60,7 +61,11 @@ const heroLocalSmooth = (ts) => { const v = V3(0, 0, 0); for (let i = -3; i <= 3
 // ---------- sea props (world): derived from the stern rail at the jump ----------
 const RAIL_LOCAL = V3(SH.x0 + 0.55, D2 + 1.0, -1.0);
 const RAILJ = toWorld(T.JUMP, RAIL_LOCAL.x, RAIL_LOCAL.y, RAIL_LOCAL.z);
-const SPLX = RAILJ.x - 3.2, SPZ = -1.25;
+const SPLX = RAILJ.x - 8.0, SPZ = -1.25;
+const JUMP_LOCAL = V3(-14.5, D2 + 0.3, -1.0); // jump take-off point on the tilted top deck (ship-local)
+const JS = toWorld(T.JUMP, JUMP_LOCAL.x, JUMP_LOCAL.y, JUMP_LOCAL.z);
+const JV = 13, JG = JS.y + JV + 0.6; // ballistic arc: y(u) = JS.y + JV·u − JG·u², lands at y = −0.6
+export const jumpAt = (u) => V3(lerp(JS.x, SPLX, u), JS.y + JV * u - JG * u * u, lerp(JS.z, SPZ, u));
 const CR = { x: SPLX - 2.0, z: -1.15 }, DOOR = { x: SPLX - 5.0, z: -1.45 }, BAR = { x: SPLX - 0.3, z: -3.0 }, CHAIR = { x: SPLX - 3.4, z: -3.6 };
 
 const BlurShader = { uniforms: { tDiffuse: { value: null }, vel: { value: new THREE.Vector2() } },
@@ -106,9 +111,10 @@ const CK = [
   [14.7, [-7.8, D2 + 2.6, 8.4], [-8.7, D2 + 1.3, -0.1], 48, null, 'S'],
   [16.4, [-7.9, D2 + 2.7, 8.6], [-8.6, D2 + 1.2, -0.1], 48, null, 'S'],
   [17.4, [-7.6, D2 + 2.7, 7.4], [-7.9, D2 + 1.0, -0.4], 44, null, 'S'],
-  [17.68, [-20, 5.5, 22], [-8.5, 5.0, -1.2], 48, 'whip'],
-  [19.4, [-19, 6.0, 20], [-9.0, 6.0, -1.2], 48],
-  [20.25, [SPLX - 4.5, 3.0, 13.5], [SPLX + 0.8, 1.6, -1.2], 48],
+  [17.68, [-17, 6.5, 17], [-12.5, 4.6, -1.2], 48, 'whip'],
+  [18.6, [-13, 7.5, 15], [-9.5, 5.2, -1.2], 48],
+  [19.4, [-12, 8.0, 16], [-8.0, 5.0, -1.2], 50],
+  [20.25, [SPLX - 3.0, 4.0, 14.5], [SPLX + 2.6, 3.0, -1.2], 50],
   [20.7, [SPLX - 3.6, 1.6, 9.5], [SPLX - 0.2, 0.4, -1.2], 46],
   [22.8, [SPLX - 2.6, 2.8, 11.5], [SPLX - 2.4, 0.2, -1.8], 50],
   [23.4, [SPLX - 2.8, 1.9, 9.4], [SPLX - 1.6, 0.5, -1.5], 48],
@@ -296,14 +302,14 @@ export async function init(renderer, W, Hh, Q) {
     let p = {}, f = { eyes: 'open', mouth: 'smile', brow: null }; hero.group.visible = true; sunglasses.visible = false; vest.visible = ts > T.VEST - 0.05; hero.group.scale.setScalar(0.8);
     let hold = null; // cocktail in hand
     if (ts < T.IMPACT) { // hook: lounging, sipping
-      place(hero, SHIP, 3.6, D2 + 0.16, -1.6, 0, -0.42); sunglasses.visible = true; const sip = smooth(seg(ts, 0.05, 0.35)) * (1 - smooth(seg(ts, 0.45, 0.6)));
-      p = { ...SITF, spine: [0.1, 0, 0], legR: [1.45, 0.12], legL: [1.25, 0.2], kneeL: 0.6, armL: [0.2, 1.0, 0], elbowL: 2.2, armR: [lerp(0.9, 1.6, sip), 0.25, 0], elbowR: lerp(1.6, 2.35, sip), head: [lerp(0.0, -0.18, sip), 0, 0.08] }; f = { eyes: 'happy', mouth: sip > 0.5 ? 'blow' : 'smile' }; hold = 'hand';
+      place(hero, SHIP, 3.6, D2 + 0.16, -0.86, 0, -0.12); sunglasses.visible = true; const sip = smooth(seg(ts, 0.05, 0.35)) * (1 - smooth(seg(ts, 0.45, 0.6)));
+      p = { ...SIT, spine: [-0.05, 0, 0], legR: [1.45, 0.12], legL: [1.25, 0.2], kneeR: 1.4, kneeL: 1.0, armL: [0.2, 1.0, 0], elbowL: 2.2, armR: [lerp(0.9, 1.6, sip), 0.25, 0], elbowR: lerp(1.6, 2.35, sip), head: [lerp(0.0, -0.18, sip), 0, 0.08] }; f = { eyes: 'happy', mouth: sip > 0.5 ? 'blow' : 'smile' }; hold = 'hand';
     } else if (ts < T.PANIC) { // jolt: thrown up from the sunbed, falls onto the deck
       const u = seg(ts, T.IMPACT, 1.2); const up = Math.sin(Math.min(1, u) * Math.PI) * 0.9; sunglasses.visible = ts < 0.75;
-      if (ts < 1.2) { place(hero, SHIP, 3.6, D2 + 0.16 + up, lerp(-1.6, -0.5, u), 0, lerp(-0.42, 0.3, u)); p = { ...SITF, legR: [1.9, 0.3], legL: [1.6, 0.4], armR: [2.8, 0.7, 0], armL: [2.8, 0.7, 0], elbowR: 0.3, elbowL: 0.3, hipY: -0.6 }; f = { eyes: 'wide', mouth: 'scream', brow: 'up' }; }
+      if (ts < 1.2) { place(hero, SHIP, 3.6, D2 + 0.16 + up, lerp(-0.86, -0.4, u), 0, lerp(-0.12, 0.3, u)); p = { ...SITF, legR: [1.9, 0.3], legL: [1.6, 0.4], armR: [2.8, 0.7, 0], armL: [2.8, 0.7, 0], elbowR: 0.3, elbowL: 0.3, hipY: -0.6 }; f = { eyes: 'wide', mouth: 'scream', brow: 'up' }; }
       else { place(hero, SHIP, 3.6, D2, -0.5, 0.2); p = { ...SITF, armR: [0.3, 0.9, 0], armL: [0.3, 0.9, 0], spine: [0.15, 0, 0] }; f = { eyes: 'dizzy', mouth: 'wavy' }; }
     } else if (ts < 6.4) { // panic → calm
-      if (ts < T.CALM) { const a = (ts - T.PANIC) * 5.5; const x = 5.0 + Math.cos(a) * 0.55, z = -0.95 + Math.sin(a) * 0.4; place(hero, SHIP, x, D2 + Math.abs(Math.sin(ts * 14)) * 0.08, z, -a + Math.PI); const w = walkPose(ts * 16, 0.6, 1); const sh = Math.sin(ts * 22);
+      if (ts < T.CALM) { const a = (ts - T.PANIC) * 5.5; const x = 5.0 + Math.cos(a) * 0.55, z = -0.95 + Math.sin(a) * 0.4; place(hero, SHIP, x, D2 + Math.abs(Math.sin(ts * 14)) * 0.08, z, Math.atan2(-0.55 * Math.sin(a), 0.4 * Math.cos(a))); const w = walkPose(ts * 16, 0.6, 1); const sh = Math.sin(ts * 22);
         p = { ...w, armR: [2.8, 0.5 + sh * 0.3, 0], armL: [2.8, 0.5 - sh * 0.3, 0], elbowR: 0.3, elbowL: 0.3, head: [-0.2, 0, sh * 0.1] }; f = { eyes: 'wide', mouth: 'scream', brow: 'worried' }; }
       else { const k = smooth(seg(ts, T.CALM, 3.6)); place(hero, SHIP, 5.0, D2 + lerp(0.3, 0.0, k), -0.95, 0); p = k < 1 ? { ...LOTUS, hipY: lerp(0, -0.86, k), legR: [1.5 * k, 0.75 * k], legL: [1.5 * k, 0.75 * k], kneeR: 2.5 * k, kneeL: 2.5 * k } : { ...LOTUS }; f = { eyes: 'closed', mouth: 'smile', brow: null };
         if (ts < 3.5) f = { eyes: 'squeeze', mouth: 'blow', brow: null }; p.spine = [0, 0, Math.sin(ts * 1.5) * 0.03]; }
@@ -315,33 +321,34 @@ export async function init(renderer, W, Hh, Q) {
       if (ts > 10.35) { p = { armR: [0.3, 0.2, 0], armL: [0.3, 0.2, 0], spine: [0.25, 0, 0], head: [-0.1, 0, 0] }; f = { eyes: 'half', mouth: 'open', brow: 'worried' }; }
     } else if (ts < T.BOAT) { // step 2: the vest box
       const u = smooth(seg(ts, T.STEP2, 11.3)); const x = lerp(-3.75, -4.6, u), z = lerp(-1.2, -1.1, u);
-      if (ts < 11.3) { place(hero, SHIP, x, D2, z, lerp(0, Math.PI, u)); p = walkPose(ts * 12, 0.4 * (1 - u)); f = { eyes: 'open', mouth: 'smile', brow: null }; }
-      else if (ts < T.VEST - 0.05) { place(hero, SHIP, -4.6, D2, -1.1, Math.PI); const s = Math.sin(ts * 14); p = { armR: [1.3 + s * 0.2, 0.15, 0], armL: [1.3 - s * 0.2, 0.15, 0], elbowR: 0.6, elbowL: 0.6, spine: [0.5, 0, 0] }; f = { eyes: 'open', mouth: 'o', brow: 'up' }; }
-      else { const k = smooth(seg(ts, T.VEST, 12.5)); place(hero, SHIP, -4.6, D2, -1.1, lerp(Math.PI, Math.PI * 2, k)); p = { armR: [0.6, 0.5, 0], elbowR: 1.9, armL: [0.6, 0.5, 0], elbowL: 1.9, spine: [-0.1, 0, 0] }; f = { eyes: 'happy', mouth: 'grin' };
+      if (ts < 11.3) { place(hero, SHIP, x, D2, z, u < 0.5 ? lerp(0, -Math.PI / 2, smooth(u * 2)) : lerp(-Math.PI / 2, -Math.PI, smooth(u * 2 - 1))); p = walkPose(ts * 12, 0.4 * (1 - u)); f = { eyes: 'open', mouth: 'smile', brow: null }; }
+      else if (ts < T.VEST - 0.05) { place(hero, SHIP, -4.6, D2, -1.1, -Math.PI); const s = Math.sin(ts * 14); p = { armR: [1.3 + s * 0.2, 0.15, 0], armL: [1.3 - s * 0.2, 0.15, 0], elbowR: 0.6, elbowL: 0.6, spine: [0.5, 0, 0] }; f = { eyes: 'open', mouth: 'o', brow: 'up' }; }
+      else { const k = smooth(seg(ts, T.VEST, 12.5)); place(hero, SHIP, -4.6, D2, -1.1, lerp(-Math.PI, 0, k)); p = { armR: [0.6, 0.5, 0], elbowR: 1.9, armL: [0.6, 0.5, 0], elbowL: 1.9, spine: [-0.1, 0, 0] }; f = { eyes: 'happy', mouth: 'grin' };
         const pop = easeOutBack(seg(ts, T.VEST - 0.05, T.VEST + 0.2), 2.5); vest.scale.setScalar(Math.max(0.01, pop)); } }
-    else if (ts < 14.3) { const u = seg(ts, 12.78, 14.3); const x = lerp(-4.6, HB, u), z = lerp(-1.1, -0.35, u); place(hero, SHIP, x, D2, z, -Math.PI / 2 + 0.15); p = walkPose(ts * 17, 0.65, 1); f = { eyes: 'open', mouth: 'grin', brow: 'angry' }; }
+    else if (ts < 14.3) { const u = seg(ts, 12.78, 14.3); const x = lerp(-4.6, HB, u), z = lerp(-1.1, -0.35, u); place(hero, SHIP, x, D2, z, Math.atan2(HB + 4.6, 0.75)); p = walkPose(ts * 17, 0.65, 1); f = { eyes: 'open', mouth: 'grin', brow: 'angry' }; }
     else if (ts < 17.6) { place(hero, SHIP, HB, D2, -0.35, -1.1);
       if (ts < T.TAKEN) { p = { armR: [1.9, 0.1, 0], armL: [1.6, 0.3, 0], elbowR: 0.2, elbowL: 0.3, spine: [0.2, 0, 0] }; f = { eyes: 'happy', mouth: 'grin' }; }
       else if (ts < 16.5) { const k = smooth(seg(ts, T.TAKEN, 15.4)); hero.group.position.x += k * 0.4; hero.group.rotation.y = lerp(-1.1, -0.4, k); p = { armR: [0.6, 0.3, 0], armL: [0.6, 0.3, 0], elbowR: 0.6, elbowL: 0.6, spine: [-0.15, 0, 0] }; f = { eyes: 'wide', mouth: 'frown', brow: 'worried' }; }
       else { hero.group.position.x += 0.4; hero.group.rotation.y = lerp(-0.4, 0.1, smooth(seg(ts, 16.5, 17.0))); const look = Math.sin((ts - 16.6) * 5); p = { armR: [0.5, 1.0, 0], armL: [0.5, 1.0, 0], elbowR: 0.9, elbowL: 0.9, head: [0, look * 0.5, 0] }; f = { eyes: 'open', mouth: 'flat', brow: 'up' }; } }
-    else if (ts < T.JUMP) { // hanging on the stern rail of the rising ship (world)
-      const r = toWorld(ts, RAIL_LOCAL.x, RAIL_LOCAL.y, RAIL_LOCAL.z); const sw = Math.sin(ts * 3) * 0.06; place(hero, scene, r.x - 0.12, r.y - 2.05 * 0.8 * 0.92 + 0.12, r.z, Math.PI / 2 - 0.2, 0, sw);
-      p = { armR: [3.0, 0.15, 0], armL: [3.0, 0.15, 0], elbowR: 0.1, elbowL: 0.1, legR: [0.4 + Math.sin(ts * 6) * 0.3, 0.1], legL: [0.2 - Math.sin(ts * 6) * 0.3, 0.1], kneeR: 0.5, kneeL: 0.3, head: [-0.3, 0, 0] }; f = { eyes: 'wide', mouth: 'scream', brow: 'worried' };
-    } else if (ts < T.SPLASH + 0.1) { // the jump
-      const u = seg(ts, T.JUMP, T.SPLASH); const r = RAILJ; const x = lerp(r.x - 0.3, SPLX, u), y = lerp(r.y - 1.4, -0.6, easeIn(u)) + Math.sin(u * Math.PI) * 1.2, z = lerp(r.z, SPZ, u);
-      place(hero, scene, x, y, z, Math.PI / 2 * 0 + 0.3, 0, lerp(0, 0.5, u)); p = { armR: [2.9, 0.2, 0], armL: [2.9, 0.2, 0], elbowR: 0.1, elbowL: 0.1, legR: [0.1, 0.05], legL: [0.1, 0.05] }; f = { eyes: 'squeeze', mouth: 'grin', brow: null }; if (u < 0.25) f = { eyes: 'wide', mouth: 'o', brow: 'up' };
+    else if (ts < T.JUMP) { // slid down to the stern: lies on the tilted top deck on his side, hands on the stern rail (ship-local)
+      const kick = Math.sin(ts * 6); place(hero, SHIP, JUMP_LOCAL.x + 0.45, D2 + 0.24, -1.0, 0, 0, Math.PI / 2);
+      p = { armR: [3.0, 0.1, 0], armL: [3.0, -0.05, 0], elbowR: 0.15, elbowL: 0.15, legR: [0.4 + kick * 0.35, 0.05], legL: [0.15 - kick * 0.35, 0.05], kneeR: 0.6, kneeL: 0.4, head: [0.2, -0.35, 0] }; f = { eyes: 'wide', mouth: 'scream', brow: 'worried' };
+      if (ts > 19.1) { const c = smooth(seg(ts, 19.1, T.JUMP)); hero.group.position.y += c * 0.1; p.legR = [lerp(p.legR[0], 1.6, c), 0.05]; p.legL = [lerp(p.legL[0], 1.6, c), 0.05]; p.kneeR = lerp(0.6, 2.0, c); p.kneeL = lerp(0.4, 2.0, c); f = { eyes: 'squeeze', mouth: 'grin', brow: 'angry' }; }
+    } else if (ts < T.SPLASH + 0.1) { // the jump: a high arc away from the stern, well clear of the hull
+      const u = seg(ts, T.JUMP, T.SPLASH); const q = jumpAt(u);
+      place(hero, scene, q.x, q.y, q.z, 0.3, 0, lerp(0.9, -0.3, u)); p = { armR: [2.9, 0.3, 0], armL: [2.9, 0.3, 0], elbowR: 0.1, elbowL: 0.1, legR: [lerp(1.4, 0.1, Math.min(1, u * 2.5)), 0.05], legL: [lerp(1.4, 0.1, Math.min(1, u * 2.5)), 0.05], kneeR: lerp(1.6, 0, Math.min(1, u * 2.5)), kneeL: lerp(1.6, 0, Math.min(1, u * 2.5)) }; f = { eyes: 'squeeze', mouth: 'grin', brow: null }; if (u < 0.3) f = { eyes: 'wide', mouth: 'o', brow: 'up' };
     } else if (ts < T.WEIGHT) { // under → surface (vest) → swim to the crate
       const up = easeOutBack(seg(ts, T.SPLASH + 0.15, 21.2), 1.4); const sw = seg(ts, 23.2, 24.9); const x = lerp(SPLX, CR.x + 0.95, smooth(sw)), z = lerp(SPZ, CR.z + 0.2, smooth(sw));
       place(hero, scene, x, water(x, z, t) - lerp(2.2, 1.12, up) + Math.sin(ts * 3) * 0.03, z, sw > 0 && sw < 1 ? -Math.PI / 2 + 0.2 : 0.25); p = sw > 0 && sw < 1 ? SWIM(ts * 1.2) : { ...SWIM(ts * 0.6, 0.5) }; f = up < 0.6 ? { eyes: 'squeeze', mouth: 'blow', brow: 'worried' } : { eyes: 'open', mouth: 'smile', brow: null };
       if (ts > 21.1 && ts < 21.6) f = { eyes: 'squeeze', mouth: 'blow', brow: null };
     } else if (ts < 29.0) { // on the crate; the seagull; sinks
       const cy = crateY(t, ts); const top = cy + 0.45; const cl = smooth(seg(ts, T.WEIGHT, 25.8));
-      if (cl < 1) { place(hero, scene, lerp(CR.x + 0.95, CR.x + 0.05, cl), lerp(water(CR.x + 1, CR.z, t) - 1.1, top - 0.35, cl), CR.z + 0.15, lerp(-Math.PI / 2 + 0.2, 0, cl)); p = { armR: [2.2, 0.2, 0], armL: [2.2, 0.2, 0], elbowR: 0.8, elbowL: 0.8, legR: [1.2 * cl, 0.1], legL: [0.6, 0.1], kneeR: 1.5, kneeL: 1.0, spine: [0.5 * (1 - cl), 0, 0] }; f = { eyes: 'squeeze', mouth: 'grin', brow: 'angry' }; }
-      else { place(hero, scene, CR.x + 0.05, top - 0.35, CR.z + 0.15, 0); p = { ...SIT, armR: [0.4, 0.6, 0], armL: [0.4, 0.6, 0], elbowR: 0.4, elbowL: 0.4 }; f = { eyes: 'happy', mouth: 'grin' };
+      if (cl < 1) { place(hero, crate, lerp(0.95, 0.05, cl), lerp(water(CR.x + 1, CR.z, t) - 1.1 - cy, 0.1, cl), 0.15, lerp(-Math.PI / 2 + 0.2, 0, cl) - 0.25); p = { armR: [2.2, 0.2, 0], armL: [2.2, 0.2, 0], elbowR: 0.8, elbowL: 0.8, legR: [1.2 * cl, 0.1], legL: [0.6, 0.1], kneeR: 1.5, kneeL: 1.0, spine: [0.5 * (1 - cl), 0, 0] }; f = { eyes: 'squeeze', mouth: 'grin', brow: 'angry' }; }
+      else { place(hero, crate, 0.05, 0.1, 0.15, -0.25); p = { ...SIT, armR: [0.4, 0.6, 0], armL: [0.4, 0.6, 0], elbowR: 0.4, elbowL: 0.4 }; f = { eyes: 'happy', mouth: 'grin' };
         if (ts > 26.4 && ts < 27.3) { p.armR = [2.7, 0.3, 0]; p.elbowR = 0.3; p.armL = [2.7, 0.3, 0]; p.elbowL = 0.3; }
         if (ts > 27.6) { p.head = [-0.35, 0, 0]; f = { eyes: 'open', mouth: 'o', brow: 'up' }; }
         if (ts > 28.2) { f = { eyes: 'wide', mouth: 'scream', brow: 'worried' }; p.armR = [2.6, 0.6, 0]; p.armL = [2.6, 0.6, 0]; }
-        if (ts > 28.75) { const u = seg(ts, 28.75, 29.0); hero.group.position.y = lerp(top - 0.35, water(CR.x, CR.z, t) - 1.9, u); f = { eyes: 'squeeze', mouth: 'blow', brow: 'worried' }; } }
+        if (ts > 28.75) { const u = seg(ts, 28.75, 29.0); hero.group.position.y = lerp(0.1, water(CR.x, CR.z, t) - 1.9 - cy, u); f = { eyes: 'squeeze', mouth: 'blow', brow: 'worried' }; } }
     } else if (ts < 31.05) { // surface, spit, swim to the door
       const up = easeOutBack(seg(ts, 29.0, 29.45), 1.4); const sw = smooth(seg(ts, 29.5, 31.0)); const x = lerp(CR.x + 0.05, DOOR.x + 1.75, sw), z = lerp(CR.z + 0.15, DOOR.z + 0.35, sw);
       place(hero, scene, x, water(x, z, t) - lerp(1.9, 1.12, up), z, sw > 0 && sw < 1 ? -Math.PI / 2 + 0.25 : 0.2); p = sw > 0 && sw < 1 ? SWIM(ts * 1.2) : SWIM(ts * 0.6, 0.5); f = ts < 29.5 ? { eyes: 'half', mouth: 'blow', brow: 'worried' } : { eyes: 'open', mouth: 'smile', brow: null };
@@ -350,12 +357,12 @@ export async function init(renderer, W, Hh, Q) {
       p = { armR: [1.5, 0.2, 0], armL: [1.4, 0.35, 0], elbowR: 0.9, elbowL: 1.0, spine: [0.15 + bow * 0.35, 0, 0], head: [bow * 0.3, 0, 0.12], legR: [0.3, 0.1], legL: [0.2, 0.1] }; f = { eyes: 'happy', mouth: 'smile', brow: null }; if (ts > 31.75) f = { eyes: 'open', mouth: 'open', brow: 'up' };
     } else if (ts < 33.0) { // climbs on and throws her
       const k = smooth(seg(ts, T.MOVE - 0.1, 32.45)); const x = lerp(DOOR.x + 1.75, DOOR.x + 0.55, k), z = lerp(DOOR.z + 0.35, DOOR.z + 0.05, k); const top = doorTop(t);
-      place(hero, scene, x, lerp(water(x, z, t) - 1.02, top - 0.32, k), z, lerp(-0.6, -Math.PI / 2 + 0.2, k));
+      place(hero, door, x - DOOR.x, lerp(water(x, z, t) - 1.02 - top + 0.06, -0.26, k), z - DOOR.z, lerp(-0.6, -Math.PI / 2 + 0.2, k) - 0.05);
       p = { ...SIT, legR: [1.2, 0.1], legL: [1.6, 0.15], kneeR: 1.8, kneeL: 2.0, hipY: -0.55, armR: [1.6, 0.2, 0], armL: [1.6, 0.2, 0], elbowR: 0.9, elbowL: 0.9, spine: [0.3, 0, 0] }; f = { eyes: 'squeeze', mouth: 'grin', brow: 'angry' };
       if (ts > 32.45) { const u = seg(ts, 32.45, 32.7); p.armR = [lerp(1.6, 2.2, u), 0.2, 0]; p.armL = [lerp(1.6, 2.2, u), 0.2, 0]; p.elbowR = lerp(1.2, 0.1, u); p.elbowL = lerp(1.2, 0.1, u); p.spine = [lerp(0.2, 0.55, u), 0, 0]; f = { eyes: 'happy', mouth: 'grin', brow: null }; }
     } else { // relaxing on the door like on a sunbed
       const top = doorTop(t); const k = smooth(seg(ts, 32.98, 33.15)); sunglasses.visible = ts > 33.4;
-      hero.group.rotation.order = 'YXZ'; place(hero, scene, DOOR.x - 0.85, top + 0.16, DOOR.z + 0.05, lerp(-Math.PI / 2 + 0.2, -Math.PI / 2, k), lerp(0, -Math.PI / 2 + 0.12, k), 0, 'YXZ');
+      place(hero, door, -0.85, lerp(-0.26, LIE_Y, k), 0.05, lerp(-Math.PI / 2 + 0.15, -Math.PI / 2 - 0.05, k), lerp(0, -Math.PI / 2 + 0.12, k), 0, 'YXZ');
       p = { armL: [2.9, 0.45, 0], elbowL: 2.3, armR: [2.9, 0.45, 0], elbowR: 2.3, legR: [0.05, -0.12], legL: [0.12, 0.05], head: [-0.3, 0, 0], kneeR: 0.15 }; f = { eyes: 'happy', mouth: 'smile' };
       if (ts > 34.0) { p.armR = [0.9, 0.35, 0]; p.elbowR = 1.6; hold = 'hand'; }
       if (ts > 37.4) { p.armR = [2.2, 0.35, 0]; p.elbowR = 0.5; f = { eyes: 'happy', mouth: 'grin' }; }
@@ -370,9 +377,9 @@ export async function init(renderer, W, Hh, Q) {
   function roseUpdate(t, ts) {
     rose.group.visible = ts > 29.2; if (!rose.group.visible) return; let p = {}, f = { eyes: 'open', mouth: 'smile', brow: null }; rose.M.skin.color.copy(roseSkin); rose.group.rotation.order = 'XYZ';
     const top = doorTop(t);
-    if (ts < T.MOVE + 0.12) { place(rose, scene, DOOR.x - 0.35, top - 0.31, DOOR.z - 0.05, 0.55); p = { ...SITF, legR: [1.45, 0.1], legL: [1.45, 0.2], kneeR: 0.3, kneeL: 0.5, armR: [0.3, 0.5, 0], armL: [0.3, 0.6, 0], elbowR: 0.5, elbowL: 0.4, head: [0.05, 0.3, 0.15], spine: [0.05, 0, 0] }; f = { eyes: 'happy', mouth: 'smile' };
+    if (ts < T.MOVE + 0.12) { place(rose, door, -0.35, -0.25, -0.05, 0.5); p = { ...SITF, legR: [1.45, 0.1], legL: [1.45, 0.2], kneeR: 0.3, kneeL: 0.5, armR: [0.3, 0.5, 0], armL: [0.3, 0.6, 0], elbowR: 0.5, elbowL: 0.4, head: [0.05, 0.3, 0.15], spine: [0.05, 0, 0] }; f = { eyes: 'happy', mouth: 'smile' };
       if (ts > 30.9) { p.head = [0.05, 0.6, 0.1]; f = { eyes: 'open', mouth: 'smile', brow: 'up' }; } if (ts > 31.9) { f = { eyes: 'happy', mouth: 'smile', brow: null }; p.head = [0.2, 0.6, 0]; } }
-    else if (ts < T.RSPLASH + 0.05) { const u = seg(ts, T.MOVE + 0.12, T.RSPLASH); const x = lerp(DOOR.x - 0.35, DOOR.x - 2.9, u), y = lerp(top - 0.1, -0.9, u) + Math.sin(u * Math.PI) * 1.5, z = lerp(DOOR.z - 0.05, DOOR.z + 0.2, u);
+    else if (ts < T.RSPLASH + 0.05) { const u = seg(ts, T.MOVE + 0.12, T.RSPLASH); const x = lerp(DOOR.x - 0.35, DOOR.x - 2.9, u), y = lerp(top - 0.2, -0.9, u) + Math.sin(u * Math.PI) * 1.5, z = lerp(DOOR.z - 0.05, DOOR.z + 0.2, u);
       place(rose, scene, x, y, z, 0.6, 0, u * 2.4); p = { armR: [2.8, 0.8, 0], armL: [2.6, 0.9, 0], elbowR: 0.3, elbowL: 0.3, legR: [0.9, 0.3], legL: [0.4, 0.3], kneeR: 0.6 }; f = { eyes: 'wide', mouth: 'scream', brow: 'up' }; }
     else { // swims beside the door, angry
       const up = easeOutBack(seg(ts, T.RSPLASH + 0.25, 33.6), 1.4); const sw = smooth(seg(ts, 33.7, 34.8)); const x = lerp(DOOR.x - 2.9, DOOR.x - 1.95, sw) + Math.sin(ts * 1.3) * 0.08, z = lerp(DOOR.z + 0.2, DOOR.z + 0.75, sw);
@@ -385,11 +392,11 @@ export async function init(renderer, W, Hh, Q) {
   function paxUpdate(t, ts) {
     const bp = U.boat; // passengers sit in the lifeboat (local frame of the boat)
     pax.forEach((ch, i) => { ch.group.visible = false; let p = {}, f = { eyes: 'open', mouth: 'smile', brow: null };
-      if (ts < T.PANIC) { if (i > 1) return; const sb = U.sunbeds[i]; ch.group.visible = true; place(ch, SHIP, sb.position.x + 0.1, D2 + 0.12, sb.position.z, Math.PI / 2, 0, 0); ch.group.rotation.set(0, Math.PI / 2, 0); p = { ...SITF, spine: [-0.45, 0, 0], armR: [0.2, 0.4, 0], armL: [0.2, 0.4, 0] }; f = { eyes: 'closed', mouth: 'smile' };
+      if (ts < T.PANIC) { if (i > 1) return; const sb = U.sunbeds[i]; ch.group.visible = true; place(ch, SHIP, sb.position.x + 0.1, D2 + 0.2, sb.position.z, Math.PI / 2, 0, 0); ch.group.rotation.set(0, Math.PI / 2, 0); p = { ...SITF, spine: [-0.45, 0, 0], armR: [0.2, 0.4, 0], armL: [0.2, 0.4, 0] }; f = { eyes: 'closed', mouth: 'smile' };
         if (ts > T.IMPACT) { p.spine = [0.1, 0, 0]; f = { eyes: 'wide', mouth: 'o', brow: 'up' }; } }
-      else if (ts < 6.4) { ch.group.visible = true; const a = ts * (3.5 + i * 0.5) + i * 1.3; const cx = [8.0, 10.6, 6.8, 11.0, 3.0][i], cz = [-1.1, -1.3, -0.6, -0.5, -1.2][i]; const x = cx + Math.cos(a) * 0.7, z = cz + Math.sin(a) * 0.35; place(ch, SHIP, x, D2 + Math.abs(Math.sin(ts * 13 + i)) * 0.06, z, -a + Math.PI);
+      else if (ts < 6.4) { ch.group.visible = true; const a = ts * (3.5 + i * 0.5) + i * 1.3; const cx = [8.0, 10.6, 6.8, 11.0, 3.0][i], cz = [-1.1, -1.3, -0.6, -0.5, -1.2][i]; const x = cx + Math.cos(a) * 0.7, z = cz + Math.sin(a) * 0.35; place(ch, SHIP, x, D2 + Math.abs(Math.sin(ts * 13 + i)) * 0.06, z, Math.atan2(-0.7 * Math.sin(a), 0.35 * Math.cos(a)));
         const w = walkPose(ts * 15 + i, 0.6, 1); const sh = Math.sin(ts * 20 + i); p = { ...w, armR: [2.7, 0.5 + sh * 0.3, 0], armL: [2.7, 0.5 - sh * 0.3, 0], elbowR: 0.3, elbowL: 0.3 }; f = { eyes: 'wide', mouth: 'scream', brow: 'worried' }; }
-      else if (ts > 13.5 && ts < 17.6) { ch.group.visible = true; const bx = [-1.6, -0.75, 0.1, 0.95, 1.75][i]; place(ch, bp, bx, -0.32, (i % 2 ? 0.08 : -0.08), (i === 2 ? 0.3 : 0.15) * (i % 2 ? 1 : -1) + 0.2); p = { ...SIT, armR: [0.3, 0.3, 0], armL: [0.3, 0.3, 0] };
+      else if (ts > 13.5 && ts < 17.6) { ch.group.visible = true; const bx = [-1.4, -0.7, 0, 0.7, 1.4][i]; place(ch, bp, bx, BOAT.bench - 0.3, BOAT.seatZ, (i % 2 ? 0.12 : -0.12)); p = { ...SIT, armR: [0.3, 0.3, 0], armL: [0.3, 0.3, 0] };
         f = { eyes: 'happy', mouth: 'grin' }; if (ts > T.TAKEN && ts < 16.4) { const sh = Math.sin(ts * 9 + i); p.head = [0, sh * 0.4, 0]; f = { eyes: 'half', mouth: 'flat', brow: 'angry' }; if (i === 2) { p.armR = [2.2, 0.2, 0]; p.elbowR = 0.3; } }
         if (ts > 16.4) { const wv = Math.sin(ts * 12 + i); p.armR = [2.8, 0.4 + wv * 0.3, 0]; p.elbowR = 0.3; f = { eyes: 'happy', mouth: 'grin' }; } }
       ch.pose(p); ch.setFace(f); });
@@ -405,7 +412,7 @@ export async function init(renderer, W, Hh, Q) {
       U.flag.rotation.y = Math.sin(t * 4) * 0.2; U.poolWater.rotation.z = -sp.p * 0.8; U.poolWater.position.y = 0.42 + Math.sin(t * 5) * 0.01;
       U.vestBox.userData.lid.rotation.x = -1.6 * smooth(seg(ts, 11.35, 11.6));
       // lifeboat: full → lowered (16.4–17.6)
-      { const k = easeIn(seg(ts, 16.4, 17.6)); U.boat.position.y = D2 + 1.15 - k * 4.5; U.boat.rotation.x = Math.sin(t * 2) * 0.03; U.boatRopes.forEach((r) => r.scale.set(1, 0.8 + k * 4.5, 1)); }
+      { const k = easeIn(seg(ts, 16.4, 17.6)); U.boat.position.y = D2 + 1.15 - k * 4.5; U.boat.rotation.x = Math.sin(t * 2) * 0.03; U.boatRopes.forEach((r) => r.scale.set(1, 0.16 + k * 4.5, 1)); }
       // ---- water ----
       const ox = Math.round(cpos.x / CX) * CX; updWater(wBack, ox, t); updCurtain(ox, t);
       // ---- lights follow the action ----
