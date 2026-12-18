@@ -97,6 +97,14 @@ export function makeShip() {
   // bulkheads: stern wall and bow wall of the cabins, with section caps
   for (const [x, y0, y1] of [[SH.x0 + 0.9, SH.D[0], SH.D[2]], [11.1, SH.D[0], SH.D[1] - SH.slab], [13.2, SH.D[1], SH.D[2] - SH.slab]]) { const hw = halfW(x) - 0.05;
     box(S, 0.18, y1 - y0, hw, sm(0xe8e0cc), x, (y0 + y1) / 2, -hw / 2); box(S, 0.2, y1 - y0, 0.02, cutL, x, (y0 + y1) / 2, 0.012); }
+  // ---- stern block: transom (closes the hull end) + solid section cap from the stern to the stern bulkhead ----
+  { const x0 = SH.x0, xe = SH.x0 + 1.0, N = 24; const s2 = new THREE.Shape(); s2.moveTo(x0, topY(x0) + 0.15);
+    for (let i = 0; i <= N; i++) { const x = lerp(x0, xe, i / N); s2.lineTo(x, keelY(x)); } s2.lineTo(xe, topY(xe) + 0.15); s2.closePath();
+    const g = new THREE.ShapeGeometry(s2, 4); const pp = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < pp.count; i++) uv.setXY(i, pp.getX(i) / 2, pp.getY(i) / 2);
+    const cap = new THREE.Mesh(g, cutL); cap.position.z = 0.016; S.add(cap);
+    const hw = halfW(x0 + 0.02), ky = keelY(x0), ty = topY(x0) + 0.15; const ts = new THREE.Shape(); ts.moveTo(0, ty); ts.lineTo(0, ky + 0.9); ts.quadraticCurveTo(0, ky, -hw * 0.7, ky); ts.lineTo(-hw, ky + 0.9); ts.lineTo(-hw, ty); ts.closePath();
+    const tg = new THREE.ShapeGeometry(ts, 8); const tp = tg.attributes.position, tuv = tg.attributes.uv; for (let i = 0; i < tp.count; i++) tuv.setXY(i, 0.01, (tp.getY(i) - SH.keel) / (SH.D[2] + 0.6 - SH.keel));
+    const tr = new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ map: U.hull.material.map, roughness: 0.45, side: THREE.DoubleSide })); tr.rotation.y = Math.PI / 2; tr.position.x = x0 + 0.02; tr.castShadow = true; S.add(tr); }
   // ---- stairs ----
   const stairM = sm(0x8a5a32, { roughness: 0.7 }), railM = metal(0xd8b040, 0.3);
   U.stairs = [];
@@ -167,7 +175,7 @@ export function makeSunbed(col = 0x3a9ae8) { const g = new THREE.Group(); const 
 
 // open lifeboat: hollow double-ended hull (outer orange, white rim stripe, name), gunwale tube, floorboards,
 // a long bench along the back side (top y = BOAT.bench) and cross thwarts. Passengers sit on the bench at z = BOAT.seatZ.
-export const BOAT = { rim: 0.35, floor: -0.42, bench: -0.07, seatZ: -0.27 };
+export const BOAT = { rim: 0.35, floor: -0.66, bench: -0.07, seatZ: -0.27 };
 export function makeLifeboat(L = 4.6) { const g = new THREE.Group(); const NU = 48, NV = 24; const pos = [], uv = [], idx = [];
   const wOf = (u) => 0.8 * Math.pow(Math.max(0, Math.sin(u * Math.PI)), 0.45) + 0.015, rimOf = (u) => BOAT.rim + 0.16 * (2 * u - 1) ** 2;
   for (let i = 0; i <= NU; i++) { const u = i / NU; const x = (u - 0.5) * L; const w = wOf(u), rim = rimOf(u);
@@ -235,8 +243,8 @@ export function makeSeagull() { const g = new THREE.Group(); const wht = sm(0xff
 
 export function makeHelicopter() { const g = new THREE.Group(); const red = sm(0xe8302a, { roughness: 0.45 }), wht = sm(0xffffff, { roughness: 0.45 }), dk = sm(0x2a2a2a);
   const body = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), red); body.scale.set(1.6, 1.0, 0.95); g.add(body);
-  const win = new THREE.Mesh(new THREE.SphereGeometry(0.98, 20, 14, 0, Math.PI * 0.9, 0.35, 1.2), sm(0x7ad8ff, { roughness: 0.1, metalness: 0.2 })); win.scale.set(1.6, 1.0, 0.96); win.rotation.y = -Math.PI * 0.45 + Math.PI / 2; win.position.x = 0.05; g.add(win);
-  const stripe = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 0.22, 24, 1, true), wht); stripe.rotation.z = Math.PI / 2; stripe.scale.set(0.97, 1.0, 0.96); stripe.position.x = -0.6; g.add(stripe);
+  const win = new THREE.Mesh(new THREE.SphereGeometry(0.72, 24, 16), sm(0x2a6a9a, { roughness: 0.08, metalness: 0.35 })); win.scale.set(1.1, 0.8, 1.12); win.position.set(0.95, 0.22, 0); g.add(win); // bubble windshield at the nose (+x)
+  const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 0.2, 28, 1, true), wht); stripe.rotation.z = Math.PI / 2; stripe.scale.set(1.0, 1.0, 0.955); stripe.position.x = -1.12; g.add(stripe);
   const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.3, 3.2, 12), red); boom.rotation.z = Math.PI / 2; boom.position.set(-2.8, 0.25, 0); g.add(boom);
   const fin = box(g, 0.5, 0.9, 0.08, red, -4.3, 0.6, 0, 0.03);
   const trot = new THREE.Group(); trot.position.set(-4.3, 0.7, 0.12); for (let k = 0; k < 2; k++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.1, 0.02), dk); b.rotation.z = k * Math.PI / 2; trot.add(b); } g.add(trot);
@@ -244,7 +252,8 @@ export function makeHelicopter() { const g = new THREE.Group(); const red = sm(0
   const blurDisk = new THREE.Mesh(new THREE.CircleGeometry(2.8, 40), new THREE.MeshBasicMaterial({ color: 0x333333, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide })); blurDisk.rotation.x = -Math.PI / 2; blurDisk.position.y = 1.44; g.add(blurDisk);
   for (const s of [-1, 1]) { const sk = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.6, 8), dk); sk.rotation.z = Math.PI / 2; sk.position.set(0.1, -1.15, s * 0.7); g.add(sk); for (const x of [-0.5, 0.7]) { const st = cyl(g, 0.04, 0.04, 0.5, dk, x, -0.9, s * 0.6, 6); st.rotation.x = s * 0.3; } }
   const lt = canvasTex(512, 128, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = '#ffffff'; c.font = '800 66px sans-serif'; c.textAlign = 'center'; c.fillText('СПАСАТЕЛИ', w / 2, 86); });
-  const lab = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.55), new THREE.MeshBasicMaterial({ map: lt, transparent: true })); lab.position.set(-0.4, -0.25, 0.97); g.add(lab);
+  const lg = new THREE.PlaneGeometry(1.8, 0.45, 24, 1); { const pp = lg.attributes.position; for (let i = 0; i < pp.count; i++) { const x = pp.getX(i) - 0.25, y = pp.getY(i) - 0.3; const r2 = 1 - (x / 1.6) ** 2 - y * y; pp.setXYZ(i, x, y, 0.95 * Math.sqrt(Math.max(0, r2)) + 0.012); } lg.computeVertexNormals(); }
+  const lab = new THREE.Mesh(lg, new THREE.MeshBasicMaterial({ map: lt, transparent: true, depthWrite: false, depthTest: false })); g.add(lab);
   // rope ladder
   const lad = new THREE.Group(); const rm = sm(0xe8d8a8); for (const s of [-1, 1]) { const r = cyl(lad, 0.02, 0.02, 4.0, rm, 0, -2.0, s * 0.25, 6); } for (let k = 0; k < 10; k++) box(lad, 0.06, 0.05, 0.5, sm(0x8a5a30), 0, -0.3 - k * 0.4, 0); lad.position.set(0.4, -1.0, 0); g.add(lad);
   shadowAll(g); g.userData = { rot, trot, lad }; return g; }
