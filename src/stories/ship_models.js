@@ -103,8 +103,8 @@ export function makeShip() {
     const g = new THREE.ShapeGeometry(s2, 4); const pp = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < pp.count; i++) uv.setXY(i, pp.getX(i) / 2, pp.getY(i) / 2);
     const cap = new THREE.Mesh(g, cutL); cap.position.z = 0.016; S.add(cap);
     const hw = halfW(x0 + 0.02), ky = keelY(x0), ty = topY(x0) + 0.15; const ts = new THREE.Shape(); ts.moveTo(0, ty); ts.lineTo(0, ky + 0.9); ts.quadraticCurveTo(0, ky, -hw * 0.7, ky); ts.lineTo(-hw, ky + 0.9); ts.lineTo(-hw, ty); ts.closePath();
-    const tg = new THREE.ShapeGeometry(ts, 8); const tp = tg.attributes.position, tuv = tg.attributes.uv; for (let i = 0; i < tp.count; i++) tuv.setXY(i, 0.01, (tp.getY(i) - SH.keel) / (SH.D[2] + 0.6 - SH.keel));
-    const tr = new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ map: U.hull.material.map, roughness: 0.45, side: THREE.DoubleSide })); tr.rotation.y = Math.PI / 2; tr.position.x = x0 + 0.02; tr.castShadow = true; S.add(tr); }
+    const tg = new THREE.ShapeGeometry(ts, 8); const tp = tg.attributes.position, tuv = tg.attributes.uv; for (let i = 0; i < tp.count; i++) tuv.setXY(i, 0.5, (tp.getY(i) - SH.keel) / (SH.D[2] + 0.6 - SH.keel));
+    const tr = new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ map: U.hull.material.map, roughness: 0.45, side: THREE.DoubleSide })); tr.rotation.y = -Math.PI / 2; tr.position.x = x0 + 0.02; tr.castShadow = true; S.add(tr); }
   // ---- stairs ----
   const stairM = sm(0x8a5a32, { roughness: 0.7 }), railM = metal(0xd8b040, 0.3);
   U.stairs = [];
