@@ -413,7 +413,8 @@ export async function init(renderer, W, Hh, Q) {
       U.flag.rotation.y = Math.sin(t * 4) * 0.2; U.poolWater.rotation.z = -sp.p * 0.8; U.poolWater.position.y = 0.42 + Math.sin(t * 5) * 0.01;
       U.vestBox.userData.lid.rotation.x = -1.6 * smooth(seg(ts, 11.35, 11.6));
       // lifeboat: full → lowered (16.4–17.6)
-      { const k = easeIn(seg(ts, 16.4, 17.6)); U.boat.position.y = D2 + 1.15 - k * 4.5; U.boat.rotation.x = Math.sin(t * 2) * 0.03; U.boatRopes.forEach((r) => r.scale.set(1, 0.16 + k * 4.5, 1)); }
+      { const k = easeIn(seg(ts, 16.4, 17.6)); U.boat.position.y = D2 + 1.15 - k * 4.5; U.boat.rotation.x = Math.sin(t * 2) * 0.03; U.boatRopes.forEach((r) => r.scale.set(1, 0.16 + k * 4.5, 1));
+        const gone = ts > 17.66; U.boat.visible = !gone; U.boatRopes.forEach((r) => { r.visible = !gone; }); } // lowered boat has left: it does not ride the sinking ship
       // ---- water ----
       const ox = Math.round(cpos.x / CX) * CX; updWater(wBack, ox, t); updCurtain(ox, t);
       // ---- lights follow the action ----

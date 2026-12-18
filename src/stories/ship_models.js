@@ -77,13 +77,13 @@ export function makeShip() {
     const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: hullTex(), roughness: 0.45, side: THREE.DoubleSide })); m.receiveShadow = true; m.castShadow = true; S.add(m); U.hull = m; }
   // ---- section of the hull at z = 0: thick outline of the shell + solid hold (below deck 0) ----
   const cutM = new THREE.MeshStandardMaterial({ map: cutTex(true), roughness: 0.8 }), cutL = new THREE.MeshStandardMaterial({ map: cutTex(false), roughness: 0.8 });
-  { const s = new THREE.Shape(); const N = 80; s.moveTo(SH.x0 + 0.3, SH.D[0] - SH.slab); for (let i = 0; i <= N; i++) { const x = lerp(SH.x1 - 0.2, SH.x0 + 0.3, 1 - i / N); s.lineTo(x, keelY(x)); }
+  { const s = new THREE.Shape(); const N = 80; s.moveTo(SH.x0 + 1.0, SH.D[0] - SH.slab); for (let i = 0; i <= N; i++) { const x = lerp(SH.x1 - 0.2, SH.x0 + 1.0, 1 - i / N); s.lineTo(x, keelY(x)); }
     s.lineTo(SH.x1 - 0.2, SH.D[0] - SH.slab); s.closePath(); const g = new THREE.ShapeGeometry(s, 4); const p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 2, p.getY(i) / 2);
-    const m = new THREE.Mesh(g, cutM); m.position.z = 0.004; S.add(m);
+    const m = new THREE.Mesh(g, cutM); m.position.z = 0.004; S.add(m); const OFF = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 };
     // engines / shaft drawn on the hold section
     const eng = canvasTex(512, 128, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = '#7a828e'; c.strokeStyle = '#22262e'; c.lineWidth = 6; for (const x of [60, 200]) { c.beginPath(); c.roundRect(x, 30, 110, 70, 10); c.fill(); c.stroke(); for (let k = 0; k < 4; k++) { c.fillStyle = '#c8a040'; c.beginPath(); c.arc(x + 20 + k * 24, 30, 9, 0, 7); c.fill(); c.stroke(); } c.fillStyle = '#7a828e'; }
       c.fillStyle = '#9aa2ae'; c.fillRect(320, 58, 190, 14); c.strokeRect(320, 58, 190, 14); c.fillStyle = '#ffd21f'; c.font = '800 26px sans-serif'; c.fillText('МАШИННОЕ', 330, 40); });
-    const e = new THREE.Mesh(new THREE.PlaneGeometry(9, 2.2), new THREE.MeshBasicMaterial({ map: eng, transparent: true, toneMapped: true })); e.position.set(-8.5, -1.0, 0.012); S.add(e); }
+    const e = new THREE.Mesh(new THREE.PlaneGeometry(9, 2.2), new THREE.MeshBasicMaterial({ map: eng, transparent: true, toneMapped: true, depthWrite: false, ...OFF })); e.position.set(-8.5, -1.0, 0.03); S.add(e); }
   // ---- decks ----
   const plk = TX.planks(21, ['#c8955a', '#b8844a', '#d0a066', '#be8c52']); plk.map.repeat.set(1, 1);
   const deckTop = new THREE.MeshStandardMaterial({ map: plk.map, bumpMap: plk.bump, bumpScale: 1.2, roughness: 0.7 });
@@ -96,12 +96,14 @@ export function makeShip() {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(L, y1 - y0), new THREE.MeshStandardMaterial({ map: t, roughness: 0.85 })); m.position.set(-2.6, (y0 + y1) / 2, -SH.W + 0.1); m.receiveShadow = true; S.add(m); }
   // bulkheads: stern wall and bow wall of the cabins, with section caps
   for (const [x, y0, y1] of [[SH.x0 + 0.9, SH.D[0], SH.D[2]], [11.1, SH.D[0], SH.D[1] - SH.slab], [13.2, SH.D[1], SH.D[2] - SH.slab]]) { const hw = halfW(x) - 0.05;
-    box(S, 0.18, y1 - y0, hw, sm(0xe8e0cc), x, (y0 + y1) / 2, -hw / 2); box(S, 0.2, y1 - y0, 0.02, cutL, x, (y0 + y1) / 2, 0.012); }
+    box(S, 0.18, y1 - y0, hw, sm(0xe8e0cc), x, (y0 + y1) / 2, -hw / 2); if (x > SH.x0 + 1.5) box(S, 0.2, y1 - y0, 0.02, cutL, x, (y0 + y1) / 2, 0.012); }
   // ---- stern block: transom (closes the hull end) + solid section cap from the stern to the stern bulkhead ----
-  { const x0 = SH.x0, xe = SH.x0 + 1.0, N = 24; const s2 = new THREE.Shape(); s2.moveTo(x0, topY(x0) + 0.15);
-    for (let i = 0; i <= N; i++) { const x = lerp(x0, xe, i / N); s2.lineTo(x, keelY(x)); } s2.lineTo(xe, topY(xe) + 0.15); s2.closePath();
-    const g = new THREE.ShapeGeometry(s2, 4); const pp = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < pp.count; i++) uv.setXY(i, pp.getX(i) / 2, pp.getY(i) / 2);
-    const cap = new THREE.Mesh(g, cutL); cap.position.z = 0.016; S.add(cap);
+  { const x0 = SH.x0, xe = SH.x0 + 1.0, N = 24, yd = SH.D[0] - SH.slab; const OFF = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 };
+    const capMesh = (shape, mat) => { const g = new THREE.ShapeGeometry(shape, 4); const pp = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < pp.count; i++) uv.setXY(i, pp.getX(i) / 2, pp.getY(i) / 2); const m = new THREE.Mesh(g, mat); m.position.z = 0.004; S.add(m); return m; };
+    const lo = new THREE.Shape(); lo.moveTo(x0, yd); for (let i = 0; i <= N; i++) { const x = lerp(x0, xe, i / N); lo.lineTo(x, keelY(x)); } lo.lineTo(xe, yd); lo.closePath();
+    capMesh(lo, new THREE.MeshStandardMaterial({ map: cutM.map, roughness: 0.8, ...OFF }));
+    const hi = new THREE.Shape(); hi.moveTo(x0, yd); hi.lineTo(xe, yd); hi.lineTo(xe, topY(xe) + 0.15); hi.lineTo(x0, topY(x0) + 0.15); hi.closePath();
+    capMesh(hi, new THREE.MeshStandardMaterial({ map: cutL.map, roughness: 0.8, ...OFF }));
     const hw = halfW(x0 + 0.02), ky = keelY(x0), ty = topY(x0) + 0.15; const ts = new THREE.Shape(); ts.moveTo(0, ty); ts.lineTo(0, ky + 0.9); ts.quadraticCurveTo(0, ky, -hw * 0.7, ky); ts.lineTo(-hw, ky + 0.9); ts.lineTo(-hw, ty); ts.closePath();
     const tg = new THREE.ShapeGeometry(ts, 8); const tp = tg.attributes.position, tuv = tg.attributes.uv; for (let i = 0; i < tp.count; i++) tuv.setXY(i, 0.5, (tp.getY(i) - SH.keel) / (SH.D[2] + 0.6 - SH.keel));
     const tr = new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ map: U.hull.material.map, roughness: 0.45, side: THREE.DoubleSide })); tr.rotation.y = -Math.PI / 2; tr.position.x = x0 + 0.02; tr.castShadow = true; S.add(tr); }
@@ -151,7 +153,7 @@ export function makeShip() {
   for (const [x, z, c] of [[8.0, -1.4, 0xff4a6a], [11.6, -1.9, 0x2ab8a8]]) { const u = new THREE.Group(); cyl(u, 0.03, 0.03, 2.2, sm(0xffffff), 0, 1.1, 0, 8); const cg = new THREE.ConeGeometry(1.1, 0.45, 12, 1, true); const cm = new THREE.Mesh(cg, sm(c, { side: THREE.DoubleSide })); cm.position.y = 2.25; u.add(cm); u.position.set(x, SH.D[2], z); S.add(u); }
   // life-vest box next to the superstructure
   { const vb = new THREE.Group(); box(vb, 1.0, 0.7, 0.6, sm(0xff7a1a), 0, 0.35, 0, 0.05); const lt = canvasTex(256, 128, (g, w, h) => { g.fillStyle = '#ff7a1a'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffffff'; g.font = '800 40px sans-serif'; g.textAlign = 'center'; g.fillText('ЖИЛЕТЫ', w / 2, 60); g.fillRect(40, 80, w - 80, 10); });
-    const lab = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.45), new THREE.MeshStandardMaterial({ map: lt })); lab.position.set(0, 0.38, 0.305); vb.add(lab); const lid = new THREE.Group(); box(lid, 1.04, 0.08, 0.64, sm(0xe8661a), 0, 0, 0.32, 0.03); lid.position.set(0, 0.72, -0.32); vb.add(lid); vb.userData.lid = lid;
+    const lab = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.45), new THREE.MeshStandardMaterial({ map: lt })); lab.position.set(0, 0.38, 0.312); lab.material.polygonOffset = true; lab.material.polygonOffsetFactor = -2; lab.material.polygonOffsetUnits = -4; vb.add(lab); const lid = new THREE.Group(); box(lid, 1.04, 0.08, 0.64, sm(0xe8661a), 0, 0, 0.32, 0.03); lid.position.set(0, 0.72, -0.32); vb.add(lid); vb.userData.lid = lid;
     vb.position.set(-4.6, SH.D[2], -2.0); S.add(vb); U.vestBox = vb; }
   // ---- lifeboat on davits (over the cut edge) ----
   { const [xa, xb] = SH.boat; const dav = new THREE.Group(); const m = metal(0xe8e8e8, 0.4);
@@ -223,7 +225,7 @@ export function makeDoor(L = 2.4, W = 1.15) { const g = new THREE.Group(); const
 export function makeCrate(s = 0.85) { const g = new THREE.Group(); const t = TX.planks(41, ['#c89a5a', '#b88a4a', '#d0a466']); const m = new THREE.MeshStandardMaterial({ map: t.map, roughness: 0.8 });
   box(g, s, s, s, m, 0, 0, 0, 0.03); const fm = sm(0x8a5a30); for (const a of [-1, 1]) { box(g, s + 0.04, 0.1, 0.1, fm, 0, a * (s / 2 - 0.05), s / 2 - 0.03); box(g, 0.1, s + 0.04, 0.1, fm, a * (s / 2 - 0.05), 0, s / 2 - 0.03); }
   const lt = canvasTex(256, 128, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = 'rgba(30,20,10,0.85)'; c.font = '800 40px sans-serif'; c.textAlign = 'center'; c.fillText('ПОДПИШИСЬ', w / 2, 76); c.strokeStyle = 'rgba(30,20,10,0.85)'; c.lineWidth = 5; c.strokeRect(12, 22, w - 24, h - 44); });
-  const lab = new THREE.Mesh(new THREE.PlaneGeometry(s * 0.8, s * 0.4), new THREE.MeshStandardMaterial({ map: lt, transparent: true })); lab.position.set(0, 0, s / 2 + 0.005); g.add(lab);
+  const lab = new THREE.Mesh(new THREE.PlaneGeometry(s * 0.8, s * 0.4), new THREE.MeshStandardMaterial({ map: lt, transparent: true })); lab.position.set(0, 0, s / 2 + 0.012); lab.material.polygonOffset = true; lab.material.polygonOffsetFactor = -2; lab.material.polygonOffsetUnits = -4; g.add(lab);
   shadowAll(g); return g; }
 export function makeBarrel() { const g = new THREE.Group(); const t = TX.planks(51, ['#a8703a', '#986434']); const m = new THREE.MeshStandardMaterial({ map: t.map, roughness: 0.8 });
   const geo = new THREE.CylinderGeometry(0.34, 0.34, 0.95, 20, 6); const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); const k = 1 + 0.12 * Math.cos(y / 0.475 * Math.PI / 2); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } geo.computeVertexNormals();
