@@ -277,7 +277,11 @@ export async function init(renderer, W, Hh, Q) {
   const easeWalk = (x) => { const a = 0.15, v = 1 / (1 - a); x = clamp(x); return x < a ? v * x * x / (2 * a) : x > 1 - a ? 1 - v * (1 - x) * (1 - x) / (2 * a) : v * (x - a / 2); };
   function walkPath(ts, t0, t1, pts) { const L = []; let tot = 0; for (let i = 1; i < pts.length; i++) { const l = pts[i].distanceTo(pts[i - 1]); L.push(l); tot += l; }
     const u = easeWalk(seg(ts, t0, t1)); let d = u * tot; let i = 0; while (i < L.length - 1 && d > L[i]) { d -= L[i]; i++; }
-    const a = pts[i], b = pts[i + 1]; const pos = a.clone().lerp(b, clamp(d / L[i])); return { pos, ry: facing(a, b), ph: u * tot / 0.42 * Math.PI, moving: ts > t0 && ts < t1, u }; }
+    const a = pts[i], b = pts[i + 1]; const pos = a.clone().lerp(b, clamp(d / L[i]));
+    // heading = direction of the path between 0.4 m behind and 0.4 m ahead: the body (and the tracking camera) turn smoothly at corners
+    const at = (dd) => { dd = clamp(dd, 0, tot); let j = 0; while (j < L.length - 1 && dd > L[j]) { dd -= L[j]; j++; } return pts[j].clone().lerp(pts[j + 1], clamp(dd / L[j])); };
+    const dd = u * tot, p0 = at(Math.min(dd - 0.4, tot - 0.8)), p1 = at(Math.max(dd + 0.4, 0.8));
+    return { pos, ry: facing(p0, p1), ph: u * tot / 0.42 * Math.PI, moving: ts > t0 && ts < t1, u }; }
   let np = 0; const puff = (pos, sc, op, col = 0xe8e8e8) => { if (np >= puffs.length) return; const s = puffs[np++]; s.visible = true; s.position.copy(pos); s.scale.setScalar(sc); s.material.opacity = op; s.material.color.setHex(col); };
   const smokeTrail = (from, ts, t0, n = 6, up = 0.6) => { const u = ts - t0; if (u < 0 || u > 2.2) return; for (let i = 0; i < n; i++) { const a = clamp(u * 1.2 - i * 0.12, 0, 1.5); if (a <= 0) continue; puff(from.clone().add(V3(Math.sin(i * 2.1 + ts) * 0.04 * a, a * up * 0.5, Math.cos(i * 1.7) * 0.03 * a)), 0.05 + a * 0.12, 0.45 * (1 - a / 1.5)); } };
   const muzzleW = () => { H.group.updateMatrixWorld(true); return pistol.userData.muzzle.getWorldPosition(V3()); };
