@@ -28,12 +28,12 @@ const DBT = +QS.get('st') || 0;
 
 // ---------- раскладка: плоскость разреза z = 0, верх грунта y = 0, снег до y = SN ----------
 const SN = 0.3;
-const PIT = { x0: -0.9, x1: 1.1, y0: -1.5, zd: 2.0 }, STEP = { x0: -1.45, x1: -0.9, y0: -0.7, zd: 1.4 };
-const CLR = { x0: -3.2, x1: 1.8, z0: -2.8 };            // расчищенный от снега прямоугольник (до z = 0)
+const PIT = { x0: -0.9, x1: 1.9, y0: -2.1, zd: 2.2 }, STEP = { x0: -1.45, x1: -0.9, y0: -0.8, zd: 1.4 };
+const CLR = { x0: -3.2, x1: 2.6, z0: -2.8 };            // расчищенный от снега прямоугольник (до z = 0)
 const FIRE = V3(-2.0, 0, -0.9), REFL_X = -2.65;
 const SPR = V3(0.1, 0, -3.4);                           // большая ель
 const HC = V3(0, 0, -15.3), HR = 1.3, P0 = V3(0, SN, -14); // хук: круг блуждания
-const FLOOR = -1.22;                                     // верх слоя лапника на дне
+const FLOOR = PIT.y0 + 0.28;                                     // верх слоя лапника на дне
 const T_LOOP0 = 2.1, T_LOOP1 = 5.24, T_ICE = 5.98, T_SHAT = 6.62, T_SITE = 6.92;
 const digY = (t) => lerp(0, PIT.y0, smooth(seg(t, 10.95, 12.9)));
 const clearK = (t) => smooth(seg(t, 10.15, 10.9));
@@ -78,29 +78,31 @@ const CK = [
   [9.85, [1.1, 1.0, 7.3], [0.15, 3.1, -3.0], 52],
   [10.25, [0.7, 2.0, 4.6], [0.1, 0.25, -1.2], 46],
   [10.9, [0.6, 1.9, 4.6], [0.1, 0.25, -1.2], 46],
-  [11.35, [0.4, 0.75, 5.0], [0.1, -0.5, -1.2], 46],
-  [13.2, [0.3, 0.35, 4.6], [0.1, -0.75, -1.2], 46],
-  [13.6, [0.35, 0.05, 4.0], [0.1, -0.75, -1.4], 46],
-  [15.6, [0.25, 0.1, 3.9], [0.1, -0.75, -1.4], 46],
-  [16.0, [0.7, 0.65, 4.0], [0.3, -0.85, -1.1], 46],
-  [18.4, [0.6, 0.55, 3.8], [0.3, -0.85, -1.1], 46],
-  [18.75, [0.2, -0.45, 3.0], [0.15, -1.0, -1.2], 44, 'whip'],
-  [21.7, [0.15, -0.5, 2.7], [0.15, -1.0, -1.2], 44],
+  [11.35, [0.6, 0.75, 5.5], [0.5, -0.7, -1.2], 46],
+  [13.2, [0.5, 0.2, 5.2], [0.5, -1.0, -1.2], 46],
+  [13.6, [0.6, -0.1, 4.9], [0.5, -1.05, -1.4], 46],
+  [14.65, [0.55, -0.05, 4.8], [0.5, -1.05, -1.4], 46],
+  [15.05, [1.0, 1.55, 5.8], [0.5, -0.3, -1.2], 46],
+  [15.65, [0.9, 1.5, 5.6], [0.5, -0.3, -1.2], 46],
+  [16.0, [0.7, 0.15, 4.7], [0.5, -1.3, -1.1], 46],
+  [18.4, [0.6, 0.1, 4.5], [0.5, -1.3, -1.1], 46],
+  [18.75, [0.3, -0.95, 3.3], [0.3, -1.55, -1.2], 44, 'whip'],
+  [21.7, [0.3, -1.0, 3.0], [0.3, -1.55, -1.2], 44],
   [22.15, [-1.3, 0.95, 3.3], [-1.9, 0.25, -1.0], 46, 'whip'],
   [24.45, [-1.35, 0.9, 3.1], [-1.9, 0.25, -1.0], 46],
   [24.85, [-1.6, 1.2, 4.3], [-2.2, 0.35, -1.0], 46],
   [26.1, [-1.5, 1.15, 4.2], [-2.2, 0.35, -1.0], 46],
-  [26.55, [-0.8, 0.6, 8.2], [-0.8, -0.25, -1.0], 46],
-  [28.6, [-0.8, 0.55, 7.8], [-0.8, -0.25, -1.0], 46],
+  [26.55, [-0.55, 0.75, 11.6], [-0.55, -0.35, -1.0], 48],
+  [28.6, [-0.55, 0.7, 11.2], [-0.55, -0.35, -1.0], 48],
   [28.95, [-0.95, 1.35, 0.35], [-1.2, 1.0, -2.45], 44, 'whip'],
   [30.75, [-0.95, 1.33, 0.2], [-1.2, 1.0, -2.45], 44],
   [31.1, [-1.15, 0.85, 1.0], [-1.95, 0.35, -0.95], 40, 'whip'],
   [32.35, [-1.2, 0.8, 0.85], [-1.95, 0.35, -0.95], 40],
   [32.75, null, null, 34, 'whip'],   // макро марли — ключи ставятся в init по месту кружки
   [36.5, null, null, 34],
-  [36.85, [0.2, -0.35, 3.3], [0.15, -0.85, -1.2], 44, 'whip'],
-  [37.55, [0.25, -0.3, 3.2], [0.15, -0.85, -1.2], 44],
-  [38.0, [2.2, 1.3, 7.0], [2.4, 0.3, -1.4], 48],
+  [36.85, [0.45, -0.85, 3.6], [0.4, -1.4, -1.2], 44, 'whip'],
+  [37.55, [0.45, -0.8, 3.5], [0.4, -1.4, -1.2], 44],
+  [38.0, [3.4, 1.3, 6.6], [3.7, 0.4, -1.6], 48, 'whip'],
   [38.9, [4.4, 1.3, 5.0], [5.0, 0.9, -2.0], 48],
   [39.3, [5.9, 0.75, 1.4], [5.4, 2.6, -3.0], 52],
   [40.2, [6.2, 0.8, 1.7], [5.5, 3.0, -3.0], 54],
@@ -195,13 +197,13 @@ export async function init(renderer, W, Hh, Q) {
   for (const [x, z, h, s] of [[-5.2, -5.0, 6.5, 41], [3.0, -7.6, 6.0, 43], [-7.5, -2.2, 7.0, 45], [12.6, -4.5, 7.2, 47], [-3.6, -9.5, 7.5, 49]]) { const t = makeSpruce(h, s); t.position.set(x, 0, z); scene.add(t); }
 
   // ---------- землянка: лапник на стенах, ветки на дне ----------
-  const panels = []; const addPanel = (w, h, x, y, z, ry) => { const p = makeLapnikPanel(w, h); p.position.set(x, y, z); p.rotation.set(0, ry, (hash(panels.length * 3.1) - 0.5) * 0.06); scene.add(p); panels.push({ p, t0: 13.45 + panels.length * 0.12 }); return p; };
-  for (const y of [-1.12, -0.38]) for (const x of [-0.57, 0.1, 0.77]) addPanel(0.66, 0.74, x, y, -PIT.zd + 0.045, 0);
-  for (const y of [-1.12, -0.38]) for (const z of [-1.5, -0.5]) addPanel(0.96, 0.74, PIT.x1 - 0.045, y, z, Math.PI / 2);
-  for (const z of [-1.5, -0.5]) addPanel(0.96, 0.76, PIT.x0 + 0.045, -1.11, z, Math.PI / 2);
-  addPanel(0.56, 0.66, PIT.x0 + 0.045, -0.36, -1.7, Math.PI / 2);
+  const panels = []; const addPanel = (w, h, x, y, z, ry) => { const p = makeLapnikPanel(w, h); p.position.set(x, y, z); p.rotation.set(0, ry, (hash(panels.length * 3.1) - 0.5) * 0.06); scene.add(p); panels.push({ p, t0: 13.45 + panels.length * 0.055 }); return p; };
+  for (const y of [-1.75, -1.05, -0.36]) for (const x of [-0.55, 0.15, 0.85, 1.55]) addPanel(0.68, 0.68, x, y, -PIT.zd + 0.045, 0);
+  for (const y of [-1.75, -1.05, -0.36]) for (const z of [-1.65, -0.55]) addPanel(1.04, 0.68, PIT.x1 - 0.045, y, z, Math.PI / 2);
+  for (const y of [-1.77, -1.13]) for (const z of [-1.65, -0.55]) addPanel(1.04, 0.62, PIT.x0 + 0.045, y, z, Math.PI / 2);
+  addPanel(0.76, 0.74, PIT.x0 + 0.045, -0.41, -1.8, Math.PI / 2);
   const NB = 80; const branches = new THREE.InstancedMesh(block(0.5, 0.06, 0.16, 0.025), lapnikMat(), NB); branches.frustumCulled = false; branches.castShadow = true; branches.receiveShadow = true; scene.add(branches);
-  const BR = []; { const r = rng(55); for (let i = 0; i < NB; i++) { const L = i / NB; BR.push({ x: PIT.x0 + 0.25 + r() * (PIT.x1 - PIT.x0 - 0.5), z: -PIT.zd + 0.2 + r() * (PIT.zd - 0.35), y: PIT.y0 + 0.04 + L * (FLOOR - PIT.y0 - 0.05), ry: r() * 3.14, tx: (r() - 0.5) * 0.2, tz: (r() - 0.5) * 0.2, t0: 15.95 + L * 2.2 + r() * 0.1 }); } }
+  const BR = []; { const r = rng(55); for (let i = 0; i < NB; i++) { const L = i / NB; BR.push({ x: -0.05 + r() * (PIT.x1 - 0.25),  z: -PIT.zd + 0.2 + r() * (PIT.zd - 0.35), y: PIT.y0 + 0.04 + L * (FLOOR - PIT.y0 - 0.05), ry: r() * 3.14, tx: (r() - 0.5) * 0.2, tz: (r() - 0.5) * 0.2, t0: 15.95 + L * 2.2 + r() * 0.1 }); } }
 
   // ---------- костёр, отражатель, банка, кружка, пень, марля ----------
   const fire = makeFire(); fire.position.copy(FIRE); scene.add(fire); const FU = fire.userData;
@@ -212,6 +214,15 @@ export async function init(renderer, W, Hh, Q) {
   const stream = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.014, 1, 5).translate(0, -0.5, 0), new THREE.MeshStandardMaterial({ color: 0x7ac4f0, roughness: 0.1, emissive: 0x2a6aa0, emissiveIntensity: 0.4 })); stream.frustumCulled = false; scene.add(stream);
   const heli = makeHeli(); scene.add(heli); const HU = heli.userData;
 
+  // ---------- крыша землянки: брёвна вдоль z (в разрезе видны торцы), сверху лапник и снег ----------
+  const roofLogs = []; { const lgM = sm(0x7a4e2a, { roughness: 0.85 }), endM = sm(0xd9b37c, { roughness: 0.8 });
+    for (let i = 0; i < 15; i++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 2.5, 12), lgM); l.rotation.x = Math.PI / 2; l.position.set(PIT.x0 + 0.08 + i * 0.2, 0.1, -1.25); l.castShadow = l.receiveShadow = true;
+      const e = new THREE.Mesh(new THREE.CircleGeometry(0.088, 12), endM); e.position.set(0, 1.251, 0); e.rotation.x = -Math.PI / 2; l.add(e); scene.add(l); roofLogs.push({ l, t0: 14.78 + i * 0.035 }); } }
+  const roofLap = new THREE.Mesh(block(3.05, 0.09, 2.52, 0.04), lapnikMat()); roofLap.position.set((PIT.x0 + PIT.x1) / 2 + 0.05, 0.245, -1.27); roofLap.castShadow = roofLap.receiveShadow = true; scene.add(roofLap);
+  const roofSnow = new THREE.Mesh(block(3.1, 0.2, 2.56, 0.09), snowM); roofSnow.position.set((PIT.x0 + PIT.x1) / 2 + 0.05, 0.38, -1.28); roofSnow.castShadow = roofSnow.receiveShadow = true; scene.add(roofSnow);
+  // деревянные ступеньки у входа (внутри ямы)
+  const stepsG = new THREE.Group(); { const wm = sm(0x8a5a32, { roughness: 0.85 }); for (const [x0, x1, y1] of [[PIT.x0 + 0.09, -0.25, PIT.y0 + 0.5], [PIT.x0 + 0.09, -0.58, PIT.y0 + 0.95]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - PIT.y0, 1.2), wm); b.position.set((x0 + x1) / 2, (PIT.y0 + y1) / 2, -0.75); b.castShadow = b.receiveShadow = true; stepsG.add(b); } } scene.add(stepsG);
+  const pitL = new THREE.PointLight(0xff9a50, 0, 5, 1.3); pitL.position.set(0.3, -0.9, -1.9); scene.add(pitL);
   // ---------- частицы ----------
   const NF = 1600; const flakes = new THREE.InstancedMesh(new THREE.BoxGeometry(0.035, 0.035, 0.035), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xdde8f4, emissiveIntensity: 0.4, roughness: 1 }), NF); flakes.frustumCulled = false; scene.add(flakes);
   const FL = []; { const r = rng(91); for (let i = 0; i < NF; i++) FL.push([r() * 12 - 6, r() * 9, r() * 12 - 6, 0.6 + r() * 0.8, r() * 6]); }
@@ -226,6 +237,8 @@ export async function init(renderer, W, Hh, Q) {
   const steam = mkInst(block(0.06, 0.06, 0.06, 0.02), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.3, roughness: 1 }), 14);
   const dirt = mkInst(new THREE.BoxGeometry(0.014, 0.01, 0.014), sm(0x4a3a2a, { roughness: 1 }), 40);
   const needles = mkInst(new THREE.BoxGeometry(0.05, 0.006, 0.007), sm(0x3a7a3a, { roughness: 1 }), 24);
+  const heat = mkInst(block(0.15, 0.15, 0.15, 0.05), new THREE.MeshBasicMaterial({ color: 0xffa040, toneMapped: false }), 64); { const c = new THREE.Color(); for (let i = 0; i < 64; i++) heat.setColorAt(i, c.setHex([0xff8a2a, 0xffb84a, 0xffd86a][i % 3])); }
+  const HEATP = [V3(-2.0, 0.45, -0.9), V3(-2.45, 0.55, -0.9), V3(-1.15, -0.3, -0.7), V3(0.5, -1.2, -1.0)];
   const confetti = mkInst(new THREE.PlaneGeometry(0.14, 0.22), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false }), 120); { const c = new THREE.Color(); const cc = [0xffd21f, 0xe8302a, 0x3a8ae8, 0x3ac86a, 0xff7ad8]; for (let i = 0; i < 120; i++) confetti.setColorAt(i, c.setHex(cc[i % 5])); }
 
   // ---------- герой ----------
@@ -247,7 +260,7 @@ export async function init(renderer, W, Hh, Q) {
   const SITO = { legR: [1.4, 0.18], legL: [1.4, 0.18], kneeR: 0.5, kneeL: 0.5, hipY: -0.8, spine: [-0.08, 0, 0] };
   const POUR = (k) => ({ ...KNEEL, armR: [1.15 * k + 0.1, 0.05, 0], elbowR: 0.35, armL: [0.5, 0.1, 0], elbowL: 1.2, head: [0.35 * k, 0, 0] });
   // место кружки и пня — под банкой в руке при наклоне (герой стоит на коленях, лицом к −x)
-  const POUR_POS = V3(-0.78, 0, -2.42), TILT = 1.45;
+  const POUR_POS = V3(-1.2, 0, -2.45), TILT = 1.45;
   place(POUR_POS.x, 0, POUR_POS.z, -Math.PI / 2); hero.pose(POUR(1)); hero.group.updateMatrixWorld(true);
   const handP = new THREE.Vector3(); hero.hands[0].getWorldPosition(handP);
   const canAt = (hp, tilt) => { can.position.set(hp.x - 0.13, hp.y - 0.07, hp.z); can.rotation.set(0, 0, tilt); can.updateMatrixWorld(true); };
@@ -255,7 +268,7 @@ export async function init(renderer, W, Hh, Q) {
   const MUGP = V3(lip0.x - 0.07, Math.max(lip0.y - 0.28, 0.2), lip0.z); // верх кружки
   const stump = makeStump(Math.max(0.05, MUGP.y - 0.142)); stump.position.set(MUGP.x, 0, MUGP.z); scene.add(stump);
   mug.position.set(MUGP.x, stump.userData.h + 0.012, MUGP.z); gauze.position.set(MUGP.x, MUGP.y + 0.012, MUGP.z);
-  for (const k of CK) if (!k[1]) { const c = V3(MUGP.x, MUGP.y - 0.02, MUGP.z); k[2] = [c.x, c.y + 0.02, c.z]; k[1] = k[0] < 34 ? [c.x + 0.6, c.y + 0.55, c.z + 1.35] : [c.x + 0.55, c.y + 0.5, c.z + 1.25]; }
+  for (const k of CK) if (!k[1]) { const c = V3(MUGP.x, MUGP.y - 0.02, MUGP.z); k[2] = [c.x, c.y + 0.02, c.z]; k[1] = k[0] < 34 ? [c.x + 0.9, c.y + 0.75, c.z + 1.7] : [c.x + 0.85, c.y + 0.7, c.z + 1.6]; k[2][1] += 0.12; k[2][0] += 0.1; }
 
   // ---------- пост-обработка ----------
   const rt = new THREE.WebGLRenderTarget(W, Hh, { type: THREE.HalfFloatType, samples: 4 });
@@ -291,15 +304,15 @@ export async function init(renderer, W, Hh, Q) {
     } else if (ts < 10.92) { // расчищает снег
       place(0.3, SN * (1 - clearK(ts)) - 0.02, -1.0, -1.1); shovel.visible = true; p = DIG(ts); f = { eyes: 'half', mouth: 'grin', brow: 'angry' };
     } else if (ts < 13.25) { // копает землянку
-      place(0.15, Math.min(0, digY(ts)) + 0.0, -1.0, 0.5); shovel.visible = true; p = DIG(ts); f = { eyes: 'half', mouth: 'grin', brow: 'angry' };
+      place(0.5, Math.min(0, digY(ts)) + 0.0, -1.0, 0.5); shovel.visible = true; p = DIG(ts); f = { eyes: 'half', mouth: 'grin', brow: 'angry' };
       if (ts > 12.75) { p = { armR: [0.3, 0.2, 0], armL: [0.5, 0.1, 0], head: [-0.2, 0, 0] }; f = { eyes: 'happy', mouth: 'grin' }; }
     } else if (ts < 15.65) { // обкладывает стены лапником
-      const w = Math.sin(ts * 8); place(0.15, PIT.y0, -1.15, Math.PI - 0.5 + Math.sin(ts * 2) * 0.4); p = { armR: [2.2 + w * 0.3, 0.2, 0], elbowR: 0.5, armL: [2.0 - w * 0.3, 0.2, 0], elbowL: 0.6, head: [-0.15, 0, 0] }; f = { eyes: 'half', mouth: 'grin' };
-      if (ts > 14.9) { place(0.15, PIT.y0, -1.15, lerp(Math.PI - 0.5, 0.2, smooth(seg(ts, 14.9, 15.1)))); p = { armR: [0.3, 0.3, 0], armL: [0.3, 0.3, 0] }; f = { eyes: 'happy', mouth: 'grin' }; }
+      const w = Math.sin(ts * 8); place(0.5, PIT.y0, -1.2, Math.PI - 0.5 + Math.sin(ts * 2) * 0.4); p = { armR: [2.2 + w * 0.3, 0.2, 0], elbowR: 0.5, armL: [2.0 - w * 0.3, 0.2, 0], elbowL: 0.6, head: [-0.15, 0, 0] }; f = { eyes: 'half', mouth: 'grin' };
+      if (ts > 14.75) { place(0.5, PIT.y0, -1.2, lerp(Math.PI - 0.5, 0.2, smooth(seg(ts, 14.75, 14.95)))); p = { armR: [0.3, 0.3, 0], armL: [0.3, 0.3, 0], head: [-0.45, 0, 0] }; f = { eyes: 'wide', mouth: 'grin', brow: 'up' }; if (ts > 15.35) { p = { armR: [2.6, 0.3, 0], armL: [0.3, 0.3, 0], head: [-0.2, 0, 0] }; f = { eyes: 'happy', mouth: 'grin' }; } }
     } else if (ts < 18.45) { // кидает ветки на дно
-      const ph = ((ts - 15.95) * 1.6) % 1; const sw = ph < 0.4 ? smooth(ph / 0.4) : 1 - smooth((ph - 0.4) / 0.6); place(1.5, 0, -1.0, -Math.PI / 2 + 0.25); p = { armR: [0.4 + sw * 1.4, 0.15, 0], elbowR: 0.6 - sw * 0.4, armL: [0.4 + sw * 1.4, 0.15, 0], elbowL: 0.6 - sw * 0.4, spine: [0.1 + sw * 0.35, 0, 0], head: [0.3, 0, 0] }; f = { eyes: 'happy', mouth: 'grin' };
+      const ph = ((ts - 15.95) * 1.6) % 1; const sw = ph < 0.4 ? smooth(ph / 0.4) : 1 - smooth((ph - 0.4) / 0.6); place(1.45, lerp(PIT.y0, FLOOR, seg(ts, 16.0, 18.2)), -1.1, -Math.PI / 2 + 0.25); p = { armR: [0.4 + sw * 1.4, 0.15, 0], elbowR: 0.6 - sw * 0.4, armL: [0.4 + sw * 1.4, 0.15, 0], elbowL: 0.6 - sw * 0.4, spine: [0.1 + sw * 0.35, 0, 0], head: [0.3, 0, 0] }; f = { eyes: 'happy', mouth: 'grin' };
     } else if (ts < 21.8) { // голая земля: сидит и мёрзнет
-      place(0.15, PIT.y0, -1.1, 0.15); const c = smooth(seg(ts, 19.4, 21.3)); p = SITK(ts, 0.3 + c); f = { eyes: c > 0.4 ? 'squeeze' : 'open', mouth: Math.sin(ts * 30) > 0 ? 'wavy' : 'flat', brow: 'worried' }; cold = 0.2 + 0.8 * c;
+      place(0.3, PIT.y0, -1.1, 0.15); const c = smooth(seg(ts, 19.4, 21.3)); p = SITK(ts, 0.3 + c); f = { eyes: c > 0.4 ? 'squeeze' : 'open', mouth: Math.sin(ts * 30) > 0 ? 'wavy' : 'flat', brow: 'worried' }; cold = 0.2 + 0.8 * c;
     } else if (ts < 24.5) { // разводит костёр
       place(-1.45, 0, -1.75, -0.57); const pl1 = smooth(seg(ts, 22.3, 22.5)) * (1 - smooth(seg(ts, 22.55, 22.75))), pl2 = smooth(seg(ts, 23.85, 24.0)) * (1 - smooth(seg(ts, 24.1, 24.3)));
       p = { ...KNEEL, spine: [0.35 + 0.25 * (pl1 + pl2), 0, 0], armR: [0.7 + 0.7 * (pl1 + pl2), 0.1, 0], elbowR: 0.5, armL: [0.7 + 0.7 * (pl1 + pl2), -0.1, 0], elbowL: 0.5, head: [0.25, 0, 0] }; f = { eyes: 'half', mouth: ts > 22.6 && ts < 22.85 ? 'o' : 'grin' };
@@ -308,7 +321,7 @@ export async function init(renderer, W, Hh, Q) {
       place(-1.5, 0, -2.2, -1.1); p = { armR: [1.5, 0.1, 0], elbowR: 0.1, armL: [0.2, 0.1, 0] }; f = { eyes: 'happy', mouth: 'grin', brow: 'up' };
       if (ts > 25.7) { p = { armR: [1.5, 0.3, 0], elbowR: 1.8, armL: [0.2, 0.1, 0] }; }
     } else if (ts < 28.7) { // греется в землянке
-      place(-0.05, FLOOR, -1.15, -0.9); p = { ...SITO, armR: [0.8, 0.4, 0], elbowR: 0.4, armL: [0.8, 0.4, 0], elbowL: 0.4 }; f = { eyes: 'happy', mouth: 'grin' };
+      place(0.35, FLOOR, -1.1, -1.1); p = { ...SITO, armR: [0.8, 0.4, 0], elbowR: 0.4, armL: [0.8, 0.4, 0], elbowL: 0.4 }; f = { eyes: 'happy', mouth: 'grin' };
     } else if (ts < 30.8) { // хочет съесть снег
       place(-1.2, 0, -2.45, 0); snowball.visible = ts > 29.0 && ts < 30.35;
       if (ts < 29.0) { const k = smooth(seg(ts, 28.72, 28.95)); p = { spine: [0.9 * k, 0, 0], armR: [1.2 * k, 0.1, 0], elbowR: 0.3, hipY: -0.15 * k, kneeR: 0.4 * k, kneeL: 0.4 * k, head: [0.3 * k, 0, 0] }; f = { eyes: 'half', mouth: 'smile' }; }
@@ -323,11 +336,10 @@ export async function init(renderer, W, Hh, Q) {
       place(POUR_POS.x, 0, POUR_POS.z, -Math.PI / 2); const k = smooth(seg(ts, 32.38, 32.75)); p = POUR(k); canHand = true; f = { eyes: 'half', mouth: 'smile', brow: 'up' };
       if (ts > 35.6) f = { eyes: 'happy', mouth: 'grin' };
     } else if (ts < 37.6) { // уют: пьёт воду
-      place(0.15, FLOOR, -1.2, 0.1); const d = Math.sin(seg(ts, 36.9, 37.4) * Math.PI); mugHand = true; p = { ...SITO, armR: [1.0 + 0.6 * d, 0.1, 0.2], elbowR: 1.5 + 0.6 * d, armL: [0.4, 0.4, 0], head: [-0.25 * d, 0, 0] }; f = { eyes: d > 0.3 ? 'happy' : 'half', mouth: 'smile' };
+      place(0.45, FLOOR, -1.2, 0.1); const d = Math.sin(seg(ts, 36.9, 37.4) * Math.PI); mugHand = true; p = { ...SITO, armR: [1.0 + 0.6 * d, 0.1, 0.2], elbowR: 1.5 + 0.6 * d, armL: [0.4, 0.4, 0], head: [-0.25 * d, 0, 0] }; f = { eyes: d > 0.3 ? 'happy' : 'half', mouth: 'smile' };
     } else if (ts < 39.0) { // выбирается и идёт на поляну
-      if (ts < 37.78) { const k = smooth(seg(ts, 37.6, 37.78)); place(lerp(0.15, 0.75, k), FLOOR, lerp(-1.2, -1.0, k), lerp(0.1, -Math.PI / 2 + 0.4, k) + Math.PI * 0); p = mixPose(SITO, { legR: [0.5, 0.05], legL: [0.5, 0.05], kneeR: 1.0, kneeL: 1.0, hipY: -0.3, armR: [-0.4, 0.2, 0], armL: [-0.4, 0.2, 0] }, k); }
-      else if (ts < 38.15) { const u = seg(ts, 37.78, 38.15); place(lerp(0.75, 1.55, u), lerp(FLOOR, 0, u) + Math.sin(u * Math.PI) * 0.7, -1.0, Math.PI / 2); p = { legR: [0.9, 0.05], kneeR: 1.2, legL: [0.2, 0.05], kneeL: 0.4, armR: [2.6, 0.2, 0], armL: [2.6, 0.2, 0] }; }
-      else { const A = V3(1.55, 0, -1.0), B = V3(5.3, SN, -2.0); const u = smooth(seg(ts, 38.15, 38.95)); const x = lerp(A.x, B.x, u), z = lerp(A.z, B.z, u); place(x, x > CLR.x1 ? SN - 0.03 : 0, z, Math.atan2(B.x - A.x, B.z - A.z)); p = ts < 38.95 ? walkPose(ts * 11, 0.55, 0.4) : {}; }
+      if (ts < 37.95) { const k = smooth(seg(ts, 37.6, 37.72)); place(lerp(0.45, 0.2, seg(ts, 37.72, 37.95)), FLOOR, -1.2, lerp(0.1, -Math.PI / 2, k)); p = ts < 37.72 ? mixPose(SITO, {}, k) : walkPose(ts * 11, 0.5, 0.3); }
+      else { const A = V3(2.9, SN, -1.6), B = V3(5.3, SN, -2.0); const u = smooth(seg(ts, 37.95, 38.95)); place(lerp(A.x, B.x, u), SN - 0.03, lerp(A.z, B.z, u), Math.atan2(B.x - A.x, B.z - A.z)); p = ts < 38.95 ? walkPose(ts * 11, 0.55, 0.4) : {}; }
       f = { eyes: 'happy', mouth: 'grin' };
     } else { // ждёт спасателей, машет; потом радуется
       const k = smooth(seg(ts, 39.0, 39.25)); place(5.3, SN - 0.03, -2.0, lerp(1.25, 0.15, k)); const w = Math.sin(ts * 12); p = { armR: [2.7 + 0.25 * w, 0.4 + 0.2 * w, 0], elbowR: 0.3, armL: [2.7 - 0.25 * w, 0.4 - 0.2 * w, 0], elbowL: 0.3, head: [-0.35, 0, 0] }; f = { eyes: 'open', mouth: 'open', brow: 'up' };
@@ -353,8 +365,12 @@ export async function init(renderer, W, Hh, Q) {
       setBox(fillStep, STEP.x0, STEP.x1, STEP.y0, lerp(0, STEP.y0, smooth(seg(ts, 12.75, 13.1))), -STEP.zd, 0);
       // ---- лапник ----
       for (const P of panels) { const k = easeOutBack(seg(ts, P.t0, P.t0 + 0.3), 2.0); P.p.visible = k > 0.001; P.p.scale.setScalar(Math.max(0.001, k)); }
+      // ---- крыша, ступеньки ----
+      for (const R of roofLogs) { const u = seg(ts, R.t0, R.t0 + 0.16); R.l.visible = u > 0; R.l.position.y = 0.1 + (1 - u * u) * 0.8; }
+      { const k = easeOutBack(seg(ts, 15.3, 15.45), 1.6); roofLap.visible = k > 0.001; roofLap.scale.set(1, Math.max(0.001, k), 1); const k2 = smooth(seg(ts, 15.45, 15.65)); roofSnow.visible = k2 > 0.001; roofSnow.scale.set(1, Math.max(0.001, k2), 1); roofSnow.position.y = 0.29 + 0.09 * k2; }
+      stepsG.visible = ts > 13.1;
       const bare = ts > 18.5 && ts < 21.8;
-      { branches.visible = ts > 15.9 && !bare; if (branches.visible) for (let i = 0; i < NB; i++) { const b = BR[i]; const u = seg(ts, b.t0, b.t0 + 0.28); const y = u < 1 ? lerp(0.25, b.y, u * u) : b.y; setI(branches, i, tmp.set(b.x, y, b.z), b.tx + (1 - u) * 2, b.ry + (1 - u) * 3, b.tz, u > 0 ? 1 : 0.001); } branches.instanceMatrix.needsUpdate = true; }
+      { branches.visible = ts > 15.9 && !bare; if (branches.visible) for (let i = 0; i < NB; i++) { const b = BR[i]; const u = seg(ts, b.t0, b.t0 + 0.25); const y = u < 1 ? lerp(FLOOR + 0.75, b.y, u * u) : b.y; setI(branches, i, tmp.set(b.x, y, b.z), b.tx + (1 - u) * 2, b.ry + (1 - u) * 3, b.tz, u > 0 ? 1 : 0.001); } branches.instanceMatrix.needsUpdate = true; }
       // ---- костёр, отражатель ----
       const fireOn = ts > 22.2; fire.visible = fireOn; FU.sticks.visible = ts > 22.45; FU.logs.visible = ts > 23.95;
       if (fireOn) { const sk = easeOutBack(seg(ts, 22.45, 22.7), 1.8); FU.sticks.scale.setScalar(Math.max(0.001, sk)); const lk = seg(ts, 23.95, 24.25); FU.logs.position.y = (1 - lk * lk) * 0.6; }
@@ -372,7 +388,7 @@ export async function init(renderer, W, Hh, Q) {
         setI(prints, i, tmp.set(pos.x - tz * 0.09 * sd, SN + 0.004, pos.z + tx * 0.09 * sd), 0, Math.atan2(tx, tz), 0, vis ? 1 : 0.001); } prints.instanceMatrix.needsUpdate = true; } }
       // ---- снег из-под лопаты, комья ----
       { const on = ts > 10.15 && ts < 10.95; puffs.visible = on; if (on) { for (let i = 0; i < 30; i++) { const u = ((ts * 1.5 + hash(i)) % 1); setI(puffs, i, tmp.set(0.0 - u * (1.8 + hash(i * 3) * 1.2), SN + (2.2 + hash(i * 5)) * u - 4.9 * u * u + 0.1, -1.0 + (hash(i * 7) - 0.5) * 1.2), i, i, 0, 0.6 + hash(i * 2) * 0.8); } puffs.instanceMatrix.needsUpdate = true; } }
-      { const on = ts > 10.95 && ts < 12.85; clods.visible = on; if (on) { const o = V3(0.15, digY(ts) + 0.1, -1.0); for (let i = 0; i < 30; i++) { const u = ((ts * 1.4 + hash(i)) % 1); const v = V3((hash(i * 3) - 0.5) * 2.6, 2.6 + hash(i * 5) * 1.2, -0.3 - hash(i * 7) * 0.8);
+      { const on = ts > 10.95 && ts < 12.85; clods.visible = on; if (on) { const o = V3(0.5, digY(ts) + 0.1, -1.0); for (let i = 0; i < 30; i++) { const u = ((ts * 1.4 + hash(i)) % 1); const v = V3((hash(i * 3) - 0.5) * 2.6, 2.6 + hash(i * 5) * 1.2, -0.3 - hash(i * 7) * 0.8);
         setI(clods, i, tmp.set(o.x + v.x * u, o.y + v.y * u - 4.9 * u * u, Math.min(-0.08, o.z + v.z * u)), i + ts * 3, i * 2, 0, 0.9); } clods.instanceMatrix.needsUpdate = true; } }
       { const on = fk > 0.1; sparks.visible = on; if (on) { for (let i = 0; i < 24; i++) { const u = ((t * 0.8 + hash(i)) % 1); setI(sparks, i, tmp.set(FIRE.x + Math.sin(i + t * 2) * 0.15 * u, 0.3 + u * 1.3, FIRE.z + Math.cos(i * 1.7 + t) * 0.15 * u), 0, 0, 0, Math.max(0.001, 1 - u)); } sparks.instanceMatrix.needsUpdate = true; } }
       // ---- банка ----
@@ -397,6 +413,11 @@ export async function init(renderer, W, Hh, Q) {
       { const on = ts > 39.1; heli.visible = on; if (on) { const A = V3(-34, 17, -48), B = V3(5.8, 5.3, -2.6); const u = easeOut(seg(ts, 39.1, 40.55)); heli.position.lerpVectors(A, B, u); heli.position.y += Math.sin(t * 1.7) * 0.08 * u;
         const dir = B.clone().sub(A); heli.rotation.set(0, lerp(-Math.atan2(dir.z, dir.x), 0, smooth(seg(ts, 40.0, 40.7))), lerp(-0.22, 0, smooth(seg(ts, 40.0, 40.7))) + Math.sin(t * 1.3) * 0.02);
         HU.rotor.rotation.y = t * 38; HU.tail.rotation.z = t * 50; HU.beacon.visible = Math.sin(t * 9) > 0; const L = 3.4 * smooth(seg(ts, 40.6, 41.3)); HU.ladder.visible = L > 0.02; HU.ladder.scale.set(1, Math.max(0.01, L), 1); HU.ladder.rotation.x = Math.sin(t * 1.9) * 0.04; } }
+      // ---- тепло: от костра на отражатель, через вход внутрь ----
+      { const hk = (smooth(seg(ts, 26.2, 26.6)) * (1 - smooth(seg(ts, 28.5, 28.7))) + smooth(seg(ts, 36.6, 36.85)) * (1 - smooth(seg(ts, 37.55, 37.7)))) ; heat.visible = hk > 0.01;
+        if (heat.visible) { for (let i = 0; i < 64; i++) { const u = ((t * 0.55 + hash(i * 1.37)) % 1); const L = u * 3; const sgi = Math.min(2, Math.floor(L)); const v = L - sgi; const p = tmp.lerpVectors(HEATP[sgi], HEATP[sgi + 1], v);
+          p.x += Math.sin(t * 5 + i) * 0.06; p.y += Math.sin(t * 4 + i * 2) * 0.08 + (hash(i * 3) - 0.5) * 0.3; p.z += (hash(i * 7) - 0.5) * 0.7; setI(heat, i, p, t * 2 + i, t + i, 0, Math.max(0.001, Math.sin(u * Math.PI) * hk * (0.8 + hash(i * 5) * 0.6))); } heat.instanceMatrix.needsUpdate = true; } }
+      pitL.intensity = ts > 24.0 ? (ts > 26.3 ? 1.3 : 0.6) * (1 + 0.1 * Math.sin(t * 13)) : 0;
       // ---- конфетти ----
       { const on = ts > 41.3; confetti.visible = on; if (on) { for (let i = 0; i < 120; i++) { const u = ((ts - 41.3) * 0.3 + hash(i * 2.3)) % 1; setI(confetti, i, tmp.set(5.3 + (hash(i) - 0.5) * 9 + Math.sin(ts * 2 + i) * 0.4, 5 - u * 6, -2.0 - hash(i * 7) * 3 + 1.0), ts * 4 + i, ts * 3 + i, 0, 1); } confetti.instanceMatrix.needsUpdate = true; } }
       // ---- снегопад вокруг камеры ----
@@ -433,7 +454,7 @@ export async function init(renderer, W, Hh, Q) {
       const canP = new THREE.Vector3(); can.getWorldPosition(canP); canP.y += 0.12;
       const heliP = heli.position.clone();
       hud.draw(t, cam, { hero, loop: loopPts.length > 1 ? loopPts : null, prints0: loopPos(0.25).add(V3(0, 0.02, 0)), heroC, spruceTop: V3(SPR.x, 6.5, SPR.z), lowBranch: V3(SPR.x + 1.8, 2.15, SPR.z + 1.6),
-        pitC: V3(0.1, -0.8, -1.0), wallP: V3(0.1, -0.5, -1.95), wallHit: [V3(-0.86, -0.8, -0.6), V3(-0.86, -1.05, -0.6), V3(-0.86, -1.3, -0.6)], floorP: V3(0.5, FLOOR - 0.1, -0.3), heroSeat: V3(0.15, PIT.y0 + 0.15, -1.1),
+        pitC: V3(0.5, -1.1, -1.0), entC: V3(-1.1, -0.35, -0.7), roofP: V3(0.6, 0.5, -0.2), wallP: V3(0.5, -0.7, -2.15), wallHit: [V3(-0.4, 0.5, -0.3), V3(0.5, 0.5, -0.3), V3(1.4, 0.5, -0.3)], floorP: V3(0.8, FLOOR - 0.1, -0.3), heroSeat: V3(0.3, PIT.y0 + 0.15, -1.1),
         fireC: V3(FIRE.x, 0.25, FIRE.z), reflC: V3(REFL_X, 0.6, FIRE.z), snowball: lipSnow, canP, gauzeP: V3(MUGP.x, MUGP.y, MUGP.z), heliOn: heli.visible, heliP });
     },
   };

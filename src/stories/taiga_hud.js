@@ -44,8 +44,9 @@ export class TaigaHUD extends HUDBase {
     if (t > 12.55 && t < 13.3) lab('ЗЕМЛЯНКА', c.pitC, 130, -200, seg(t, 12.6, 12.85));
     // ---- лапник ----
     if (t > 14.15 && t < 15.0) lab('ЛАПНИК', c.wallP, -110, -230, seg(t, 14.2, 14.45), '#7ed957');
-    if (t > 14.85 && t < 15.7) { const k = seg(t, 14.9, 15.15) * (1 - seg(t, 15.5, 15.7)); for (let i = 0; i < 3; i++) path([V(-2.4, -0.8 - i * 0.25, -0.6), c.wallHit[i]], t * 1.8 + i * 0.3, k, '#7ad8ff');
+    if (t > 14.85 && t < 15.7) { const k = seg(t, 14.9, 15.15) * (1 - seg(t, 15.5, 15.7)); for (let i = 0; i < 3; i++) path([c.wallHit[i].clone().add(V(-1.3, 1.3, 0)), c.wallHit[i]], t * 1.8 + i * 0.3, k, '#7ad8ff');
       for (let i = 0; i < 3; i++) { const [x, y] = P(c.wallHit[i]); this.text('✕', x, y, 54 * s, '#e8302a', { scale: easeOutBack(seg(t, 15.15 + i * 0.08, 15.35 + i * 0.08), 2.4) * (1 - seg(t, 15.5, 15.7)) }); } }
+    if (t > 15.25 && t < 15.75) lab('КРЫША', c.roofP, 120, -170, seg(t, 15.28, 15.5), '#ffffff');
     if (t > 17.15 && t < 18.45) lab('ТОЛСТЫЙ СЛОЙ', c.floorP, 140, -190, seg(t, 17.2, 17.45), '#7ed957');
     // ---- голая земля ----
     if (t > 18.9 && t < 21.75) { const k = seg(t, 18.95, 19.2) * (1 - seg(t, 21.6, 21.75)); for (let i = 0; i < 3; i++) path([c.heroSeat.clone().add(V((i - 1) * 0.25, 0.05, 0)), c.heroSeat.clone().add(V((i - 1) * 0.4, -0.9, 0))], -t * 2.2, k, '#ff7a3a');
@@ -57,7 +58,7 @@ export class TaigaHUD extends HUDBase {
     if (t > 23.98 && t < 24.6) lab('ПОЛЕНЬЯ', c.fireC.clone().add(V(0, -0.15, 0.15)), 150, -150, seg(t, 24.0, 24.25), '#ff9a3a');
     if (t > 25.2 && t < 26.15) lab('ОТРАЖАТЕЛЬ', c.reflC, 40, -240, seg(t, 25.2, 25.45));
     if (t > 26.25 && t < 28.65) { const k = seg(t, 26.3, 26.6) * (1 - seg(t, 28.45, 28.65)); const F = c.fireC;
-      for (let i = 0; i < 3; i++) { const dy = (i - 1) * 0.16; path([F.clone().add(V(-0.1, 0.3 + dy, 0)), c.reflC.clone().add(V(0.15, dy, 0)), c.pitC.clone().add(V(-0.3, dy - 0.25, 0))], t * 1.8 + i * 0.4, k, '#ff8a3a'); } }
+      for (let i = 0; i < 3; i++) { const dy = (i - 1) * 0.16; path([F.clone().add(V(-0.1, 0.3 + dy, 0)), c.reflC.clone().add(V(0.15, dy, 0)), c.entC.clone().add(V(0, dy, 0)), c.pitC.clone().add(V(-0.2, dy - 0.2, 0))], t * 1.8 + i * 0.4, k, '#ff8a3a'); } }
     if (t > 27.2 && t < 28.65) { const [x, y] = Hd(c.hero, 0.15); this.hearts(x, y, t, seg(t, 27.2, 27.45)); }
     // ---- снег нельзя есть, банка, марля ----
     if (t > 29.12 && t < 30.75) { const [x, y] = P(c.snowball); this.cross(x, y, 70 * s, seg(t, 29.12, 30.75) * (1 - seg(t, 30.6, 30.75))); }
