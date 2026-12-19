@@ -258,17 +258,17 @@ export async function init(renderer, W, Hh, Q) {
   const HUG = (ts, sh = 1) => { const j = Math.sin(ts * 47) * 0.04 * sh; return { armR: [1.1, -0.35, 0.6], elbowR: 1.9, armL: [1.1, -0.35, 0.6], elbowL: 1.9, spine: [0.12 + j, 0, j], head: [0.08, j * 2, 0] }; };
   const SITK = (ts, sh = 0) => { const j = Math.sin(ts * 47) * 0.035 * sh; return { legR: [1.25, 0.12], legL: [1.25, 0.12], kneeR: 1.7, kneeL: 1.7, hipY: -0.76, spine: [0.15 + j, 0, j], armR: [1.05, -0.2, 0.3], elbowR: 1.3, armL: [1.05, -0.2, 0.3], elbowL: 1.3, head: [0.05, j * 3, 0] }; };
   const SITO = { legR: [1.4, 0.18], legL: [1.4, 0.18], kneeR: 0.5, kneeL: 0.5, hipY: -0.8, spine: [-0.08, 0, 0] };
-  const POUR = (k) => ({ ...KNEEL, armR: [1.15 * k + 0.1, 0.05, 0], elbowR: 0.35, armL: [0.5, 0.1, 0], elbowL: 1.2, head: [0.35 * k, 0, 0] });
+  const POUR = (k) => ({ ...KNEEL, armR: [1.15 * k + 0.1, 0.05, 0], elbowR: 0.12, armL: [0.15, 0.2, 0], elbowL: 0.5, head: [0.35 * k, 0, 0] });
   // место кружки и пня — под банкой в руке при наклоне (герой стоит на коленях, лицом к −x)
   const POUR_POS = V3(-1.2, 0, -2.45), TILT = 1.45;
   place(POUR_POS.x, 0, POUR_POS.z, -Math.PI / 2); hero.pose(POUR(1)); hero.group.updateMatrixWorld(true);
   const handP = new THREE.Vector3(); hero.hands[0].getWorldPosition(handP);
-  const canAt = (hp, tilt) => { can.position.set(hp.x - 0.13, hp.y - 0.07, hp.z); can.rotation.set(0, 0, tilt); can.updateMatrixWorld(true); };
+  const canAt = (hp, tilt) => { can.rotation.set(0, 0, tilt); can.position.set(hp.x + Math.sin(tilt) * 0.08, hp.y - Math.cos(tilt) * 0.08, hp.z + 0.07); can.updateMatrixWorld(true); }; // середина банки — в кулаке, ладонь обхватывает бок
   canAt(handP, TILT); const lip0 = can.localToWorld(V3(-0.075, 0.16, 0));
   const MUGP = V3(lip0.x - 0.07, Math.max(lip0.y - 0.28, 0.2), lip0.z); // верх кружки
   const stump = makeStump(Math.max(0.05, MUGP.y - 0.142)); stump.position.set(MUGP.x, 0, MUGP.z); scene.add(stump);
   mug.position.set(MUGP.x, stump.userData.h + 0.012, MUGP.z); gauze.position.set(MUGP.x, MUGP.y + 0.012, MUGP.z);
-  for (const k of CK) if (!k[1]) { const c = V3(MUGP.x, MUGP.y - 0.02, MUGP.z); k[2] = [c.x, c.y + 0.02, c.z]; k[1] = k[0] < 34 ? [c.x + 0.9, c.y + 0.75, c.z + 1.7] : [c.x + 0.85, c.y + 0.7, c.z + 1.6]; k[2][1] += 0.12; k[2][0] += 0.1; }
+  for (const k of CK) if (!k[1]) { const c = V3(MUGP.x, MUGP.y - 0.02, MUGP.z); k[2] = [c.x, c.y + 0.02, c.z]; k[1] = k[0] < 34 ? [c.x + 0.25, c.y + 0.7, c.z + 1.75] : [c.x + 0.2, c.y + 0.65, c.z + 1.65]; k[2][1] += 0.12; k[2][0] += 0.1; }
 
   // ---------- пост-обработка ----------
   const rt = new THREE.WebGLRenderTarget(W, Hh, { type: THREE.HalfFloatType, samples: 4 });
@@ -285,7 +285,7 @@ export async function init(renderer, W, Hh, Q) {
   // ---------- герой по времени ----------
   function heroUpdate(ts) {
     let p = {}, f = { eyes: 'open', mouth: 'smile', brow: null }; let cold = 0; shovel.visible = false; snowball.visible = false;
-    let canHand = false, mugHand = false, iceK = 0;
+    let canHand = false, mugHand = false, iceK = 0, drink = 0;
     if (ts < T_LOOP0) { // хук: дрожит, обнимая себя
       place(P0.x, P0.y - 0.03, P0.z, ts < 1.95 ? 0 : lerp(0, Math.PI / 2, smooth(seg(ts, 1.95, 2.1)))); p = HUG(ts); f = { eyes: 'squeeze', mouth: Math.sin(ts * 30) > 0 ? 'wavy' : 'flat', brow: 'worried' }; cold = 0.8;
     } else if (ts < T_LOOP1) { // бродит по кругу
@@ -336,7 +336,7 @@ export async function init(renderer, W, Hh, Q) {
       place(POUR_POS.x, 0, POUR_POS.z, -Math.PI / 2); const k = smooth(seg(ts, 32.38, 32.75)); p = POUR(k); canHand = true; f = { eyes: 'half', mouth: 'smile', brow: 'up' };
       if (ts > 35.6) f = { eyes: 'happy', mouth: 'grin' };
     } else if (ts < 37.6) { // уют: пьёт воду
-      place(0.45, FLOOR, -1.2, 0.1); const d = Math.sin(seg(ts, 36.9, 37.4) * Math.PI); mugHand = true; p = { ...SITO, armR: [1.0 + 0.6 * d, 0.1, 0.2], elbowR: 1.5 + 0.6 * d, armL: [0.4, 0.4, 0], head: [-0.25 * d, 0, 0] }; f = { eyes: d > 0.3 ? 'happy' : 'half', mouth: 'smile' };
+      place(0.45, FLOOR, -1.2, 0.1); const d = Math.sin(seg(ts, 36.85, 37.45) * Math.PI); mugHand = true; drink = d; p = { ...SITO, armR: [0.75 + 0.75 * d, 0.05, 0.35], elbowR: 1.55 + 0.55 * d, armL: [0.4, 0.4, 0], head: [-0.25 * d, 0, 0] }; f = { eyes: d > 0.3 ? 'happy' : 'half', mouth: 'smile' };
     } else if (ts < 39.0) { // выбирается и идёт на поляну
       if (ts < 37.95) { const k = smooth(seg(ts, 37.6, 37.72)); place(lerp(0.45, 0.2, seg(ts, 37.72, 37.95)), FLOOR, -1.2, lerp(0.1, -Math.PI / 2, k)); p = ts < 37.72 ? mixPose(SITO, {}, k) : walkPose(ts * 11, 0.5, 0.3); }
       else { const A = V3(2.9, SN, -1.6), B = V3(5.3, SN, -2.0); const u = smooth(seg(ts, 37.95, 38.95)); place(lerp(A.x, B.x, u), SN - 0.03, lerp(A.z, B.z, u), Math.atan2(B.x - A.x, B.z - A.z)); p = ts < 38.95 ? walkPose(ts * 11, 0.55, 0.4) : {}; }
@@ -348,7 +348,7 @@ export async function init(renderer, W, Hh, Q) {
       if (ts > 42.25) { p = { armR: [2.4, 0.3, 0], elbowR: 0.3, armL: [0.3, 0.2, 0], head: [-0.3, 0.3, 0] }; f = { eyes: 'happy', mouth: 'grin' }; }
     }
     hero.pose(p); hero.setFace(f); hero.M.skin.color.copy(skin0).lerp(skinCold, cold * 0.55);
-    return { canHand, mugHand, iceK };
+    return { canHand, mugHand, iceK, drink };
   }
 
   return {
@@ -408,7 +408,10 @@ export async function init(renderer, W, Hh, Q) {
         mug.userData.water.scale.y = 1 + 7 * smooth(seg(ts, 33.0, 36.2)); mug.userData.water.position.y = 0.006 + 0.005 * mug.userData.water.scale.y; }
       { const on = ts > 32.3; stump.visible = mug.visible = gauze.visible = on; }
       // кружка в руке (уют)
-      { mug2.visible = hs.mugHand; if (hs.mugHand) { hero.hands[0].getWorldPosition(tmp); mug2.position.set(tmp.x, tmp.y - 0.1, tmp.z + 0.02); mug2.rotation.set(0, -Math.PI / 2, 0); } }
+      { mug2.visible = hs.mugHand; if (hs.mugHand) { // ручка кружки — в кулаке правой руки, корпус к центру тела; при глотке кружка наклоняется ко рту
+          const hp = hero.hands[0].localToWorld(V3(0, 0.02, 0.0)); const ry = hero.group.rotation.y; const dIn = V3(Math.cos(ry), 0, -Math.sin(ry));
+          qq.setFromAxisAngle(dIn, -1.0 * hs.drink); mug2.quaternion.copy(qq).multiply(new THREE.Quaternion().setFromEuler(eu.set(0, ry + Math.PI, 0)));
+          const off = V3(-0.112, -0.065, 0).applyQuaternion(mug2.quaternion); mug2.position.copy(hp).add(off.multiplyScalar(-1)).sub(V3(0, 0, 0)); mug2.position.copy(hp).sub(V3(-0.112, 0.065, 0).applyQuaternion(mug2.quaternion)); } }
       // ---- вертолёт ----
       { const on = ts > 39.1; heli.visible = on; if (on) { const A = V3(-34, 17, -48), B = V3(5.8, 5.3, -2.6); const u = easeOut(seg(ts, 39.1, 40.55)); heli.position.lerpVectors(A, B, u); heli.position.y += Math.sin(t * 1.7) * 0.08 * u;
         const dir = B.clone().sub(A); heli.rotation.set(0, lerp(-Math.atan2(dir.z, dir.x), 0, smooth(seg(ts, 40.0, 40.7))), lerp(-0.22, 0, smooth(seg(ts, 40.0, 40.7))) + Math.sin(t * 1.3) * 0.02);
