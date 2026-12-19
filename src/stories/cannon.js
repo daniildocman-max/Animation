@@ -141,8 +141,8 @@ const CK = [
   [36.7, [4.5, 9.0, -4.5], [-0.5, 4.5, -13.5], 46, 'whip'],
   [37.1, [4.2, 8.6, -5.0], [-0.5, 4.5, -13.5], 46, null],
   // pirates fight the fire with buckets
-  [37.4, [-2.5, 6.6, -6.0], [-1.0, 4.3, -12.5], 42, 'whip'],
-  [40.2, [-3.6, 6.9, -6.4], [-1.0, 4.4, -12.5], 42, null],
+  [37.4, [1.5, 6.8, -8.0], [-1.5, 4.0, -12.8], 46, 'whip'],
+  [40.2, [2.3, 6.6, -8.6], [-1.5, 4.0, -12.8], 44, null],
   // the pirate ship can't fight back (wide)
   [40.55, [12.0, 15.0, -3.0], [-1.0, 3.5, -14.0], 50, 'whip'],
   [43.5, [10.5, 14.0, -2.0], [-1.0, 3.5, -14.0], 50, null],
@@ -256,7 +256,7 @@ export async function init(renderer, W, Hh, Q) {
   const RACKX = [-0.22, 0.22, -0.22, 0.22], RACKZ = [-0.22, -0.22, 0.22, 0.22];
   const sChain = makeChainShot(0.085, 0.42); sChain.position.set(RACKX[0], 0.55, RACKZ[0]); rack.add(sChain);
   const sGrape = makeGrapeBag(); sGrape.scale.setScalar(0.8); sGrape.position.set(RACKX[1], 0.62, RACKZ[1]); rack.add(sGrape);
-  const sHot = makeHotBall(0.1); sHot.position.set(RACKX[2], 0.56, RACKZ[2]); rack.add(sHot); { const dish = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.1, 0.05, 18), ironM()); dish.position.set(RACKX[2], 0.485, RACKZ[2]); rack.add(dish); }
+  const sHot = makeHotBall(0.1); sHot.position.set(RACKX[2], 0.56, RACKZ[2]); rack.add(sHot); { const dish = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.1, 0.05, 18), ironM()); dish.position.set(RACKX[2], 0.49, RACKZ[2]); dish.material = metal(0x6a6a72, 0.5); rack.add(dish); }
   const sBall = makeBall(0.1); sBall.position.set(RACKX[3], 0.56, RACKZ[3]); rack.add(sBall);
   RACKX.forEach((x, i) => { const z = RACKZ[i]; if (i === 2) return; const ring = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.02, 6, 16), woodM(0x6a3818)); ring.rotation.x = Math.PI / 2; ring.position.set(x, 0.475, z); rack.add(ring); });
   const rackItems = [sChain, sGrape, sHot, sBall];
@@ -439,6 +439,7 @@ export async function init(renderer, W, Hh, Q) {
   }
   // pirates (enemy frame: they stand at the port rail, local z ≈ -2.9, facing local -z = towards the hero)
   const PX = [-2.4, 1.6, 3.9, 8.0], PZ = -2.75;
+  const DOUSE = { 1: { fl: 4, at: [1.8, -2.3] }, 3: { fl: 0, at: [6.9, -1.0] } }; // who douses which flame, standing where
   function pirateState(t) {
     // captain on deck (aft), shakes his fist; white flag at the end
     const C = capE; place(C, -4.2, EY, -2.4, Math.PI); C.sc = 1.06; C.group.scale.setScalar(1.06); C.hands.forEach((h) => h.rotation.set(0, 0, 0)); whiteFlag.visible = false;
@@ -458,8 +459,10 @@ export async function init(renderer, W, Hh, Q) {
       let a = fallA * (1 - getUp);
       // fire fight: pirates 1 and 3 with buckets (turn to the flames)
       const fight = t > T.FIGHT - 0.3 && t < T.WEAK + 0.5 && (i === 1 || i === 3); buckets[i === 1 ? 0 : 1].visible = fight || (t > T.HIT3 && t < T.WEAK + 0.5 && (i === 1 || i === 3));
-      const yaw = fight ? Math.PI * 0.15 + Math.PI : Math.PI;
-      const lying = a > 0.05; ch.group.position.set(x, EY + 0.045 + Math.sin(a) * 0.16, PZ + (lying ? 0.05 : 0)); ch.group.rotation.set(-a, yaw, 0, 'YXZ');
+      const fk = fight ? smooth(seg(t, T.FIGHT - 0.3, T.FIGHT + 0.2)) * (1 - smooth(seg(t, T.WEAK, T.WEAK + 0.5))) : 0;
+      const pos = DOUSE[i] ? [lerp(x, DOUSE[i].at[0], fk), lerp(PZ, DOUSE[i].at[1], fk)] : [x, PZ];
+      const yaw = DOUSE[i] ? Math.PI + fk * (Math.atan2(FL[DOUSE[i].fl][0] - pos[0], FL[DOUSE[i].fl][1] - pos[1]) - Math.PI) : Math.PI;
+      const lying = a > 0.05; ch.group.position.set(pos[0], EY + 0.045 + Math.sin(a) * 0.16, pos[1] + (lying ? 0.05 : 0)); ch.group.rotation.set(-a, yaw, 0, 'YXZ');
       let p2 = { ...STAND }; let f = { eyes: 'open', mouth: 'grin', brow: 'angry' };
       if (t < T.HIT2) { const sh = Math.sin(t * 11 + i) * 0.3; const jeer = (t > 0.8 && t < 4.3) || (t > 23.4 && t < 26.5) ? 1 : 0; p2 = { ...p2, armR: [jeer ? 2.5 + sh * 0.3 : 0.2, 0.25, 0], elbowR: jeer ? 0.6 : 0.3, armL: [0.2, 0.3, 0], elbowL: 0.3 }; f = { eyes: 'open', mouth: jeer ? 'open' : 'grin', brow: 'angry' }; if (t > 23.4) f = { eyes: 'wide', mouth: 'o', brow: 'up' }; }
       else if (a > 0.3) { p2 = { ...p2, armR: [2.2, 0.6, 0], elbowR: 0.3, armL: [2.0, 0.7, 0], elbowL: 0.3, legR: [0.4, 0.1], kneeR: 0.5, head: [-0.3, 0, 0.2] }; f = { eyes: 'dizzy', mouth: 'wavy', brow: 'worried' }; }
@@ -546,7 +549,7 @@ export async function init(renderer, W, Hh, Q) {
         for (let i = 0; i < 16; i++) { const u = ((ts * 0.35 + i / 16) % 1); const f = FL[i % FL.length]; const p = W2(enemy, f[0] + Math.sin(i) * 0.3, EY + 1.6 + u * 7, f[1]); p.x += u * 2.5; puff(p, 1.2 + u * 3.5, 0.7 * Math.sin(u * Math.PI) * fireK, i % 3 ? 0x5a5250 : 0x8a7e78); } }
       if (ts > T.HIT3 - 0.02 && ts < T.HIT3 + 0.3) { const p = W2(enemy, 2.6, EY + 0.3, 0.9); flash(p, 1 - seg(ts, T.HIT3, T.HIT3 + 0.3), 3.0); }
       // buckets: water blobs fly from the buckets to the flames
-      if (ts > T.FIGHT && ts < T.WEAK + 0.5) { let n = 0; [1, 3].forEach((pi, j) => { const ch = pirates[pi]; const k = ((ts - T.FIGHT + pi * 0.4) % 1.3) / 1.3; if (k > 0.45 && k < 0.95) { const u = seg(k, 0.45, 0.95); const a = W2(ch.hands[0], 0, -0.2, 0.1); const tgt = W2(enemy, FL[j * 2 + 1][0], EY + 0.3, FL[j * 2 + 1][1]); for (let i = 0; i < 10; i++) { const w = waterBlobs[n++]; if (!w) break; w.visible = true; const uu = clamp(u - i * 0.03); const q = projAt(a, tgt, uu, 1.2); q.add(V3(Math.sin(i * 2.3) * 0.15 * uu, 0, Math.cos(i * 1.7) * 0.15 * uu)); w.position.copy(q); w.scale.setScalar(0.09 + 0.05 * Math.sin(i)); } }
+      if (ts > T.FIGHT && ts < T.WEAK + 0.5) { let n = 0; [1, 3].forEach((pi, j) => { const ch = pirates[pi]; const k = ((ts - T.FIGHT + pi * 0.4) % 1.3) / 1.3; const kk = (k + 0.92) % 1; if (kk < 0.5) { const u = seg(kk, 0, 0.5); const dz = DOUSE[pi]; const fl0 = FL[dz.fl]; const dx = fl0[0] - dz.at[0], dzz = fl0[1] - dz.at[1], dl = Math.hypot(dx, dzz); const a = W2(enemy, dz.at[0] + dx / dl * 0.45, EY + 1.2, dz.at[1] + dzz / dl * 0.45); const tgt = W2(enemy, fl0[0], EY + 0.25, fl0[1]); for (let i = 0; i < 10; i++) { const w = waterBlobs[n++]; if (!w) break; w.visible = true; const uu = clamp(u - i * 0.03); const q = projAt(a, tgt, uu, 1.2); q.add(V3(Math.sin(i * 2.3) * 0.15 * uu, 0, Math.cos(i * 1.7) * 0.15 * uu)); w.position.copy(q); w.scale.setScalar(0.09 + 0.05 * Math.sin(i)); } }
         if (k > 0.9) { const tgt = W2(enemy, FL[j * 2 + 1][0], EY + 0.5, FL[j * 2 + 1][1]); for (let i = 0; i < 4; i++) puff(tgt.clone().add(V3(Math.sin(i) * 0.4, (k - 0.9) * 8 + i * 0.2, Math.cos(i) * 0.4)), 0.6 + (k - 0.9) * 6, 0.8, 0xffffff); } }); }
       // waterline hit (cutaway)
       const cut = cutOn(ts) && !DBG; waterU.cutZ.value = cut ? -D + 4.4 + 1.0 : 1e5; UW.visible = cut;

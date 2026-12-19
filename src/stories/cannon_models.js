@@ -130,7 +130,7 @@ export function makeCannon({ carriage = true, len = 1.55, iron = null, wood = 0x
     for (const s of [-1, 1]) { const sh = new THREE.Shape(); sh.moveTo(-0.45, 0); sh.lineTo(0.5, 0); sh.lineTo(0.5, 0.48); sh.lineTo(0.25, 0.48); sh.lineTo(0.25, 0.36); sh.lineTo(0.0, 0.36); sh.lineTo(0.0, 0.26); sh.lineTo(-0.45, 0.26); sh.closePath();
       const cheek = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.08, bevelEnabled: false }), wm); cheek.rotation.y = -Math.PI / 2; cheek.position.set(s * 0.3 + (s > 0 ? 0.08 : 0), 0.08, 0); g.add(cheek); }
     box(g, 0.52, 0.08, 0.9, wm, 0, 0.12, 0.02);
-    const whM = woodM(0x6a3818); for (const zz of [-0.32, 0.36]) for (const s of [-1, 1]) { const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.07, 18), whM); wh.rotation.z = Math.PI / 2; wh.position.set(s * 0.34, 0.12, zz); g.add(wh);
+    const whM = woodM(0x6a3818); for (const zz of [-0.32, 0.36]) for (const s of [-1, 1]) { const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.07, 18), whM); wh.rotation.z = Math.PI / 2; wh.position.set(s * 0.425, 0.12, zz); g.add(wh);
       const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.09, 8), im); hub.rotation.z = Math.PI / 2; hub.position.copy(wh.position); g.add(hub); } }
   shadowAll(g); g.userData = { barrel, len, muzzle: V3(0, 0, len + 0.02) }; return g;
 }
@@ -158,18 +158,22 @@ export function makeHotBall(r = 0.12) { const g = new THREE.Group(); const m = n
 
 // ---------- props ----------
 export function makeChest() { const g = new THREE.Group(); const wm = woodM(0x9a5a2a), bm = metal(0xc89a3a, 0.4);
-  box(g, 1.3, 0.55, 0.8, wm, 0, 0.275, 0); box(g, 1.24, 0.02, 0.74, sm(0x3a2010), 0, 0.54, 0);
-  for (const x of [-0.42, 0.42]) box(g, 0.08, 0.57, 0.82, bm, x, 0.275, 0);
-  for (const x of [-0.217, 0.217]) box(g, 0.035, 0.3, 0.72, wm, x, 0.4, 0); // dividers: 3 compartments + ...
-  box(g, 1.22, 0.3, 0.035, wm, 0, 0.4, 0);
+  // hollow box (walls + floor) — no coplanar faces, so nothing flickers
+  box(g, 1.3, 0.06, 0.8, wm, 0, 0.03, 0);
+  for (const z of [-0.37, 0.37]) box(g, 1.3, 0.55, 0.06, wm, 0, 0.275, z);
+  for (const x of [-0.62, 0.62]) box(g, 0.06, 0.53, 0.675, wm, x, 0.275, 0);
+  box(g, 1.17, 0.02, 0.665, sm(0x3a2010), 0, 0.075, 0);
+  for (const x of [-0.217, 0.217]) box(g, 0.035, 0.4, 0.66, wm, x, 0.285, 0); // dividers: 3 compartments
+  box(g, 1.15, 0.4, 0.035, wm, 0, 0.285, 0);
+  for (const x of [-0.42, 0.42]) for (const z of [-0.41, 0.41]) box(g, 0.08, 0.57, 0.025, bm, x, 0.285, z); // iron bands
   const lid = new THREE.Group(); lid.position.set(0, 0.55, -0.4); g.add(lid);
   const lt = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.1, 0.8), wm); lt.position.set(0, 0.05, 0.4); lid.add(lt);
   for (const x of [-0.42, 0.42]) box(lid, 0.08, 0.12, 0.82, bm, x, 0.05, 0.4);
   // painted inside of the lid: «ПОДПИШИСЬ»
   const sign = canvasTex(512, 256, (c, w, h) => { c.fillStyle = '#7a4420'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(0,0,0,0.15)'; for (let i = 0; i < 8; i++) c.fillRect(0, i * 32, w, 2);
     c.save(); c.translate(w / 2, h / 2); c.rotate(-0.04); c.fillStyle = '#f4e8c8'; c.font = '900 66px Mont, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('ПОДПИШИСЬ', 0, 0, w * 0.88); c.restore(); });
-  const sp = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.5), new THREE.MeshStandardMaterial({ map: sign, roughness: 0.8 })); sp.position.set(0, -0.003, 0.4); sp.rotation.x = Math.PI / 2; lid.add(sp);
-  const lock = box(g, 0.12, 0.14, 0.04, bm, 0, 0.45, 0.42);
+  const sp = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.5), new THREE.MeshStandardMaterial({ map: sign, roughness: 0.8 })); sp.position.set(0, -0.006, 0.4); sp.rotation.x = Math.PI / 2; lid.add(sp);
+  const lock = box(g, 0.12, 0.14, 0.04, bm, 0, 0.45, 0.435);
   shadowAll(g); g.userData = { lid }; return g; }
 export function makeBrazier() { const g = new THREE.Group(); const im = ironM();
   const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.26, 0.3, 24, 1, true), new THREE.MeshStandardMaterial({ color: 0x2c2c30, roughness: 0.5, metalness: 0.5, side: THREE.DoubleSide })); bowl.position.y = 0.75; g.add(bowl);
@@ -282,7 +286,7 @@ export function makeShip(kind) {
     const rm = woodM(bad ? 0x2a2224 : 0x7a3a18); box(G, 0.1, 0.08, hw * 2, rm, xw, qY + 0.85, 0); for (let i = 0; i <= 10; i++) { const z = lerp(-hw + 0.08, hw - 0.08, i / 10); const b = cyl(G, 0.035, 0.035, 0.85, rm, xw, qY + 0.425, z, 8); } }
   // stern windows on the transom
   { const x0 = F.X(0) - 0.035; const gm = sm(bad ? 0xffb030 : 0xffe890, { emissive: bad ? 0x804000 : 0x605000, emissiveIntensity: 0.5 }); const fm = woodM(bad ? 0x1a1416 : 0xe8c060);
-    const ny = 3, yw = o.deckY + o.castleH * 0.55; for (let i = 0; i < ny; i++) { const z = (i - 1) * 0.8; box(G, 0.05, 0.5, 0.5, gm, x0, yw, z); box(G, 0.06, 0.6, 0.08, fm, x0 - 0.005, yw, z - 0.29); } box(G, 0.06, 0.08, 2.5, fm, x0 - 0.005, yw + 0.3, 0); box(G, 0.06, 0.08, 2.5, fm, x0 - 0.005, yw - 0.3, 0);
+    const ny = 3, yw = o.deckY + o.castleH * 0.55; for (let i = 0; i < ny; i++) { const z = (i - 1) * 0.8; box(G, 0.05, 0.5, 0.5, gm, x0, yw, z); box(G, 0.08, 0.6, 0.08, fm, x0, yw, z - 0.29); } box(G, 0.09, 0.08, 2.5, fm, x0, yw + 0.3, 0); box(G, 0.09, 0.08, 2.5, fm, x0, yw - 0.3, 0);
     // stern lantern
     const lan = new THREE.Group(); lan.position.set(F.X(0) + 0.1, F.top(0) + 0.2, 0); G.add(lan); cyl(lan, 0.12, 0.15, 0.35, sm(0xffe080, { emissive: 0xffa020, emissiveIntensity: 0.9 }), 0, 0.2, 0, 10); cyl(lan, 0.05, 0.16, 0.15, metal(0x2a2a2e), 0, 0.43, 0, 10); cyl(lan, 0.03, 0.03, 0.3, metal(0x2a2a2e), 0, -0.1, 0, 6); }
   // rail caps
@@ -290,7 +294,7 @@ export function makeShip(kind) {
   // port frames (hero) — four thin boards around each hole, both sides
   S.ports = [];
   if (!bad) { const fm = woodM(0x5a2a10); for (const px of portsX) for (const s of [-1, 1]) { const u = F.uOf(px); const y0 = o.deckY + 0.2, y1 = o.deckY + 0.76; const z = s * F.halfW(u, (y0 + y1) / 2);
-      box(G, 0.7, 0.06, 0.16, fm, px, y1 + 0.03, z); box(G, 0.7, 0.06, 0.16, fm, px, y0 - 0.03, z); box(G, 0.06, 0.62, 0.16, fm, px - 0.36, (y0 + y1) / 2, z); box(G, 0.06, 0.62, 0.16, fm, px + 0.36, (y0 + y1) / 2, z);
+      box(G, 0.7, 0.06, 0.16, fm, px, y1 + 0.03, z); box(G, 0.7, 0.06, 0.16, fm, px, y0 - 0.03, z); box(G, 0.06, 0.62, 0.175, fm, px - 0.36, (y0 + y1) / 2, z); box(G, 0.06, 0.62, 0.175, fm, px + 0.36, (y0 + y1) / 2, z);
       S.ports.push({ x: px, s, y: (y0 + y1) / 2, z }); } }
   // pirate ship: two rows of dark ports with red lids and barrels (port side -z and starboard +z)
   S.portLids = []; S.barrels = [];
@@ -299,7 +303,7 @@ export function makeShip(kind) {
       for (const s of [-1, 1]) { const p = F.at(u, y, s); const pu = F.at(u, y + 0.05, s), pd = F.at(u, y - 0.05, s); const tilt = Math.atan2(pu.z - pd.z, 0.1) * s; // side lean
         const port = new THREE.Group(); port.position.copy(p); port.rotation.set(-tilt * s, 0, 0); G.add(port);
         const hole = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.5), pm); hole.position.z = s * 0.025; hole.rotation.y = s > 0 ? 0 : Math.PI; port.add(hole);
-        const fr = woodM(0x1a1416); for (const [w, h, dx, dy] of [[0.68, 0.07, 0, 0.285], [0.68, 0.07, 0, -0.285], [0.07, 0.5, 0.31, 0], [0.07, 0.5, -0.31, 0]]) box(port, w, h, 0.08, fr, dx, dy, s * 0.03);
+        const fr = woodM(0x1a1416); for (const [w, h, dx, dy] of [[0.68, 0.07, 0, 0.285], [0.68, 0.07, 0, -0.285], [0.07, 0.5, 0.31, 0], [0.07, 0.5, -0.31, 0]]) box(port, w, h, h > 0.3 ? 0.095 : 0.08, fr, dx, dy, s * 0.03);
         const lid = new THREE.Group(); lid.position.set(0, 0.29, s * 0.07); port.add(lid); const lm = box(lid, 0.6, 0.54, 0.06, lidM, 0, -0.27, 0); lid.userData.s = s; S.portLids.push(lid);
         const bar = makeCannon({ carriage: false, len: 1.3, iron: im }); bar.rotation.y = s > 0 ? 0 : Math.PI; bar.position.set(0, 0, s * -0.9); port.add(bar); bar.userData.s = s; bar.userData.portY = y; S.barrels.push(bar);
         // dark box behind the port so the inside never shows the hull's inner face
