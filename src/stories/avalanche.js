@@ -35,15 +35,17 @@ export const T = {
 // hook world-time: runs, freezes, rewinds back
 const wsOf = (t) => (t < T.FREEZE ? t : t < T.REW0 ? T.FREEZE : lerp(T.FREEZE, 0.35, smoother(seg(t, T.REW0, T.REW1))));
 const HX = 9, HZ = 5;              // hillock
-const HIDE = { x: HX, z: HZ + 2.7 }; // hero behind it
+const HIDE = { x: HX, z: HZ + 2.95 }; // hero behind it
 const EG = { x: -5, z: 43.6 };     // engulf spot (step 2)
 const CX = 400;                    // cutaway world origin (x)
 const SKI_LIFT = 0.088;            // skis raise the feet
 const S = 0.8;                     // hero scale
+const SWIM_W = 7.0;                // swim stroke (rad/s)
+const HEADL = [0, 0.62];           // skull centre relative to the pivot (measured in init)
 
 // ---------- avalanche state ----------
 function avAt(ts) {
-  if (ts < T.REW1) { const w = wsOf(ts); return { on: true, zF: -13.5 + 9.3 * w, x0: -24, x1: 12, H: 7.5, depth: 15, t: w * 1.0, hill: null, zTop: -110, th: 3.2, flow: 1.2, scale: 1 }; }
+  if (ts < T.REW1) { const w = wsOf(ts); return { on: true, zF: -15.0 + 9.3 * w, x0: -24, x1: 12, H: 7.5, depth: 15, t: w * 1.0, hill: null, zTop: -110, th: 3.2, flow: 1.2, scale: 1 }; }
   if (ts < T.FLOW || ts >= T.CUT) return { on: false };
   const tw = ts < T.PAUSE ? ts : ts < T.PLAY ? T.PAUSE : ts - (T.PLAY - T.PAUSE);
   let zF; if (ts < T.PAUSE) { const u = seg(ts, T.FLOW, T.PAUSE); zF = -100 + 62 * (0.45 * u + 0.55 * u * u); } else if (ts < T.PLAY) zF = -38; else zF = -38 + 12 * (ts - T.PLAY);
@@ -62,7 +64,9 @@ function heroSlope(ts) {
     return { x, z, h, c: ts < 6.9 ? 0.35 + 0.1 * Math.sin(ts * 3.4) : lerp(0.35, 0.55, smooth(seg(ts, 6.9, 7.3))) }; }
   const P0 = { x: 0, z: -26 + 5.2 * (8.8 - T.REW1) + 4.16 };
   if (ts < T.SIDE) { const h = ts < T.PLAY ? lerp(Math.PI * 0.95, Math.PI * 2 - 0.15, smooth(seg(ts, T.PAUSE + 0.15, T.PAUSE + 0.75))) : lerp(Math.PI * 2 - 0.15, Math.PI * 2 + 0.94, smooth(seg(ts, T.PLAY, T.SIDE))); return { ...P0, h, c: 0.4 }; }
-  if (ts < T.HIDE) { const u = smooth(seg(ts, T.SIDE, T.HIDE - 0.1)); return { x: lerp(P0.x, HIDE.x, u), z: lerp(P0.z, HIDE.z, u), h: lerp(0.94, 0.94, u) + (ts > 15.2 ? lerp(0, Math.PI - 0.94, smooth(seg(ts, 15.2, T.HIDE))) : 0), c: 0.55 }; }
+  if (ts < T.HIDE) { const u = smooth(seg(ts, T.SIDE, T.HIDE - 0.1)); const C = { x: 4.6, z: 10.4 }; const b = (a, c, e) => (1 - u) * (1 - u) * a + 2 * u * (1 - u) * c + u * u * e;
+    const dx = 2 * (1 - u) * (C.x - P0.x) + 2 * u * (HIDE.x - C.x), dz = 2 * (1 - u) * (C.z - P0.z) + 2 * u * (HIDE.z - C.z); let h = Math.atan2(dx, dz); h = lerp(h, Math.PI, smooth(seg(ts, 15.1, T.HIDE)));
+    return { x: b(P0.x, C.x, HIDE.x), z: b(P0.z, C.z, HIDE.z), h, c: 0.55 }; }
   if (ts < T.S2 + 0.12) return { x: HIDE.x, z: HIDE.z, h: Math.PI, c: 1.0, hide: true };
   return { x: EG.x, z: EG.z, h: ts < 18.9 ? 0.2 : lerp(0.2, Math.PI * 0.9, smooth(seg(ts, 18.9, 19.3))), c: 0.25 };
 }
@@ -70,11 +74,12 @@ function heroSlope(ts) {
 function heroCut(ts) {
   if (ts < T.ROW) { const u = ts - T.CUT; return { x: 0.6 + u * 0.3, y: -3.1 - 0.15 * u, rz: -u * 7 }; }
   const rz0 = -(T.ROW - T.CUT) * 7;
-  if (ts < T.DROP) { const u = ts - T.ROW; return { x: 0.78 - u * 0.07, y: -3.19 + 0.25 * u, rz: lerp(rz0, -0.25, smooth(seg(ts, T.ROW, T.ROW + 0.5))) + Math.sin(ts * 3) * 0.08 }; }
-  if (ts < T.S3) return { x: 0.6, y: -2.525 + 0.55 * smooth(seg(ts, T.DROP, 25.9)), rz: -0.25 + Math.sin(ts * 3) * 0.08 };
-  const a = lerp(-0.25 + Math.sin(T.S3 * 3) * 0.08, 2.25, smooth(seg(ts, 26.3, 26.95)));
+  const ph = (ts - T.ROW) * SWIM_W; const sw = smooth(seg(ts, T.ROW, T.ROW + 0.5)); const surge = 0.035 * Math.sin(2 * ph - 0.6) * sw, roll = 0.09 * Math.sin(ph) * sw;
+  if (ts < T.DROP) { const u = ts - T.ROW; return { x: 0.78 - u * 0.07, y: -3.19 + 0.25 * u + surge, rz: lerp(rz0, 0, sw) + roll, ph }; }
+  if (ts < T.S3) return { x: 0.6, y: -2.525 + 0.55 * smooth(seg(ts, T.DROP, 25.9)) + surge, rz: roll, ph };
+  const a = lerp(0.09 * Math.sin((T.S3 - T.ROW) * SWIM_W), Math.PI - 0.3, smooth(seg(ts, 26.3, 26.95)));
   const up = smooth(seg(ts, 39.95, T.OUT));
-  return { x: 0.6, y: lerp(-1.975, -0.3, up), rz: lerp(a + (ts < T.STOP ? Math.sin(ts * 2.2) * 0.04 * seg(ts, 27, 28) : 0), 0, up) };
+  const upr = smooth(seg(ts, 39.55, 40.0)); return { x: 0.6, y: lerp(-1.975, -0.3, up), rz: lerp(a + (ts < T.STOP ? Math.sin(ts * 2.2) * 0.04 * seg(ts, 27, 28) : 0), 0, upr) };
 }
 const flowPos = (ts) => { // section texture scroll (metres)
   if (ts < T.CUT) return 0; const e = Math.min(ts, T.STOP + 0.4); const slow = ts > T.STOP - 0.3 ? 1 : 0; let p = (e - T.CUT) * 2.2; if (slow) { const u = seg(e, T.STOP - 0.3, T.STOP + 0.4); p = (T.STOP - 0.3 - T.CUT) * 2.2 + 2.2 * 0.7 * (u - u * u * 0.5); } return p; };
@@ -109,21 +114,24 @@ shot(T.REW1, (t) => { const hp = HP(t); const u = seg(t, T.REW1, 6.1); return [a
 shot(6.05, (t) => { const hp = HP(t); return [add3(hp, [0.45, 0.35, 2.7]), add3(hp, [0, 0.3, 0]), 42, 0]; }, 'whip', 0.35);
 shot(6.85, (t) => { const u = seg(t, 6.85, 8.65); return [[13 - u * 2, gh(13, -48) + 8 - u * 1.5, -48 + u * 4], [0, gh(0, -88) + 6, -88 + u * 6], 50, 0]; }, 'whip', 0.35);
 shot(8.66, (t) => { const hp = HP(t); const k = smooth(seg(t, T.PAUSE, T.PAUSE + 1.2)); const [c, g] = aim(hp, [0.35, lerp(0.75, 0.6, k), lerp(4.0, 3.8, k)], lerp(5.5, 1.6, k), 3); return [c, g, lerp(54, 46, k), 0]; }, 'whip', 0.35);
-shot(T.PLAY + 0.05, (t) => { const hp = HP(t); const c = [HX + 2.2, gh(HX + 2, HZ + 8) + 3.0, HZ + 8.5]; return [c, [hp[0], hp[1] + 1.6, hp[2]], 48, 0]; }, 'whip', 0.45);
+shot(T.PLAY + 0.05, (t) => { const hp = HP(t); const c = [HX + 2.2, gh(HX + 2, HZ + 8) + 3.0, HZ + 8.5]; return [c, [hp[0], hp[1] + 0.2, hp[2]], 46, 0]; }, 'whip', 0.45);
 shot(T.HIDE - 0.25, (t) => { const u = smooth(seg(t, 15.9, 16.6)) * (1 - smooth(seg(t, 17.1, 17.6))); const hp = [HIDE.x, gh(HIDE.x, HIDE.z) + 0.6, HIDE.z]; const [c, g] = aim(hp, [lerp(1.0, 0.5, u), lerp(2.6, 9.5, u), lerp(4.6, 12.5, u)], lerp(0.8, 2.5, u), 1.5); return [c, g, lerp(46, 56, u), 0]; }, 'whip', 0.4);
 shot(T.S2 + 0.1, (t) => { const hp = [EG.x, gh(EG.x, EG.z) + 0.9, EG.z]; const u = seg(t, T.S2, T.COVER); const [c, g] = aim(hp, [0.55, 0.45, 4.6 - u * 0.6], 3.0 + u, 2.5); return [c, g, 58, 0]; }, 'whip', 0.4);
 // cutaway: medium / close-ups
-const cutHead = (ts) => { const h = heroCut(ts); return [h.x - Math.sin(h.rz) * 0.78, h.y + Math.cos(h.rz) * 0.78]; };
-shot(T.CUT, (t) => { const h = heroCut(t); const u = seg(t, T.CUT, T.ROW + 0.8); return [[CX + h.x + 0.4, h.y + 0.4, lerp(3.2, 4.4, smooth(u))], [CX + h.x, h.y, -0.4], 44, Math.sin(t * 5) * 0.06 * (1 - u)]; }, 'cut');
-shot(T.BOTTOM - 0.15, (t) => { const h = heroCut(t); const u = smooth(seg(t, T.BOTTOM - 0.15, 22.4)); return [[CX + 0.7, lerp(h.y + 0.3, -3.6, u), lerp(4.4, 6.6, u)], [CX + 0.6, lerp(h.y, -3.9, u), -0.4], 46, 0]; }, 'whip', 0.35);
-shot(T.DROP - 0.3, (t) => { const u = smooth(seg(t, T.DROP - 0.3, 25.9)); return [[CX + 0.7, lerp(-3.4, -2.6, u), 7.0], [CX + 0.6, lerp(-3.4, -2.8, u), -0.4], 48, 0]; }, 'whip', 0.4);
-shot(T.S3 - 0.1, (t) => { const h = heroCut(t); return [[CX + h.x + 0.3, h.y + 0.25, 3.6], [CX + h.x, h.y, -0.4], 44, 0]; }, 'whip', 0.4);
-shot(T.POCKET + 0.1, (t) => { const [x, y] = cutHead(t); const u = seg(t, T.POCKET, T.STOP); return [[CX + x + 0.25, y + 0.1, 2.8 - u * 0.2], [CX + x, y - 0.05, -0.4], 42, 0]; }, 'whip', 0.4);
-shot(T.STOP - 0.05, (t) => { const h = heroCut(t); return [[CX + h.x + 0.2, h.y + 0.2, 3.9], [CX + h.x, h.y, -0.4], 44, 0]; }, 'whip', 0.35);
-shot(T.SPIT - 0.5, (t) => { const [x, y] = cutHead(t); return [[CX + x + 0.15, y - 0.05, 2.15], [CX + x, y - 0.1, -0.4], 42, 0]; }, 'whip', 0.35);
-shot(T.NOREF, (t) => { const h = heroCut(t); const u = seg(t, T.NOREF, T.S4); return [[CX + h.x + 0.1, h.y + 0.1, 3.4], [CX + h.x, h.y, -0.4], 44, Math.sin(u * Math.PI * 2.2) * 0.42 * Math.sin(u * Math.PI)]; }, 'whip', 0.35);
-shot(T.S4, (t) => { const u = smooth(seg(t, T.S4, 38.6)); return [[CX + 0.75, lerp(-1.6, -0.45, u), lerp(4.0, 6.5, u)], [CX + 0.7, lerp(-1.8, -0.8, u), -0.5], 46, 0]; }, 'whip', 0.4);
-shot(T.DIG - 0.1, (t) => { const u = smooth(seg(t, T.DIG, 41.5)), v = smooth(seg(t, 41.5, T.END)); return [[CX + 0.75, lerp(-0.4, 1.35, u) + v * 0.5, lerp(5.6, 5.2, u) + v * 1.6], [CX + 0.7, lerp(-0.8, 0.95, u) + v * 0.1, -0.6], 46, 0]; }, 'whip', 0.4);
+const cutHead = (ts) => { const h = heroCut(ts); const c = Math.cos(h.rz), s = Math.sin(h.rz); return [h.x + HEADL[0] * c - HEADL[1] * s, h.y + HEADL[0] * s + HEADL[1] * c]; };
+// subject-centred cutaway framing: point between the body centre (w=0) and the head (w=1), camera straight in front
+const cutC = (ts, w = 0) => { const h = heroCut(ts); const [x, y] = cutHead(ts); return [CX + lerp(h.x, x, w), lerp(h.y, y, w)]; };
+const front = (p, d, dx = 0.12, dy = 0.08, fov = 44, roll = 0) => [[p[0] + dx, p[1] + dy, -0.45 + d], [p[0], p[1], -0.45], fov, roll];
+shot(T.CUT, (t) => { const u = smooth(seg(t, T.CUT, T.ROW + 0.8)); return front(cutC(t, 0.1), lerp(4.6, 5.1, u), 0.25, 0.2, 44, Math.sin(t * 5) * 0.06 * (1 - u)); }, 'cut');
+shot(T.BOTTOM - 0.15, (t) => { const u = smooth(seg(t, T.BOTTOM - 0.15, 22.4)); const p = cutC(t); return front([p[0], p[1] - 0.5 * u], lerp(5.1, 6.9, u), 0.12, 0.1, 46); }, 'whip', 0.35);
+shot(T.DROP - 0.3, (t) => { const p = cutC(t); return front([p[0], p[1] - 0.4], 6.9, 0.12, 0.1, 48); }, 'whip', 0.4);
+shot(T.S3 - 0.1, (t) => front(cutC(t, 0.1), 4.5), 'whip', 0.4);
+shot(T.POCKET + 0.1, (t) => { const u = seg(t, T.POCKET, T.STOP); return front(cutC(t, 0.6), 3.4 - u * 0.3, 0.1, 0.05, 42); }, 'whip', 0.4);
+shot(T.STOP - 0.05, (t) => front(cutC(t, 0.15), 4.3), 'whip', 0.35);
+shot(T.SPIT - 0.5, (t) => front(cutC(t, 0.8), 2.7, 0.06, 0.03, 42), 'whip', 0.35);
+shot(T.NOREF, (t) => { const u = seg(t, T.NOREF, T.S4); return front(cutC(t, 0.15), 4.1, 0.06, 0.05, 44, Math.sin(u * Math.PI * 2.2) * 0.42 * Math.sin(u * Math.PI)); }, 'whip', 0.35);
+shot(T.S4, (t) => { const u = smooth(seg(t, 37.3, 38.7)); const p = cutC(t, 0.2); return front([lerp(p[0], CX + 0.85, u), lerp(p[1], -0.85, u)], lerp(4.3, 6.4, u), 0.06, 0.05, 46); }, 'whip', 0.4);
+shot(T.DIG - 0.1, (t) => { const u = smooth(seg(t, T.DIG, 41.5)), v = smooth(seg(t, 41.5, T.END)); return [[CX + 1.05, lerp(-0.65, 1.35, u) + v * 0.5, lerp(5.15, 4.75, u) + v * 1.6], [CX + 1.0, lerp(-0.7, 0.95, u) + v * 0.1, -0.6], 46, 0]; }, 'whip', 0.4);
 function camAt(t) {
   let i = 0; while (i + 1 < SH.length && t >= SH[i + 1].t0) i++;
   const s = SH[i]; const c = s.fn(t);
@@ -203,8 +211,8 @@ export async function init(renderer, W, Hh, Q) {
 
   // ---------- cutaway world (under the avalanche) ----------
   const CUTW = new THREE.Group(); scene.add(CUTW);
-  const CAV = { e: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] }, a: { value: new THREE.Vector4() } };
-  const cavGLSL = `uniform vec4 cavE[4]; uniform vec4 cavA;
+  const CAV = { e: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] }, a: { value: new THREE.Vector4() }, pe: { value: new THREE.Vector4() }, pa: { value: 0 } };
+  const cavGLSL = `uniform vec4 cavE[4]; uniform vec4 cavA; uniform vec4 pocE; uniform float pocA;
     float ellD(vec2 p, vec4 e, float a){ if (e.z < 0.001) return 1e3; vec2 d = p - e.xy; float c = cos(a), s = sin(a); d = vec2(c*d.x + s*d.y, -s*d.x + c*d.y); return (length(d / e.zw) - 1.0) * min(e.z, e.w); }
     float cavD(vec2 p){ return min(min(ellD(p, cavE[0], cavA.x), ellD(p, cavE[1], cavA.y)), min(ellD(p, cavE[2], cavA.z), ellD(p, cavE[3], cavA.w))); }`;
   const secTex = canvasTex(1024, 1024, (g, w, h) => { g.fillStyle = '#f2f6fd'; g.fillRect(0, 0, w, h); const r = rng(23);
@@ -213,16 +221,17 @@ export async function init(renderer, W, Hh, Q) {
     for (let i = 0; i < 3000; i++) { g.fillStyle = r() > 0.5 ? 'rgba(255,255,255,0.7)' : 'rgba(150,175,215,0.35)'; g.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 3); } }, [1, 1]);
   secTex.wrapS = secTex.wrapT = THREE.RepeatWrapping;
   const SECU = { flow: { value: 0 }, hard: { value: 0 } };
-  const patchSec = (mat, back) => { mat.onBeforeCompile = (sh) => { sh.uniforms.cavE = CAV.e; sh.uniforms.cavA = CAV.a; sh.uniforms.flow = SECU.flow; sh.uniforms.hard = SECU.hard;
+  const patchSec = (mat, back) => { mat.onBeforeCompile = (sh) => { sh.uniforms.cavE = CAV.e; sh.uniforms.cavA = CAV.a; sh.uniforms.pocE = CAV.pe; sh.uniforms.pocA = CAV.pa; sh.uniforms.flow = SECU.flow; sh.uniforms.hard = SECU.hard;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform float flow, hard;\n' + cavGLSL)
-      .replace('void main() {', back ? 'void main() {\n float cd = cavD(vWP.xy) - 0.32; if (cd > 0.0 || vWP.y > 0.0) discard;' : 'void main() {\n if (vWP.z > -0.02 && cavD(vWP.xy) < 0.0) discard;')
+      .replace('void main() {', back ? 'void main() {\n if (vWP.y > 0.0) discard; float pd = ellD(vWP.xy, pocE, pocA);' : 'void main() {\n float pd = ellD(vWP.xy, pocE, pocA); if (pd < 0.0) discard; float xr = smoothstep(0.0, -0.26, cavD(vWP.xy));')
       .replace('#include <map_fragment>', `vec4 sc = texture2D(map, vec2(vWP.x - flow, vWP.y) / 3.2); diffuseColor *= sc;
         diffuseColor.rgb *= mix(vec3(0.58, 0.68, 0.9), vec3(1.0), smoothstep(-5.0, 0.0, vWP.y)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.86, 0.92, 1.04), hard);
-        ${back ? 'diffuseColor.rgb *= mix(0.42, 1.0, smoothstep(0.0, 0.55, -cd)) * vec3(0.8, 0.87, 1.0);' : ''}`); }; mat.customProgramCacheKey = () => 'sec' + (back ? 1 : 0); };
-  const secM = new THREE.MeshStandardMaterial({ map: secTex, roughness: 0.85, bumpMap: sBump, bumpScale: 1.0 }); patchSec(secM, false);
+        ${back ? 'diffuseColor.rgb *= (pd < 0.0 ? mix(0.5, 0.95, smoothstep(0.0, 0.3, -pd)) : 0.78) * vec3(0.82, 0.89, 1.0);'
+               : 'diffuseColor.rgb *= mix(0.62, 1.0, smoothstep(0.0, 0.09, pd)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.84, 0.91, 1.0), xr * 0.35); diffuseColor.a = mix(1.0, 0.3, xr);'}`); }; mat.customProgramCacheKey = () => 'sec' + (back ? 1 : 0); };
+  const secM = new THREE.MeshStandardMaterial({ map: secTex, roughness: 0.85, bumpMap: sBump, bumpScale: 1.0, transparent: true }); patchSec(secM, false);
   const backM = new THREE.MeshStandardMaterial({ map: secTex, roughness: 0.9 }); patchSec(backM, true);
-  { const f = new THREE.Mesh(new THREE.PlaneGeometry(90, 5, 1, 1), secM); f.position.set(CX, -2.5, 0); f.receiveShadow = true; CUTW.add(f); }
+  { const f = new THREE.Mesh(new THREE.PlaneGeometry(90, 5, 1, 1), secM); f.position.set(CX, -2.5, 0); f.receiveShadow = true; f.userData.aoKeep = true; CUTW.add(f); }
   const backPlane = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), backM); backPlane.receiveShadow = true; CUTW.add(backPlane);
   // rock/soil under the snow
   { const t = TX.soil(7, '#6a5a4c'); const m = new THREE.MeshStandardMaterial({ map: t.map, bumpMap: t.bump, bumpScale: 2, roughness: 0.95 }); m.map.repeat.set(12, 1);
@@ -249,6 +258,7 @@ export async function init(renderer, W, Hh, Q) {
   const hero = new Char3D({ smooth: true, coat: '#e8452a', pants: '#24345e', shoes: '#ffd21f', sole: '#2a2a2a', coatLen: 0, hair: '#6a3a1a', skin: '#f2c49b', cuff: '#ffffff' });
   const pivot = new THREE.Group(); pivot.add(hero.group); hero.group.scale.setScalar(S); hero.group.position.y = -0.98 * S; scene.add(pivot);
   dressSkier(hero);
+  { hero.pose({}); pivot.updateMatrixWorld(true); const hw = hero.skull.getWorldPosition(V3()); HEADL[0] = hw.x; HEADL[1] = hw.y; }
   const pack = makeBackpack(); pack.position.set(0, 0.36, -0.27); hero.spine.add(pack);
   const skis = [0, 1].map((i) => { const s = makeSki(); hero.feet[i].add(s); s.position.set(0, -0.125, 0.0); return s; });
   const poles = [0, 1].map((i) => { const p = makePole(); hero.hands[i].add(p); p.position.set(0, -0.04, 0.0); return p; });
@@ -276,7 +286,7 @@ export async function init(renderer, W, Hh, Q) {
         if (!ok(c)) { vec4 s = vec4(0.0); float n = 0.0; for (int i = 0; i < 4; i++) { vec2 o = vec2(i == 0 ? 1.0 : i == 1 ? -1.0 : 0.0, i == 2 ? 1.0 : i == 3 ? -1.0 : 0.0) * px; vec4 q = texture2D(tDiffuse, vUv + o); if (ok(q)) { s += q; n += 1.0; } } c = n > 0.0 ? s / n : vec4(0.0, 0.0, 0.0, 1.0); }
         gl_FragColor = vec4(clamp(c.rgb, 0.0, 8.0), c.a); }` }));
   if (!QS.get('noao')) { const ao = new GTAOPass(scene, cam, W, Hh); ao.updateGtaoMaterial({ radius: 0.35, distanceExponent: 1.5, thickness: 1.5, scale: 1.0, samples: 8 }); ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 8 }); ao.blendIntensity = 0.75; composer.addPass(ao);
-    const aoRender = ao.render.bind(ao); const hid = []; ao.render = (...args) => { scene.traverse((o) => { if (!o.visible || o === scene) return; const m = o.material; if (o.isSprite || o.isPoints || (m && !Array.isArray(m) && (m.transparent || m.side === THREE.BackSide || m.depthWrite === false))) { o.visible = false; hid.push(o); } }); aoRender(...args); for (const o of hid) o.visible = true; hid.length = 0; }; }
+    const aoRender = ao.render.bind(ao); const hid = []; ao.render = (...args) => { scene.traverse((o) => { if (!o.visible || o === scene || o.userData.aoKeep) return; const m = o.material; if (o.isSprite || o.isPoints || (m && !Array.isArray(m) && (m.transparent || m.side === THREE.BackSide || m.depthWrite === false))) { o.visible = false; hid.push(o); } }); aoRender(...args); for (const o of hid) o.visible = true; hid.length = 0; }; }
   const bloom = new UnrealBloomPass(new THREE.Vector2(W, Hh), STYLE1_BLOOM, 0.5, 0.9); composer.addPass(bloom);
   const blur = new ShaderPass(BlurShader); composer.addPass(blur); composer.addPass(new OutputPass());
   const grade = new ShaderPass(GradeShader); grade.uniforms.res.value.set(W, Hh); composer.addPass(grade);
@@ -332,12 +342,18 @@ export async function init(renderer, W, Hh, Q) {
       const c = heroCut(ts); pivot.position.set(CX + c.x, c.y, -0.45); pivot.rotation.set(0, 0, c.rz);
       p = { armR: [0.2, 0.15, 0], armL: [0.2, 0.15, 0] }; f = { eyes: 'open', mouth: 'flat', brow: 'worried' };
       if (ts < T.ROW) { const fl = ts * 13; p = { armR: [0.3, 1.5 + Math.sin(fl) * 0.8, 0], armL: [0.3, 1.5 - Math.sin(fl) * 0.8, 0], elbowR: 0.6, elbowL: 0.6, legR: [0.05, 0.3 + Math.sin(fl) * 0.25], legL: [0.05, 0.3 - Math.sin(fl) * 0.25], kneeR: 0.6, kneeL: 0.4 }; f = { eyes: 'squeeze', mouth: 'scream', brow: 'worried' }; blinkOK = false; }
-      else if (ts < T.S3) { // swimming strokes upward (arms sweep in the section plane)
-        const ph = (ts - T.ROW) * 4.2; const s = Math.sin(ph); const kick = Math.sin(ph * 2);
-        p = { armR: [0.25, 1.6 + 1.3 * s, 0], armL: [0.25, 1.6 + 1.3 * s, 0], elbowR: 0.5 - 0.3 * s, elbowL: 0.5 - 0.3 * s, legR: [0.0, 0.25 + kick * 0.18], legL: [0.0, 0.25 - kick * 0.18], kneeR: 0.35 + 0.25 * kick, kneeL: 0.35 - 0.25 * kick, head: [-0.2, 0, 0] }; f = { eyes: 'open', mouth: 'grin', brow: 'angry' };
+      else if (ts < T.S3) { // crawl-climb upward: arms alternate (reach overhead → pull down along the side), legs kick in the section plane
+        const ph = c.ph; const sw = smooth(seg(ts, T.ROW, T.ROW + 0.4));
+        const arm = (a) => { const u = ((a / (2 * Math.PI)) % 1 + 1) % 1; if (u < 0.55) { const v = u / 0.55, e = v * v * (3 - 2 * v); return { o: lerp(2.85, 0.3, e), f: 0.12 + 0.2 * Math.sin(v * Math.PI), el: 0.25 + 1.0 * Math.sin(v * Math.PI) }; }
+          const v = (u - 0.55) / 0.45, e = v * v * (3 - 2 * v); return { o: lerp(0.3, 2.85, e), f: 0.12 + 0.35 * Math.sin(v * Math.PI), el: 0.25 + 1.5 * Math.sin(v * Math.PI) }; };
+        const R = arm(ph), L = arm(ph + Math.PI); const kR = Math.sin(ph * 2), kL = Math.sin(ph * 2 + Math.PI);
+        p = { armR: [lerp(0.3, R.f, sw), lerp(1.5, R.o, sw), 0], armL: [lerp(0.3, L.f, sw), lerp(1.5, L.o, sw), 0], elbowR: lerp(0.6, R.el, sw), elbowL: lerp(0.6, L.el, sw),
+          legR: [0.12 + 0.18 * kR, 0.16 + 0.08 * kL], legL: [0.12 + 0.18 * kL, 0.16 + 0.08 * kR], kneeR: 0.35 + 0.35 * Math.max(0, kL), kneeL: 0.35 + 0.35 * Math.max(0, kR), footR: 0.3, footL: 0.3,
+          spine: [0, 0, -0.12 * Math.sin(ph)], head: [-0.25, 0.3 * Math.sin(ph), 0.08 * Math.sin(ph)] };
+        f = { eyes: 'squeeze', mouth: Math.sin(ph * 2) > 0.2 ? 'scream' : 'grin', brow: 'angry' }; blinkOK = false;
         if (ts > T.DROP - 0.2 && ts < 24.6) { // kicks off the skis, lets go of the poles
-          const k = Math.sin(seg(ts, T.DROP - 0.2, T.DROP + 0.3) * Math.PI); p.legR = [0.0, 0.2]; p.legL = [0.0, 0.2]; p.kneeR = 0.4 + 0.9 * k; p.kneeL = 0.4 + 0.9 * k; }
-        if (ts > 24.0 && ts < 24.6) { const k = Math.sin(seg(ts, 24.0, 24.6) * Math.PI); p.armR = [0.3, 0.9 + 0.5 * k, 0]; p.armL = [0.3, 0.9 + 0.5 * k, 0]; p.spine = [0, 0, 0.2 * k]; }
+          const k = Math.sin(seg(ts, T.DROP - 0.2, T.DROP + 0.3) * Math.PI); p.legR = [lerp(p.legR[0], 0.0, k), lerp(p.legR[1], 0.3, k)]; p.legL = [lerp(p.legL[0], 0.0, k), lerp(p.legL[1], 0.3, k)]; p.kneeR = lerp(p.kneeR, 1.0, k); p.kneeL = lerp(p.kneeL, 1.0, k); }
+        if (ts > 24.0 && ts < 24.6) { const k = Math.sin(seg(ts, 24.0, 24.6) * Math.PI); p.armR = [lerp(p.armR[0], 0.3, k), lerp(p.armR[1], 1.2, k), 0]; p.armL = [lerp(p.armL[0], 0.3, k), lerp(p.armL[1], 1.2, k), 0]; p.elbowR = lerp(p.elbowR, 0.3, k); p.elbowL = lerp(p.elbowL, 0.3, k); p.spine = [0, 0, 0.2 * k]; }
       } else if (ts < T.STOP) { // tumbled; sweeps an air pocket in front of the face with the left hand
         p = { armR: [0.15, 0.15, 0], armL: [0.2, 0.15, 0], legR: [0.05, 0.05], legL: [0.05, 0.05] }; f = { eyes: 'squeeze', mouth: 'wavy', brow: 'worried' };
         if (ts > T.POCKET - 0.2) { const ph = (ts - T.POCKET) * 6; const k = smooth(seg(ts, T.POCKET - 0.2, T.POCKET + 0.2)); p.armL = [lerp(0.2, 2.0 + 0.35 * Math.sin(ph), k), lerp(0.15, 0.55 + 0.4 * Math.cos(ph), k), 0]; p.elbowL = lerp(0.15, 1.95, k); f = { eyes: 'half', mouth: 'grin', brow: 'angry' }; }
@@ -392,8 +408,11 @@ export async function init(renderer, W, Hh, Q) {
         const c = heroCut(ts); const hx = CX + c.x, hy = c.y; const fp = flowPos(ts); SECU.flow.value = fp; SECU.hard.value = smooth(seg(ts, T.STOP, T.STOP + 0.8));
         const E = CAV.e.value, Aa = CAV.a.value; const k = smooth(seg(ts, T.STOP, T.STOP + 0.5));
         const out = ts >= T.OUT;
-        E[0].set(hx, hy, lerp(1.0, 0.42, k), lerp(1.0, 1.02, k)); Aa.x = c.rz; { const sh = smooth(seg(ts, T.DIG + 0.1, 40.1)); if (sh > 0) { const top = 0.2, bot = hy - 0.9; E[0].set(hx, lerp(hy, (top + bot) / 2, sh), lerp(0.42, 0.55, sh), lerp(1.02, (top - bot) / 2, sh)); Aa.x = lerp(c.rz, Math.round(c.rz / Math.PI) * Math.PI, sh); } } if (out) E[0].set(0, 0, 0, 0);
-        const [hdx, hdy] = cutHead(ts); const pk = smooth(seg(ts, T.POCKET, 29.3)); E[1].set(CX + hdx, hdy, 0.5 * pk, 0.46 * pk); Aa.y = 0; if (out) E[1].set(0, 0, 0, 0);
+        // buried body: x-ray ellipse around the hero (translucent snow), air pocket at the face, shaft when dug out
+        E[0].set(hx - Math.sin(c.rz) * 0.18, hy + Math.cos(c.rz) * 0.18, 0.88, 1.3); Aa.x = c.rz; if (out) E[0].set(0, 0, 0, 0);
+        const [hdx, hdy] = cutHead(ts); const pk = smooth(seg(ts, T.POCKET, 29.3)); const P = CAV.pe.value; P.set(CX + hdx, hdy, 0.42 * pk, 0.38 * pk); CAV.pa.value = c.rz;
+        { const sh = smooth(seg(ts, T.DIG + 0.1, 40.1)); if (sh > 0) { const top = 0.2, bot = hdy - 0.3; P.set(lerp(CX + hdx, CX + 0.6, sh), lerp(hdy, (top + bot) / 2, sh), lerp(0.42, 0.55, sh), lerp(0.38, (top - bot) / 2, sh)); CAV.pa.value = lerp(c.rz, 0, sh); } }
+        if (out) P.set(0, 0, 0, 0); E[1].set(0, 0, 0, 0);
         // falling skis / poles / backpack
         const fall = (t0, x0, y0, dur, yEnd) => { const u = seg(ts, t0, t0 + dur); return [x0, lerp(y0, yEnd, easeIn(u) * 0.6 + u * 0.4), u]; };
         const c0 = heroCut(T.DROP); const sx = CX + c0.x + 0.1, sy = c0.y - 0.45;
@@ -405,7 +424,7 @@ export async function init(renderer, W, Hh, Q) {
         backPlane.position.set(hx, hy - 0.5, -0.95); backPlane.scale.set(1, 1.15, 1); backPlane.geometry = backPlane.geometry; if (!backPlane.userData.big) { backPlane.geometry = new THREE.PlaneGeometry(12, 9); backPlane.userData.big = true; }
         // drifting clods on the section face
         { let n = 0; const r = (i) => hash(i * 7.31); for (let i = 0; i < 70; i++) { const span = 14; const x = CX + c.x - 7 + ((r(i) * span + fp * (0.8 + r(i + 3) * 0.4)) % span + span) % span; const y = -0.3 - r(i + 1) * 4.5; const sc = 0.05 + r(i + 2) * 0.1;
-            const dx = x - hx, dy = y - hy; if (dx * dx + dy * dy < 1.2 && ts < T.OUT) continue; m4.compose(V3(x, y, 0.02), qq.setFromAxisAngle(V3(0, 0, 1), fp * 2 + i), V3(sc, sc * 0.8, sc * 0.35)); clods.setMatrixAt(n++, m4); } clods.count = n; clods.instanceMatrix.needsUpdate = true; }
+            const P = CAV.pe.value, dx = x - P.x, dy = y - P.y; if (P.z > 0.05 && dx * dx + dy * dy < (P.z + 0.15) ** 2) continue; m4.compose(V3(x, y, 0.02), qq.setFromAxisAngle(V3(0, 0, 1), fp * 2 + i), V3(sc, sc * 0.8, sc * 0.35)); clods.setMatrixAt(n++, m4); } clods.count = n; clods.instanceMatrix.needsUpdate = true; }
         backPlane.visible = true;
       }
       // spit drop

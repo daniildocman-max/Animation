@@ -61,9 +61,9 @@ export class AvalancheHUD extends TrainHUD {
     if (t > T.PAUSE && t < T.PLAY) { this.pauseIcon(t, seg(t, T.PAUSE, T.PAUSE + 0.08)); this.plan(['УЙТИ В СТОРОНУ', 'ГРЕСТИ ВВЕРХ', 'КАРМАН ВОЗДУХА', 'ЗВАТЬ ПОМОЩЬ'], [10.44, 10.95, 11.45, 11.95], t, W / 2, H * 0.12); }
     // ================= STEP 1 =================
     this.step(1, 'В СТОРОНУ', t, T.S1, T.S2 - 0.05);
-    { const k = win(13.4, 15.4); if (k > 0) { const h0 = c.heroSlope(Math.max(ts, T.SIDE)), h1 = { x: 9, z: 7.7 }; const pts = []; for (let i = 0; i <= 10; i++) { const u = i / 10; const x = lerp(h0.x, h1.x - 1.0, u), z = lerp(h0.z, h1.z, u); pts.push(P(V(x, gh(x, z) + 0.1, z))); } this.arrow(pts, k * 1.4, '#7ed957', 20); } }
+    { const k = win(13.4, 15.4); if (k > 0) { const t0 = Math.max(ts, T.SIDE), pts = []; for (let i = 0; i <= 12; i++) { const hh = c.heroSlope(lerp(t0, T.HIDE - 0.35, i / 12)); pts.push(P(V(hh.x, gh(hh.x, hh.z) + 0.1, hh.z))); } this.arrow(pts, k * 1.4, '#7ed957', 20); } }
     { const k = win(14.85, 16.3); if (k > 0) { const [x, y] = P(V(9, gh(9, 5) + 2.4, 5)); this.callout('ХОЛМИК', x, y, x - 190 * s, y - 190 * s, k, { size: 52 }); } }
-    if (t > 16.2 && t < 17.3) { const [x, y] = P(V(9, gh(9, 7.7) + 1.6, 7.7)); this.callout('УКРЫТИЕ', x, y, x + 150 * s, y - 230 * s, win(16.2, 17.3), { size: 46, color: '#7ed957' }); }
+    if (t > 16.2 && t < 17.3) { const hz = c.heroSlope(T.HIDE); const [x, y] = P(V(hz.x, gh(hz.x, hz.z) + 1.6, hz.z)); this.callout('УКРЫТИЕ', x, y, x + 150 * s, y - 230 * s, win(16.2, 17.3), { size: 46, color: '#7ed957' }); }
     if (t > 17.3 && t < 17.85) { const [x, y] = Hd(0.4); this.check(x + 110 * s, y - 20 * s, seg(t, 17.3, 17.5), 60); }
     // ================= STEP 2 =================
     this.step(2, 'ГРЕБИТЕ ВВЕРХ', t, T.S2, T.S3 - 0.05);
