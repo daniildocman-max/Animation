@@ -50,7 +50,7 @@ export function makeHouse() {
   back(X0, -3.6, H1, U1, up); back(-3.6, -2.2, H1, U0 + 1.0, up); back(-3.6, -2.2, U0 + 2.1, U1, up); back(-2.2, 2.3, H1, U1, up); back(2.3, 3.2, U0 + 2.1, U1, up); back(3.2, X1, H1, U1, up);
   // перекрытие между этажами с проёмом над лестницей (x -2.4..1.5, z ZS..0)
   const slabM = [cut, cut, sm(0x9a6a3a), sm(0xf8f6f0), cut, cut];
-  W(X0, -2.4, H1, F2, ZB, 0, slabM); W(STAIR_X1, X1, H1, F2, ZB, 0, slabM); W(-2.4, STAIR_X1, H1, F2, ZB, ZS, slabM);
+  W(X0, -2.4, H1, F2 - 0.05, ZB, 0, slabM); W(STAIR_X1 + 0.01, X1, H1, F2 - 0.05, ZB, 0, slabM); W(-2.4, STAIR_X1, H1, F2 - 0.05, ZB, ZS, slabM); // верх перекрытия под паркетом — без совпадающих плоскостей (мерцание)
   // полы: паркет вверху, плитка-ламинат внизу
   const pl = TX.planks(4); pl.map.repeat.set(2, 2); const parquet = new THREE.MeshStandardMaterial({ map: pl.map, roughness: 0.75 });
   const pl2 = TX.planks(9, ['#c89a62', '#b88a56', '#d2a46c', '#a87a4a']); pl2.map.repeat.set(2, 2); const lam = new THREE.MeshStandardMaterial({ map: pl2.map, roughness: 0.7 });
@@ -163,9 +163,9 @@ export function makeBedroom() {
   for (const [a, b] of [[-0.52, -0.92], [0.52, -0.92], [-0.52, 0.92], [0.52, 0.92]]) box(bed, 0.08, 0.12, 0.08, sm(0x6a4020), a, 0.06, b);
   bed.position.set(4.4, y, -3.0); g.add(bed);
   // одеяло — отдельно (его сдёргивает мама)
-  const blanket = new THREE.Group(); box(blanket, 1.14, 0.1, 1.3, sm(0x3a7ad8), 0, 0, 0); box(blanket, 1.15, 0.02, 0.2, sm(0xffffff), 0, 0.045, -0.55); blanket.position.set(4.4, y + 0.6, -2.35); g.add(blanket);
+  const blanket = new THREE.Group(); box(blanket, 1.14, 0.1, 1.3, sm(0x3a7ad8), 0, 0, 0); box(blanket, 1.15, 0.02, 0.2, sm(0xffffff), 0, 0.045, -0.54); blanket.position.set(4.4, y + 0.6, -2.35); g.add(blanket);
   // шкаф у задней стены: две дверцы на петлях
-  const wd = new THREE.Group(); const wm = sm(0xe8e0d0, { roughness: 0.55 }); box(wd, 1.1, 2.2, 0.62, wm, 0, 1.1, 0); box(wd, 1.0, 2.0, 0.02, sm(0x2a2420), 0, 1.1, 0.3);
+  const wd = new THREE.Group(); const wm = sm(0xe8e0d0, { roughness: 0.55 }); box(wd, 1.1, 2.2, 0.62, wm, 0, 1.1, 0); box(wd, 1.0, 2.0, 0.02, sm(0x2a2420), 0, 1.1, 0.316);
   const doors = []; for (const s of [-1, 1]) { const p = new THREE.Group(); p.position.set(s * 0.54, 0.1, 0.32); wd.add(p); box(p, 0.53, 2.0, 0.04, sm(0xd8a868, { roughness: 0.5 }), -s * 0.265, 1.0, 0); box(p, 0.03, 0.25, 0.04, metal(0xd8b040), -s * 0.47, 1.05, 0.04); doors.push(p); }
   wd.position.set(1.15, y, -3.66); g.add(wd);
   // ковёр, тумбочка, постер, полка

@@ -207,7 +207,8 @@ export async function init(renderer, W, Hh, Q) {
   const SIT = { legR: [1.5, 0.1], legL: [1.5, 0.1], kneeR: 0.25, kneeL: 0.25, spine: [-0.32, 0, 0], head: [0.15, 0, 0] };
   const SEAT = { x: 0.5, z: -0.8, ry: 0.75 };  // где сидит на матрасе (3/4 к камере)  // сидит, ноги вперёд
   const sitY = (seat, sc = S74) => seat + 0.1 - 0.98 * sc;
-  const STAIRSIT = { legR: [1.35, 0.12], legL: [1.35, 0.12], kneeR: 1.35, kneeL: 1.35, spine: [0.55, 0, 0], head: [0.35, 0, 0] }; // сидит на ступеньке, наклонился вперёд
+  const SQUAT = { legR: [1.95, 0.22], legL: [1.95, 0.22], kneeR: 2.45, kneeL: 2.45, footR: -0.45, footL: -0.45, hipY: -0.5 }; // на корточках: ступни под телом (не уходят сквозь подступенок)
+  const STAIRSIT = { legR: [1.5, 0.12], legL: [1.5, 0.12], kneeR: 1.05, kneeL: 1.05, spine: [0.95, 0, 0], head: [0.15, 0, 0] }; // сидит на ступеньке №9, ступни на №7 (не сквозь ступени), наклонился вперёд
   const PHONE = (ts) => ({ armR: [0.4, -0.15, 0.35], elbowR: 1.65, armL: [0.25, 0.25, 0], elbowL: 0.6, head: [0.38 + Math.sin(ts * 1.3) * 0.03, 0, 0] });
   const stairWalk = (ch, x0, x1, t0, t1, ts, sc) => { const u = smooth(seg(ts, t0, t1)); const x = lerp(x0, x1, u); const dir = Math.sign(x1 - x0);
     // высота — по ступенькам, плавно (стопа ставится на проступь)
@@ -253,11 +254,11 @@ export async function init(renderer, W, Hh, Q) {
       if (ts > 7.4) p.head = [-0.4 - 0.15 * Math.sin((ts - 7.4) * 5), 0.25 * Math.sin((ts - 7.4) * 3), 0];
       if (ts > 8.05) { p = { armR: [1.9, 0.2, 0], elbowR: 0.1, armL: [0.2, 0.1, 0], head: [-0.5, 0, 0] }; f = { eyes: 'happy', mouth: 'grin', brow: 'up' }; }
     } else if (ts < 10.25) { // выпиливает по контуру: идёт за лобзиком
-      const sp = sawPt(ts); const hx = clamp(sp.x + 0.42, -0.5, 0.5), hz = clamp(sp.z, -0.95, -0.35);
-      place(hero, hx - 0.42 < -0.62 ? -0.62 + 0.0 : hx, SY, hz, -Math.PI / 2); p = { ...KNEEL, spine: [0.55, 0, 0], armR: [1.05, 0.05, 0], elbowR: 0.45, armL: [1.0, -0.05, 0], elbowL: 0.5, head: [0.35, 0, 0] }; f = { eyes: 'half', mouth: 'grin', brow: 'angry' };
-      hero.group.position.x = Math.max(-0.12, hx); jig.visible = true;
+      const sp = sawPt(ts); const lcx = (LID.x0 + LID.x1) / 2, lcz = (LID.z0 + LID.z1) / 2; const hx = Math.min(lcx + (sp.x - lcx) * 0.3, -0.12), hz = lcz + (sp.z - lcz) * 0.3; // сидит на корточках у центра крышки и поворачивается за лобзиком (ступни не заходят в подступенок)
+      place(hero, hx, SY, hz, Math.atan2(sp.x - hx, sp.z - hz)); p = { ...SQUAT, spine: [0.75, 0, 0], armR: [1.05, 0.05, 0], elbowR: 0.45, armL: [1.0, -0.05, 0], elbowL: 0.5, head: [0.35, 0, 0] }; f = { eyes: 'half', mouth: 'grin', brow: 'angry' };
+      jig.visible = true;
     } else if (ts < 11.85) { // мебельные петли: на коленях сбоку, отвёртка
-      place(hero, 0.74, sitY(STEPS[8].y), -0.62, -Math.PI / 2); drv.visible = true; const w = Math.sin(ts * 14); p = { ...STAIRSIT, armR: [1.25, 0.05, 0.25 * w], elbowR: 0.35, armL: [0.9, 0.1, 0], elbowL: 0.8 }; f = { eyes: 'half', mouth: 'grin', brow: 'angry' };
+      place(hero, 0.97, sitY(STEPS[9].y) + 0.025, -0.62, -Math.PI / 2); drv.visible = true; const w = Math.sin(ts * 14); p = { ...STAIRSIT, armR: [1.25, 0.05, 0.25 * w], elbowR: 0.35, armL: [0.9, 0.1, 0], elbowL: 0.8 }; f = { eyes: 'half', mouth: 'grin', brow: 'angry' };
     } else if (ts < 13.05) { // открывает люк
       place(hero, -0.82, STEPS[5].y, -0.55, Math.PI / 2); const k = smooth(seg(ts, 11.95, 12.3)); p = { spine: [0.5 * (1 - k) + 0.1, 0, 0], armR: [1.2 + 1.0 * k, 0.1, 0], elbowR: 0.3, armL: [1.2 + 1.0 * k, -0.1, 0], elbowL: 0.3, kneeR: 0.4 * (1 - k), kneeL: 0.4 * (1 - k), hipY: -0.06 * (1 - k) }; f = { eyes: 'happy', mouth: 'grin', brow: 'up' };
       if (ts > 12.5) { p = { armR: [2.7, 0.35, 0], elbowR: 0.2, armL: [0.3, 0.2, 0], head: [0, -0.3, 0] }; place(hero, -0.82, STEPS[5].y, -0.55, 0.5); }
@@ -289,7 +290,7 @@ export async function init(renderer, W, Hh, Q) {
       place(hero, SU.PX + 0.55, FL, -0.7, -1.2); const k = smooth(seg(ts, 28.55, 29.15)); p = { armR: [1.3 + 0.9 * k, 0.1, 0.2], elbowR: 0.7 - 0.5 * k, armL: [1.2 + 0.9 * k, 0.1, 0.2], elbowL: 0.7 - 0.5 * k, head: [-0.2 - 0.25 * k, 0, 0], spine: [0.15 * (1 - k), 0, 0] }; f = { eyes: 'half', mouth: 'grin', brow: 'angry' };
       if (ts > 29.5) { place(hero, 0.45, FL, -0.55, -0.2); const knock = Math.max(0, Math.sin((ts - 29.5) * 14)) * (ts < 30.1 ? 1 : 0); p = { armR: [2.8, 0.1, 0], elbowR: 0.3 + knock * 0.5, armL: [0.3, 0.3, 0], head: [-0.4, 0, 0] }; f = { eyes: 'happy', mouth: 'grin' }; if (ts > 30.1) { p = { armR: [1.5, 0.3, 0], elbowR: 1.6, armL: [0.2, 0.2, 0], head: [0, 0, 0.1] }; } }
     } else if (ts < 33.5) { // воск по щелям: на коленях на ступеньке ниже
-      place(hero, 0.74, sitY(STEPS[8].y), -0.62, -Math.PI / 2); wax.visible = true; const w = Math.sin(ts * 12); p = { ...STAIRSIT, armR: [1.2, 0.1, 0.3 * w], elbowR: 0.3, armL: [0.9, 0.1, 0], elbowL: 0.8 }; f = { eyes: 'half', mouth: 'grin', brow: 'angry' };
+      place(hero, 0.97, sitY(STEPS[9].y) + 0.025, -0.62, -Math.PI / 2); wax.visible = true; const w = Math.sin(ts * 12); p = { ...STAIRSIT, armR: [1.2, 0.1, 0.3 * w], elbowR: 0.3, armL: [0.9, 0.1, 0], elbowL: 0.8 }; f = { eyes: 'half', mouth: 'grin', brow: 'angry' };
       if (ts > 33.2) { p = { ...STAIRSIT, spine: [0.1, 0, 0], armR: [1.5, 0.3, 0], elbowR: 1.6, armL: [0.2, 0.2, 0], head: [0, 0, 0] }; f = { eyes: 'happy', mouth: 'grin' }; }
     } else if (ts < 34.84) { // магнитный замок изнутри
       place(hero, 0.3, FL, -0.45, -1.0); const k = smooth(seg(ts, 33.55, 33.8)); p = { armR: [2.5 * k + 0.2, 0.2, 0], elbowR: 0.4, armL: [2.3 * k + 0.2, 0.2, 0], elbowL: 0.5, head: [-0.5 * k, 0.1, 0] }; f = { eyes: 'half', mouth: 'grin', brow: 'up' };
