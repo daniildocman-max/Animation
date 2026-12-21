@@ -15,6 +15,6 @@
 
 ```bash
 python3 sfx_closet.py audio/closet_voice.mp3 frames/closet_mix.wav
-scripts/render_parallel.sh stories/closet renders/closet_1080.mp4 47 --extra "style=4" --w 1080 --h 1920 --q final --seed 7
+scripts/render_parallel.sh stories/closet renders/closet_1080.mp4 47 --extra "style=4" --w 1080 --h 1920 --q final --seed 7 --ss 2
 ffmpeg -i renders/closet_1080.mp4 -i frames/closet_mix.wav -map 0:v -map 1:a -c:v libx264 -crf 24 -preset slow -c:a aac -b:a 160k -shortest renders/closet_1080_web.mp4
 ```
