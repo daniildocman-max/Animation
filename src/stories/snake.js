@@ -72,61 +72,62 @@ const GradeShader = {
 
 // ---------- camera keys: [t, pos, target, fov, ease]  pos/target may be names of resolver functions ----------
 const CK = [
+  // every plan frames its KEY OBJECT: target = resolver (always centred), pos = {k: resolver, o: offset from it}
   // hook: the viper's face in close-up, hissing at the hand
-  [0.0, [0.1, 0.42, 1.08], [0.6, 0.33, 0.52], 40],
-  [0.4, [0.16, 0.4, 1.0], [0.6, 0.33, 0.52], 38],
+  [0.0, { k: 'SNH', o: [-0.5, 0.09, 0.56] }, 'SNH', 40],
+  [0.4, { k: 'SNH', o: [-0.44, 0.07, 0.48] }, 'SNH', 38],
   // strike: whip to the side, the bite
-  [0.56, [0.85, 0.6, 1.62], [0.34, 0.38, 0.42], 40, 'whip'],
-  [0.95, [0.82, 0.62, 1.55], [0.33, 0.4, 0.42], 39],
+  [0.56, { k: 'BITEP', o: [0.51, 0.22, 1.2] }, 'BITEP', 40, 'whip'],
+  [0.95, { k: 'BITEP', o: [0.49, 0.22, 1.13] }, 'BITEP', 39],
   // pull back: the bitten hero + the snake
-  [1.5, [0.6, 1.05, 2.3], [0.22, 0.62, 0.3], 46],
-  [2.3, [0.62, 1.08, 2.4], [0.2, 0.64, 0.3], 46],
-  // panic: wide
-  [2.6, [-0.3, 1.5, 3.9], [-0.3, 1.0, 0.45], 48, 'whip'],
-  [4.1, [-0.15, 1.5, 3.7], [-0.15, 1.02, 0.4], 48],
-  // «many people…»: tourniquet, medium front
-  [4.4, [0.3, 1.5, 2.9], [0.05, 1.2, 0.0], 40, 'whip'],
-  [6.0, [0.35, 1.48, 2.7], [0.08, 1.2, 0.0], 40],
-  [6.6, [0.6, 1.42, 2.15], [0.12, 1.2, 0.05], 38],
-  // suck
-  [7.0, [0.3, 1.5, 2.4], [0.05, 1.32, 0.1], 38, 'whip'],
-  [8.3, [0.35, 1.5, 2.2], [0.05, 1.34, 0.1], 38],
+  [1.5, { k: 'PULL', o: [0.38, 0.43, 2.0] }, 'PULL', 46],
+  [2.3, { k: 'PULL', o: [0.42, 0.44, 2.1] }, 'PULL', 46],
+  // panic: the running hero, tracked
+  [2.6, { k: 'RUN', o: [0, 0.5, 3.45] }, 'RUN', 48, 'whip'],
+  [4.1, { k: 'RUN', o: [0, 0.48, 3.3] }, 'RUN', 48],
+  // «many people…»: tourniquet on the upper arm
+  [4.4, { k: 'UPPER', o: [0.25, 0.3, 2.9] }, 'UPPER', 40, 'whip'],
+  [6.0, { k: 'UPPER', o: [0.27, 0.28, 2.7] }, 'UPPER', 40],
+  [6.6, { k: 'UPPER', o: [0.48, 0.22, 2.1] }, 'UPPER', 38],
+  // suck: the hand at the mouth
+  [7.0, { k: 'MOUTH', o: [0.25, 0.18, 2.3] }, 'MOUTH', 38, 'whip'],
+  [8.3, { k: 'MOUTH', o: [0.3, 0.16, 2.1] }, 'MOUTH', 38],
   // «only in movies»: low heroic angle
-  [8.55, [0.55, 0.75, 2.75], [0.0, 1.32, 0.0], 42, 'whip'],
-  [10.05, [-0.45, 0.8, 2.65], [0.0, 1.32, 0.0], 42],
+  [8.55, { k: 'HERO', o: [0.55, -0.5, 2.75] }, 'HERO', 42, 'whip'],
+  [10.05, { k: 'HERO', o: [-0.45, -0.45, 2.65] }, 'HERO', 42],
   // reality: the purple arm
-  [10.35, [0.85, 1.45, 2.25], [0.12, 1.15, 0.2], 40, 'whip'],
-  [13.62, [0.72, 1.4, 1.95], [0.12, 1.13, 0.2], 38],
+  [10.35, { k: 'ARM', o: [0.73, 0.3, 2.05] }, 'ARM', 40, 'whip'],
+  [13.62, { k: 'ARM', o: [0.6, 0.27, 1.75] }, 'ARM', 38],
   // ---- good branch (camera time jumps to ts at T_REW1; first key = the rewind target shot at w = R0) ----
-  [15.3, [0.6, 1.05, 2.3], [0.22, 0.62, 0.3], 46],
-  [16.0, [0.5, 1.15, 2.4], [0.12, 0.75, -0.1], 44],
-  [17.0, [0.35, 1.25, 2.3], [0.05, 0.98, -0.5], 42],
-  [18.9, [0.25, 1.22, 2.05], [0.05, 0.98, -0.5], 40],
-  // splint + sling: 3/4 from the left side of the hero
-  [19.3, [1.3, 1.2, 1.45], [0.1, 0.88, -0.45], 40, 'whip'],
-  [23.0, [1.15, 1.15, 1.3], [0.12, 0.86, -0.42], 38],
-  // step 2: the hand in close-up
-  [23.45, 'HC', 'HT', 36, 'whip'],
-  [26.6, 'HC', 'HT', 34],
-  [27.2, 'HC2', 'HT', 34],
-  [29.8, 'HC2', 'HT', 32],
+  [15.3, { k: 'PULL', o: [0.38, 0.43, 2.0] }, 'PULL', 46],
+  [16.0, { k: 'HB', o: [0.38, 0.4, 2.5] }, 'HB', 44],
+  [17.0, { k: 'HB', o: [0.3, 0.22, 2.75] }, 'HB', 42],
+  [18.9, { k: 'HB', o: [0.25, 0.2, 2.6] }, 'HB', 40],
+  // splint + sling: 3/4 from the left side, the hero looks at the bite
+  [19.3, { k: 'HB', o: [1.35, 0.2, 2.45] }, 'HB', 40, 'whip'],
+  [23.0, { k: 'HB', o: [1.2, 0.18, 2.25] }, 'HB', 38],
+  // step 2: the bitten hand (jewelry, swelling)
+  [23.45, { k: 'HB', o: [0.95, 0.22, 2.35] }, 'HB', 36, 'whip'],
+  [26.6, { k: 'HB', o: [0.9, 0.2, 2.2] }, 'HB', 35],
+  [27.2, { k: 'HB', o: [0.82, 0.18, 2.05] }, 'HB', 35],
+  [29.8, { k: 'HB', o: [0.78, 0.17, 1.95] }, 'HB', 34],
   // step 3: phone call
-  [30.2, [0.2, 1.22, 2.5], [0.0, 0.95, -0.5], 42, 'whip'],
-  [35.3, [0.1, 1.2, 2.2], [0.0, 0.97, -0.5], 40],
+  [30.2, { k: 'CALL', o: [0.2, 0.27, 2.9] }, 'CALL', 42, 'whip'],
+  [35.3, { k: 'CALL', o: [0.1, 0.25, 2.6] }, 'CALL', 40],
   // describe the snake
-  [35.7, [C1.x - 0.35, 1.05, C1.z + 0.85], [C1.x - 0.05, 0.1, C1.z + 0.05], 38, 'whip'],
-  [37.75, [C1.x - 0.28, 0.95, C1.z + 0.72], [C1.x - 0.05, 0.1, C1.z + 0.05], 36],
-  // waiting: the ambulance arrives
-  [38.1, [4.2, 2.9, 4.6], [-0.4, 0.9, -3.6], 44, 'whip'],
-  [40.15, [3.6, 2.6, 4.0], [-0.1, 0.9, -3.0], 44],
-  // congratulations
-  [40.5, [0.75, 1.2, 2.35], [0.4, 0.95, -0.35], 42, 'whip'],
-  [43.0, [0.95, 1.3, 2.7], [0.4, 0.95, -0.4], 42],
-  [45.4, [1.6, 1.75, 3.9], [0.2, 0.95, -0.9], 44],
+  [35.7, { k: 'SNC', o: [-0.3, 0.95, 0.8] }, 'SNC', 38, 'whip'],
+  [37.75, { k: 'SNC', o: [-0.23, 0.85, 0.67] }, 'SNC', 36],
+  // waiting: the ambulance arrives (camera pans with it)
+  [38.1, [-1.0, 2.45, 5.0], 'VAN', 46, 'whip'],
+  [40.15, [-0.9, 2.3, 4.7], 'VAN', 46],
+  // congratulations: the hero, then the hero + the medic
+  [40.5, { k: 'FIN', o: [0.35, 0.25, 2.7] }, 'FIN', 42, 'whip'],
+  [43.0, { k: 'FIN', o: [0.55, 0.35, 3.1] }, 'FIN', 42],
+  [45.4, { k: 'FIN', o: [1.2, 0.8, 4.6] }, 'FIN', 44],
 ];
 function makeCam(resolve) {
   return (ct, t) => {
-    const ev = (v) => (typeof v === 'string' ? resolve[v](t) : v);
+    const ev = (v) => (typeof v === 'string' ? resolve[v](t) : Array.isArray(v) ? v : resolve[v.k](t).map((x, j) => x + v.o[j]));
     for (let i = 0; i < CK.length - 1; i++) { const a = CK[i], b = CK[i + 1];
       if (ct <= b[0]) { const u = clamp((ct - a[0]) / (b[0] - a[0])); const k = b[4] === 'whip' ? (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2) : smoother(u);
         const pa = ev(a[1]), ta = ev(a[2]), pb = ev(b[1]), tb = ev(b[2]); return [pa.map((v, j) => lerp(v, pb[j], k)), ta.map((v, j) => lerp(v, tb[j], k)), lerp(a[3], b[3], k)]; } }
@@ -190,7 +191,7 @@ export async function init(renderer, W, Hh, Q) {
 
   // ---------- forest ----------
   const log = makeLog(); log.position.set(0, 0, LOGZ); scene.add(log);
-  const CAMXZ = [[4.2, 4.6], [3.6, 4.0], [3.9, 4.3], [-0.3, 3.9], [1.6, 3.6], [0.95, 2.7], [C1.x - 0.35, C1.z + 0.85]];
+  const CAMXZ = [[4.2, 4.6], [3.6, 4.0], [3.9, 4.3], [-0.3, 3.9], [1.6, 3.6], [0.95, 2.7], [C1.x - 0.35, C1.z + 0.85], [-1.2, 5.2], [-0.9, 4.7]];
   { const r = rng(21); const spots = [];
     for (let i = 0; i < 260; i++) { const a = r() * Math.PI * 2, d = 3.4 + Math.pow(r(), 0.8) * 30; const x = Math.cos(a) * d, z = Math.sin(a) * d;
       if (Math.abs(z - ROADZ) < 2.6) continue; if (z < -0.8 && z > ROADZ && Math.abs(x) < 7) continue; if (z > 0 && Math.abs(x) < 2.6 && z < 6) continue;
@@ -378,25 +379,26 @@ export async function init(renderer, W, Hh, Q) {
     S.pose.armL = [0.5, 0.2, 0]; S.pose.elbowL = 1.3;
     if (t < T_STICK) { // calm down, breathe
       S.pose.spine = [0.06 - breathe * 0.03, 0, 0]; S.pose.head = [0.05 - breathe * 0.05, 0, 0];
-      S.armL = null; S.armR = ['FORE', V3(-0.6, -0.4, -0.1)];
+      S.armL = null; S.armR = ['FORE', V3(-0.6, -0.4, -0.1)]; S.look = { p: 'BITE', k: 0.75 * smooth(seg(t, 16.9, 17.4)), tilt: 0.08 };
       S.face = t < 17.25 ? { eyes: 'open', mouth: 'flat', brow: 'worried' } : t < 18.4 ? { eyes: 'closed', mouth: breathe < 0 ? 'blow' : 'flat', brow: null } : { eyes: 'half', mouth: 'flat', brow: null };
       return S;
     }
     X.stickGround = t < 19.95 ? 1 : 0; X.stickHand = t >= 19.95 && t < T_FIX ? 1 : 0; X.splint = t >= T_FIX ? 1 : 0; X.wraps = smooth(seg(t, 20.55, 21.2)); X.sling = smooth(seg(t, T_SLING, 22.35));
     if (t < 23.3) { // splint + sling
-      S.face = { eyes: 'open', mouth: 'flat', brow: null }; S.pose.head = [0.3, -0.2, 0];
+      S.face = { eyes: 'open', mouth: 'flat', brow: null }; S.pose.head = [0.3, 0, 0];
       const lean = Math.sin(seg(t, 19.5, 20.2) * Math.PI) * 0.35; S.pose.spine = [0.08 + lean, 0, 0];
       hero.group.position.copy(S.p); hero.group.rotation.set(0, 0, 0); hero.pose(S.pose); hero.group.updateMatrixWorld(true);
       const rest = hero.spine.localToWorld(V3(-0.37, 0.05, 0.17)); const grab = stickGround.position.clone().add(V3(0, 0.06, 0)); const fore = foreLW(-0.12, 0.08);
       let tgt; if (t < 19.95) tgt = rest.clone().lerp(grab, smooth(seg(t, T_STICK, 19.9))); else if (t < T_FIX) tgt = grab.clone().lerp(fore, smooth(seg(t, 19.95, T_FIX)));
       else if (t < 21.3) tgt = fore.clone().add(V3(Math.sin(t * 12) * 0.03, Math.cos(t * 12) * 0.03, 0.02)); else if (t < 22.4) tgt = fore.clone().lerp(hero.spine.localToWorld(V3(-0.05, 0.6, 0.2)), Math.sin(seg(t, 21.6, 22.4) * Math.PI)); else tgt = fore.clone().lerp(rest, smooth(seg(t, 22.4, 23.0)));
       S.armR = [tgt, V3(-0.6, -0.4, -0.1)]; if (t > 22.6) S.face = { eyes: 'open', mouth: 'smile', brow: null };
+      S.look = t < 19.95 ? { p: vl(foreLW(-0.17, 0.0), grab, smooth(seg(t, T_STICK - 0.1, 19.7))), k: 1, tilt: 0.1 } : { p: 'BITE', k: 1, tilt: 0.1 };
       return S;
     }
     X.splint = 1; X.wraps = 1; X.sling = 1;
     if (t < 30.0) { // take off the jewelry, then swelling
       X.jewel = [t < T_RING ? 1 : 0, t < T_RING + 0.12 ? 1 : 0, t < T_BRACE ? 1 : 0, t < T_WATCH ? 1 : 0]; X.swell = smooth(seg(t, T_SWELL, 29.2));
-      S.pose.head = [0.45, -0.15, 0]; hero.group.position.copy(S.p); hero.group.rotation.set(0, 0, 0); hero.pose(S.pose); hero.group.updateMatrixWorld(true);
+      S.pose.head = [0.4, 0, 0]; S.look = { p: 'BITE', k: 1, tilt: t > T_SWELL ? -0.12 * smooth(seg(t, T_SWELL, 28.3)) : 0.1 }; S.pose.spine = [0.1 + 0.025 * Math.sin(t * 3.9), 0, 0]; hero.group.position.copy(S.p); hero.group.rotation.set(0, 0, 0); hero.pose(S.pose); hero.group.updateMatrixWorld(true);
       const rest = hero.spine.localToWorld(V3(-0.37, 0.05, 0.17)); const OUT = V3(-0.55, 0.45, 0.7).normalize().multiplyScalar(0.17); const fist = hero.hands[1].localToWorld(V3(0, -0.06, 0)).add(OUT); const br = hero.elbows[1].localToWorld(V3(0, -0.2, 0)).add(OUT); const wt = hero.elbows[1].localToWorld(V3(0, -0.27, 0)).add(OUT);
       const keys = [[23.6, rest], [24.1, fist], [T_RING + 0.15, fist.clone().add(V3(-0.02, 0.02, 0.07))], [24.55, br], [T_BRACE + 0.1, br.clone().add(V3(-0.02, 0.02, 0.08))], [25.25, wt], [T_WATCH + 0.12, wt.clone().add(V3(-0.02, 0.02, 0.08))], [26.3, rest]];
       let tgt = rest; for (let i = 0; i < keys.length - 1; i++) if (t >= keys[i][0] && t < keys[i + 1][0]) tgt = keys[i][1].clone().lerp(keys[i + 1][1], smooth(seg(t, keys[i][0], keys[i + 1][0])));
@@ -412,6 +414,7 @@ export async function init(renderer, W, Hh, Q) {
       let tgt = rest; if (t < T_PHONE) tgt = rest.clone().lerp(pocket, smooth(seg(t, 30.0, 30.35))); else if (t < 31.6) tgt = pocket.clone().lerp(front, smooth(seg(t, T_PHONE, 30.8))); else tgt = front.clone().lerp(ear, smooth(seg(t, 31.6, 32.0)));
       S.armR = [tgt, V3(-0.6, -0.5, -0.2)]; const talking = t > 32.3 && t < 35.3;
       S.face = { eyes: 'open', mouth: talk(t, talking), brow: talking ? 'up' : null }; if (t < 31.6) S.pose.head = [0.35, 0.1, 0];
+      S.look = t < 30.3 ? { p: 'BITE', k: 1 - smooth(seg(t, 30.0, 30.3)) } : t < 31.75 ? { p: 'PHONE', k: smooth(seg(t, 30.3, 30.6)) * (1 - smooth(seg(t, 31.55, 31.75))) } : null;
       return S;
     }
     // waiting, waving, congratulations
@@ -428,6 +431,16 @@ export async function init(renderer, W, Hh, Q) {
     if (S.feet) { const F = V3(0, 0, 1).applyAxisAngle(V3(0, 1, 0), S.yaw); for (const i of [0, 1]) legIK(i, S.feet[i], F.clone().add(V3(0, 0.3, 0)).add(V3(i ? 0.15 : -0.15, 0, 0).applyAxisAngle(V3(0, 1, 0), S.yaw))); }
     if (S.armL) armIK(hero, 1, S.armL[0], S.armL[1].clone().applyAxisAngle(V3(0, 1, 0), S.yaw));
     if (S.armR) { const tg = S.armR[0] === 'FORE' ? foreLW(-0.17, 0.0).add(V3(-0.03, 0.15, 0.04)) : S.armR[0]; armIK(hero, 0, tg, S.armR[1].clone().applyAxisAngle(V3(0, 1, 0), S.yaw)); }
+    if (S.look && S.look.k > 0) { hero.group.updateMatrixWorld(true); const L = S.look.p;
+      const p = L === 'BITE' ? hero.hands[1].localToWorld(V3(0, -0.06, 0.03)) : L === 'PHONE' ? phone.getWorldPosition(V3(0, 0, 0)) : L;
+      lookHead(p, S.look.k, S.look.tilt || 0); }
+  }
+  // turn the head (face) toward a world point: nod/turn in the spine frame, blended by k
+  function lookHead(p, k, tilt = 0) {
+    const hc = hero.spine.localToWorld(V3(0, 0.7 + 0.3, 0)); const d = p.clone().sub(hc);
+    d.applyQuaternion(hero.spine.getWorldQuaternion(new THREE.Quaternion()).invert()).normalize();
+    const turn = clamp(Math.asin(clamp(d.x, -1, 1)), -1.0, 1.0); const nod = clamp(Math.atan2(-d.y, Math.max(0.12, d.z)) * 0.8, -0.3, 0.55);
+    hero.head.rotation.x = lerp(hero.head.rotation.x, nod, k); hero.head.rotation.y = lerp(hero.head.rotation.y, turn, k); hero.head.rotation.z = lerp(hero.head.rotation.z, tilt, k);
   }
 
   // ---------- snake state ----------
@@ -441,11 +454,11 @@ export async function init(renderer, W, Hh, Q) {
       if (w < 0.5) { const sway = Math.sin(w * 9) * 0.015; const back = smooth(seg(w, 0.25, 0.5)) * 0.06; const hp = HR0.clone().add(V3(back, sway + back * 0.4, 0)); return { pts: coil0(hp, V3(-1, 0, -0.2)), jaw: 0.15 + 0.85 * smooth(seg(w, 0.1, 0.42)), tongue: w < 0.12 ? flick(w + 0.1) : 0, fang: smooth(seg(w, 0.12, 0.4)), drip: 1 }; }
       if (w < T_BITE) { const k = easeIn(seg(w, 0.5, T_BITE)); const a = HR0.clone().add(V3(0.06, 0.024, 0)); const b = BITE.clone().addScaledVector(dirStrike, -0.215); return { pts: coil0(vl(a, b, k), vl(V3(-1, 0, -0.2), dirStrike, k)), jaw: 1, tongue: 0, fang: 1, drip: 1 }; }
       if (w < 0.92) { const b = BITE.clone().addScaledVector(dirStrike, -0.205); b.y += Math.sin(w * 60) * 0.005; return { pts: coil0(b, dirStrike), jaw: 0.42, tongue: 0, fang: 1, drip: 0 }; }
-      if (w < 2.3) { const k = easeOut(seg(w, 0.92, 1.3)); const b = BITE.clone().addScaledVector(dirStrike, -0.205); const hp = vl(b, HR0, k); hp.y += Math.sin(w * 7) * 0.01 * k; return { pts: coil0(hp, vl(dirStrike, V3(-1, 0, -0.2), k)), jaw: lerp(0.42, hiss(w), k), tongue: w > 1.35 ? flick(w) : 0, fang: lerp(1, 0.2, k), drip: 0 }; }
+      if (w < 2.3) { const k = easeOut(seg(w, 0.92, 1.3)); const b = BITE.clone().addScaledVector(dirStrike, -0.205); const hp = vl(b, HR0, k); hp.y += Math.sin(w * 7) * 0.01 * k; return { pts: coil0(hp, vl(dirStrike, V3(-1, 0, -0.2), k)), jaw: lerp(0.42, hiss(w), k), tongue: w > 1.35 ? flick(w) : 0, fang: lerp(1, 0, k), drip: 0 }; }
       // crawls away to C1
       return crawl(w - 2.3);
     }
-    if (ts < T_SIT) { const w = R0 + (ts - T_REW1); return { pts: coil0(HR0.clone().add(V3(0, Math.sin(w * 7) * 0.01, 0)), V3(-1, 0, -0.2)), jaw: hiss(w), tongue: flick(w), fang: 0.2, drip: 0 }; }
+    if (ts < T_SIT) { const w = R0 + (ts - T_REW1); return { pts: coil0(HR0.clone().add(V3(0, Math.sin(w * 7) * 0.01, 0)), V3(-1, 0, -0.2)), jaw: hiss(w), tongue: flick(w), fang: 0, drip: 0 }; }
     return crawl(ts - T_SIT, ts);
     function crawl(u, tt = u) {
       const D = 1.5; const k = smooth(seg(u, 0.1, D)); const start = HR0.clone().setY(0.05), end = C1HEAD.clone().setY(0.05);
@@ -501,10 +514,19 @@ export async function init(renderer, W, Hh, Q) {
       if (!frozen && Math.abs(Math.sin(t * 1.3)) > 0.995 && S.face && S.face.eyes === 'open') hero.setFace({ eyes: 'closed' });
 
       // ---------- camera ----------
+      hero.group.updateMatrixWorld(true); snake.group.updateMatrixWorld(true);
+      const FACE = hero.head.localToWorld(V3(0, 0.3, 0.05)), CHEST = hero.spine.localToWorld(V3(0, 0.45, 0.17)), BIT = hero.hands[1].localToWorld(V3(0, -0.06, 0)), SNHp = snake.headWorld(0.12, 0.02, 0);
+      const A = (v) => v.toArray();
       const resolve = {
-        HT: () => { hero.group.updateMatrixWorld(true); return hero.hands[1].localToWorld(V3(0, 0.08, 0.0)).add(V3(-0.1, 0.24, 0)).toArray(); },
-        HC: () => { hero.group.updateMatrixWorld(true); return hero.hands[1].localToWorld(V3(0, 0.08, 0)).add(V3(0.5, 0.62, 1.4)).toArray(); },
-        HC2: () => { hero.group.updateMatrixWorld(true); return hero.hands[1].localToWorld(V3(0, 0.08, 0)).add(V3(0.42, 0.55, 1.2)).toArray(); },
+        SNH: () => A(SNHp), BITEP: () => A(BITE), PULL: () => A(CHEST.clone().lerp(SNHp, 0.45)),
+        RUN: () => [CHEST.x, 0.95, CHEST.z],
+        UPPER: () => A(hero.arms[1].localToWorld(V3(0, -0.12, 0)).lerp(FACE, 0.3)), MOUTH: () => A(hero.head.localToWorld(V3(0, 0.12, 0.3))),
+        HERO: () => A(CHEST.clone().lerp(FACE, 0.5)), ARM: () => A(foreLW(-0.17, 0.0).lerp(FACE, 0.2)),
+        HB: () => A(BIT.clone().lerp(FACE, 0.32)),
+        CALL: () => A(phone.visible ? FACE.clone().lerp(phone.getWorldPosition(V3(0, 0, 0)), 0.45) : FACE.clone().lerp(CHEST, 0.3)),
+        SNC: () => A(SNHp.clone().lerp(V3(C1.x, 0.08, C1.z), 0.5)),
+        VAN: () => A(V3(Math.max(-2.2, van.position.x), 1.1, ROADZ).lerp(CHEST, 0.6)),
+        FIN: () => A(CHEST.clone().lerp(CHEST.clone().lerp(MED_END.clone().setY(CHEST.y), 0.5), smooth(seg(ts, 42.0, 42.9)))),
       };
       const camAt = makeCam(resolve); const ct = camTime(ts);
       const [cp1, ct1, fov] = camAt(ct, ts); const tp = Math.max(0, ts - 1 / 30); const [cp0, ct0, fov0] = camAt(camTime(tp), tp);

@@ -41,7 +41,7 @@ export function makeSnake() {
   // ---- head: local frame x forward, y up, z right. origin = back of the skull (joins the neck) ----
   const head = new THREE.Group(); group.add(head);
   const headM = new THREE.MeshStandardMaterial({ color: 0x8a7a4a, roughness: 0.5 }); const bellyM = new THREE.MeshStandardMaterial({ color: 0xe6d8aa, roughness: 0.55 });
-  const darkM = sm(0x2a2116, { roughness: 0.6 }); const mouthM = sm(0xd8607a, { roughness: 0.45 }); const fangM = sm(0xfbf7ea, { roughness: 0.25 });
+  const darkM = sm(0x2a2116, { roughness: 0.6 }); const mouthM = sm(0xd8607a, { roughness: 0.45 }); const fangM = sm(0xffffff, { roughness: 0.35, emissive: 0x77746a });
   // viper skull: a sphere stretched forward, wide at the back (triangular from above)
   const skullG = new THREE.SphereGeometry(1, 32, 20); { const p = skullG.attributes.position; for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const f = (x + 1) / 2; // 0 back, 1 snout
       z *= lerp(1.15, 0.55, Math.pow(f, 0.9)); y *= lerp(0.85, 0.55, f); if (y < 0) y *= 0.35; p.setXYZ(i, x * 0.12 + 0.1, y * 0.075 + 0.01, z * 0.075); } skullG.computeVertexNormals(); }
@@ -53,14 +53,17 @@ export function makeSnake() {
   { const roof = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), mouthM); roof.scale.set(0.105, 0.03, 0.06); roof.position.set(0.11, 0.012, 0); upper.add(roof); }
   // fangs (hinged, fold back when the mouth is closed)
   const fangs = [];
-  for (const s of [-1, 1]) { const f = new THREE.Group(); f.position.set(0.185, 0.008, s * 0.028); upper.add(f); const c = new THREE.Mesh(new THREE.ConeGeometry(0.0085, 0.055, 10), fangM); c.position.y = -0.026; c.rotation.z = 0; f.add(c); fangs.push(f); }
+  // curved, tapered fangs that hinge back flat under the mouth roof when closed (like a real viper)
+  const fangG = (() => { const h = 0.048; const g = new THREE.ConeGeometry(0.0068, h, 14, 10); const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const y = p.getY(i); const u = (h / 2 - y) / h; p.setX(i, p.getX(i) - 0.016 * u * u); } g.translate(0, -h / 2, 0); g.computeVertexNormals(); return g; })();
+  for (const s of [-1, 1]) { const f = new THREE.Group(); f.position.set(0.178, 0.004, s * 0.026); upper.add(f); const c = new THREE.Mesh(fangG, fangM); f.add(c); fangs.push(f); }
   // eyes: yellow with a vertical slit + angry brow ridge
   const eyes = [];
   for (const s of [-1, 1]) { const e = new THREE.Group(); e.position.set(0.12, 0.045, s * 0.052); upper.add(e);
     const ball = new THREE.Mesh(new THREE.SphereGeometry(0.024, 20, 14), sm(0xf2c21a, { roughness: 0.25, emissive: 0x3a2a00 })); e.add(ball);
     const slit = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), sm(0x0a0a0a, { roughness: 0.2 })); slit.scale.set(0.004, 0.019, 0.004); slit.position.set(0.006, 0, s * 0.021); e.add(slit);
     const hl = new THREE.Mesh(new THREE.SphereGeometry(0.0045, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff })); hl.position.set(0.012, 0.01, s * 0.02); e.add(hl);
-    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.012, 0.022), sm(0x5a4a2a, { roughness: 0.6 })); brow.position.set(0.002, 0.024, -s * 0.004); brow.rotation.set(s * 0.35, 0, -0.38); e.add(brow);
+    const brow = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), sm(0x6a5a32, { roughness: 0.6 })); brow.scale.set(0.03, 0.008, 0.013); brow.position.set(0.002, 0.024, -s * 0.004); brow.rotation.set(s * 0.35, 0, -0.38); e.add(brow);
     eyes.push(e); }
   // nostrils
   for (const s of [-1, 1]) { const n = new THREE.Mesh(new THREE.SphereGeometry(0.006, 8, 6), darkM); n.position.set(0.212, 0.03, s * 0.022); upper.add(n); }
@@ -74,8 +77,8 @@ export function makeSnake() {
     for (const s of [-1, 1]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.0015, 0.0035, 0.035, 6), tM); b.rotation.set(0, s * 0.45, -Math.PI / 2); b.position.set(0.084, 0, s * 0.007); tongue.add(b); } }
   shadowAll(head);
   // venom drops on the fangs (shown during the hook)
-  const dropM = new THREE.MeshStandardMaterial({ color: 0x9cff3a, emissive: 0x3a8a00, emissiveIntensity: 0.6, roughness: 0.15 });
-  const drops = fangs.map((f) => { const d = new THREE.Mesh(new THREE.SphereGeometry(0.007, 10, 8), dropM); d.scale.y = 1.4; d.position.y = -0.058; f.add(d); return d; });
+  const dropM = new THREE.MeshStandardMaterial({ color: 0xc8f070, emissive: 0x2a4a00, emissiveIntensity: 0.3, roughness: 0.1 });
+  const drops = fangs.map((f) => { const d = new THREE.Mesh(new THREE.SphereGeometry(0.0042, 10, 8), dropM); d.scale.y = 1.5; d.position.set(-0.016, -0.05, 0); f.add(d); return d; });
 
   // ---- update from a spine: array of THREE.Vector3 tail -> head (any count >= 2); keeps the body length constant ----
   const _P = []; for (let i = 0; i <= N; i++) _P.push(new THREE.Vector3());
@@ -106,10 +109,10 @@ export function makeSnake() {
     const X = T.clone(), Y = Nn.clone(), Z = new THREE.Vector3().crossVectors(X, Y).normalize();
     head.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z)); head.position.copy(_P[N]).addScaledVector(X, -0.035 * S).addScaledVector(Y, -0.006 * S);
     if (look) { /* yaw the head toward a point (small) */ }
-    jaw.rotation.z = -jo * 0.8; upper.rotation.z = jo * 0.25;
-    for (const f of fangs) f.rotation.z = lerp(1.35, -0.25, fang);
+    jaw.rotation.z = -jo * 0.62; upper.rotation.z = jo * 0.25;
+    for (const f of fangs) { f.rotation.z = lerp(-1.5, 0.12, fang); f.scale.setScalar(lerp(0.55, 1, fang)); f.visible = fang > 0.03; }
     tongue.visible = to > 0.01; tongue.scale.set(Math.max(0.01, to), 1, 1); tongue.rotation.z = jo * 0.6;
-    drops.forEach((d, i) => { d.visible = drip > 0; d.scale.setScalar(0.6 + 0.6 * drip); });
+    drops.forEach((d, i) => { d.visible = drip > 0 && fang > 0.5; d.scale.setScalar(0.6 + 0.6 * drip); });
     group.userData.spine = _P;
   }
   return { group, body, head, upper, jaw, tongue, fangs, eyes, update, headWorld: (x = 0.15, y = 0.03, z = 0) => head.localToWorld(V3(x, y, z)) };
@@ -171,7 +174,7 @@ export function makeLog() {
   const ringT = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#d8b27a'; c.fillRect(0, 0, w, h); for (let k = 1; k < 12; k++) { c.strokeStyle = 'rgba(120,80,40,0.55)'; c.lineWidth = 3; c.beginPath(); c.arc(w / 2 + 4, h / 2, k * 10, 0, 7); c.stroke(); } c.strokeStyle = '#5a3a1e'; c.lineWidth = 14; c.beginPath(); c.arc(w / 2, h / 2, 122, 0, 7); c.stroke(); });
   for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.CircleGeometry(LOG.r * (s > 0 ? 1.08 : 1.0) - 0.002, 24), new THREE.MeshStandardMaterial({ map: ringT, roughness: 0.8 })); e.position.set(s * (LOG.len / 2 + 0.002), LOG.r - 0.04, 0); e.rotation.y = s * Math.PI / 2; g.add(e); }
   // carved «ПОДПИШИСЬ» on the front of the log (easter egg)
-  const carve = canvasTex(1024, 160, (c, w, h) => { c.clearRect(0, 0, w, h); c.font = '800 96px Mont'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.translate(w, 0); c.scale(-1, 1); c.fillStyle = 'rgba(232,200,140,0.95)'; c.fillText('ПОДПИШИСЬ', w / 2, h / 2 + 6); c.strokeStyle = 'rgba(60,35,15,0.9)'; c.lineWidth = 5; c.strokeText('ПОДПИШИСЬ', w / 2, h / 2 + 6); });
+  const carve = canvasTex(1024, 160, (c, w, h) => { c.clearRect(0, 0, w, h); c.font = '800 96px Mont'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.translate(w, h); c.scale(-1, -1); c.fillStyle = 'rgba(232,200,140,0.95)'; c.fillText('ПОДПИШИСЬ', w / 2, h / 2 + 6); c.strokeStyle = 'rgba(60,35,15,0.9)'; c.lineWidth = 5; c.strokeText('ПОДПИШИСЬ', w / 2, h / 2 + 6); });
   { const pl = new THREE.Mesh(new THREE.CylinderGeometry(LOG.r * (1 + 0.08 * (0.85 / 2.6)) + 0.004, LOG.r * (1 + 0.08 * (0.85 / 2.6)) + 0.004, 0.9, 24, 1, true, -0.55, 1.1), new THREE.MeshStandardMaterial({ map: carve, transparent: true, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2 }));
     carve.wrapS = THREE.ClampToEdgeWrapping; pl.rotation.z = Math.PI / 2; pl.rotation.x = 0; pl.position.set(-0.75, LOG.r - 0.04, 0); g.add(pl); pl.material.map.center.set(0.5, 0.5); pl.material.map.rotation = Math.PI / 2; pl.material.map.repeat.set(1, 1); g.userData.carve = pl; }
   // branch stubs
