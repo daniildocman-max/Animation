@@ -3,6 +3,7 @@ import numpy as np, wave, sys   # needs scipy (fast filters)
 from scipy.signal import lfilter
 SR = 48000; DUR = 38.0
 N = int(SR * DUR); L = np.zeros(N); R = np.zeros(N); FX_GAIN = 0.75   # effects 25 % quieter, music separate
+FX_TRIM = 0.8   # правка пользователя: эффекты ещё на 20 % тише (музыка и голос без изменений)
 rs = np.random.RandomState(7)
 def tt(d): return np.arange(int(SR * d)) / SR
 def env(n, a=0.005, r=0.1):
@@ -248,11 +249,12 @@ def music():
         if not joy and k % 2 == 0: add(t, tone(q[0] / 2, 0.25, 9, (1, 2, 3)) * 0.12, 1.0)
         if k % 2: add(t, hp(noise(0.05), 5000) * np.exp(-tt(0.05) * 70) * 0.16, 1.0, 0.3)
         k += 1; t += e
-music(); L += FXL * FX_GAIN; R += FXR * FX_GAIN
+music(); REF_L, REF_R = L + FXL * FX_GAIN, R + FXR * FX_GAIN   # peak reference before the user's trim, so normalisation does not undo it
+L += FXL * FX_GAIN * FX_TRIM; R += FXR * FX_GAIN * FX_TRIM
 
 # ---------------- mix with voice ----------------
 import subprocess
-sfx = np.stack([L, R], 1)
+sfx = np.stack([L, R], 1); ref = np.stack([REF_L, REF_R], 1)
 voice = np.zeros_like(sfx)
 if len(sys.argv) > 2:
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', sys.argv[1], '-f', 's16le', '-ac', '2', '-ar', str(SR), '-'], capture_output=True).stdout
@@ -260,11 +262,11 @@ if len(sys.argv) > 2:
     # duck sfx/music under speech
     e = np.abs(voice).mean(1); win = int(0.08 * SR); e = np.convolve(e, np.ones(win) / win, 'same'); e = e / (e.max() + 1e-9)
     duck = 1 - 0.45 * np.clip(e * 4, 0, 1)
-    sfx *= duck[:, None]
+    sfx *= duck[:, None]; ref *= duck[:, None]
     out = sys.argv[2]
 else:
     out = sys.argv[1] if len(sys.argv) > 1 else 'sfx_bedbunker.wav'
-pk = np.abs(sfx).max(); sfx = sfx / pk * 0.14
+pk = np.abs(ref).max(); sfx = sfx / pk * 0.14
 vp = np.abs(voice).max() or 1; voice = voice / vp * 0.9
 mx = np.tanh((sfx + voice) * 1.05)
 mx[-int(0.3 * SR):] *= np.linspace(1, 0, int(0.3 * SR))[:, None]
