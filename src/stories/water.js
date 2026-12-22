@@ -415,6 +415,7 @@ export async function init(renderer, W, Hh, Q) {
     hero.group.traverse((o) => { if (o.isMesh) o.castShadow = true; }); }  const faceSkin = hero.M.skin.clone(); hero.head.children.forEach((o) => { if (o.isMesh && o.material === hero.M.skin) o.material = faceSkin; }); // only the face turns green
   const skin0 = hero.M.skin.color.clone(), skinG = new THREE.Color('#8fc46a');
   const bottle = makeBottle(0xbfe8f8, null, 2); bottle.children.filter((o) => o.geometry.type === 'CylinderGeometry' && !o.material.map).forEach((o) => (o.visible = false)); scene.add(bottle); // cap off
+  bottle.traverse((o) => { if (o.isMesh && o.material.transparent) { Object.assign(o.material, { transparent: false, opacity: 1, depthWrite: true, needsUpdate: true }); o.renderOrder = 0; o.castShadow = true; } }); // solid plastic: a see-through bottle was overpainted by the ocean
   const scoop = new THREE.Mesh(new THREE.SphereGeometry(0.075, 20, 12), sm(0x5fe0e8, { roughness: 0.1 })); scoop.scale.set(1.2, 0.5, 1); scene.add(scoop);
   const stream = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: 0x58dcea, roughness: 0.1, transparent: true, opacity: 0.88, emissive: 0x1890a8, emissiveIntensity: 0.2 })); stream.renderOrder = 11; stream.frustumCulled = false; scene.add(stream);
 
