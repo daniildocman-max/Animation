@@ -24,10 +24,11 @@ export function makeCup(clipped = false) {
   g.add(new THREE.Mesh(new THREE.LatheGeometry(v([[0, 0], [r0, 0], [r1, h]]), 40), red));
   g.add(new THREE.Mesh(new THREE.LatheGeometry(v([[0, th], [r0 - th, th], [r1 - th, h], [r1, h]]), 40), white));
   const rim = new THREE.Mesh(new THREE.TorusGeometry(r1 - th / 2, th * 0.62, 8, 40), white); rim.rotation.x = Math.PI / 2; rim.position.y = h; g.add(rim);
-  const hd = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.017, 10, 24, Math.PI), red); hd.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V3(0, 1, 0), V3(0, 0, -1), V3(-1, 0, 0))); hd.position.set(0, h * 0.52, -(r0 + r1) / 2 + 0.004); g.add(hd); // handle to the back (-z)
+  const hd = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.017, 10, 24, Math.PI), red); hd.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V3(0, 1, 0), V3(0, 0, -1), V3(-1, 0, 0))); hd.position.set(0, h * 0.52, -(r0 + r1) / 2 + 0.004); if (!clipped) g.add(hd); // handle to the back (-z)
   if (clipped) { // cut face of the walls: U-shape in the section plane
-    const s = new THREE.Shape(); s.moveTo(-r1, h); s.lineTo(-r0, 0); s.lineTo(r0, 0); s.lineTo(r1, h); s.lineTo(r1 - th, h); s.lineTo(r0 - th, th); s.lineTo(-r0 + th, th); s.lineTo(-r1 + th, h); s.closePath();
-    const cap = new THREE.Mesh(new THREE.ShapeGeometry(s), sm(0xffe9dc, { roughness: 0.6 })); cap.position.z = 0.002; g.add(cap); g.userData.cap = cap; }
+    const e = 0.0025, ri = th + e, s = new THREE.Shape(); s.moveTo(-r1 - e, h); s.lineTo(-r0 - e, -e); s.lineTo(r0 + e, -e); s.lineTo(r1 + e, h); s.lineTo(r1 - ri, h); s.lineTo(r0 - ri, ri); s.lineTo(-r0 + ri, ri); s.lineTo(-r1 + ri, h); /* e: overlaps the shell edges, no red specks */ s.closePath();
+    const cap = new THREE.Mesh(new THREE.ShapeGeometry(s), sm(0xffe9dc, { roughness: 0.6 })); cap.position.z = 0.002; g.add(cap); g.userData.cap = cap;
+    for (const sx of [-1, 1]) { const d = new THREE.Mesh(new THREE.CircleGeometry(th * 0.66, 20), cap.material); d.position.set(sx * (r1 - th / 2), h, 0.0005); cap.add(d); } } // rim cut faces
   g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); return g;
 }
 // ---------- bucket: origin = bottom centre ----------
