@@ -64,7 +64,7 @@ export class BedHUD extends HUDBase {
     // ---- supplies ----
     { const k = win(23.84, 25.4, 0.12); if (k > 0) { const a = P(-2.2, R.BY0 + 1.42, R.BZB + 0.35); this.callout('ЕДА', a[0], a[1], W * 0.3, H * 0.2, k, { size: 62 }); } }
     { const k = win(24.22, 25.4, 0.12); if (k > 0) { const a = P(-1.75, R.BY0 + 0.98, R.BZB + 0.35); this.callout('ВОДА', a[0], a[1], W * 0.68, H * 0.66, k, { size: 62, color: '#8ad8ff' }); } }
-    { const k = win(24.66, 25.4, 0.12); if (k > 0) this.title('НА НЕСКОЛЬКО НЕДЕЛЬ', H * 0.1, k, 74, '#ffd21f'); }
+    { const k = win(24.66, 25.4, 0.12); if (k > 0) this.title('НА НЕСКОЛЬКО НЕДЕЛЬ', H * 0.1, k, 64, '#ffd21f'); }
     // ---- monitor ----
     { const k = win(26.0, 27.95, 0.1); if (k > 0) { this.title('КАМЕРЫ НАБЛЮДЕНИЯ', H * 0.1, k, 76, '#8ad8ff'); } }
     this.cctv(t, c.cc);
@@ -72,7 +72,7 @@ export class BedHUD extends HUDBase {
     { const k = win(31.3, 32.35, 0.08); if (k > 0) { for (const b of c.bandits) { const [x, y] = Hd(b, 0.5); this.question(x, y - 20 * s, seg(t, 31.35, 31.7), 0.75); } } }
     for (const [ts, x, y, z] of c.slams) { const k = pop(ts, 0.4); if (k > 0 && k < 1) { const a = P(x, y, z); this.boom('БАМ!', clamp(a[0], 150 * s, W - 150 * s), a[1], k, 150, '#ffffff'); } }
     { const k = win(32.62, 34.5, 0.08); if (k > 0) this.stamp('ЛОВУШКА!', k, '#e8302a', 0.12, 128, -0.06); }
-    if (t > 33.4 && t < 34.55) { const f = 1 - seg(t, 34.45, 34.55); for (const [i, p] of [[0, [-0.72, 1.3, R.ZB + 0.15]], [1, [R.X1 - 0.15, 1.1, (R.DZ0 + R.DZ1) / 2]]]) { const a = P(...p); this.lock(a[0], a[1], seg(t, 33.45 + i * 0.2, 33.85 + i * 0.2) * f); } }
+    if (t > 33.4 && t < 34.55) { const f = 1 - seg(t, 34.45, 34.55); for (const [i, p] of [[0, [-0.72, 1.3, R.ZB + 0.15]], [1, [R.X1 - 0.15, 1.1, (R.DZ0 + R.DZ1) / 2]]]) { const a = P(...p); this.lock(Math.min(a[0], W * 0.9), a[1], seg(t, 33.45 + i * 0.2, 33.85 + i * 0.2) * f); } }
     // ---- police ----
     { const k = win(34.72, 35.75, 0.1); if (k > 0) { this.title('ПОЛИЦИЯ', H * 0.11, k, 112, Math.sin(t * 22) > 0 ? '#ff5a4a' : '#6ab4ff'); } }
     { const k = win(36.25, 38.2); if (k > 0) { this.title('БУНКЕР В КРОВАТИ', H * 0.065, k, 86, '#ffd21f'); const a = P(1.0, R.BY0 + 1.6, -1); this.check(W * 0.86, a[1], seg(t, 36.9, 37.2), 56); } }
