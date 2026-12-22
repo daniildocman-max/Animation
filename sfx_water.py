@@ -302,7 +302,7 @@ if len(sys.argv) > 2:
     out = sys.argv[2]
 else:
     out = sys.argv[1] if len(sys.argv) > 1 else 'sfx_water.wav'
-pk = max(_pk, np.abs(sfx).max()); sfx = sfx / pk * 0.22  # +4 dB: this voice-over is about 4 dB denser than usual
+pk = max(_pk, np.abs(sfx).max()); sfx = sfx / pk * 0.14  # keep effects quiet: they must never compete with the voice
 vp = np.abs(voice).max() or 1; voice = voice / vp * 0.9
 mx = np.tanh((sfx + voice) * 1.05)
 mx[-int(0.3 * SR):] *= np.linspace(1, 0, int(0.3 * SR))[:, None]
