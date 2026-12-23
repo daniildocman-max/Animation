@@ -20,7 +20,7 @@ const G_WAVE = `uniform float uT, uA;
 const wsX = (y) => 1.38 - 0.5 * (y - 1.0) / (CAR.roof - 1.0), rgX = (y) => -1.45 - 0.17 * (y - 1.0) / (CAR.roof - 1.02);
 export { wsX, rgX };
 const G_CAR = `uniform mat4 uCarInv;
-  float cabin(vec3 q){ float x1 = q.y < 1.0 ? 1.02 : 1.38-0.58*(q.y-1.0), x0 = q.y < 1.0 ? -1.45 : -1.45-0.2*(q.y-1.0); return (abs(q.z)<0.93 && q.y>0.36 && q.y<1.88 && q.x>x0 && q.x<x1) ? 1.0 : 0.0; }
+  float cabin(vec3 q){ float x1 = q.y < 1.0 ? 1.02 : 1.38-0.58*(q.y-1.0), x0 = q.y < 1.0 ? -1.45 : -1.45-0.2*(q.y-1.0); return (abs(q.z)<0.938 && q.y>0.36 && q.y<1.88 && q.x>x0 && q.x<x1) ? 1.0 : 0.0; }
   float body(vec3 q){ return (abs(q.z)<0.95 && q.y>0.28 && q.y<1.0 && abs(q.x)<2.18) ? 1.0 : 0.0; }`;
 // kind: 'surface' | 'line' | 'bubble' | undefined ; userData.clip = cut away everything in front of the section plane
 export function patchWater(m) {
