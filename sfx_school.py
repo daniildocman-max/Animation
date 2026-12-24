@@ -248,9 +248,9 @@ def music():
     B = [220.0, 261.63, 329.63, 261.63, 207.65, 246.94, 329.63, 246.94]  # heist
     C = [261.63, 329.63, 392.0, 523.25, 349.23, 440.0, 523.25, 440.0]    # triumphant
     while t < DUR - 0.6:
-        rest = t < 2.24 or 38.0 < t < 39.6 or 42.6 < t < 43.6 or 45.95 < t < 46.6
+        rest = t < 2.24 or 38.0 < t < 39.6 or 42.6 < t < 43.6
         if not rest:
-            seq = C if 24.0 < t < 25.3 or 29.0 < t < 31.4 or 44.4 < t < 45.95 else (B if 5.5 < t < 13.4 or 31.4 < t < 38 or t > 46.6 else A)
+            seq = C if 24.0 < t < 25.3 or 29.0 < t < 31.4 or t > 44.4 else (B if 5.5 < t < 13.4 or 31.4 < t < 38 else A)
             add(t, pluck(seq[k % 8], 0.6, 0.12), 1.0, -0.25 if k % 2 else 0.25)
             if k % 4 == 0: add(t, tone(seq[0] / 2 if k % 8 == 0 else seq[4] / 2, 0.9, 2.2, (1, 2)) * 0.13, 1.0)
             if k % 2 == 1: add(t, hp(noise(0.05), 5000) * np.exp(-tt(0.05) * 70) * 0.16, 1.0, 0.3)
@@ -306,8 +306,8 @@ add(38.24, boom(3.0), 1.2); add(38.3, glass_shatter(1.2), 0.5, 0.3); add(38.54, 
 add(39.52, whoosh(0.4, 300, 2500), 0.6); add(39.75, stamp_s(), 0.6); add(41.3, whoosh(0.35, 300, 2500), 0.5); add(41.45, boom(1.2) * 0.35, 0.5); add(41.5, crackle(1.1) * 0.6, 0.5)
 add(42.62, M(stinger(), gasp()), 0.9); add(43.5, whoosh(0.35, 300, 2500), 0.5)
 add(44.46, stamp_s(), 1.0); add(45.0, whoosh(0.35, 300, 2500), 0.5); add(45.2, M(cheer(0.7), harp([523, 659, 784, 1046], 0.05)), 0.7)
-for k in range(4): add(45.3 + k * 0.16, bleep(700 + (k % 2) * 250), 0.35)
-add(45.95, notify(), 1.0); add(46.05, record_scratch(), 0.4); add(46.65, sad_horn(), 0.8)
+for k in range(10): add(45.3 + k * 0.17, bleep(700 + (k % 2) * 250), 0.35)
+for k, f in enumerate((784, 988, 1175, 1568)): add(47.1 + k * 0.09, bleep(f), 0.45)  # level up
 # ---------------- mix with voice ----------------
 import subprocess
 sfx = np.stack([L, R], 1); mus = np.stack(MUS, 1); FX_GAIN = 0.75  # all sound effects 25% quieter, music untouched

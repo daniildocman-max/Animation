@@ -1,5 +1,5 @@
 // Overlay for «Прогул школы»: word-by-word subtitles, titles, stamps, «ШАГ N» badges, percent ring, year counter, salary split,
-// likeness check, REC viewfinder, message «диктант». Reuses the kit of DuelHUD / DogHUD / TrainHUD.
+// likeness check, REC viewfinder. Reuses the kit of DuelHUD / DogHUD / TrainHUD.
 import * as THREE from 'three';
 import { clamp, lerp, seg, smooth, easeOut, easeOutBack, hash } from '../lib.js';
 import { DuelHUD } from './duel_hud.js';
@@ -48,9 +48,7 @@ export class SchoolHUD extends DuelHUD {
     // ===== mom =====
     if (t > 42.62 && t < 43.65) { const [x, y] = top(c.gran, 0.3); this.title('ШКОЛА СГОРЕЛА?!', H * 0.16, win(42.8, 43.6), 86, '#ff6a4a'); }
     if (t > 44.0 && t < 45.0) this.stamp('СИДИ ДОМА!', seg(t, 44.1, 44.95), '#2a9a3a', 0.215, 112, -0.07);
-    if (t > 45.15 && t < 46.4) { this.confetti(t, 45.15); this.title('ПРОГУЛ УДАЛСЯ!', H * 0.16, win(45.2, 46.0), 108, '#7ed957'); }
-    // ===== twist =====
-    if (t > 46.0) { const k = seg(t, 46.0, 46.25); const sh = t < 46.7 ? Math.sin(t * 70) * 7 * s : 0; this.panel(W / 2 + sh, H * 0.17, 900, 250, k, (g) => { g.fillStyle = '#e8302a'; g.beginPath(); g.arc(-345, 0, 68, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = '800 80px Mont'; g.fillText('!', -345, 4); g.textAlign = 'left'; g.fillStyle = '#6a6a74'; g.font = '800 40px Mont'; g.fillText('ШКОЛА № 13 • сейчас', -245, -70); g.fillStyle = '#111'; g.font = '800 60px Mont'; g.fillText('ЗАВТРА — ДИКТАНТ!', -245, 2); g.font = '800 44px Mont'; g.fillText('Русский язык в 8:00', -245, 70); }, -0.02); }
+    if (t > 45.15 && t < 47.9) { this.confetti(t, 45.15); this.title('ПРОГУЛ УДАЛСЯ!', H * 0.16, win(45.2, 47.6), 108, '#7ed957'); }
     this.subtitles(t); this.end();
   }
 }
