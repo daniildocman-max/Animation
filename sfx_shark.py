@@ -1,6 +1,6 @@
 # Sound for «Акула во дворе»: procedural SFX + soft music + voice-over mix (needs numpy, scipy). Usage: python3 sfx_shark.py audio/shark_voice.mp3 frames/shark_mix.wav
 import numpy as np, wave, sys
-SR = 48000; DUR = 40.5
+SR = 48000; DUR = 41.5
 N = int(SR * DUR); L = np.zeros(N); R = np.zeros(N)
 rs = np.random.RandomState(7)
 def tt(d): return np.arange(int(SR * d)) / SR
@@ -201,7 +201,7 @@ def music():
     e = 60 / 126 / 2; A = [261.63, 329.63, 392.0, 493.88, 440.0, 392.0, 329.63, 392.0]; F = [349.23, 440.0, 523.25, 440.0, 392.0, 493.88, 587.33, 493.88]; Bm = [220.0, 261.63, 311.13, 261.63, 207.65, 246.94, 311.13, 246.94]
     t = 0.0; k = 0
     while t < DUR - 0.3:
-        quiet = 1.15 < t < 1.7 or 13.0 < t < 13.5 or 28.98 < t < 31.6 or 38.3 < t < 40.4
+        quiet = 1.15 < t < 1.7 or 13.0 < t < 13.5 or 28.98 < t < 31.6
         if not quiet:
             seq = Bm if (10.86 < t < 13.0 or 17.2 < t < 19.8 or 26.2 < t < 29.0) else F if (22.2 < t < 26.2 or t > 34.9) else A
             add(t, pluck(seq[k % 8], 0.5, 0.12), 1.0, -0.25 if k % 2 else 0.25)
@@ -245,7 +245,7 @@ for i in range(5): add(33.24 + i * 0.13, M(pop(), ding(1568 + i * 200) * 0.45), 
 for i in range(6): add(33.8 + i * 0.18, M(step(), ice() * 0.4), 0.5)
 add(34.82, whoosh(0.4, 250, 2500), 0.8); add(35.0, M(harp([523, 659, 784, 1046, 1318], 0.06), sparkle(1.0)), 0.7); add(36.2, whoosh(0.3, 300, 2500), 0.6); add(36.58, M(pop(), sparkle(0.6)), 0.8)
 add(36.4, laugh(5), 0.5, -0.4); add(36.75, laugh(4, 320), 0.45, 0.4); add(37.5, whoosh(0.35, 300, 2500), 0.7); add(37.9, plop(), 0.8, 0.3)
-add(38.3, M(splash(0.7), plop()), 1.0, 0.3); add(38.35, reel(1.3), 0.8); add(38.42, M(pop(), bleep(1046)), 0.7); jaws(38.75, 6, 0.24, 0.86, 1.0); add(39.35, growl(1.0), 1.3); add(39.62, splash(1.9), 1.2); add(39.7, whoosh(0.8, 150, 3000), 1.2)
+add(38.3, M(splash(0.7), plop()), 1.0, 0.3); add(38.35, reel(1.3), 0.8); add(38.42, M(pop(), bleep(1046)), 0.7); add(39.1, M(splash(0.9), plop()), 0.9, 0.3); add(39.2, whoosh(0.35, 300, 2500), 0.6); add(39.32, M(harp([523, 659, 784, 1046, 1318], 0.06), pop()), 0.8); add(39.6, laugh(4, 320), 0.4, -0.3); add(41.0, M(harp([523, 784, 1046], 0.05), sparkle(0.5)), 0.5)
 # style rule: effects 25 % quieter than the music/effects balance of the old films
 FX_GAIN = 0.75; L[:] = L * FX_GAIN + ML; R[:] = R * FX_GAIN + MR
 
@@ -266,7 +266,7 @@ else:
 pk = np.abs(sfx).max(); sfx = sfx / pk * 0.25
 vp = np.abs(voice).max() or 1; voice = voice / vp * 0.66  # this recording is heavily compressed (RMS 5 dB above the older ones): same loudness ratio voice/effects as the other films
 mx = np.tanh((sfx + voice) * 1.05)
-mx[-int(0.06 * SR):] *= np.linspace(1, 0, int(0.06 * SR))[:, None]  # hard end: the film loops
+mx[-int(0.3 * SR):] *= np.linspace(1, 0, int(0.3 * SR))[:, None]
 with wave.open(out, 'wb') as w:
     w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((mx * 32767).astype('<i2').tobytes())
 print('wrote', out)

@@ -64,8 +64,8 @@ export class SharkHUD extends TrainHUD {
     if (t > 33.8 && t < 34.82) { const [x, y] = P(V(3.0, 0.45, -0.5)); this.callout('СТЕКЛЯННЫЙ МОСТИК', x, y, W * 0.5, H * 0.66, this.win(t, 33.8, 34.8), { size: 66, color: '#8af0ff' }); }
     // ===== party / fishing =====
     if (t > 36.55 && t < 37.6) for (let i = 0; i < 26; i++) { const x = hash(i * 1.7) * W, sp = 0.5 + hash(i * 2.9) * 0.5; const u = seg(t, 36.55, 38.2) * sp * 1.5; const a = 1 - seg(t, 37.4, 37.6); const g = this.g; g.save(); g.globalAlpha = a; g.translate(x + Math.sin(t * 5 + i) * 20 * s, (-0.05 + u - hash(i * 5) * 0.25) * H); g.rotate(t * 6 + i); g.fillStyle = ['#ffd21f', '#ff5a8a', '#5ec8ff', '#7ed957'][i % 4]; g.fillRect(-13 * s, -7 * s, 26 * s, 14 * s); g.restore(); }
-    if (t > 38.35 && t < 39.5) { const [x, y] = Hd(c.hero, 0.3); this.bubble('КЛЮЁТ!!!', clamp(x - 60 * s, 250 * s, W - 250 * s), y - 120 * s, this.win(t, 38.38, 39.45)); }
-    if (t > 40.0) this.speedLines(W / 2, H * 0.42, t, 0.6 * seg(t, 40.0, 40.2));
+    if (t > 38.35 && t < 39.15) { const [x, y] = Hd(c.hero, 0.3); this.bubble('КЛЮЁТ!!!', clamp(x - 60 * s, 250 * s, W - 250 * s), y - 120 * s, this.win(t, 38.38, 39.12)); }
+    if (t > 39.25 && t < 40.6) { const [x, y] = Hd(c.hero, 0.3); this.bubble('ПОЙМАЛ!', clamp(x - 60 * s, 250 * s, W - 250 * s), y - 120 * s, this.win(t, 39.28, 40.55)); }
     this.subtitles(t); this.end();
   }
 }
