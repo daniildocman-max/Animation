@@ -261,7 +261,7 @@ add(0.0, boom(2.2), 0.9); add(0.0, crackle(2.0), 0.6); add(0.05, glass_shatter(1
 steps(0.1, 1.9, 4, 0.5); add(0.62, M(click(2600), whoosh(0.25, 600, 3000)), 0.6); add(0.7, ding(1568) * 0.5, 0.5)
 add(1.08, boom(1.2), 0.9, 0.2); add(1.94, rewind(0.36), 0.9)
 # ---------------- idea ----------------
-add(2.26, school_bell(0.7), 0.6); add(2.7, snore(), 0.7); add(3.28, M(pop(), paper(0.2)), 0.7)
+add(2.26, school_bell(0.7), 0.6); add(2.7, snore(), 0.7)
 add(3.88, whoosh(0.35, 400, 3000), 0.6)
 for tc in (4.3, 4.55): add(tc, cough(), 0.7, -0.2)
 add(5.02, stamp_s(), 1.0); add(5.05, buzz(), 0.4); add(5.42, whoosh(0.35, 400, 3000), 0.5)
@@ -271,12 +271,12 @@ add(7.85, M(ding(1568), sparkle(0.5)), 0.6)
 # ---------------- step 1: the wasteland ----------------
 add(8.58, whoosh(0.4, 300, 2500), 0.6); add(8.7, wind(4.7), 0.6); add(8.8, stamp_s(), 0.7); add(9.0, crickets(1.4), 0.25, 0.4)
 add(10.28, whoosh(0.6, 200, 1500), 0.6); add(11.36, M(thump(), dirt(0.3)), 1.0); add(11.42, whoosh(0.3, 200, 900), 0.5)
-add(11.94, whoosh(0.4, 300, 2500), 0.6); add(12.42, M(pop(), bleep(1046)), 0.6)
+add(11.94, whoosh(0.4, 300, 2500), 0.6)
 # ---------------- step 2: the job ----------------
 add(13.4, whoosh(0.4, 300, 2500), 0.6); add(13.6, stamp_s(), 0.7); add(13.7, sizzle(2.0), 0.4)
 for k in range(5): add(13.95 + k * 0.45, squeak(), 0.45, -0.2)
 for k in range(3): add(16.3 + k * 0.32, tone(2400 + 200 * k, 0.4, 9, (1, 2.4)) * 0.4, 0.8)
-add(17.0, sad_horn(), 0.6); add(17.4, whoosh(0.3, 400, 2500), 0.5); add(17.95, stamp_s(), 1.0)
+add(17.0, sad_horn(), 0.6); add(17.4, whoosh(0.3, 400, 2500), 0.5)
 # ---------------- step 3: saving ----------------
 add(18.76, whoosh(0.4, 300, 2500), 0.6); add(18.95, stamp_s(), 0.6)
 for k in range(12): add(19.4 + k * 0.17, tone(2300 + 60 * k, 0.25, 14, (1, 2.4)) * 0.35, 0.6, 0.3)
@@ -300,7 +300,7 @@ add(32.85, M(stinger() * 0.5, pop()), 0.7, 0.3)
 # ---------------- step 5: the film ----------------
 add(33.6, whoosh(0.4, 300, 2500), 0.6); add(33.85, stamp_s(), 0.6); add(34.52, M(knock(), click(1400)), 1.0, 0.2)
 add(35.35, M(bleep(1200), bleep(1600)), 0.6); add(35.4, projector(2.6), 0.5)
-add(37.4, sparkle(0.6), 0.5); add(37.7, whoosh(0.25, 400, 2500), 0.5); add(38.08, M(creak(0.15, 220), thud(0.2, 120)), 0.9)
+add(37.7, whoosh(0.25, 400, 2500), 0.5); add(38.08, M(creak(0.15, 220), thud(0.2, 120)), 0.9)
 add(38.24, boom(3.0), 1.2); add(38.3, glass_shatter(1.2), 0.5, 0.3); add(38.54, boom(1.5), 0.8, -0.3); add(38.5, crackle(1.3), 0.7)
 # ---------------- step 6: mom ----------------
 add(39.52, whoosh(0.4, 300, 2500), 0.6); add(39.75, stamp_s(), 0.6); add(41.3, whoosh(0.35, 300, 2500), 0.5); add(41.45, boom(1.2) * 0.35, 0.5); add(41.5, crackle(1.1) * 0.6, 0.5)
