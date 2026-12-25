@@ -310,7 +310,7 @@ for k in range(10): add(45.3 + k * 0.17, bleep(700 + (k % 2) * 250), 0.35)
 for k, f in enumerate((784, 988, 1175, 1568)): add(47.1 + k * 0.09, bleep(f), 0.45)  # level up
 # ---------------- mix with voice ----------------
 import subprocess
-sfx = np.stack([L, R], 1); mus = np.stack(MUS, 1); FX_GAIN = 0.75  # all sound effects 25% quieter, music untouched
+sfx = np.stack([L, R], 1); mus = np.stack(MUS, 1); FX_GAIN, FX_CUT = 0.75, 0.65  # effects 25% quieter before the compressor and another 35% after it, music untouched
 sfx_ref = sfx.copy(); sfx = mus + FX_GAIN * (sfx - mus)
 voice = np.zeros_like(sfx)
 if len(sys.argv) > 2:
@@ -319,11 +319,11 @@ if len(sys.argv) > 2:
     # duck sfx/music under speech
     e = np.abs(voice).mean(1); win = int(0.08 * SR); e = np.convolve(e, np.ones(win) / win, 'same'); e = e / (e.max() + 1e-9)
     duck = 1 - 0.45 * np.clip(e * 4, 0, 1)
-    sfx *= duck[:, None]; sfx_ref *= duck[:, None]
+    sfx *= duck[:, None]; sfx_ref *= duck[:, None]; mus = mus * duck[:, None]
     out = sys.argv[2]
 else:
     out = sys.argv[1] if len(sys.argv) > 1 else 'sfx_school.wav'
-pk = np.abs(sfx_ref).max(); nrm = np.abs(np.tanh(sfx_ref / (pk * 0.35))).max(); sfx = np.tanh(sfx / (pk * 0.35)) / nrm * 0.14  # same compressor settings as before the FX cut, so the cut is not normalized away  # soft-compress so music/foley are not buried under the gunshots
+pk = np.abs(sfx_ref).max(); nrm = np.abs(np.tanh(sfx_ref / (pk * 0.35))).max(); comp = lambda q: np.tanh(q / (pk * 0.35)) / nrm * 0.14; m0 = comp(mus); fx = comp(sfx) - m0; sfx = m0 + FX_CUT * fx; print('fx rms', np.sqrt((fx ** 2).mean()), '->', np.sqrt(((sfx - m0) ** 2).mean()))  # same compressor settings as before the FX cut, so the cut is not normalized away  # soft-compress so music/foley are not buried under the gunshots
 vp = np.abs(voice).max() or 1; voice = voice / vp * 0.9
 mx = np.tanh((sfx + voice) * 1.05)
 mx[-int(0.3 * SR):] *= np.linspace(1, 0, int(0.3 * SR))[:, None]
