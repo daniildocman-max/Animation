@@ -386,8 +386,8 @@ add(77.76, record_scratch(), 0.9); add(78.42, wind(4.8) * 0.8, 0.5); add(78.55, 
 add(81.35, tone(2200, 0.3, 14, (1, 2.4)) * 0.3, 0.5); add(81.86, M(clank(1500) * 0.8, tone(2600, 0.5, 9, (1, 2.4)) * 0.3), 0.7); add(82.05, clank(1700) * 0.3, 0.5)
 # ---------------- mix with voice ----------------
 import subprocess
-sfx = np.stack([L, R], 1); mus = np.stack(MUS, 1); FX_GAIN = 0.75  # all sound effects 25% quieter, music untouched
-sfx_ref = sfx.copy(); sfx = mus + FX_GAIN * (sfx - mus)
+sfx = np.stack([L, R], 1); mus = np.stack(MUS, 1); FX_GAIN = 0.75; FX_OUT = 0.75  # FX_GAIN goes into the compressor (which hides most of the cut on loud hits), FX_OUT is applied after it: what is heard of the effects x 0.75, music untouched
+sfx_ref = sfx.copy(); sfx = mus + FX_GAIN * (sfx - mus); mus_c = mus.copy()
 voice = np.zeros_like(sfx)
 if len(sys.argv) > 2:
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', sys.argv[1], '-f', 's16le', '-ac', '2', '-ar', str(SR), '-'], capture_output=True).stdout
@@ -395,11 +395,11 @@ if len(sys.argv) > 2:
     # duck sfx/music under speech
     e = np.abs(voice).mean(1); win = int(0.08 * SR); e = np.convolve(e, np.ones(win) / win, 'same'); e = e / (e.max() + 1e-9)
     duck = 1 - 0.45 * np.clip(e * 4, 0, 1)
-    sfx *= duck[:, None]; sfx_ref *= duck[:, None]
+    sfx *= duck[:, None]; mus_c *= duck[:, None]; sfx_ref *= duck[:, None]
     out = sys.argv[2]
 else:
     out = sys.argv[1] if len(sys.argv) > 1 else 'sfx_sosed.wav'
-pk = np.abs(sfx_ref).max(); nrm = np.abs(np.tanh(sfx_ref / (pk * 0.35))).max(); sfx = np.tanh(sfx / (pk * 0.35)) / nrm * 0.14  # same compressor settings as before the FX cut, so the cut is not normalized away  # soft-compress so music/foley are not buried under the gunshots
+pk = np.abs(sfx_ref).max(); nrm = np.abs(np.tanh(sfx_ref / (pk * 0.35))).max(); comp = lambda x: np.tanh(x / (pk * 0.35)) / nrm * 0.14; sfx_full = comp(sfx); mus_c = comp(mus_c); sfx = mus_c + FX_OUT * (sfx_full - mus_c); np.testing.assert_allclose((sfx - mus_c).std() / (sfx_full - mus_c).std(), FX_OUT)  # same compressor settings as before the FX cut, so the cut is not normalized away  # soft-compress so music/foley are not buried under the gunshots
 vp = np.abs(voice).max() or 1; voice = voice / vp * 0.9
 mx = np.tanh((sfx + voice) * 1.05)
 mx[-int(0.3 * SR):] *= np.linspace(1, 0, int(0.3 * SR))[:, None]
