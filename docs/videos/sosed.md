@@ -15,7 +15,7 @@
 `yardDetails` (клумбы из шин, площадка, забор, фонари, ковёр на перекладине, люки, трещины, масло, листья, голуби, коты), `softBush`, `carDetails` (решётка, дворники, антенна, кубики),
 `tankDetails`, `districtDetails` (разметка, зебры, машины, фонари), `councilDetails`, `rugTex`, `globeClouds`, настольная лампа, телефон, чай в подстаканнике, папки, графин, картины, бра.
 **Одежда** (`sosed_wear.js`): `dressGranny` (платок в цветок с узлом, седые волосы, очки, кофта, клетчатая юбка — годится и сидя), `dressChain` (золотая цепь из звеньев с медальоном),
-`trackDetails`, `dressHoodie`, `dressCasual`, `suitDetails`, `soldierDetails`, `marshalDetails`.
+`trackDetails`, `dressHoodie`, `dressCasual`, `suitDetails`, `soldierDetails`, `marshalDetails`, `capVisor` (козырёк фуражки растёт из околыша, кант и шнур).
 
 **Приёмы**
 - Начало: камера стоит на месте №7, машина с соседом несётся прямо в кадр, герой отпрыгивает, конус летит в объектив; в 2,6 с — «простое решение»:
