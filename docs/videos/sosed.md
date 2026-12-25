@@ -1,7 +1,7 @@
 # Ролик «Наглый Сосед»
 
 Стиль 1 (пластилин), 83,3 с. `src/stories/sosed.js` (сцены, камера CK-ключами с `'cut'`/`'whip'` и фокусом `'H'`/`'N'`),
-`sosed_models.js` (модели), `sosed_hud.js` (субтитры по одному слову, плашки), `sfx_sosed.py` (звуки и музыка), озвучка — `audio/sosed_voice.mp3`.
+`sosed_models.js` (модели), `sosed_detail.js` (мелкие детали мира), `sosed_wear.js` (детали одежды, бабушки, цепь), `sosed_hud.js` (субтитры по одному слову, плашки), `sfx_sosed.py` (звуки и музыка), озвучка — `audio/sosed_voice.mp3`.
 
 **Локации** (далеко друг от друга в одной сцене, видна только текущая — `O`, `setAt(t)`): двор с панельной пятиэтажкой и разметкой мест №5–№10,
 площадка со сценой, район из девяти домов сверху, кабинет, красный зал саммита, зал альянса, глобус со странами, межгалактический совет.
@@ -10,6 +10,12 @@
 `makeTank`, `makeJet`, `makeMissile`, `makeUFO` (луч `userData.setBeam`, лампы и кольца на днище), `makeAlien` (3 вида), `makeGlobe` (закраска стран шейдером: `uP` — доля территории,
 `uRed` — два блока), `makeCouncil`, `makeRoom`, `makeDesk`, `makePodium`, `makeCurtain`, `makeStage`, `makeBook` (текст пишется), мегафон, кружка, торт, урна;
 костюмы `dressSuit`, `dressMarshal`, `dressTracksuit`.
+
+**Мелкие детали** (`sosed_detail.js`, почти всё — `inst()`, экземпляры): `houseDetails` (рамы, подоконники, ящики с цветами, кондиционеры, бельё, тарелки, водостоки, антенны, крыльцо),
+`yardDetails` (клумбы из шин, площадка, забор, фонари, ковёр на перекладине, люки, трещины, масло, листья, голуби, коты), `softBush`, `carDetails` (решётка, дворники, антенна, кубики),
+`tankDetails`, `districtDetails` (разметка, зебры, машины, фонари), `councilDetails`, `rugTex`, `globeClouds`, настольная лампа, телефон, чай в подстаканнике, папки, графин, картины, бра.
+**Одежда** (`sosed_wear.js`): `dressGranny` (платок в цветок с узлом, седые волосы, очки, кофта, клетчатая юбка — годится и сидя), `dressChain` (золотая цепь из звеньев с медальоном),
+`trackDetails`, `dressHoodie`, `dressCasual`, `suitDetails`, `soldierDetails`, `marshalDetails`.
 
 **Приёмы**
 - Начало: камера стоит на месте №7, машина с соседом несётся прямо в кадр, герой отпрыгивает, конус летит в объектив; в 2,6 с — «простое решение»:
@@ -29,3 +35,5 @@
 
 Рендер: `scripts/render_parallel.sh stories/sosed renders/sosed_video.mp4 83.3 --w 1080 --h 1920 --q final --seed 1`, звук —
 `python3 sfx_sosed.py audio/sosed_voice.mp3 frames/sosed_mix.wav`, затем сведение ffmpeg. Готовый ролик — `renders/sosed_1080x1920_web.mp4`.
+
+Графика: мягкие тени в углах (`GTAOPass`, прозрачные предметы на время прохода скрываются), отражения на металле (`RoomEnvironment` → `envMap` только при `metalness > 0.15`), `addCrisp` 0.4 последним проходом, `sharpenTextures`.
