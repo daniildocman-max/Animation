@@ -48,8 +48,8 @@ export class QuicksandHUD extends HUDBase {
   // thumbnail: title on top, question tag + arrow to the sunk legs
   poster(t, cam, c) {
     this.begin(); const s = this.s, W = this.W, H = this.H;
-    this.head('ЗЫБУЧИЙ', H * 0.075, 1, 164, '#ffffff', W / 2, W * 0.9); this.marker(W / 2, H * 0.16, 800 * s, 188 * s, 1); this.head('ПЕСОК', H * 0.162, 1, 164, '#ffffff', W / 2, W * 0.72);
-    this.tag('КАК ВЫБРАТЬСЯ?', W / 2, H * 0.87, 1, CREAM, INK, 82, -0.035);
+    // YouTube crops the cover to ~2:3 (7.3% off the top and bottom) and puts the duration badge bottom right: all text at 0.09-0.32 H
+    this.tag('КАК ВЫБРАТЬСЯ ИЗ', W / 2, H * 0.122, 1, CREAM, INK, 60); this.head('ЗЫБУЧЕГО', H * 0.192, 1, 164, '#ffffff', W / 2, W * 0.86); this.marker(W / 2, H * 0.268, 760 * s, 170 * s, 1); this.head('ПЕСКА?', H * 0.27, 1, 150, '#ffffff', W / 2, W * 0.68);
     this.end();
   }
 

@@ -26,4 +26,6 @@ ffmpeg -i frames/quicksand_v.mp4 -i frames/quicksand_mix.wav -c:v copy -c:a aac 
 ```
 
 **Превью 9:16** (`renders/quicksand_preview.jpg`) — режим `poster=1`: свой заголовок (`hud.poster`), девушка на коленях у края ямы, на ролик не влияет:
-`node render.js stills --story stories/quicksand --times 1.12 --w 1080 --h 1920 --q final --ss 2 --seed 1 --out frames/poster --extra "poster=1&cam=0.05,0.65,3.75,-0.41,0.2,0,47"`.
+`node render.js stills --story stories/quicksand --times 1.12 --w 1080 --h 1920 --q final --ss 2 --seed 1 --out frames/poster --extra "poster=1&cam=0.05,0.75,3.85,-0.41,0.51,0,47"`.
+**Безопасная зона превью YouTube Shorts** (по скриншоту пользователя): обложка обрезается до ~2:3 (по 7,3 % сверху и снизу), справа внизу плашка длительности
+(x 50–93 %, y 75–89 %). Весь текст превью держать в 9–74 % высоты, внизу текста не ставить.
