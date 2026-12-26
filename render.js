@@ -13,7 +13,7 @@ const { chromium } = require('playwright');
 const args = process.argv.slice(2);
 const mode = args[0];
 const opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
-const W = +opt('w', 540), H = +opt('h', 960), FPS = 30;
+const W = +opt('w', 540), H = +opt('h', 960), FPS = +opt('fps', 30);
 const SS = Math.max(1, +opt('ss', 1));   // суперсэмплинг: рендер в W·SS × H·SS, затем уменьшение до W × H
 const Q = opt('q', 'draft');
 // случайные наряды стиля 3: одно зерно на весь запуск (все потоки получают одно и то же) — повторить: --seed N
