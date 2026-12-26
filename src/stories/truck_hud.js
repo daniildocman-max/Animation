@@ -27,7 +27,7 @@ export class TruckHUD extends MatteHUD {
   edge(k, col = '255,60,45') { if (k <= 0) return; const g = this.g, W = this.W, H = this.H; g.save(); const gr = g.createRadialGradient(W / 2, H * 0.45, W * 0.45, W / 2, H * 0.45, H * 0.62); gr.addColorStop(0, `rgba(${col},0)`); gr.addColorStop(1, `rgba(${col},${0.5 * k})`); g.fillStyle = gr; g.fillRect(0, 0, W, H); g.restore(); }
 
   poster(t, cam) { this.begin(); const s = this.s, W = this.W, H = this.H; void t; void cam; // all text inside 9-74 % of the height (YouTube cover crop)
-    this.head('ОТКАЗАЛИ', H * 0.13, 1, 150, '#ffffff', W / 2, W * 0.86); this.marker(W / 2, H * 0.208, 900 * s, 180 * s, 1); this.head('ТОРМОЗА!', H * 0.21, 1, 150, '#ffffff', W / 2, W * 0.8); this.speed(140, W * 0.8, H * 0.325, 1, 0, 105); this.end(); }
+    this.head('ОТКАЗАЛИ', H * 0.13, 1, 150, '#ffffff', W / 2, W * 0.86); this.marker(W / 2, H * 0.208, 900 * s, 180 * s, 1); this.head('ТОРМОЗА!', H * 0.21, 1, 150, '#ffffff', W / 2, W * 0.8); this.speed(140, W * 0.2, H * 0.335, 1, 0, 118); this.end(); }
 
   draw(t, cam, c) {
     this.begin(); const s = this.s, W = this.W, H = this.H, V = (x, y, z) => this.proj(new THREE.Vector3(x, y, z), cam); const win = (a, b, f = 0.15) => (t < a || t > b ? 0 : Math.min(seg(t, a, a + 0.3), 1 - seg(t, b - f, b)));

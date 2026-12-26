@@ -23,3 +23,6 @@ python3 sfx_truck.py audio/truck_voice.mp3 frames/truck_mix.wav
 scripts/render_parallel.sh stories/truck frames/truck_v.mp4 46.5 --w 1080 --h 1920 --q final --seed 1 --fps 60
 ffmpeg -i frames/truck_v.mp4 -i frames/truck_mix.wav -c:v copy -c:a aac -b:a 192k -shortest renders/truck_1080x1920.mp4
 ```
+
+**Превью 9:16** (`renders/truck_preview.jpg`) — `poster=1`: станция увеличена и стоит за фурой, тексты в пределах 9–74 % высоты (обрезка YouTube, см. `quicksand.md`); на ролик не влияет:
+`node render.js stills --story stories/truck --times 1.3 --w 1080 --h 1920 --q final --ss 2 --seed 1 --out frames/poster --extra "poster=1&cam=-183.7,2.0,1.6,-190.5,3.9,-1.0,63"`.

@@ -211,7 +211,7 @@ export async function init(renderer, W, Hh, Q) {
   }
 
   function propsUpdate(t) {
-    const cut = cutMode(t), act1 = t < 8.9 || POSTER; station.position.x = act1 ? STA : 190; sign1.position.set(act1 ? (t < 4 ? act1X(3.3) + 10 : -14) : 150, 0, 5.6);
+    const cut = cutMode(t), act1 = t < 8.9 || POSTER; station.position.x = act1 ? STA : 190; if (POSTER) { station.position.set(act1X(t) - 78, 0, -66); station.scale.setScalar(2.75); station.rotation.y = Math.PI; } // the cover: the station behind the truck sign1.position.set(act1 ? (t < 4 ? act1X(3.3) + 10 : -14) : 150, 0, 5.6);
     // the station gate in the imagined crash
     { const u = t - 4.98, hit = t > 4.5 && t < 5.76 && u > 0; station.userData.bar.position.set(hit ? u * 14 : 0, hit ? u * 7 - 9 * u * u : 0, 0); station.userData.bar.rotation.set(hit ? u * 5 : 0, hit ? u * 3 : 0, 0); }
     // act 1: road barrier + dodging car
@@ -247,7 +247,8 @@ export async function init(renderer, W, Hh, Q) {
   function fx(t) {
     nb = 0; const h = (i, k) => hash(i * 7.13 + k * 3.7), S = TS, vis = truck.visible; const towers = station.userData.towers;
     // steam over the cooling towers
-    towers.forEach((p, k) => { for (let i = 0; i < 22; i++) { const u = (t * 0.1 + i / 22 + k * 0.3) % 1; ball(station.position.x + p.x + u * 14 + (h(i, k) - 0.5) * 7, p.y - 1 + u * 26, p.z + (h(i, k + 5) - 0.5) * 7, (2.4 + 4.4 * u) * Math.min(1, u * 8) * (1 - u ** 3) , WH[i % 3]); } });
+    const SK = POSTER ? 2.75 : 1, SD = POSTER ? -1 : 1;
+    towers.forEach((p, k) => { for (let i = 0; i < 22; i++) { const u = (t * 0.1 + i / 22 + k * 0.3) % 1; ball(station.position.x + SK * (SD * p.x + u * 14 + (h(i, k) - 0.5) * 7), SK * (p.y - 1 + u * (POSTER ? 13 : 26)), station.position.z + SK * (SD * p.z + (h(i, k + 5) - 0.5) * 7), SK * (2.4 + 4.4 * u) * Math.min(1, u * 8) * (1 - u ** 3), WH[i % 3]); } });
     // running truck: brake smoke from the wheels, exhaust
     const hot = vis && (t < 4.5 || (t > 5.76 && t < 8.9) || (t > 34.6 && t < 38.9)) ; if (hot && !POSTER) stream(t, t < 4.5 ? -1 : t < 9 ? 4.8 : 33.8, 99, 34, 0.75, (u, i, tb) => { const q = truckAt(tb); if (q.x < -400) return; const s = i % 2 ? 1 : -1, ax = [TR.axR, TR.trAx[0], TR.trAx[2]][i % 3]; const x = q.x + ax + 14 * u * (1 - u * 0.5); const zz = q.path ? zP(q.x + ax) : q.z; ball(x, 0.35 + u * 1.8 + h(i, 1) * 0.3, zz + s * (1.3 + u * 1.1 + h(i, 2) * 0.3), 0.14 + 0.42 * Math.sin(Math.PI * Math.pow(u, 0.6)), WH[i % 3]); });
     if (POSTER) for (let i = 0; i < 46; i++) { const s = i % 2 ? 1 : -1, u = h(i, 1); ball(S.x + 1.2 - u * 9, 0.3 + h(i, 2) * (0.6 + u * 2.2), S.z + s * (1.45 + h(i, 3) * 1.6), 0.2 + 0.45 * h(i, 4), WH[i % 3]); }
