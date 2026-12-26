@@ -71,17 +71,17 @@ const CK = [
   [6.6, [0.3, 1.0, 3.6], [-0.2, 0.4, HZ], 48],
   [8.74, [0.1, 0.9, 3.0], [-0.25, 0.25, HZ], 48],
   // reality
-  [8.75, [0.8, 0.45, 4.2], [0.2, 0.05, HZ], 48, 'cut'],
-  [10.4, [0.7, 0.4, 3.8], [0.25, 0.1, HZ], 48],
-  [10.9, [0.9, 0.05, 5.1], [0.3, 0.12, HZ], 48, 'glide'],
-  [14.0, [0.4, 0.05, 4.9], [0.3, 0.12, HZ], 48],
-  [14.6, [0.7, 0.15, 5.25], [0.3, -0.33, HZ], 48, 'glide'],
-  [16.9, [0.5, 0.15, 5.1], [0.3, -0.33, HZ], 48],
+  [8.75, [0.8, 0.45, 4.2], [0.2, -0.08, HZ], 48, 'cut'],
+  [10.4, [0.7, 0.4, 3.8], [0.25, -0.06, HZ], 48],
+  [10.9, [0.9, 0.05, 5.1], [0.3, -0.08, HZ], 48, 'glide'],
+  [14.0, [0.4, 0.05, 4.9], [0.3, -0.08, HZ], 48],
+  [14.6, [0.7, 0.15, 5.25], [0.3, -0.52, HZ], 48, 'glide'],
+  [16.9, [0.5, 0.15, 5.1], [0.3, -0.52, HZ], 48],
   [17.4, [-0.6, 0.8, 8.3], [-0.95, 0.65, 0], 48, 'glide'],
   [18.75, [-0.7, 0.8, 8.1], [-0.95, 0.65, 0], 48],
   // step 1: side section, then from above
-  [19.3, [0.0, 0.35, 4.7], [0.1, 0.0, HZ], 48, 'glide'],
-  [22.45, [-0.1, 0.3, 4.4], [0.05, -0.12, HZ], 48],
+  [19.3, [0.0, 0.35, 4.7], [0.1, -0.15, HZ], 48, 'glide'],
+  [22.45, [-0.1, 0.3, 4.4], [0.05, -0.27, HZ], 48],
   [22.95, [-0.1, 5.0, 1.0], [-0.05, 0, HZ - 0.05], 46, 'glide'],
   [23.85, [-0.1, 4.7, 0.9], [-0.05, 0, HZ - 0.05], 46],
   // step 2: legs in the section
@@ -93,16 +93,17 @@ const CK = [
   [33.7, [0.0, 2.3, 4.1], 'B', 50],
   [36.3, [-3.0, 2.3, 4.5], 'B', 50],
   // saved
-  [36.42, [-3.0, 1.1, 4.9], [-3.55, 0.88, 0], 48, 'cut'],
-  [38.05, [-3.4, 1.1, 4.3], [-3.55, 0.92, 0], 48],
+  [36.42, [-3.0, 1.1, 4.9], [-3.55, 0.76, 0], 48, 'cut'],
+  [38.05, [-3.4, 1.1, 4.3], [-3.55, 0.8, 0], 48],
   // the date goes on: sunset
-  [38.4, [DATE[0] + 0.3, 1.05, 3.9], [DATE[0], 0.5, DATE[1]], 46, 'glide'],
-  [39.9, [DATE[0] + 0.1, 1.1, 3.7], [DATE[0], 0.52, DATE[1]], 46],
+  [38.4, [DATE[0] + 0.3, 1.05, 3.9], [DATE[0], 0.4, DATE[1]], 46, 'glide'],
+  [39.9, [DATE[0] + 0.1, 1.1, 3.7], [DATE[0], 0.42, DATE[1]], 46],
   [42.0, [DATE[0] - 0.1, 1.7, 6.2], [DATE[0], 1.0, DATE[1]], 48],
 ];
 
 export async function init(renderer, W, Hh, Q) {
   for (const f of ['nunito-cyrillic-900-normal', 'nunito-latin-900-normal']) { const ff = new FontFace('Mont', `url(./fonts/${f}.woff2)`, { weight: '800' }); await ff.load(); document.fonts.add(ff); }
+  for (const [n, f] of [['Head', 'unbounded-cyrillic-800-normal'], ['Head', 'unbounded-latin-800-normal'], ['Sub', 'rubik-cyrillic-900-normal'], ['Sub', 'rubik-latin-900-normal']]) { const ff = new FontFace(n, `url(./fonts/${f}.woff2)`, f.includes('cyr') ? { unicodeRange: 'U+0400-052F, U+2116' } : { unicodeRange: 'U+0000-03FF, U+2000-206F, U+2200-22FF' }); await ff.load(); document.fonts.add(ff); }
   renderer.localClippingEnabled = true;
   const cutPlane = new THREE.Plane(V3(0, 0, -1), ZC); // ground is hidden in front of ZC in the cutaway shots
   const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0xf6e2c4, 45, 190);
