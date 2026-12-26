@@ -24,3 +24,6 @@ python3 sfx_quicksand.py audio/quicksand_voice.mp3 frames/quicksand_mix.wav
 scripts/render_parallel.sh stories/quicksand frames/quicksand_v.mp4 42 --w 1080 --h 1920 --q final --seed 1
 ffmpeg -i frames/quicksand_v.mp4 -i frames/quicksand_mix.wav -c:v copy -c:a aac -b:a 192k -shortest renders/quicksand_1080x1920.mp4
 ```
+
+**Превью 9:16** (`renders/quicksand_preview.jpg`) — режим `poster=1`: свой заголовок (`hud.poster`), девушка на коленях у края ямы, на ролик не влияет:
+`node render.js stills --story stories/quicksand --times 1.12 --w 1080 --h 1920 --q final --ss 2 --seed 1 --out frames/poster --extra "poster=1&cam=0.05,0.65,3.75,-0.41,0.2,0,47"`.

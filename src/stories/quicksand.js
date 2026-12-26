@@ -19,7 +19,7 @@ import { V3, sm, shadowAll, clay, dressGirl, makeBouquet, makeSign, makePicnic, 
 
 export const DURATION = 42;
 const QS = new URLSearchParams(location.search);
-const DBG = QS.get('cam')?.split(',').map(Number), DBT = +QS.get('st') || 0;
+const DBG = QS.get('cam')?.split(',').map(Number), DBT = +QS.get('st') || 0, POSTER = !!QS.get('poster'); // poster=1: 9:16 thumbnail (own title, the girl right behind the hero)
 
 // ---------- layout: pit = half-ellipsoid bowl of quicksand, cut by the plane z = ZC ----------
 const S = 0.8, ZC = 0.55, HZ = -0.15; // character scale, cutaway plane, hero's z
@@ -261,6 +261,7 @@ export async function init(renderer, W, Hh, Q) {
     else if (t < 36.4) { x = -4.2; z = -1.9; const j = Math.max(0, Math.sin(t * 9)); dy = j * 0.12 * (t > 33.8 ? 1 : 0); bqG.visible = true; p = { armR: [3.0, -0.9 + 0.2 * Math.sin(t * 9), 0], elbowR: 0.1, armL: [3.0, -0.9 - 0.2 * Math.sin(t * 9), 0], elbowL: 0.1, head: [0.2, -0.3, 0] }; f = { eyes: 'happy', mouth: 'grin' }; }
     else if (t < 38.22) { const h = smooth(seg(t, 37.3, 37.6)); x = lerp(-4.1, -3.82, h); z = 0; yaw = lerp(0.35, R90 - 0.45, h); dy = Math.abs(Math.sin((t - 36.4) * 7)) * 0.13 * (1 - seg(t, 37.3, 37.6)); bqG.visible = true; p = mixPose({ armR: [3.0, -0.95, 0], armL: [3.0, -0.95, 0], elbowR: 0.1, elbowL: 0.1 }, { armR: [0.85, 0.12, 0], armL: [1.2, 0.1, 0], elbowR: 0.55, elbowL: 0.8, head: [0, -0.35, 0.12] }, h); f = { eyes: 'happy', mouth: 'grin' }; }
     if (t >= 38.22) { put(girl, S * 0.95, DATE[0] - 0.5, ground(...DATE) + 0.17, DATE[1] - 0.15, 0.28); const ch = Math.sin(t * 2.2) * 0.04; p = { ...SIT, armR: [-0.3, 0.3, 0], elbowR: 0.05, armL: [0.55, 0.1, 0], elbowL: 0.5, spine: [-0.05, 0, -0.1 + ch * 0.4], head: [0, 0.28, -0.12 + ch] }; f = { eyes: 'happy', mouth: 'smile' }; girl.skirtMesh.rotation.x = -0.75; girl.skirtMesh.scale.set(1, 0.72, 0.8); } else { stand(girl, x, z, yaw, dy - 0.012); girl.skirtMesh.rotation.x = 0; girl.skirtMesh.scale.set(1, 1, 0.82); }
+    if (POSTER) { put(girl, S * 0.95, -1.32, ground(-1.32, -1.85) + 0.25, -1.85, 0.6); p = { legR: [0.25, 0.05], legL: [0.25, 0.05], kneeR: 2.3, kneeL: 2.3, armR: [2.2, -0.12, 0.3], elbowR: 1.9, armL: [1.45, 0.1, 0], elbowL: 0.15, spine: [0.12, 0, 0], head: [0, -0.3, 0.08] }; f = { eyes: 'wide', mouth: 'scream', brow: 'angry' }; hatG.visible = false; }
     girl.pose(p); girl.setFace(f); girl.backHair.rotation.x = (p.head?.[0] || 0) * -0.8 + 0.06 + Math.sin(t * 5) * 0.03; girl.bow.visible = !hatG.visible;
   }
 
@@ -303,7 +304,7 @@ export async function init(renderer, W, Hh, Q) {
       const fz = smooth(seg(t, 3.5, 3.58)) * (1 - smooth(seg(t, 4.02, 4.15))), film = t >= 4.86 && t < 8.75 ? 1 : 0;
       grade.uniforms.time.value = t; grade.uniforms.film.value = film; grade.uniforms.sat.value = 1.08 - fz * 0.95; grade.uniforms.tint.value.set(1 + dusk * 0.03, 1 - fz * 0.03, 1 - dusk * 0.05); grade.uniforms.fade.value = smooth(seg(t, 41.6, 42)) * 0.0;
       composer.render();
-      const toe = hero.feet.map((o) => wp(o)); hud.draw(t, cam, { hero, girl, hip: st.hip, headP: wp(hero.head, 0.3), feetP: toe[0].clone().add(toe[1]).multiplyScalar(0.5), toe, voidP: st.voidP || st.hip });
+      const toe = hero.feet.map((o) => wp(o)); hud[POSTER ? 'poster' : 'draw'](t, cam, { hero, girl, hip: st.hip, headP: wp(hero.head, 0.3), feetP: toe[0].clone().add(toe[1]).multiplyScalar(0.5), toe, voidP: st.voidP || st.hip });
     },
   };
 }

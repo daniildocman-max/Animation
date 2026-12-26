@@ -45,6 +45,14 @@ export class QuicksandHUD extends HUDBase {
     g.textBaseline = 'middle'; g.textAlign = 'left'; g.font = '800 72px Head'; g.fillText(String(n), -130, -132); g.textAlign = 'center'; g.font = '800 38px Head'; g.fillText(str, 0, 150); g.restore(); }
   rock(x, y, t, k) { if (k <= 0) return; const g = this.g, s = this.s, a0 = 0.2, a1 = 1.6, R = 165 * s; g.save(); g.globalAlpha = k; g.translate(x, y); g.strokeStyle = CREAM; g.lineWidth = 15 * s; g.lineCap = g.lineJoin = 'round'; this.shadow(12, 4, 0.45); g.beginPath(); g.arc(0, 0, R, a0, a1); g.stroke(); for (const [e, d] of [[a0, -1], [a1, 1]]) { g.save(); g.translate(Math.cos(e) * R, Math.sin(e) * R); g.rotate(e + d * Math.PI / 2); g.beginPath(); g.moveTo(-24 * s, -24 * s); g.lineTo(0, 0); g.lineTo(-24 * s, 24 * s); g.stroke(); g.restore(); } const e = lerp(a0, a1, 0.5 + 0.5 * Math.sin(t * 9)); g.fillStyle = CORAL; g.beginPath(); g.arc(Math.cos(e) * R, Math.sin(e) * R, 20 * s, 0, 7); g.fill(); g.restore(); }
 
+  // thumbnail: title on top, question tag + arrow to the sunk legs
+  poster(t, cam, c) {
+    this.begin(); const s = this.s, W = this.W, H = this.H;
+    this.head('ЗЫБУЧИЙ', H * 0.075, 1, 164, '#ffffff', W / 2, W * 0.9); this.marker(W / 2, H * 0.16, 800 * s, 188 * s, 1); this.head('ПЕСОК', H * 0.162, 1, 164, '#ffffff', W / 2, W * 0.72);
+    this.tag('КАК ВЫБРАТЬСЯ?', W / 2, H * 0.87, 1, CREAM, INK, 82, -0.035);
+    this.end();
+  }
+
   draw(t, cam, c) {
     this.begin(); const s = this.s, W = this.W, H = this.H; const P = (x, y, z = -0.15) => this.proj(new THREE.Vector3(x, y, z), cam);
     const Hd = (up = 0.3, ch = c.hero) => this.headTop(ch, cam, up); const win = (a, b, f = 0.15) => (t < a || t > b ? 0 : Math.min(seg(t, a, a + 0.3), 1 - seg(t, b - f, b)));
