@@ -16,8 +16,9 @@ import { loadMatteFonts } from '../matte_hud.js';
 import { TruckHUD } from './truck_hud.js';
 import { clay } from './quicksand_models.js';
 import { makeExcavator } from './bus_models.js';
-import { makeTree, makeCar } from './tornado_models.js';
-import { V3, sm, box, cyl, shadowAll, TR, makeTruck, makeDozer, makeRoller, makeTipper, makeStation, makePedals, makeBlueprint, makeBulb, makeBill, makeRoadSign, makeBarrier, makeMountains } from './truck_models.js';
+import { makeCar } from './tornado_models.js';
+import { buildScenery, makeTraffic, mountains, groundShader, makeAO } from './truck_scenery.js';
+import { V3, sm, box, cyl, shadowAll, TR, makeTruck, makeDozer, makeRoller, makeTipper, makeStation, makePedals, makeBlueprint, makeBulb, makeBill, makeRoadSign, makeBarrier } from './truck_models.js';
 
 export const DURATION = 46.5;
 const QS = new URLSearchParams(location.search);
@@ -87,16 +88,16 @@ if (POSTER) { CK.length = 0; CK.push([0, [8.6, 1.35, 3.0], [1.0, 3.1, 0.2], 58, 
 export async function init(renderer, W, Hh, Q) {
   await loadMatteFonts(); renderer.localClippingEnabled = true;
   const cutPlane = new THREE.Plane(V3(0, 0, -1), ZC), clearPlane = new THREE.Plane(V3(1, 0, 0), 0);
-  const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0xe2eef0, 110, 520); const cam = new THREE.PerspectiveCamera(48, W / Hh, 0.1, 2000), camPrev = cam.clone(); const C = (h) => new THREE.Color(h);
+  const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0xd8e8f0, 130, 760); const cam = new THREE.PerspectiveCamera(48, W / Hh, 0.1, 2000), camPrev = cam.clone(); const C = (h) => new THREE.Color(h);
   // ---------- sky, lights ----------
-  scene.add(new THREE.Mesh(new THREE.SphereGeometry(900, 48, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { top: { value: C(0x3f9be8) }, hor: { value: C(0xe2eef0) } },
+  scene.add(new THREE.Mesh(new THREE.SphereGeometry(900, 48, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { top: { value: C(0x2f8ce4) }, hor: { value: C(0xe4f0f4) } },
     vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
     fragmentShader: `uniform vec3 top, hor; varying vec3 vP; float n(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5); }
       float fbm(vec2 p){ float s=0.0, a=0.5; for(int i=0;i<4;i++){ vec2 i0=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); s+=a*mix(mix(n(i0),n(i0+vec2(1,0)),f.x),mix(n(i0+vec2(0,1)),n(i0+vec2(1,1)),f.x),f.y); p*=2.0; a*=0.5; } return s; }
-      void main(){ vec3 d = normalize(vP); float h = clamp(d.y*1.5+0.04,0.0,1.0); vec3 c = mix(hor, top, pow(h,0.65)); vec2 q = d.xz/(d.y+0.25)*1.7; c = mix(c, vec3(1.0), smoothstep(0.5,0.82,fbm(q))*smoothstep(0.0,0.25,d.y)*0.6); gl_FragColor = vec4(c,1.0);
+      void main(){ vec3 d = normalize(vP); float h = clamp(d.y*1.5+0.04,0.0,1.0); vec3 c = mix(hor, top, pow(h,0.65)); vec2 q = d.xz/(d.y+0.25)*1.7; c = mix(c, vec3(1.0), smoothstep(0.5,0.82,fbm(q))*smoothstep(0.0,0.25,d.y)*0.28); gl_FragColor = vec4(c,1.0);
       #include <colorspace_fragment>
       }` })));
-  scene.add(new THREE.HemisphereLight(0xeaf4ff, 0xb8b088, 1.55)); const sun = new THREE.DirectionalLight(0xfff0d8, 2.5); scene.add(sun, sun.target); sun.castShadow = true; sun.shadow.mapSize.setScalar(Q === 'final' ? 4096 : 2048); sun.shadow.radius = 5; Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 120 }); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.05;
+  scene.add(new THREE.HemisphereLight(0xe2f0ff, 0xb4aa80, 1.45)); const sun = new THREE.DirectionalLight(0xffecc8, 2.9); scene.add(sun, sun.target); sun.castShadow = true; sun.shadow.mapSize.setScalar(Q === 'final' ? 4096 : 2048); sun.shadow.radius = 5; Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 120 }); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.05;
   const fill = new THREE.DirectionalLight(0xd8e6ff, 0.8); fill.position.set(8, 3, 14); scene.add(fill);
 
   // ---------- ground: grass with a hole for the lane ----------
@@ -104,9 +105,9 @@ export async function init(renderer, W, Hh, Q) {
   const uvWorld = (g, k) => { const p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / k, p.getZ(i) / k); return g; };
   const flatP = (x0, x1, z0, z1, m, y = 0, nx = 0, k = 5) => { const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0, nx || Math.ceil((x1 - x0) / 8), Math.max(1, Math.ceil((z1 - z0) / 8))); g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, y, (z0 + z1) / 2); const o = new THREE.Mesh(uvWorld(g, k), m); o.receiveShadow = true; scene.add(o); return o; };
   const HX0 = P0 - 2, HX1 = P1 + 2, HZ0 = LZ - 3.4, HZ1 = LZ + 3.4;
-  const baseM = grassM.clone(); flatP(-500, 500, -300, 300, baseM, -12); // seen only through hairline seams
+  const baseM = grassM.clone(); groundShader(grassM, 'grass'); groundShader(baseM, 'grass'); flatP(-500, 500, -300, 300, baseM, -12); // seen only through hairline seams
   flatP(-500, 500, -300, HZ0, grassM); flatP(-500, 500, HZ1, 300, grassM); flatP(-500, HX0, HZ0, HZ1, grassM); flatP(HX1, 500, HZ0, HZ1, grassM);
-  const patchM = grassM.clone(); patchM.clippingPlanes = [cutPlane, clearPlane]; const patch = flatP(HX0, HX1, HZ0, HZ1, patchM, 0.05);
+  const patchM = grassM.clone(); groundShader(patchM, 'grass'); patchM.clippingPlanes = [cutPlane, clearPlane]; const patch = flatP(HX0, HX1, HZ0, HZ1, patchM, 0.05);
   // lane bed (animated): grass -> bare earth -> pit -> gravel
   const LNX = 250, LNZ = 34; const laneG = new THREE.PlaneGeometry(HX1 - HX0, HZ1 - HZ0, LNX, LNZ); laneG.rotateX(-Math.PI / 2); laneG.translate((HX0 + HX1) / 2, 0, LZ); uvWorld(laneG, 3); const lp = laneG.attributes.position, lc = new Float32Array(lp.count * 3); laneG.setAttribute('color', new THREE.BufferAttribute(lc, 3));
   const laneM = new THREE.MeshStandardMaterial({ map: tGr.map, bumpMap: tGr.bump, bumpScale: 2.4, vertexColors: true, clippingPlanes: [cutPlane] }); const lane = new THREE.Mesh(laneG, laneM); lane.receiveShadow = true; lane.frustumCulled = false; scene.add(lane);
@@ -134,7 +135,7 @@ export async function init(renderer, W, Hh, Q) {
   const back = new THREE.Mesh(new THREE.PlaneGeometry(P1 - P0 - 1, 3.4), new THREE.MeshStandardMaterial({ map: tGr.map, color: 0xf2dcae })); back.position.set((P0 + P1) / 2 + 1, -1.77, LZ - HW + 0.3); { const uv = back.geometry.attributes.uv; for (let i = 0; i < 4; i++) uv.setXY(i, uv.getX(i) * 19, uv.getY(i) * 1.15); } SEC.add(back); // behind the translucent fill
   // ---------- asphalt ----------
   const asphT = TX.gravel(21); const asph = new THREE.MeshStandardMaterial({ map: asphT.map, color: 0x7c7a86, clippingPlanes: [cutPlane] }), white = new THREE.MeshStandardMaterial({ color: 0xfff7ea, clippingPlanes: [cutPlane] }), yell = new THREE.MeshStandardMaterial({ color: 0xffc23d, clippingPlanes: [cutPlane] });
-  flatP(-500, 500, -3.9, 3.9, asph, 0.03, 250, 3); for (const z of [-3.5]) flatP(-500, 500, z - 0.09, z + 0.09, white, 0.055, 250); flatP(-500, -2, 3.41, 3.59, white, 0.055, 120); flatP(20, 500, 3.41, 3.59, white, 0.055, 120);
+  groundShader(asph, 'road'); flatP(-500, 500, -3.9, 3.9, asph, 0.03, 250, 3); for (const z of [-3.5]) flatP(-500, 500, z - 0.09, z + 0.09, white, 0.055, 250); flatP(-500, -2, 3.41, 3.59, white, 0.055, 120); flatP(20, 500, 3.41, 3.59, white, 0.055, 120);
   { const g = new THREE.PlaneGeometry(4, 0.2); g.rotateX(-Math.PI / 2); const m = new THREE.InstancedMesh(g, white, 100); const q = new THREE.Matrix4(); for (let i = 0; i < 100; i++) m.setMatrixAt(i, q.makeTranslation(-450 + i * 9, 0.055, 0)); m.frustumCulled = false; m.receiveShadow = true; scene.add(m); }
   const ribbon = (x0, x1, off, w, mat, y) => { const N = 120, pos = [], uv = [], idx = []; for (let i = 0; i <= N; i++) { const x = lerp(x0, x1, i / N), dz = (zP(x + 0.05) - zP(x - 0.05)) / 0.1, L = Math.hypot(1, dz), nx = -dz / L, nz = 1 / L; for (const s of [-1, 1]) { const px = x + nx * (off + s * w / 2), pz = zP(x) + nz * (off + s * w / 2); pos.push(px, y, pz); uv.push(px / 3, pz / 3); } if (i < N) { const q = i * 2; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.userData.N = N * 6; m.userData.x0 = x0; scene.add(m); return m; };
   const ramp = [ribbon(-6, P0 + 0.2, 0, 5.2, asph, 0.045), ribbon(7, P0, -2.35, 0.18, yell, 0.07), ribbon(0, P0, 2.35, 0.18, yell, 0.07)];
@@ -150,12 +151,10 @@ export async function init(renderer, W, Hh, Q) {
   const rampSign = makeRoadSign('АВАРИЙНЫЙ\nСЪЕЗД', '#ffc93a', 3.6, 1.7); rampSign.position.set(6, 0, 8.2); scene.add(rampSign);
 
   // ---------- decor ----------
-  const near = new THREE.Group(); scene.add(near); { const r = rng(31); const at = (o, x, z, ry = 0) => { o.position.set(x, 0, z); o.rotation.y = ry; (z > ZC ? near : scene).add(o); return o; };
-    const tr = [0, 1, 2, 3].map((i) => makeTree(5 + i * 0.9, i + 3, [0x5fa348, 0x7db355, 0x4f9a52, 0x92b84a][i])); const okT = (x, z) => !(z > 3 && z < 24 && x > -16 && x < 98); for (let i = 0; i < 95; i++) { const x = -250 + r() * 420, s = r() > 0.42 ? -1 : 1, z = s * (9 + r() * 42); if (!okT(x, z) || (x > STA - 25 && Math.abs(z) < 45)) continue; const q = tr[i % 4].clone(); q.scale.setScalar(0.8 + r() * 0.7); at(q, x, z, r() * 6); }
-    const bM = [sm(0x7db355), sm(0x5fa348), sm(0x9cc060)]; for (let i = 0; i < 150; i++) { const x = -245 + r() * 390, z = (r() > 0.5 ? 1 : -1) * (5.4 + r() * 18); if (z > 4 && z < 17.5 && x > -14 && x < 96) continue; const g = new THREE.Group(); for (let k = 0; k < 3; k++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.35 + r() * 0.3, 16, 12), bM[(i + k) % 3]); b.position.set((k - 1) * 0.42, 0.22, r() * 0.3); b.castShadow = true; g.add(b); } at(g, x, z, r() * 6); }
-    for (const side of [0, 1]) { const N = 900, tuft = new THREE.InstancedMesh(new THREE.ConeGeometry(0.07, 0.42, 6), sm(0x8fbf4c), N), fl = new THREE.InstancedMesh(new THREE.SphereGeometry(0.1, 10, 8), sm(0xffffff), 260), q = new THREE.Matrix4(), e = new THREE.Euler(), qq = new THREE.Quaternion(), cs = [C(0xffffff), C(0xffc93a), C(0xff8fb0)]; const spot = () => { for (;;) { const x = -40 + r() * 145, z = side ? ZC + 0.6 + r() * 26 : ZC - 0.2 - r() * 40; if (Math.abs(z) < 4.8 || (x > -8 && x < 32 && Math.abs(z - zP(x)) < 3.6) || (x > 26 && x < 97 && Math.abs(z - LZ) < 6.8) || (x > 34 && x < 58 && z < LZ && z > 0) || (Math.abs(x + 9.5) < 3 && z > 6 && z < 13)) continue; return [x, z]; } };
-      for (let i = 0; i < N; i += 3) { const [x, z] = spot(); for (let k = 0; k < 3; k++) { q.compose(V3(x + (k - 1) * 0.09, 0.18, z), qq.setFromEuler(e.set(0, r() * 6, (1 - k) * 0.35)), V3(1, 0.7 + r() * 0.6, 1)); tuft.setMatrixAt(i + k, q); } } for (let i = 0; i < 260; i++) { const [x, z] = spot(); fl.setMatrixAt(i, q.makeTranslation(x, 0.16, z)); fl.setColorAt(i, cs[i % 3]); } for (const m of [tuft, fl]) { m.frustumCulled = false; m.receiveShadow = true; (side ? near : scene).add(m); } }
-    const post = new THREE.InstancedMesh(new THREE.BoxGeometry(0.14, 0.95, 0.14), sm(0xfff7ea), 140), cap = new THREE.InstancedMesh(new THREE.BoxGeometry(0.16, 0.22, 0.16), sm(0xff5548), 140); const q = new THREE.Matrix4(); for (let i = 0; i < 140; i++) { const s = i % 2, x = -250 + Math.floor(i / 2) * 6, hide = s && x > -4 && x < 24; q.makeTranslation(x, hide ? -5 : 0.47, s ? 4.4 : -4.4); post.setMatrixAt(i, q); q.makeTranslation(x, hide ? -5 : 0.8, s ? 4.4 : -4.4); cap.setMatrixAt(i, q); } post.castShadow = true; post.frustumCulled = cap.frustumCulled = false; scene.add(post, cap); scene.add(makeMountains()); }
+  const near = new THREE.Group(); scene.add(near); const free = (x, z, tree) => { if (z > -12.5 && z < 0 && tree) return false; if ((x > 70 && x < 150 || x > 162) && Math.abs(z) < 46) return false; if (tree) return !(z > 0 && z < 36 && x > -24 && x < 104); return !(z > 0 && z < 27 && x > -16 && x < 100); }; const world = buildScenery({ scene, near, ZC, free }), traffic = makeTraffic(scene); { const r = rng(31);
+    for (const side of [0, 1]) { const N = 2400, tuft = new THREE.InstancedMesh(new THREE.ConeGeometry(0.07, 0.55, 6), sm(0x9ccc50), N), fl = new THREE.InstancedMesh(new THREE.SphereGeometry(0.12, 10, 8), sm(0xffffff), 700), q = new THREE.Matrix4(), e = new THREE.Euler(), qq = new THREE.Quaternion(), cs = [C(0xffffff), C(0xffc93a), C(0xff8fb0)]; const spot = () => { for (;;) { const x = -40 + r() * 145, z = side ? ZC + 0.6 + r() * 26 : ZC - 0.2 - r() * 40; if (Math.abs(z) < 4.8 || (x > -8 && x < 32 && Math.abs(z - zP(x)) < 3.6) || (x > 26 && x < 97 && Math.abs(z - LZ) < 6.8) || (x > 34 && x < 58 && z < LZ && z > 0) || (Math.abs(x + 9.5) < 3 && z > 6 && z < 13)) continue; return [x, z]; } };
+      for (let i = 0; i < N; i += 3) { const [x, z] = spot(); for (let k = 0; k < 3; k++) { q.compose(V3(x + (k - 1) * 0.09, 0.18, z), qq.setFromEuler(e.set(0, r() * 6, (1 - k) * 0.35)), V3(1, 0.7 + r() * 0.6, 1)); tuft.setMatrixAt(i + k, q); } } let fc = [0, 0]; for (let i = 0; i < 700; i++) { if (i % 5 === 0) fc = spot(); const x = fc[0] + (i % 5 ? (r() - 0.5) * 1.1 : 0), z = fc[1] + (i % 5 ? (r() - 0.5) * 0.9 : 0); fl.setMatrixAt(i, q.makeTranslation(x, 0.16, z)); fl.setColorAt(i, cs[Math.floor(i / 5) % 3]); } for (const m of [tuft, fl]) { m.frustumCulled = false; m.receiveShadow = true; (side ? near : scene).add(m); } }
+    const post = new THREE.InstancedMesh(new THREE.BoxGeometry(0.14, 0.95, 0.14), sm(0xfff7ea), 140), cap = new THREE.InstancedMesh(new THREE.BoxGeometry(0.16, 0.22, 0.16), sm(0xff5548), 140); const q = new THREE.Matrix4(); for (let i = 0; i < 140; i++) { const s = i % 2, x = -250 + Math.floor(i / 2) * 6, hide = s && x > -4 && x < 24; q.makeTranslation(x, hide ? -5 : 0.47, s ? 4.4 : -4.4); post.setMatrixAt(i, q); q.makeTranslation(x, hide ? -5 : 0.8, s ? 4.4 : -4.4); cap.setMatrixAt(i, q); } post.castShadow = true; post.frustumCulled = cap.frustumCulled = false; scene.add(post, cap); scene.add(mountains()); }
   // bushes and stones on the lane, swept by the dozer
   const junk = []; { const r = rng(77); for (let i = 0; i < 34; i++) { const x = 32 + r() * 54, z = LZ - 2.4 + r() * 4.8; const o = i % 3 ? new THREE.Mesh(new THREE.SphereGeometry(0.28 + r() * 0.3, 18, 14), sm([0x7db355, 0x5fa348][i % 2])) : new THREE.Mesh(new THREE.IcosahedronGeometry(0.3 + r() * 0.25, 1), sm(0xb8b0a4)); o.castShadow = true; o.position.set(x, 0.22, z); scene.add(o); junk.push({ o, x, z, r: r() }); } }
   const station = makeStation(); scene.add(station); const sign1 = makeRoadSign('АТОМНАЯ\nСТАНЦИЯ', '#ffc93a', 3.4, 1.8); scene.add(sign1); const barr = makeBarrier(); scene.add(barr); const car = makeCar(0xffc23d, 2); scene.add(car);
@@ -185,8 +184,8 @@ export async function init(renderer, W, Hh, Q) {
   applyMatte(scene, { skip: (o, m) => m === drv.faceMat || m === drv2.faceMat || m === e1.faceMat || m === e2.faceMat || m === e3.faceMat });
 
   // ---------- post ----------
-  const rt = new THREE.WebGLRenderTarget(W, Hh, { type: THREE.HalfFloatType, samples: 4 }); const composer = new EffectComposer(renderer, rt); composer.setPixelRatio(1); composer.setSize(W, Hh); composer.addPass(new RenderPass(scene, cam));
-  composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: BlurShader.vertexShader, fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); bool ok = c.r == c.r && c.g == c.g && c.b == c.b && max(max(abs(c.r), abs(c.g)), abs(c.b)) < 6e4; gl_FragColor = ok ? vec4(clamp(c.rgb, 0.0, 8.0), 1.0) : vec4(0.6, 0.5, 0.35, 1.0); }' }));
+  const rt = new THREE.WebGLRenderTarget(W, Hh, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(W, Hh, THREE.UnsignedIntType) }); const composer = new EffectComposer(renderer, rt); composer.setPixelRatio(1); composer.setSize(W, Hh); composer.addPass(new RenderPass(scene, cam));
+  composer.addPass(makeAO(cam, W, Hh)); // contact shadows + NaN clamp
   composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, Hh), STYLE1_BLOOM * 0.7, 0.5, 0.92)); const blur = new ShaderPass(BlurShader); composer.addPass(blur); composer.addPass(new OutputPass()); composer.addPass(makeMatteSmooth(W, Hh)); const grade = new ShaderPass(GradeShader); composer.addPass(grade); composer.addPass(makeSoftHighlights(0.78)); const hud = new TruckHUD(renderer, W, Hh);
 
   const win = (t, a, b, f = 0.2) => (t < a || t > b ? 0 : smooth(Math.min(seg(t, a, a + f), 1 - seg(t, b - f, b))));
@@ -232,6 +231,17 @@ export async function init(renderer, W, Hh, Q) {
     if (table.visible) { const T = table.userData, u = smooth(seg(t, 11.7, 12.95)); const P = [[0.08, 0.292], [0.3, 0.33], [0.42, 0.62], [0.6, 0.711], [0.8, 0.711]]; const crv = new THREE.CatmullRomCurve3(P.map(([a, b]) => { const [x, z] = T.at(a, b); return V3(x, 0, z); })); const p = crv.getPointAt(u * 0.98), q = crv.getTangentAt(Math.max(0.01, u * 0.98)); T.toy.position.set(p.x, 0.978 - 0.012 * smooth(seg(u, 0.6, 0.9)), p.z); T.toy.rotation.y = -Math.atan2(q.z, q.x); }
   }
 
+  // ---------- traffic: oncoming cars swerve away from the runaway truck; calm two-way traffic otherwise ----------
+  function trafficUpdate(t) {
+    traffic.begin(); const V = 14, meet = (k, m, dir) => { const xm = truckAt(m).x, d = t - m, b = Math.exp(-((d / 0.8) ** 2)), db = -2 * d / 0.64 * b; traffic.put(k, xm + dir * V * d, dir * lerp(2.1, 3.05, b), dir, -dir * 0.95 * db / V * dir, 0.05 * dir * db); };
+    const mod = (a, L) => ((a % L) + L) % L, lane = (list, dir, z, gap) => list.forEach((k, i) => { const L = gap * list.length; traffic.put(k, 25 - L / 2 + mod(i * gap + 9 * hash(i * 3.3 + dir) + dir * 13 * t, L), z, dir); });
+    if (t < 4.5) [[5, -0.75], [2, -0.3], [1, 0.62], [3, 2.35], [0, 3.35], [7, 3.75], [4, 4.6]].forEach(([k, m]) => meet(k, m, -1)); else if (t < 5.75) { traffic.put(1, STA - 9, -2.4, -1, 0.1); }
+    else if (t < 8.88) { [[2, 6.15], [6, 6.75], [5, 7.45], [3, 8.2], [0, 8.75]].forEach(([k, m]) => meet(k, m, -1)); [[8, 6.45], [10, 7.75]].forEach(([k, m]) => meet(k, m, 1)); }
+    else if (t < 34.6 || t > 38.79) { lane([0, 3, 2, 6, 7, 5, 1, 4, 8, 11], -1, t > 13.4 && t < 18 ? -2.75 : -2.3, 34); if (t < 13.4 || t > 32.2) lane([9, 10, 12, 13], 1, 2.2, 80); }
+    else { [[5, 35.05], [1, 35.5], [2, 37.75], [11, 38.25], [7, 38.6], [0, 39.3]].forEach(([k, m]) => { const xm = -82 + 27 * (m - 34.6); traffic.put(k, xm - V * (t - m), -lerp(2.1, 3.0, Math.exp(-(((t - m) / 0.8) ** 2))), -1); }); traffic.put(9, 62 + V * (t - 37.5), 2.2, 1); traffic.put(10, 100 + V * (t - 37.5), 2.2, 1); }
+    traffic.end(); world.update(t);
+  }
+
   function fx(t) {
     nb = 0; const h = (i, k) => hash(i * 7.13 + k * 3.7), S = TS, vis = truck.visible; const towers = station.userData.towers;
     // steam over the cooling towers
@@ -270,7 +280,7 @@ export async function init(renderer, W, Hh, Q) {
 
   return {
     render(tv) {
-      const t = DBT || tv, cut = cutMode(t); cutPlane.constant = cut ? ZC : 1e4; SEC.visible = cut; back.visible = t > 38; truckPose(t); peopleUpdate(t); propsUpdate(t); fx(t); updLane(t); if (cut) updSec(t); lane.visible = t > 18.6;
+      const t = DBT || tv, cut = cutMode(t); cutPlane.constant = cut ? ZC : 1e4; SEC.visible = cut; back.visible = t > 38; truckPose(t); peopleUpdate(t); propsUpdate(t); trafficUpdate(t); fx(t); updLane(t); if (cut) updSec(t); lane.visible = t > 18.6;
       const q = setCam(cam, t); sun.target.position.set(q[0], 0, q[2]); const wide = t > 13.4 && t < 18.9 ? 1.7 : (t > 2.6 && t < 3.54) || (t > 7.2 && t < 8.9) || (t > 32.2 && t < 34.6) || (t > 37.4 && t < 38.8) ? 1.6 : 1; const sc = sun.shadow.camera; if (sc.right !== 26 * wide) { sc.left = -26 * wide; sc.right = 26 * wide; sc.top = 26 * wide; sc.bottom = -26 * wide; sc.updateProjectionMatrix(); } sun.position.set(q[0] + 13, 34, q[2] + 20); sun.target.updateMatrixWorld();
       const isCut = CK.some((k) => k[4] === 'cut' && t >= k[0] && t - 1 / 30 < k[0]); let vx = 0, vy = 0; const mv = CK.find((k) => k[0] >= t)?.[4]; if (!isCut && (mv === 'glide' || mv === 'whip') && t > 1.2 && !DBG && !POSTER) { const cp = V3(), kk = 1 / 30; const [p, q2, f] = camAt(t - kk); const qa = truckAt(t), qb = truckAt(t - kk); const fr = CK.filter((k) => k[0] <= t).pop()?.[5] === 'T' ? qa.x - qb.x : 0; camPrev.position.set(p[0] + fr, p[1], p[2]); camPrev.fov = f; camPrev.lookAt(q2[0] + fr, q2[1], q2[2]); camPrev.updateProjectionMatrix(); camPrev.updateMatrixWorld(true); const [p0, q1] = camAt(t); void p0; const a = cp.set(...q1).clone().project(cam), b = cp.clone().project(camPrev); vx = clamp((a.x - b.x) * 0.25, -0.05, 0.05); vy = clamp((a.y - b.y) * 0.25, -0.05, 0.05); if (Math.hypot(vx, vy) < 0.009) vx = vy = 0; } blur.uniforms.vel.value.set(vx, vy); blur.enabled = vx !== 0 || vy !== 0;
       const bad = t > 4.5 && t < 5.75 ? 1 : 0, wi = t > 29.6 && t < 32.22 ? 1 : 0; grade.uniforms.sat.value = 1.1 - bad * 0.35 - wi * 0.5; grade.uniforms.tint.value.set(1 + bad * 0.12, 1 - bad * 0.12, 1 - bad * 0.2 + wi * 0.03);
