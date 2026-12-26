@@ -12,11 +12,14 @@
 - **Графика:** `makeAO` — контактные тени по глубине основного рендера (у `rt` нужен `depthTexture`; работает с `clippingPlanes`), `groundShader('grass' | 'road')` — пятна травы,
   поля и колеи в мировых координатах без видимых повторов, горы с камнем и снегом.
 - **Разрез:** слои гравия/песка — `updSec`, засыпка `fillK`, выемка `digK`, валы `bermK`, колеи `rut`.
+- **Плавность** (по просьбе пользователя «всё дёрганое»): 60 кадров/с (`--fps 60`), камера внутри плана — один пролёт с непрерывной скоростью (PCHIP-сплайн `camAt`, без остановок в ключах),
+  на стыках — короткое растворение 0,2 с (`DISS`; уходящий план застывает в момент `c − 0.002`, поэтому пороги видимости должны совпадать со временем склейки),
+  покачивание — только медленное (частоты ≤ 9 рад/с), никаких `sin(t * 30…70)` ни в сцене, ни в надписях.
 
 Отладка: `--extra "cam=x,y,z,tx,ty,tz,fov"`, `st=`, `poster=1`.
 
 ```bash
 python3 sfx_truck.py audio/truck_voice.mp3 frames/truck_mix.wav
-scripts/render_parallel.sh stories/truck frames/truck_v.mp4 46.5 --w 1080 --h 1920 --q final --seed 1
+scripts/render_parallel.sh stories/truck frames/truck_v.mp4 46.5 --w 1080 --h 1920 --q final --seed 1 --fps 60
 ffmpeg -i frames/truck_v.mp4 -i frames/truck_mix.wav -c:v copy -c:a aac -b:a 192k -shortest renders/truck_1080x1920.mp4
 ```
