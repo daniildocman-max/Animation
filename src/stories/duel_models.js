@@ -158,7 +158,7 @@ export function makeFacade(w, h, wallCol, sign, opts = {}) {
     for (let i = 0; i < 500; i++) { c.fillStyle = `rgba(${r() > 0.5 ? '0,0,0' : '255,240,200'},${r() * 0.07})`; c.fillRect(r() * W, r() * H, 3 + r() * 30, 2); } }, [w / 3, h / 3]);
   const wm = new THREE.MeshStandardMaterial({ map: siding, roughness: 0.85 });
   wm.userData.s5 = { set: 'weathered_brown_planks', tint: wallCol, tile: 2.2, keep: 0.12, normal: 1.3 }; // подсказка для стиля 5 (src/style5.js)
-  const trim = sm(opts.trim ?? 0xf0e2c0, { roughness: 0.8 }), dark = sm(0x2a1c14, { roughness: 0.9 });
+  const trim = sm(opts.trim ?? 0xf0e2c0, { roughness: 0.8 }), dark = sm(0x2a1c14, { roughness: 0.9 }); dark.userData.s5 = { set: 'brown_planks_03', tint: 0x5a3a24, tile: 1.3, keep: 0.1 };
   box(g, w, h * 0.82, d, wm, 0, h * 0.41, -d / 2);                       // body
   box(g, w, h, 0.18, wm, 0, h / 2, 0.0);                                 // false front
   box(g, w + 0.2, 0.18, 0.3, trim, 0, h + 0.05, 0.05);                   // cornice
@@ -239,11 +239,11 @@ export function makeMesa(w, h, seed = 1) {
   const g = new THREE.Group(); const r = rng(seed);
   const tx = canvasTex(256, 256, (c, W, H) => { const gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#d88a5a'); gr.addColorStop(0.5, '#c06a42'); gr.addColorStop(1, '#a85a3a'); c.fillStyle = gr; c.fillRect(0, 0, W, H); for (let y = 0; y < H; y += 10 + r() * 14) { c.fillStyle = `rgba(${r() > 0.5 ? '255,220,180' : '90,40,20'},0.18)`; c.fillRect(0, y, W, 3 + r() * 4); } });
   const m = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.42, w * 0.55, h, 9, 3), new THREE.MeshStandardMaterial({ map: tx, roughness: 1, fog: true })); const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + (hash(i * 3 + seed) - 0.5) * 0.15; p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k * 0.6); } m.geometry.computeVertexNormals(); m.position.y = h / 2; g.add(m);
-  m.material.userData.s5 = { set: 'brown_mud_02', tint: 0xb87650, tile: 26, keep: 0.05, normal: 2 };
+  m.material.userData.s5 = { set: 'brown_mud_02', tint: 0xb87650, tile: 34, cyl: true, keep: 0.05, normal: 1.6 };
   return g;
 }
 export function makeTrough() { const g = new THREE.Group(); const W = sm(0x8a5e3a, { roughness: 0.85 }); box(g, 1.8, 0.08, 0.6, W, 0, 0.15, 0); for (const s of [-1, 1]) { box(g, 1.8, 0.5, 0.06, W, 0, 0.4, s * 0.28); box(g, 0.06, 0.5, 0.6, W, s * 0.87, 0.4, 0); }
-  box(g, 1.7, 0.02, 0.5, new THREE.MeshStandardMaterial({ color: 0x5a8aa8, roughness: 0.1, metalness: 0.2 }), 0, 0.55, 0); shadowAll(g); return g; }
+  box(g, 1.7, 0.02, 0.5, Object.assign(new THREE.MeshStandardMaterial({ color: 0x5a8aa8, roughness: 0.1, metalness: 0.2 }), { userData: { s5: { water: true } } }), 0, 0.55, 0); shadowAll(g); return g; }
 export function makeHitchRail(len = 3) { const g = new THREE.Group(); const W = sm(0x7a5434, { roughness: 0.9 }); box(g, len, 0.1, 0.1, W, 0, 0.95, 0); for (const s of [-1, 1]) box(g, 0.12, 1.0, 0.12, W, s * (len / 2 - 0.1), 0.5, 0); shadowAll(g); return g; }
 export function makeBench() { const g = new THREE.Group(); const W = sm(0x8a5e3a, { roughness: 0.85 }); box(g, 1.6, 0.06, 0.4, W, 0, 0.45, 0); box(g, 1.6, 0.35, 0.05, W, 0, 0.7, -0.18); for (const s of [-1, 1]) box(g, 0.06, 0.45, 0.36, W, s * 0.72, 0.22, 0); shadowAll(g); return g; }
 // wanted-style poster of the gunslinger (canvas)

@@ -15,8 +15,9 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { clamp, lerp, seg, smooth, smoother, easeIn, easeOut, easeOutBack, wobble, hash, rng, canvasTex } from '../lib.js';
 import { Char3D, walkPose, mixPose } from '../char3d.js';
+import { loadModel } from '../models.js';
 import * as TX from '../tex.js';
-import { makeActor, style5Setup, realizeWorld, metricUV, tinted, cleanHUD, fitBelt, STYLE5 } from '../style5.js';
+import { makeActor, style5Setup, realizeWorld, metricUV, tinted, cleanHUD, fitBelt, clothAccessory, STYLE5 } from '../style5.js';
 import { DuelHUD } from './duel_hud.js';
 import { puffTex } from './train_models.js';
 import { V3, sm, metal, box, cyl, shadowAll, makeCowboyHat, makeRevolver, makeGunBelt, dressHoodie, dressVest, makeBandana, addSpurs, makePlaster, makeGlove,
@@ -283,8 +284,9 @@ export async function init(renderer, W, Hh, Q) {
   const cacti = [[14, -3.5, 2.6], [17, 4.2, 3.0], [22, -6, 2.4], [26, 2.5, 3.3], [19, -9, 2.2], [31, -2, 2.8], [-20, -5, 2.4], [-21, 5, 2.8], [12.6, 5.5, 1.6]];
   cacti.forEach(([x, z, h], i) => { const c = makeCactus(i + 3, h); c.position.set(x, 0, z); c.rotation.y = i; scene.add(c); });
   { const r = rng(4); for (let i = 0; i < 26; i++) { const a = (i / 26) * Math.PI * 2; const R = 140 + r() * 120; const m = makeMesa(30 + r() * 40, 18 + r() * 26, i); m.position.set(Math.cos(a) * R, -1, Math.sin(a) * R); m.rotation.y = r() * 3; scene.add(m); } }
-  // small rocks / bushes
-  { const r = rng(8); const rm = sm(0x9a7a5a, { roughness: 1, flatShading: true }); const bm = sm(0x8a8a4a, { roughness: 1, flatShading: true }); for (let i = 0; i < 90; i++) { const x = -30 + r() * 70, z = (r() - 0.5) * 30; if (Math.abs(z) < 4 && Math.abs(x) < 12) continue; if (Math.abs(z) > 5.5 && Math.abs(z) < 12 && Math.abs(x) < 12.5) continue;
+  // small rocks / bushes (style 5 — library models)
+  if (S5) { const src = await Promise.all(['stone_01', 'rock_07', 'shrub_04'].map((n, i) => loadModel(n, { height: [0.28, 0.32, 0.55][i] }))); const r = rng(8); for (let i = 0; i < 46; i++) { const x = -30 + r() * 70, z = (r() - 0.5) * 30; if (Math.abs(z) < 4 && Math.abs(x) < 12) continue; if (Math.abs(z) > 5.5 && Math.abs(z) < 12 && Math.abs(x) < 12.5) continue; const m = src[i % 3].clone(); m.position.set(x, -0.03, z); m.rotation.y = r() * 6; m.scale.multiplyScalar(0.7 + r() * 0.9); m.traverse((o) => { if (o.isMesh) o.material.userData.s5 = { skip: true }; }); scene.add(m); } }
+  else { const r = rng(8); const rm = sm(0x9a7a5a, { roughness: 1, flatShading: true }); const bm = sm(0x8a8a4a, { roughness: 1, flatShading: true }); for (let i = 0; i < 90; i++) { const x = -30 + r() * 70, z = (r() - 0.5) * 30; if (Math.abs(z) < 4 && Math.abs(x) < 12) continue; if (Math.abs(z) > 5.5 && Math.abs(z) < 12 && Math.abs(x) < 12.5) continue;
     const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.15 + r() * 0.35, 0), i % 3 ? rm : bm); m.position.set(x, 0.05, z); m.scale.y = 0.6; m.rotation.set(r(), r(), r()); m.castShadow = true; m.receiveShadow = true; scene.add(m); } }
   const tumbles = [makeTumbleweed(0.45, 3), makeTumbleweed(0.38, 7)]; tumbles.forEach((m) => scene.add(m));
 
@@ -294,9 +296,9 @@ export async function init(renderer, W, Hh, Q) {
 
   // ---------- characters ----------
   const sk = '#f0c098';
-  const heroA = S5 ? await makeActor({ model: 'businessman', height: 1.8, scale: HS, hat: true, brim: 0.38, outfit: { suit: '#a8865a' }, plain: { Tie: '#8a2a20' } }) : new Char3D({ smooth: true, coat: '#efe2c4', pants: '#3a5a8a', shoes: '#6a3e22', sole: '#3a2214', coatLen: 0, hair: '#6a3a1e', skin: sk, cuff: '#efe2c4' });
-  const heroB = S5 ? await makeActor({ model: 'businessman', height: 1.8, scale: HS, outfit: { suit: '#6a4528' }, plain: { Tie: '#2f4a6b' } }) : new Char3D({ smooth: true, coat: '#a8743e', pants: '#2e3a52', shoes: '#5a3420', sole: '#2a1a10', coatLen: 0, hair: '#6a3a1e', skin: sk, cuff: '#8a5a2e' });
-  const rival = S5 ? await makeActor({ model: 'builder', height: 1.88, scale: RS, hat: true, brim: 0.32, hide: /Helmet/i, plain: { Vest: '#2b1c12' }, outfit: false }) : new Char3D({ smooth: true, coat: '#2a2a32', pants: '#4a4a52', shoes: '#1a1a1e', sole: '#0e0e10', coatLen: 0.5, hair: '#1a1410', skin: '#e0a878', mustache: '#1a1410', stubble: true, cuff: '#3a3a44' });
+  const heroA = S5 ? await makeActor({ model: 'businessman', height: 1.8, scale: HS, hat: true, brim: 0.38, dye: { Suit: '#8f7048', Pants: '#7a5f3e', Tie: '#7a231b' }, hair: '#4a2f1e' }) : new Char3D({ smooth: true, coat: '#efe2c4', pants: '#3a5a8a', shoes: '#6a3e22', sole: '#3a2214', coatLen: 0, hair: '#6a3a1e', skin: sk, cuff: '#efe2c4' });
+  const heroB = S5 ? await makeActor({ model: 'businessman', height: 1.8, scale: HS, dye: { Suit: '#5a3a24', Pants: '#4a3222', Tie: '#2a4260' }, hair: '#4a2f1e' }) : new Char3D({ smooth: true, coat: '#a8743e', pants: '#2e3a52', shoes: '#5a3420', sole: '#2a1a10', coatLen: 0, hair: '#6a3a1e', skin: sk, cuff: '#8a5a2e' });
+  const rival = S5 ? await makeActor({ model: 'builder', height: 1.88, scale: RS, hat: true, brim: 0.32, hide: /Helmet/i, plain: { Vest: '#3a2618' }, hair: '#241a14', scalp: '#3a2c24', outfit: false }) : new Char3D({ smooth: true, coat: '#2a2a32', pants: '#4a4a52', shoes: '#1a1a1e', sole: '#0e0e10', coatLen: 0.5, hair: '#1a1410', skin: '#e0a878', mustache: '#1a1410', stubble: true, cuff: '#3a3a44' });
   for (const [ch, s] of [[heroA, HS], [heroB, HS], [rival, RS]]) { ch.group.scale.setScalar(s); scene.add(ch.group); }
   // clay hair (from azs.js) for hatted characters
   const addHair = (ch, o = {}) => { if (S5) return null; // the models have their own hair
@@ -310,19 +312,21 @@ export async function init(renderer, W, Hh, Q) {
     if (o.bun) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.11, 18, 12), M); b.position.set(0, 0.02, -0.36); hg.add(b); }
     if (o.curls) for (const s of [-1, 1]) for (const [y, z] of [[0.06, 0.16], [-0.04, 0.13], [0.15, 0.17]]) blob(V3(s * 0.285, y, z), 0.055, 1, 1, 1);
     return hg; };
-  const putHat = (ch, hat, y = 0.5) => { hat.scale.setScalar(0.86); if (S5) { y = ch.o5.brim; hat.scale.set(0.98, 1.22, 0.98 * ch.headZ); } hat.position.set(0, y, -0.01); hat.rotation.x = -0.06; ch.head.add(hat); return hat; };
+  const putHat = (ch, hat, y = 0.5) => { hat.scale.setScalar(0.86); if (S5) { y = ch.o5.brim; hat.scale.set(0.98, 1.22, 0.98 * ch.headZ); clothAccessory(hat, 'felt'); } hat.position.set(0, y, -0.01); hat.rotation.x = -0.06; ch.head.add(hat); return hat; };
   addHair(heroA, { fringe: [-0.8, -0.4, 0.0, 0.4, 0.8], fr: 0.075 }); addHair(heroB, { fringe: [-0.9, -0.5, -0.1, 0.3, 0.7], fr: 0.08 }); addHair(rival, { fp: 1.02, fr: 0.06 });
   const hatA = putHat(heroA, makeCowboyHat(0xc8945a, 0x5a3218));
   const hatR = putHat(rival, makeCowboyHat(0x1e1e24, 0x8a8a96, { studs: true }), 0.52);
   const beltA = makeGunBelt(-1, 0x6a4022); heroA.hips.add(beltA); if (!S5) { dressVest(heroA, 0x6a4428); makeBandana(heroA, 0xc8302a); addSpurs(heroA); }
   const beltR = makeGunBelt(-1, 0x2a1a12, { gun: { steel: 0x8a8e98, wood: 0xe8e0d0 } }); rival.hips.add(beltR); if (!S5) { makeBandana(rival, 0xa81e1e); addSpurs(rival); }
-  const beltB = makeGunBelt(1, 0x5a3418); heroB.hips.add(beltB); if (!S5) addSpurs(heroB); else { fitBelt(beltA, heroA); fitBelt(beltR, rival); fitBelt(beltB, heroB); }
+  const beltB = makeGunBelt(1, 0x5a3418); heroB.hips.add(beltB); if (!S5) addSpurs(heroB); else { fitBelt(beltA, heroA); fitBelt(beltR, rival); fitBelt(beltB, heroB); for (const b of [beltA, beltR, beltB]) clothAccessory(b, 'leather', 0.4); }
   const HB = dressHoodie(heroB, '#a8743e'); if (!S5) makeBandana(heroB, 0x2a5a8a).scale.setScalar(0.92);
   if (S5) { heroB.spine.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh) o.visible = false; }); heroB.elbows.forEach((e) => e.children.forEach((o) => { if (o.isMesh) o.visible = false; })); heroB.hips.children.forEach((o) => { if (o.isMesh) o.visible = false; }); }
   const plaster = makePlaster(); plaster.position.set(0.1, 0.55, 0.27); plaster.rotation.set(-0.5, 0.25, 0); if (!S5) heroA.head.add(plaster);
   const GS = 0.64, GUN_HOME = new THREE.Vector3();
   const GRIP_Q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, -1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, -1, 0)));
   // finale timing of pulling the hand out: a — out of the pocket (54.25–54.75), b — up to the face (54.75–55.15)
+  // стиль 5: у костюма нет кармана худи — в повторе второй револьвер открыто в правой руке, у бедра
+  const hipGun = (t) => (S5 && t > 44.62 && t < T.FOCUS ? smooth(seg(t, 44.62, 45.0)) * (1 - smooth(seg(t, 47.8, T.FOCUS))) : 0);
   const drawOut = (t) => ({ a: seg(t, T.END + 0.05, T.END + 0.55), b: seg(t, T.END + 0.55, T.END + 0.95) });
   // small revolver held in the right fist inside the pocket (child of the hand; orientation fixed to the body each frame)
   const pocketGun = makeRevolver({ steel: 0xc8ccd4, wood: 0xe8dcc0 }); // silver mini revolver with an ivory grip
@@ -534,19 +538,20 @@ export async function init(renderer, W, Hh, Q) {
     const po = drawOut(t); const P0 = V3(-0.15, 0.1, 0.175), PA = V3(-0.29, 0.1, 0.16), PB = V3(-0.4, 0.3, 0.22), PC = V3(-0.34, 0.5, 0.42);
     let tl = P0;
     if (po.a > 0) tl = po.b <= 0 ? (po.a < 0.5 ? P0.clone().lerp(PA, smooth(po.a * 2)) : PA.clone().lerp(PB, smooth(po.a * 2 - 1))) : PB.clone().lerp(PC, smooth(po.b));
-    const tgt = H.spine.localToWorld(tl.clone()); const pole = V3(-0.7, po.b > 0 ? -0.55 : -0.25, po.b > 0 ? -0.15 : -0.45).applyQuaternion(H.spine.getWorldQuaternion(new THREE.Quaternion()));
+    const hg = hipGun(t); if (hg > 0) tl = P0.clone().lerp(V3(-0.3, 0.12, 0.42), hg);
+    const tgt = H.spine.localToWorld(tl.clone()); const pole = hg > 0 ? V3(-0.6, -0.35, -0.7).applyQuaternion(H.spine.getWorldQuaternion(new THREE.Quaternion())) : V3(-0.7, po.b > 0 ? -0.55 : -0.25, po.b > 0 ? -0.15 : -0.45).applyQuaternion(H.spine.getWorldQuaternion(new THREE.Quaternion()));
     armIK(H, 0, tgt, pole); H.hands[0].rotation.set(0.3 * (1 - po.b), 0, 0.2 * (1 - po.b)); const hs = lerp(0.6, 0.8, smooth(seg(po.a, 0.35, 0.8))); H.hands[0].scale.setScalar(hs);
-    if (po.a > 0) { // held in the fist exactly like the gunslinger holds his (gunHand): grip in the fist, barrel continues the forearm
+    if (po.a > 0 || hg > 0) { // held in the fist exactly like the gunslinger holds his (gunHand): grip in the fist, barrel continues the forearm
       if (pocketGun.parent !== H.hands[0]) H.hands[0].add(pocketGun);
-      const kb = smooth(po.b);
+      const kb = hg > 0 ? hg : smooth(po.b);
       if (kb > 0) { // raised in front of the right shoulder; the wrist turns so the barrel points up beside the face, the cylinder side to the camera
-        const D = V3(0.25, 1, 0.1).normalize(), C = V3(-0.75, 0.2, 0.65).normalize(); const U = new THREE.Vector3().crossVectors(D, C).normalize(); const X = new THREE.Vector3().crossVectors(U, D); // side of the gun → camera
+        const D = hg > 0 ? V3(0.08, 0.04, 1).normalize() : V3(0.25, 1, 0.1).normalize(), C = hg > 0 ? V3(1, 0, 0) : V3(-0.75, 0.2, 0.65).normalize(); const U = new THREE.Vector3().crossVectors(D, C).normalize(); const X = new THREE.Vector3().crossVectors(U, D); // side of the gun → camera
         const qGun = H.spine.getWorldQuaternion(new THREE.Quaternion()).multiply(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, U, D)));
         const qWant = qGun.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)).invert()); // gun-in-hand = Rx(π/2)
         H.group.updateMatrixWorld(true); const qNow = H.hands[0].getWorldQuaternion(new THREE.Quaternion()).slerp(qWant, kb);
         H.hands[0].quaternion.copy(H.elbows[0].getWorldQuaternion(new THREE.Quaternion()).invert().multiply(qNow)); }
       const hs2 = lerp(hs, 1.0, kb); H.hands[0].scale.setScalar(hs2);
-      pocketGun.scale.setScalar(lerp(GS, 1.0, smooth(seg(po.a, 0.35, 0.8))) / hs2); pocketGun.position.set(0, -0.045, -0.005); pocketGun.rotation.set(Math.PI / 2, 0, 0, 'XYZ');
+      pocketGun.scale.setScalar(lerp(GS, 1.0, hg > 0 ? hg : smooth(seg(po.a, 0.35, 0.8))) / hs2); pocketGun.position.set(0, -0.045, -0.005); pocketGun.rotation.set(Math.PI / 2, 0, 0, 'XYZ');
     } else { if (pocketGun.parent !== H.spine) H.spine.add(pocketGun); pocketGun.rotation.set(0, -0.5, 0, 'XYZ'); pocketGun.position.copy(GUN_HOME); pocketGun.scale.setScalar(GS); }
   }
   const lerp3 = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
@@ -664,6 +669,7 @@ export async function init(renderer, W, Hh, Q) {
       if (ts > T.BACK && ts < T.PERS) { for (let i = 0; i < 10; i++) { const u = ((ts * 0.5 + i / 10) % 1); puff(V3(9 + i * 0.9 - u * 4, 0.15 + u * 0.6, -1.5 + hash(i) * 3), 0.6 + u * 1.2, 0.35 * Math.sin(u * Math.PI), 0xe0c8a0); } }
       if (w > 39.75 && w < 41.5) { const k = seg(w, 39.75, 41.5); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; puff(V3(RX - 0.9 + Math.cos(a) * (0.3 + k * 1.1), 0.1 + k * 0.3, Math.sin(a) * (0.3 + k * 0.8)), 0.3 + k * 0.8, 0.6 * (1 - k), 0xd8c4a0); } }
       if (ts > 11.4 && ts < 12.0) { const k = seg(ts, 11.4, 12.0); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; puff(V3(HX + 0.9 + Math.cos(a) * (0.2 + k * 0.8), 0.1 + k * 0.3, Math.sin(a) * (0.2 + k * 0.6)), 0.3 + k * 0.6, 0.6 * (1 - k), 0xd8c4a0); } }
+      if (hipGun(ts) > 0.05) { heroB.group.updateMatrixWorld(true); pocketGun.userData.muzzle.getWorldPosition(HB.pocketFront.position); HB.pocketFront.parent.worldToLocal(HB.pocketFront.position); }
       // duel 3: the pocket shot — muzzle flash and smoke only in the replay (the reveal)
       if (ts >= 44.6 && ts < T.FOCUS) {
         heroB.group.updateMatrixWorld(true); const pm = HB.pocketFront.localToWorld(V3(0.01, -0.01, 0.03));
@@ -673,8 +679,8 @@ export async function init(renderer, W, Hh, Q) {
       }
       if (ts >= T.END + 0.9) { heroB.group.updateMatrixWorld(true); const pm = pocketGun.userData.muzzle.getWorldPosition(V3(0, 0, 0)); if (ts < 55.1) smokeTrail(pm, ts, T.END + 0.9, 5, 0xeeeeee, 0.5); else smokeTrail(pm, ts, 55.05, 6, 0xeeeeee, 0.9); }
       // pocket x-ray
-      { const xr = ts > 44.62 && ts < T.FOCUS ? smooth(seg(ts, 44.62, 45.0)) * (1 - smooth(seg(ts, 47.8, T.FOCUS))) : 0; HB.pfMat.opacity = 1 - 0.78 * xr; HB.pfMat.emissive.setRGB(0.1 * xr, 0.35 * xr, 0.8 * xr); HB.pfMat.depthWrite = xr < 0.05; pocketGun.visible = xr > 0.02 || ts >= T.END + 0.05;
-        pocketGun.traverse((o) => { if (o.isMesh) { o.material.emissive?.setRGB(0.12 * xr, 0.3 * xr, 0.6 * xr); } }); heroB.hands[0].children.forEach((o) => { if (o.isMesh) o.renderOrder = xr > 0 ? 3 : 0; }); }
+      { const xr = ts > 44.62 && ts < T.FOCUS ? smooth(seg(ts, 44.62, 45.0)) * (1 - smooth(seg(ts, 47.8, T.FOCUS))) : 0; HB.pfMat.opacity = 1 - 0.78 * xr; HB.pfMat.emissive.setRGB(0.1 * xr, 0.35 * xr, 0.8 * xr); const gl = S5 ? 0 : xr; HB.pfMat.depthWrite = xr < 0.05; pocketGun.visible = xr > 0.02 || ts >= T.END + 0.05;
+        pocketGun.traverse((o) => { if (o.isMesh) { o.material.emissive?.setRGB(0.12 * gl, 0.3 * gl, 0.6 * gl); } }); heroB.hands[0].children.forEach((o) => { if (o.isMesh) o.renderOrder = gl > 0 ? 3 : 0; }); }
       // tumbleweeds
       { const tw = (m, t0, t1, z, dir = 1, s = 0) => { const on = ts > t0 && ts < t1; m.visible = on; if (!on) return; const u = (ts - t0); const x = dir > 0 ? -9 + u * 5 : 9 - u * 5; m.position.set(x + s, 0.42 + Math.abs(Math.sin(u * 5)) * 0.3, z); m.rotation.set(0, 0, -u * 5 * dir); };
         tw(tumbles[0], 1.4, 3.2, 1.6, 1, 4.5); if (!tumbles[0].visible) tw(tumbles[0], 5.3, 7.2, 1.3, -1, -2); if (!tumbles[0].visible) tw(tumbles[0], 31.8, 34.3, 1.5, -1, -2);
@@ -685,7 +691,7 @@ export async function init(renderer, W, Hh, Q) {
         skyU.top.value.copy(top); skyU.hor.value.copy(hor); skyU.night.value = nn; scene.fog.color.copy(hor);
         const sd = SUN_DAY.clone().lerp(V3(1, 0.12, 0.25).normalize(), dusk).normalize(); skyU.sunDir.value.copy(sd); skyU.sunCol.value.setRGB(1, lerp(0.94, 0.55, dusk), lerp(0.75, 0.3, dusk)).multiplyScalar(1 - nn);
         if (S5) { skyDome.visible = dusk > 0.01; s5.rim.update(1 - dusk); scene.environmentIntensity = 1.05 * (1 - 0.7 * dusk); if (dusk <= 0.01) scene.fog.color.set(0xd9cdbd); }
-        sun.intensity = 2.7 * (1 - nn * 0.85) * (1 - dusk * 0.25); sun.color.setRGB(1, lerp(0.94, 0.65, dusk), lerp(0.82, 0.45, dusk)); hemi.intensity = (S5 ? 0.2 : 1.1) * (1 - nn * 0.6);
+        sun.intensity = 2.7 * (1 - nn * 0.85) * (1 - dusk * 0.25); sun.color.setRGB(1, lerp(0.94, 0.65, dusk), lerp(0.82, 0.45, dusk)); hemi.intensity = (S5 ? 0.55 : 1.1) * (1 - nn * 0.6);
         const fp = V3(clamp(cam.position.x, -12, 12), 0, clamp(cam.position.z * 0.3, -3, 3)); sun.target.position.copy(fp); sun.position.copy(fp).add(sd.clone().multiplyScalar(40));
         if (ts > 19.45 && ts < 19.95) { snow.visible = true; const k = seg(ts, 19.45, 19.95); for (let i = 0; i < 500; i++) { const u = (ts * 0.7 + hash(i)) % 1; m4.makeTranslation(HX + 2 + hash(i * 3) * 14, 6 - u * 6, -5 + hash(i * 7) * 10); snow.setMatrixAt(i, m4); } snow.instanceMatrix.needsUpdate = true; } }
       // ---- camera ----
