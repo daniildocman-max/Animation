@@ -201,6 +201,7 @@ export async function loadCharacter(id, o = {}) {
   const isMixamo = !!gltf.scene.getObjectByName('mixamorigHips'); const lib = isMixamo && o.animLib !== false ? await loadAnimLibrary() : null;
   const kLib = lib ? gltf.scene.getObjectByName('mixamorigHips').position.y / lib.hy : 1;
   const inner = SkeletonUtils.clone(gltf.scene);
+  inner.traverse((b) => { if (/^mixamorig/.test(b.name)) { b.userData.restQ = b.quaternion.clone(); b.userData.restP = b.position.clone(); } }); // исходная поза скелета (для src/style5.js)
   const mats = {};
   inner.traverse((m) => {
     if (!m.isMesh) return;

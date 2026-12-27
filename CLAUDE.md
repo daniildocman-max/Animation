@@ -36,6 +36,10 @@
     небо/насыщенность/размытие — из `STYLE4`. Не делать: «полу-комикс», контур, зерно, теги без предмета.
   - финальный рендер — `scripts/render_parallel.sh stories/<name> renders/<name>_1080.mp4 <длит.> --extra "style=4" --w 1080 --h 1920 --q final --seed N`.
 
+- «Стиль: 5» → `docs/style1.md` + `docs/style5.md`: сюжет, камера, темп и звук — стиль 1; люди — 3D-модели через `makeActor` (`src/style5.js`,
+  интерфейс `Char3D`, после поз — `ch.sync()`), мир — фото-фактуры `realizeWorld`, свет — `style5Setup`, субтитры и плашки — `cleanHUD(hud)`.
+  Пластилин, чёрные обводки, «БАХ!» и мультяшные значки не использовать. Образец кода — `src/stories/duel.js` (поиск по `S5`, запуск `--extra "style=5"`).
+
 Рендер: `node render.js video --story stories/<name> --out renders/<name>.mp4 --from 0 --to <длительность>`
 (всегда указывать `--to`, иначе рендерится лишнее). Файлы >100 МБ в git не класть — делать `_web.mp4`.
 

@@ -16,6 +16,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { clamp, lerp, seg, smooth, smoother, easeIn, easeOut, easeOutBack, wobble, hash, rng, canvasTex } from '../lib.js';
 import { Char3D, walkPose, mixPose } from '../char3d.js';
 import * as TX from '../tex.js';
+import { makeActor, style5Setup, realizeWorld, metricUV, tinted, cleanHUD, fitBelt, STYLE5 } from '../style5.js';
 import { DuelHUD } from './duel_hud.js';
 import { puffTex } from './train_models.js';
 import { V3, sm, metal, box, cyl, shadowAll, makeCowboyHat, makeRevolver, makeGunBelt, dressHoodie, dressVest, makeBandana, addSpurs, makePlaster, makeGlove,
@@ -23,6 +24,8 @@ import { V3, sm, metal, box, cyl, shadowAll, makeCowboyHat, makeRevolver, makeGu
 
 export const DURATION = 56.5;
 const QS = new URLSearchParams(location.search);
+// ---------- стиль 5: --extra "style=5" (docs/style5.md) ----------
+const S5 = QS.get('style') === '5';
 const DBG = QS.get('cam')?.split(',').map(Number);
 const DBT = QS.has('st') ? +QS.get('st') : null;
 
@@ -216,7 +219,7 @@ function drawArm(k) { const a = k < 0.25 ? HOVER : GRIP, b = k < 0.25 ? GRIP : A
 const talkMouth = (t, on = true) => (on && Math.sin(t * 19) > -0.1 ? 'open' : 'flat');
 
 export async function init(renderer, W, Hh, Q) {
-  for (const f of ['nunito-cyrillic-900-normal', 'nunito-latin-900-normal']) { const ff = new FontFace('Mont', `url(./fonts/${f}.woff2)`, { weight: '800' }); await ff.load(); document.fonts.add(ff); }
+  if (!S5) for (const f of ['nunito-cyrillic-900-normal', 'nunito-latin-900-normal']) { const ff = new FontFace('Mont', `url(./fonts/${f}.woff2)`, { weight: '800' }); await ff.load(); document.fonts.add(ff); }
   const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0xf0d8b0, 50, 380);
   const cam = new THREE.PerspectiveCamera(40, W / Hh, 0.1, 2000) /* tighter depth range: no ground z-fighting */; const camPrev = cam.clone(); scene.add(cam);
 
@@ -232,20 +235,21 @@ export async function init(renderer, W, Hh, Q) {
         vec2 q = vP.xz/(vP.y+0.25)*1.6; float cl = fbm(q + vec2(0.0, 3.0)); c = mix(c, mix(vec3(1.0,0.97,0.92), hor, 0.25), smoothstep(0.55,0.82,cl)*smoothstep(0.02,0.3,vP.y)*0.5*(1.0-night));
         float st = step(0.9985, n(floor(vP.xz/(vP.y+0.3)*260.0))) * smoothstep(0.05, 0.3, vP.y); c += vec3(st) * night;
         gl_FragColor = vec4(c,1.0); }` });
-  scene.add(new THREE.Mesh(new THREE.SphereGeometry(1500, 32, 16), skyMat));
+  const skyDome = new THREE.Mesh(new THREE.SphereGeometry(1500, 32, 16), skyMat); scene.add(skyDome);
   const hemi = new THREE.HemisphereLight(0xf0f0ff, 0x9a7a50, 1.1); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff0d0, 2.7); scene.add(sun.target);
   sun.castShadow = true; sun.shadow.mapSize.set(Q === 'final' ? 4096 : 2048, Q === 'final' ? 4096 : 2048);
   Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 80 }); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; scene.add(sun);
   const fill = new THREE.DirectionalLight(0xd8e4ff, 0.5); fill.position.set(-6, 5, 18); scene.add(fill);
-  const SUN_DAY = V3(5, 14, 9).normalize();
+  const SUN_DAY = (S5 ? V3(...STYLE5.sunDir) : V3(5, 14, 9)).normalize();
 
   // ---------- ground ----------
   const sT = TX.sand(12); for (const t of [sT.map, sT.bump]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); }
   const groundTex = canvasTex(1024, 1024, (g, w, h) => { g.drawImage(sT.map.image, 0, 0, w, h); g.fillStyle = 'rgba(190,130,70,0.28)'; g.fillRect(0, 0, w, h); const r = rng(3); for (let i = 0; i < 70; i++) { const x = r() * w, y = r() * h, rr = 30 + r() * 120; const gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, `rgba(${r() > 0.5 ? '120,80,40' : '250,225,180'},0.18)`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2); } }, [1, 1]);
   groundTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  let groundMesh = null;
   { const g = new THREE.PlaneGeometry(2400, 2400, 160, 160) /* subdivided: huge 2-triangle plane shimmered */; g.rotateX(-Math.PI / 2); const uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 6, p.getZ(i) / 6);
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: groundTex, bumpMap: sT.bump, bumpScale: 1.5, roughness: 0.95 })); m.receiveShadow = true; scene.add(m); }
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: groundTex, bumpMap: sT.bump, bumpScale: 1.5, roughness: 0.95 })); m.receiveShadow = true; scene.add(m); groundMesh = m; }
   // wheel ruts along the street + footprints-ish dark patches
   { const rm = new THREE.MeshStandardMaterial({ color: 0x8a6440, roughness: 1, transparent: true, opacity: 0.35, depthWrite: false });
     for (const z of [-2.2, -0.9, 0.9, 2.2]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(80, 0.22), rm); m.rotation.x = -Math.PI / 2; m.position.set(0, 0.022, /* lifted 2 cm: no z-fighting with the ground */ z + Math.sin(z) * 0.1); scene.add(m); } }
@@ -284,14 +288,19 @@ export async function init(renderer, W, Hh, Q) {
     const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.15 + r() * 0.35, 0), i % 3 ? rm : bm); m.position.set(x, 0.05, z); m.scale.y = 0.6; m.rotation.set(r(), r(), r()); m.castShadow = true; m.receiveShadow = true; scene.add(m); } }
   const tumbles = [makeTumbleweed(0.45, 3), makeTumbleweed(0.38, 7)]; tumbles.forEach((m) => scene.add(m));
 
+  if (S5) { // photo textures on the whole town; ground — packed sand with pebbles
+    await realizeWorld(scene, { skip: (m) => m === groundMesh });
+    const gm = await tinted('forest_ground_04', 0xc79a66, { res: '2k', keep: 0.12, normal: 1.2 }); for (const k of ['map', 'normalMap', 'roughnessMap']) gm[k].repeat.set(6 / 3.2, 6 / 3.2); groundMesh.material = gm; }
+
   // ---------- characters ----------
   const sk = '#f0c098';
-  const heroA = new Char3D({ smooth: true, coat: '#efe2c4', pants: '#3a5a8a', shoes: '#6a3e22', sole: '#3a2214', coatLen: 0, hair: '#6a3a1e', skin: sk, cuff: '#efe2c4' });
-  const heroB = new Char3D({ smooth: true, coat: '#a8743e', pants: '#2e3a52', shoes: '#5a3420', sole: '#2a1a10', coatLen: 0, hair: '#6a3a1e', skin: sk, cuff: '#8a5a2e' });
-  const rival = new Char3D({ smooth: true, coat: '#2a2a32', pants: '#4a4a52', shoes: '#1a1a1e', sole: '#0e0e10', coatLen: 0.5, hair: '#1a1410', skin: '#e0a878', mustache: '#1a1410', stubble: true, cuff: '#3a3a44' });
+  const heroA = S5 ? await makeActor({ model: 'businessman', height: 1.8, scale: HS, hat: true, brim: 0.38, outfit: { suit: '#a8865a' }, plain: { Tie: '#8a2a20' } }) : new Char3D({ smooth: true, coat: '#efe2c4', pants: '#3a5a8a', shoes: '#6a3e22', sole: '#3a2214', coatLen: 0, hair: '#6a3a1e', skin: sk, cuff: '#efe2c4' });
+  const heroB = S5 ? await makeActor({ model: 'businessman', height: 1.8, scale: HS, outfit: { suit: '#6a4528' }, plain: { Tie: '#2f4a6b' } }) : new Char3D({ smooth: true, coat: '#a8743e', pants: '#2e3a52', shoes: '#5a3420', sole: '#2a1a10', coatLen: 0, hair: '#6a3a1e', skin: sk, cuff: '#8a5a2e' });
+  const rival = S5 ? await makeActor({ model: 'builder', height: 1.88, scale: RS, hat: true, brim: 0.32, hide: /Helmet/i, plain: { Vest: '#2b1c12' }, outfit: false }) : new Char3D({ smooth: true, coat: '#2a2a32', pants: '#4a4a52', shoes: '#1a1a1e', sole: '#0e0e10', coatLen: 0.5, hair: '#1a1410', skin: '#e0a878', mustache: '#1a1410', stubble: true, cuff: '#3a3a44' });
   for (const [ch, s] of [[heroA, HS], [heroB, HS], [rival, RS]]) { ch.group.scale.setScalar(s); scene.add(ch.group); }
   // clay hair (from azs.js) for hatted characters
-  const addHair = (ch, o = {}) => { const M = ch.hair.children[0].material; ch.hair.visible = false; const hg = new THREE.Group(); hg.position.set(0, 0.3, -0.012); ch.head.add(hg);
+  const addHair = (ch, o = {}) => { if (S5) return null; // the models have their own hair
+    const M = ch.hair.children[0].material; ch.hair.visible = false; const hg = new THREE.Group(); hg.position.set(0, 0.3, -0.012); ch.head.add(hg);
     const R = V3(0.33, 0.352, 0.322); const at = (pol, az, k = 1) => V3(Math.sin(pol) * Math.sin(az) * R.x * k, Math.cos(pol) * R.y * k, Math.sin(pol) * Math.cos(az) * R.z * k);
     const shell = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 24, 0, Math.PI * 2, 0, 1.5), M); shell.scale.set(R.x - 0.008, R.y - 0.008, R.z - 0.008); shell.rotation.x = -0.55; hg.add(shell);
     const blob = (p, r, sx = 1, sy = 0.6, sz = 0.65) => { const b = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), M); b.position.copy(p); b.scale.set(sx, sy, sz); b.lookAt(p.clone().multiplyScalar(2)); hg.add(b); return b; };
@@ -301,15 +310,16 @@ export async function init(renderer, W, Hh, Q) {
     if (o.bun) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.11, 18, 12), M); b.position.set(0, 0.02, -0.36); hg.add(b); }
     if (o.curls) for (const s of [-1, 1]) for (const [y, z] of [[0.06, 0.16], [-0.04, 0.13], [0.15, 0.17]]) blob(V3(s * 0.285, y, z), 0.055, 1, 1, 1);
     return hg; };
-  const putHat = (ch, hat, y = 0.5) => { hat.scale.setScalar(0.86); hat.position.set(0, y, -0.01); hat.rotation.x = -0.06; ch.head.add(hat); return hat; };
+  const putHat = (ch, hat, y = 0.5) => { hat.scale.setScalar(0.86); if (S5) { y = ch.o5.brim; hat.scale.set(0.98, 1.22, 0.98 * ch.headZ); } hat.position.set(0, y, -0.01); hat.rotation.x = -0.06; ch.head.add(hat); return hat; };
   addHair(heroA, { fringe: [-0.8, -0.4, 0.0, 0.4, 0.8], fr: 0.075 }); addHair(heroB, { fringe: [-0.9, -0.5, -0.1, 0.3, 0.7], fr: 0.08 }); addHair(rival, { fp: 1.02, fr: 0.06 });
   const hatA = putHat(heroA, makeCowboyHat(0xc8945a, 0x5a3218));
   const hatR = putHat(rival, makeCowboyHat(0x1e1e24, 0x8a8a96, { studs: true }), 0.52);
-  const beltA = makeGunBelt(-1, 0x6a4022); heroA.hips.add(beltA); dressVest(heroA, 0x6a4428); makeBandana(heroA, 0xc8302a); addSpurs(heroA);
-  const beltR = makeGunBelt(-1, 0x2a1a12, { gun: { steel: 0x8a8e98, wood: 0xe8e0d0 } }); rival.hips.add(beltR); makeBandana(rival, 0xa81e1e); addSpurs(rival);
-  const beltB = makeGunBelt(1, 0x5a3418); heroB.hips.add(beltB); addSpurs(heroB);
-  const HB = dressHoodie(heroB, '#a8743e'); makeBandana(heroB, 0x2a5a8a).scale.setScalar(0.92);
-  const plaster = makePlaster(); plaster.position.set(0.1, 0.55, 0.27); plaster.rotation.set(-0.5, 0.25, 0); heroA.head.add(plaster);
+  const beltA = makeGunBelt(-1, 0x6a4022); heroA.hips.add(beltA); if (!S5) { dressVest(heroA, 0x6a4428); makeBandana(heroA, 0xc8302a); addSpurs(heroA); }
+  const beltR = makeGunBelt(-1, 0x2a1a12, { gun: { steel: 0x8a8e98, wood: 0xe8e0d0 } }); rival.hips.add(beltR); if (!S5) { makeBandana(rival, 0xa81e1e); addSpurs(rival); }
+  const beltB = makeGunBelt(1, 0x5a3418); heroB.hips.add(beltB); if (!S5) addSpurs(heroB); else { fitBelt(beltA, heroA); fitBelt(beltR, rival); fitBelt(beltB, heroB); }
+  const HB = dressHoodie(heroB, '#a8743e'); if (!S5) makeBandana(heroB, 0x2a5a8a).scale.setScalar(0.92);
+  if (S5) { heroB.spine.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh) o.visible = false; }); heroB.elbows.forEach((e) => e.children.forEach((o) => { if (o.isMesh) o.visible = false; })); heroB.hips.children.forEach((o) => { if (o.isMesh) o.visible = false; }); }
+  const plaster = makePlaster(); plaster.position.set(0.1, 0.55, 0.27); plaster.rotation.set(-0.5, 0.25, 0); if (!S5) heroA.head.add(plaster);
   const GS = 0.64, GUN_HOME = new THREE.Vector3();
   const GRIP_Q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, -1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, -1, 0)));
   // finale timing of pulling the hand out: a — out of the pocket (54.25–54.75), b — up to the face (54.75–55.15)
@@ -340,20 +350,22 @@ export async function init(renderer, W, Hh, Q) {
     [5.6, 4.8, { coat: '#8a8a9a', hat: 'top' }], [9.0, 3.8, { skirt: '#5a8a5a', coat: '#e0f0d8', bonnet: '#e8f0e0' }], [10.4, -3.4, { coat: '#9a6a3a', hat: 'c', h: 0x5a3a1a, mus: true }],
   ];
   const ALWAYS = new Set([0, 3, 9, 2]);
+  const EXTRAS = { men: ['man', 'guy', 'businessman', 'builder'], women: ['woman', 'businesswoman', 'woman'] };
+  const crowdA = S5 ? await Promise.all(CROWD.map(([, , o], i) => { const w = !!o.skirt, L = w ? EXTRAS.women : EXTRAS.men; return makeActor({ model: L[i % L.length], height: o.kid ? 1.45 : w ? 1.68 : 1.76 + hash(i) * 0.1, scale: o.kid ? 0.6 : 0.82 + hash(i * 3.3) * 0.08, hat: true, brim: 0.38, key: 'crowd' + i, outfit: !w && L[i % L.length] === 'man' ? { top: ['#8a5a3a', '#c8b48a', '#5a6a4a', '#7a3a2a'][(i >> 2) % 4], bottom: '#3a3a44' } : undefined, hide: /Helmet/i, plain: { Vest: ['#5a3a22', '#3a3a40', '#6a2c22'][i % 3] } }); })) : null;
   const crowd = CROWD.map(([x, z, o], i) => {
     const skin = ['#f2c49b', '#e8b088', '#d89a70', '#f6d0b0', '#c88a60'][i % 5];
-    const ch = new Char3D({ smooth: true, coat: o.coat, pants: ['#3a3a44', '#4a3a2a', '#2a3a5a', '#5a4a3a'][i % 4], shoes: '#3a2416', sole: '#1a120c', coatLen: o.skirt ? 0 : 0.18 * (i % 2), hair: ['#3a2416', '#6a3a1e', '#1a1410', '#a8743e', '#d8b060'][i % 5], skin, skirt: o.skirt || null, hat: o.bonnet ? 'bonnet' : o.hat === 'top' ? 'tophat' : null, hatColor: o.bonnet || '#2a2a2a', mustache: o.mus ? '#3a2416' : null });
-    if (o.hat === 'c') { addHair(ch, { fp: 1.02, fr: 0.06 }); putHat(ch, makeCowboyHat(o.h)); }
+    const ch = S5 ? crowdA[i] : new Char3D({ smooth: true, coat: o.coat, pants: ['#3a3a44', '#4a3a2a', '#2a3a5a', '#5a4a3a'][i % 4], shoes: '#3a2416', sole: '#1a120c', coatLen: o.skirt ? 0 : 0.18 * (i % 2), hair: ['#3a2416', '#6a3a1e', '#1a1410', '#a8743e', '#d8b060'][i % 5], skin, skirt: o.skirt || null, hat: o.bonnet ? 'bonnet' : o.hat === 'top' ? 'tophat' : null, hatColor: o.bonnet || '#2a2a2a', mustache: o.mus ? '#3a2416' : null });
+    if (S5) putHat(ch, makeCowboyHat(o.h || [0xb08a5a, 0x7a5434, 0xd8c49a][i % 3])); else if (o.hat === 'c') { addHair(ch, { fp: 1.02, fr: 0.06 }); putHat(ch, makeCowboyHat(o.h)); }
     else if (o.bonnet) addHair(ch, { fp: 0.95, fr: 0.075, curls: true }); // full clay hair under the bonnet — no bald spots
     else if (o.hat === 'top') addHair(ch, { fp: 1.0, fr: 0.07 });
-    if (o.star) { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.012, 5), metal(0xe0c060, 0.25)); st.rotation.x = Math.PI / 2; st.position.set(0.12, 0.45, 0.17); ch.spine.add(st); }
-    if (o.apron) box(ch.spine, 0.34, 0.5, 0.02, sm(0xf8f8f0), 0, 0.15, 0.175, 0.01);
+    if (o.star && !S5) { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.012, 5), metal(0xe0c060, 0.25)); st.rotation.x = Math.PI / 2; st.position.set(0.12, 0.45, 0.17); ch.spine.add(st); }
+    if (o.apron && !S5) box(ch.spine, 0.34, 0.5, 0.02, sm(0xf8f8f0), 0, 0.15, 0.175, 0.01);
     const sc = o.kid ? 0.6 : 0.82 + hash(i * 3.3) * 0.08; ch.group.scale.setScalar(sc); ch.group.position.set(x, o.sit ? 0 : z > 0 ? 0 : 0, z);
     scene.add(ch.group); return { ch, x, z, o, sc, i };
   });
 
   // plasticine look for all people
-  { const clayBump = canvasTex(1024, 1024, (g, w, h) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); const r = rng(42);
+  if (!S5) { const clayBump = canvasTex(1024, 1024, (g, w, h) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); const r = rng(42);
       for (let i = 0; i < 26; i++) { const x = r() * w, y = r() * h, rad = 40 + r() * 70; const gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, 'rgba(40,40,40,0.55)'); gr.addColorStop(0.7, 'rgba(90,90,90,0.25)'); gr.addColorStop(1, 'rgba(128,128,128,0)'); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); }
       for (let i = 0; i < 18; i++) { const x = r() * w, y = r() * h, sc = 0.6 + r() * 0.7, rot = r() * 3; g.save(); g.translate(x, y); g.rotate(rot); g.scale(sc, sc * 0.75); for (let k = 1; k < 16; k++) { g.strokeStyle = k % 2 ? 'rgba(50,50,50,0.38)' : 'rgba(190,190,190,0.25)'; g.lineWidth = 3; g.beginPath(); for (let a = 0; a <= 6.3; a += 0.12) { const q = k * 4.2 + Math.sin(a * 3 + k) * 1.5; a ? g.lineTo(Math.cos(a) * q * 1.25, Math.sin(a) * q) : g.moveTo(q * 1.25, 0); } g.stroke(); } g.restore(); }
       for (let i = 0; i < 2600; i++) { g.fillStyle = r() > 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)'; g.beginPath(); g.arc(r() * w, r() * h, 1 + r() * 3, 0, 7); g.fill(); }
@@ -379,6 +391,8 @@ export async function init(renderer, W, Hh, Q) {
   const hatsUp = crowd.filter((c) => c.ch.head.children.some((o) => o.isGroup && o.position.y === 0.5));
 
   // ---------- post ----------
+  let s5 = null; if (S5) { s5 = await style5Setup({ renderer, scene, cam, W, H: Hh, sun, hemi, fill, hideInBokeh: [skyDome] }); skyDome.visible = false; }
+  const mkPost = () => {
   const rt = new THREE.WebGLRenderTarget(W, Hh, { type: THREE.HalfFloatType, samples: 4 });
   const composer = new EffectComposer(renderer, rt); composer.setPixelRatio(1); composer.setSize(W, Hh);
   composer.addPass(new RenderPass(scene, cam));
@@ -391,14 +405,15 @@ export async function init(renderer, W, Hh, Q) {
         gl_FragColor = vec4(clamp(c.rgb, 0.0, 8.0), c.a); }` }));
   const bloom = new UnrealBloomPass(new THREE.Vector2(W, Hh), 0.28, 0.5, 0.9); composer.addPass(bloom);
   const blur = new ShaderPass(BlurShader); composer.addPass(blur); composer.addPass(new OutputPass());
-  const grade = new ShaderPass(GradeShader); grade.uniforms.res.value.set(W, Hh); composer.addPass(grade);
-  const hud = new DuelHUD(renderer, W, Hh);
+  const grade = new ShaderPass(GradeShader); grade.uniforms.res.value.set(W, Hh); composer.addPass(grade); return { composer, bloom, blur, grade }; };
+  const { composer, blur, grade } = s5 || mkPost();
+  const hud = new DuelHUD(renderer, W, Hh); if (S5) cleanHUD(hud);
   const tmp = new THREE.Vector3(), m4 = new THREE.Matrix4(), qq = new THREE.Quaternion();
 
   // ---------- helpers ----------
   const place = (ch, x, z, yaw, y = 0) => { ch.group.position.set(x, y, z); ch.group.rotation.set(0, yaw, 0, 'YXZ'); };
   const YH = -Math.PI / 2, YR = Math.PI / 2; // hero faces -x, gunslinger faces +x
-  const armIK = (ch, i, target, poleDir) => { const A = ch.arms[i]; ch.group.updateMatrixWorld(true); const sh = A.getWorldPosition(V3(0, 0, 0)); ik2(A, ch.elbows[i], 0.33, 0.33, target, sh.clone().add(poleDir), 1); };
+  const armIK = (ch, i, target, poleDir) => { const A = ch.arms[i]; ch.group.updateMatrixWorld(true); const sh = A.getWorldPosition(V3(0, 0, 0)); ik2(A, ch.elbows[i], ...(ch.armLen ? ch.armLen[i] : [0.33, 0.33]), target, sh.clone().add(poleDir), 1); };
   // gun: in the holster or in the hand (hand-local: grip in the fist, barrel along the arm)
   const gunHolster = (belt) => { const u = belt.userData; if (u.gun.parent !== u.holster) u.holster.add(u.gun); u.gun.position.copy(u.gunHome.p); u.gun.rotation.copy(u.gunHome.r); u.gun.visible = true; };
   const gunHand = (belt, ch, i, spin = 0) => { const u = belt.userData; const h = ch.hands[i]; if (u.gun.parent !== h) h.add(u.gun); u.gun.position.set(0, -0.045, -0.005); u.gun.rotation.set(Math.PI / 2 + spin, 0, 0, 'XYZ'); u.gun.visible = true; };
@@ -574,7 +589,7 @@ export async function init(renderer, W, Hh, Q) {
       x = -1.0; place(R, x, 0, yaw); let face2 = { eyes: 'half', mouth: 'flat', brow: 'flat' }; let head = [0, 0, 0];
       if (w > T.THROW + 0.2) { face2 = { eyes: 'open', mouth: 'o', brow: 'up' }; head = [0.25 * smooth(seg(w, T.THROW + 0.2, T.THROW + 0.5)) * (1 - smooth(seg(w, 23.0, 23.4))), 0, 0]; }
       if (w > 24.9) face2 = { eyes: 'wide', mouth: 'o', brow: 'up' };
-      if (w > T.ANGRY) { const a = smooth(seg(w, T.ANGRY, 27.8)); rivalSkin.color.copy(rivalSkin0).lerp(new THREE.Color('#e8483a'), a * (1 - smooth(seg(w, 29.6, 30.0)))); face2 = w < T.AGREE3 ? { eyes: 'squeeze', mouth: 'scream', brow: 'angry' } : { eyes: 'half', mouth: talkMouth(w, w < 29.6), brow: 'angry' };
+      if (w > T.ANGRY) { const a = smooth(seg(w, T.ANGRY, 27.8)); rivalSkin.color.copy(rivalSkin0).lerp(new THREE.Color(S5 ? '#ffb8a8' : '#e8483a'), a * (1 - smooth(seg(w, 29.6, 30.0)))); face2 = w < T.AGREE3 ? { eyes: 'squeeze', mouth: 'scream', brow: 'angry' } : { eyes: 'half', mouth: talkMouth(w, w < 29.6), brow: 'angry' };
         head = [w > T.AGREE3 && w < 29.6 ? Math.sin((w - T.AGREE3) * 12) * 0.15 : -0.05, 0, 0]; }
       stance({ head, extra: w > T.ANGRY && w < T.AGREE3 ? { armR: [0.3, 0.35, 0], armL: [0.3, 0.35, 0], elbowR: 1.1, elbowL: 1.1, spine: [0.1, 0, 0] } : {} }); R.setFace(face2);
       if (w > T.ANGRY && w < T.AGREE3) { R.hands.forEach((h) => h.rotation.set(0, 0, Math.sin(w * 30) * 0.1)); }
@@ -630,6 +645,7 @@ export async function init(renderer, W, Hh, Q) {
       stateHeroA(ts); stateHeroB(w, ts); stateRival(w, ts);
       const focus = ts < T.PERS ? V3(0, 0, 0) : ts < T.OUT ? V3(0, 0, 0) : w > T.FALL ? V3(RX, 0, 0) : V3(HX, 0, 0);
       stateCrowd(w, ts, focus);
+      if (S5) for (const ch of [heroA, heroB, rival, ...crowd.map((c) => c.ch)]) ch.sync();
       // ---- shots / flashes / smoke ----
       // hook shot (gun of the gunslinger)
       if (ts < 2.0) { const g = beltR.userData.gun; if (ts > T.HAT - 0.03 && ts < T.HAT + 0.12) flash(muzzleWorld(g), 1 - seg(ts, T.HAT - 0.03, T.HAT + 0.12), 0.55); if (ts > 0.5 && ts < 1.6) smokeTrail(muzzleWorld(g), ts, 0.55, 6, 0xeeeeee, 0.9); }
@@ -668,7 +684,8 @@ export async function init(renderer, W, Hh, Q) {
         const top = new THREE.Color(0x4a90d8).lerp(new THREE.Color(0x3a4a8a), dusk).lerp(new THREE.Color(0x0a1028), nn); const hor = new THREE.Color(0xf4dcb0).lerp(new THREE.Color(0xff8a4a), dusk).lerp(new THREE.Color(0x1a2448), nn);
         skyU.top.value.copy(top); skyU.hor.value.copy(hor); skyU.night.value = nn; scene.fog.color.copy(hor);
         const sd = SUN_DAY.clone().lerp(V3(1, 0.12, 0.25).normalize(), dusk).normalize(); skyU.sunDir.value.copy(sd); skyU.sunCol.value.setRGB(1, lerp(0.94, 0.55, dusk), lerp(0.75, 0.3, dusk)).multiplyScalar(1 - nn);
-        sun.intensity = 2.7 * (1 - nn * 0.85) * (1 - dusk * 0.25); sun.color.setRGB(1, lerp(0.94, 0.65, dusk), lerp(0.82, 0.45, dusk)); hemi.intensity = 1.1 * (1 - nn * 0.6);
+        if (S5) { skyDome.visible = dusk > 0.01; s5.rim.update(1 - dusk); scene.environmentIntensity = 1.05 * (1 - 0.7 * dusk); if (dusk <= 0.01) scene.fog.color.set(0xd9cdbd); }
+        sun.intensity = 2.7 * (1 - nn * 0.85) * (1 - dusk * 0.25); sun.color.setRGB(1, lerp(0.94, 0.65, dusk), lerp(0.82, 0.45, dusk)); hemi.intensity = (S5 ? 0.2 : 1.1) * (1 - nn * 0.6);
         const fp = V3(clamp(cam.position.x, -12, 12), 0, clamp(cam.position.z * 0.3, -3, 3)); sun.target.position.copy(fp); sun.position.copy(fp).add(sd.clone().multiplyScalar(40));
         if (ts > 19.45 && ts < 19.95) { snow.visible = true; const k = seg(ts, 19.45, 19.95); for (let i = 0; i < 500; i++) { const u = (ts * 0.7 + hash(i)) % 1; m4.makeTranslation(HX + 2 + hash(i * 3) * 14, 6 - u * 6, -5 + hash(i * 7) * 10); snow.setMatrixAt(i, m4); } snow.instanceMatrix.needsUpdate = true; } }
       // ---- camera ----
@@ -684,7 +701,7 @@ export async function init(renderer, W, Hh, Q) {
       const [cp1, ct1, fov] = camAt(ts); const [cp0, ct0, fov0] = camAt(Math.max(0, ts - 1 / 30));
       cam.position.set(...cp1); cam.lookAt(...ct1); cam.fov = fov;
       if (DBG) { cam.position.set(DBG[0], DBG[1], DBG[2]); cam.lookAt(DBG[3], DBG[4], DBG[5]); cam.fov = DBG[6] || 40; }
-      cam.updateProjectionMatrix();
+      cam.updateProjectionMatrix(); if (S5) s5.focus(cam.position.distanceTo(V3(...ct1)));
       camPrev.position.set(...cp0); camPrev.lookAt(...ct0); camPrev.fov = fov0; camPrev.aspect = cam.aspect; camPrev.updateProjectionMatrix(); cam.updateMatrixWorld(); camPrev.updateMatrixWorld();
       const frozen = (ts > T.FREEZE1 && ts < T.UNF1);
       const shake = (ts > T.HAT && ts < 0.6 ? wobble(ts, T.HAT, 9, 7) * 0.03 : 0) + (ts > T.HIT1 && ts < T.FREEZE1 ? wobble(ts, T.HIT1, 9, 6) * 0.03 : 0) + (ts > 17.25 && ts < 17.8 ? wobble(ts, 17.25, 9, 7) * 0.02 : 0) + (ts > 39.8 && ts < 40.3 ? wobble(ts, 39.8, 8, 6) * 0.03 : 0);
@@ -703,6 +720,7 @@ export async function init(renderer, W, Hh, Q) {
       grade.uniforms.vhs.value = ts > T.RIGHT - 0.02 && ts < 44.62 ? 1 : 0;
       grade.uniforms.flash.value = Math.max(0, 1 - Math.abs(ts - T.HAT) / 0.07) * 0.35 + Math.max(0, 1 - Math.abs(ts - T.FIRE1) / 0.07) * 0.3 + Math.max(0, 1 - Math.abs(ts - T.HIT1) / 0.07) * 0.3 + Math.max(0, 1 - Math.abs(ts - T.FIRE2) / 0.07) * 0.3 + Math.max(0, 1 - Math.abs(ts - T.FIRE3) / 0.06) * 0.25 + Math.max(0, 1 - Math.abs(ts - T.FREEZE1) / 0.06) * 0.25;
       grade.uniforms.flashCol.value.set(1, 0.97, 0.9);
+      if (S5) { const u = grade.uniforms; u.sat.value = STYLE5.sat * (u.sat.value / 1.14) * (1 - 0.6 * sep); u.tint.value.x *= 1 + 0.06 * sep; u.tint.value.z *= 1 - 0.1 * sep; u.flash.value *= 0.5; blur.uniforms.vel.value.multiplyScalar(STYLE5.blurK / 1.2); }
       composer.render();
       hud.draw(ts, cam, { w, heroA, heroB, rival, crowd, HB, pocketGun, beltA, beltR, towerFace, bullet, glove });
     },
