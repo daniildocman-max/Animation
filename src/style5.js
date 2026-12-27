@@ -6,6 +6,7 @@
 //   realizeWorld(root);                                                                      // фото-фактуры на мир стиля 1
 //   cleanHUD(hud);                                                                           // субтитры и плашки стиля 5
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { Char3D } from './char3d.js';
 import { castMember } from './cast.js';
@@ -44,12 +45,12 @@ export function clothMaterial(mesh, { dye = null, kind = 'wool', tile = 0.09, bu
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n ${has ? 'normal = normalize(normal + (tbn[0] * (wv.r * 2.0 - 1.0) + tbn[1] * (wv.g * 2.0 - 1.0)) * wB);' : ''}`); };
   m.customProgramCacheKey = () => `cloth${useDye}${uv}${has}`; return m; }
 // волосы в два слоя: плотная сердцевина + мягкие полупрозрачные кончики прядей — без зубчатого края
-function softHair(mesh, tint = null) { const M = mesh.material, base = new THREE.MeshPhysicalMaterial(); THREE.MeshStandardMaterial.prototype.copy.call(base, M); base.defines = { STANDARD: '', PHYSICAL: '' }; base.specularIntensity = 0.22; base.alphaTest = 0.62; base.alphaToCoverage = true; base.side = THREE.DoubleSide; base.roughness = 0.7; base.envMapIntensity = 0.45; base.color.set('#ffffff'); if (base.map) base.map.anisotropy = 16;
+function softHair(mesh, tint = null, cap = null) { const M = mesh.material, base = new THREE.MeshPhysicalMaterial(); THREE.MeshStandardMaterial.prototype.copy.call(base, M); base.defines = { STANDARD: '', PHYSICAL: '' }; base.specularIntensity = 0.22; base.alphaTest = 0.62; base.alphaToCoverage = true; base.side = THREE.DoubleSide; base.roughness = 0.7; base.envMapIntensity = 0.45; base.color.set('#ffffff'); if (base.map) base.map.anisotropy = 16;
   // средний цвет и яркость берём только по непрозрачным прядям (фон текстуры серый)
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(M.map.image, 0, 0, 128, 128); const d = g.getImageData(0, 0, 128, 128).data, k = new THREE.Color(), sum = new THREE.Color(0, 0, 0); let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { k.setRGB(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255, THREE.SRGBColorSpace); sum.add(k); n++; } sum.multiplyScalar(1 / Math.max(1, n));
   const mean = Math.max(0.004, sum.r * 0.2126 + sum.g * 0.7152 + sum.b * 0.0722), col = tint ? new THREE.Color(tint) : sum;
   // цвет — ровный, светлые/тёмные пряди — мягкая модуляция яркостью текстуры: без белых «царапин» и чёрных провалов
-  const soft = (m) => { m.onBeforeCompile = (sh) => { sh.uniforms.hC = { value: col }; sh.uniforms.hM = { value: mean }; sh.fragmentShader = 'uniform vec3 hC; uniform float hM;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n diffuseColor.rgb = hC * clamp(pow(max(dot(sampledDiffuseColor.rgb, vec3(0.2126,0.7152,0.0722)) / hM, 0.0), 0.6), 0.45, 1.7); ${m.transparent ? 'diffuseColor.a = smoothstep(0.18, 0.7, diffuseColor.a);' : ''}`); }; m.customProgramCacheKey = () => 'softhair' + m.transparent; }; soft(base);
+  const soft = (m) => { m.onBeforeCompile = (sh) => { sh.uniforms.hC = { value: col }; sh.uniforms.hM = { value: mean }; if (cap) { sh.uniforms.capOn = cap; sh.vertexShader = 'attribute float aCap; varying float vCap;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vCap = aCap;'); } sh.fragmentShader = 'uniform vec3 hC; uniform float hM;' + (cap ? ' uniform float capOn; varying float vCap;' : '') + '\n' + sh.fragmentShader.replace('#include <map_fragment>', `${cap ? 'if (capOn > 0.5 && vCap > 0.0) discard;' : ''}\n#include <map_fragment>\n diffuseColor.rgb = hC * clamp(pow(max(dot(sampledDiffuseColor.rgb, vec3(0.2126,0.7152,0.0722)) / hM, 0.0), 0.6), 0.45, 1.7); ${m.transparent ? 'diffuseColor.a = smoothstep(0.18, 0.7, diffuseColor.a);' : ''}`); }; m.customProgramCacheKey = () => 'softhair' + m.transparent + !!cap; }; soft(base);
   const tip = base.clone(); tip.alphaTest = 0.04; tip.alphaToCoverage = false; tip.transparent = true; soft(tip); tip.depthWrite = false; mesh.material = base; mesh.userData.hair = true; const t = mesh.clone(); t.material = tip; t.castShadow = false; t.renderOrder = 1; mesh.parent.add(t); t.userData.tip = true; }
 // фетровая шляпа, кожаный ремень и т. п. — детали аксессуаров, у которых нет своей текстуры
 export function clothAccessory(root, kind = 'felt', size = 0.3) { const C = new Map(); root.traverse((m) => { if (!m.isMesh || m.material.map || m.material.metalness > 0.25 || !m.material.isMeshStandardMaterial) return; if (!C.has(m.material)) { const n = m.material.clone(); n.bumpMap = weave(kind).clone(); n.bumpMap.repeat.set(size / 0.05, size / 0.05); n.bumpMap.needsUpdate = true; n.bumpScale = kind === 'leather' ? 1.2 : 0.8; n.roughness = kind === 'leather' ? 0.55 : 0.95; C.set(m.material, n); } m.material = C.get(m.material); }); return root; }
@@ -64,12 +65,59 @@ export async function makeActor(o = {}) {
   const model = await castMember(o.model || 'hero', { height: 1.8, outfit: o.dye ? false : o.outfit, skin: null, key: o.key });
   return new Actor(model, o);
 }
+// хват револьвера, м: от костяшек к ладони, к запястью, к большому пальцу; наклон ствола
+const GRIP5 = [0.030, 0.012, 0.012, 0.0];
+const AL_ = (o) => { const r = {}; for (const [k, q] of Object.entries(o)) r[k] = q.clone(); return r; };
+// поза записанного движения: кость → { q, p }. Перед mixer кости возвращаются к его прошлому результату (иначе он не перепишет неизменные каналы)
+function snapPose(model, clip, t, o = {}) { const bones = (model.userData.bones5 ||= (() => { const a = []; model.traverse((b) => { if (b.userData.restQ) a.push(b); }); return a; })());
+  for (const b of bones) if (b.userData.clipQ) { b.quaternion.copy(b.userData.clipQ); b.position.copy(b.userData.clipP); }
+  model.anim(clip, t, { loop: o.loop ?? true, mix: o.mix && o.k > 0 ? o.mix : null, k: o.k ?? 0, mixT: o.mixT ?? t }); const m = new Map(); for (const b of bones) { b.userData.clipQ = b.quaternion.clone(); b.userData.clipP = b.position.clone(); m.set(b, { q: b.userData.clipQ, p: b.userData.clipP }); } return m; }
+// высота вершины волос над полями шляпы (исходная поза) → aCap: в шейдере всё, что выше полей, под шляпой не рисуется
+function capHair(hair, yB) { const v = V(); for (const m of hair) { m.geometry = m.geometry.clone(); const P = m.geometry.attributes.position, a = new Float32Array(P.count); for (let i = 0; i < P.count; i++) a[i] = m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld).y - yB; m.geometry.setAttribute('aCap', new THREE.BufferAttribute(a, 1)); } }
+
+// ---------------- фетровая ковбойская шляпа по обхвату головы; единицы — голова каркаса (1 ≈ 0,25 м), низ тульи = 0 ----------------
+export function makeFeltHat(col, band = 0x3a2418, o = {}) { const R = o.ring || { x: 0.3, z: 0.36 }, rx = R.x + 0.022, rz = R.z + 0.022, H = o.height ?? 0.44, bw = o.brim ?? 0.34, N = 96, g = new THREE.Group();
+  const surf = (rows, f) => { const P = [], U = [], I = []; for (let j = 0; j <= rows; j++) for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, p = f(a, j / rows); P.push(p[0], p[1], p[2]); U.push(i / N * 8, j / rows * 2); } for (let j = 0; j < rows; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + N + 1; I.push(a, b, a + 1, b, b + 1, a + 1); }
+    const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); G.setIndex(I); G.computeVertexNormals(); const n = G.attributes.normal, v = V(); for (let j = 0; j <= rows; j++) { const a = j * (N + 1), b = a + N; v.set(n.getX(a) + n.getX(b), n.getY(a) + n.getY(b), n.getZ(a) + n.getZ(b)).normalize(); n.setXYZ(a, v.x, v.y, v.z); n.setXYZ(b, v.x, v.y, v.z); } return G; };
+  const felt = new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.92, sheen: 0.5, sheenRoughness: 0.6, sheenColor: new THREE.Color(col).lerp(new THREE.Color('#fff0dc'), 0.35), side: THREE.DoubleSide, bumpMap: weave('felt'), bumpScale: 0.7 });
+  // тулья: стенка чуть сужается, верх с продольным заломом и двумя вмятинами спереди
+  const crown = (a, v) => { const sx = Math.sin(a), cz = Math.cos(a), wall = 0.7; let k, y; if (v < wall) { const u = v / wall; k = 1 - 0.1 * u * u; y = H * 0.9 * u; } else { const u = (v - wall) / (1 - wall); k = 0.9 * Math.cos(u * Math.PI / 2); y = H * (0.9 + 0.1 * Math.sin(Math.min(1, u * 1.8) * Math.PI / 2)); }
+    let x = sx * rx * k, z = cz * rz * k; const up = smooth(seg(y, H * 0.45, H * 0.95)); const front = smooth(seg(z / rz, 0.15, 0.85)); x *= 1 - 0.3 * up * front; const d = Math.exp(-Math.pow(x / (rx * 0.3), 2)) * (1 - smooth(seg(Math.abs(z / rz), 0.5, 0.95))); y -= 0.085 * d * smooth(seg(v, wall * 0.9, 0.85)); y -= 0.03 * up * smooth(seg(-z / rz, 0.2, 0.9)); y += 0.02 * up * front; return [x, y, z]; };
+  g.add(new THREE.Mesh(surf(44, crown), felt));
+  // поля: тонкое кольцо с подогнутой кромкой, бока приподняты, перед и зад опущены
+  const T = 0.014, brim = (a, v) => { const sx = Math.sin(a), cz = Math.cos(a); const top = v < 0.5, u = top ? v / 0.5 : 1 - (v - 0.5) / 0.5, e = smooth(seg(u, 0.93, 1)), side = sx * sx; const w = bw * (0.9 + 0.12 * (1 - side)), q = u * w; let y = 0.2 * Math.pow(u, 2.2) * side - 0.055 * Math.pow(u, 1.6) * (1 - side) + (top ? T / 2 : -T / 2) * (1 - e * 0.9); const inn = 1 - 0.1 * side * u * u; return [sx * (rx - 0.012 + q * inn), y, cz * (rz - 0.012 + q)]; };
+  g.add(new THREE.Mesh(surf(48, brim), felt));
+  const lea = new THREE.MeshStandardMaterial({ color: band, roughness: 0.5, bumpMap: weave('leather'), bumpScale: 1, side: THREE.DoubleSide }), met = new THREE.MeshStandardMaterial({ color: o.metal ?? 0xc9a45a, metalness: 0.9, roughness: 0.3 });
+  const bh = 0.085; g.add(new THREE.Mesh(surf(6, (a, v) => { const p = crown(a, (0.012 + v * bh) / (H * 0.9) * 0.7), b = 0.007 * Math.sin(Math.PI * v) + 0.005, l = Math.hypot(p[0], p[2]); return [p[0] * (1 + b / l), p[1], p[2] * (1 + b / l)]; }), lea));
+  for (const [a0, w] of [[Math.PI * 0.62, 0.05]]) { const b = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.008, 8, 4), met); b.rotation.set(0, a0, Math.PI / 4, 'YXZ'); b.position.set(Math.sin(a0) * (rx + 0.016), 0.054, Math.cos(a0) * (rz + 0.016)); g.add(b); }
+  if (o.studs) for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2, s = new THREE.Mesh(new THREE.SphereGeometry(0.013, 12, 8), met); s.position.set(Math.sin(a) * (rx + 0.008), 0.054, Math.cos(a) * (rz + 0.008)); g.add(s); }
+  // пулевое отверстие
+  { const a = 0.35, p = crown(a, 0.42), h = new THREE.Mesh(new THREE.CircleGeometry(0.026, 20), new THREE.MeshBasicMaterial({ color: 0x0c0806 })); h.position.set(p[0] * 1.02, p[1], p[2] * 1.02); h.rotation.y = a; h.visible = !!o.hole; g.add(h); g.userData.hole = h; }
+  g.traverse((m) => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; } }); return g; }
+
+// ---------------- револьвер: оси и размеры как у makeRevolver (ствол +Z, начало — середина рукояти) ----------------
+export function makeRevolver5(o = {}) { const g = new THREE.Group(), L = o.short ? 0.15 : 0.265; const S = new THREE.MeshStandardMaterial({ color: o.steel ?? 0x5c5852, metalness: 0.85, roughness: 0.42 }), D = new THREE.MeshStandardMaterial({ color: 0x15161a, metalness: 0.6, roughness: 0.6 }), W = new THREE.MeshPhysicalMaterial({ color: o.wood ?? 0x6a3a1e, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.35, bumpMap: weave('leather'), bumpScale: 0.4 });
+  const add = (G, M, x, y, z, rx = 0) => { const m = new THREE.Mesh(G, M); m.position.set(x, y, z); m.rotation.x = rx; m.castShadow = m.receiveShadow = true; g.add(m); return m; };
+  const ext = (pts, w, M, bev = 0.004) => { const s = new THREE.Shape(); s.moveTo(...pts[0]); for (const p of pts.slice(1)) p.length === 2 ? s.lineTo(...p) : s.quadraticCurveTo(...p); const G = new THREE.ExtrudeGeometry(s, { depth: w - 2 * bev, bevelEnabled: true, bevelSize: bev, bevelThickness: bev, bevelSegments: 3, curveSegments: 14 }); G.translate(0, 0, -(w - 2 * bev) / 2); G.rotateY(-Math.PI / 2); return add(G, M, 0, 0, 0); };
+  // профиль: x → вдоль ствола (Z), y → вверх
+  ext([[-0.012, 0.036], [-0.036, 0.022, -0.036, -0.005], [-0.04, -0.05, -0.058, -0.088], [-0.04, -0.104, -0.018, -0.094], [-0.012, -0.05, 0.006, -0.012], [0.012, 0.006, 0.014, 0.022]], 0.034, W, 0.008);
+  ext([[-0.02, 0.026], [-0.022, 0.06, -0.006, 0.078], [0.012, 0.086], [0.024, 0.086], [0.024, 0.03], [0.014, 0.018]], 0.03, S);
+  ext([[0.014, 0.012], [0.1, 0.012], [0.1, 0.086], [0.088, 0.086], [0.088, 0.024], [0.014, 0.024]], 0.026, S, 0.003);
+  ext([[0.02, 0.082], [0.1, 0.082], [0.1, 0.09], [0.02, 0.09]], 0.014, S, 0.002);
+  // барабан с выемками и каморами
+  { const s = new THREE.Shape(), n = 72; for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, f = Math.pow(Math.max(0, Math.cos(a * 6)), 6), r = 0.03 - 0.0045 * f; i ? s.lineTo(Math.cos(a) * r, Math.sin(a) * r) : s.moveTo(Math.cos(a) * r, Math.sin(a) * r); } const G = new THREE.ExtrudeGeometry(s, { depth: 0.054, bevelEnabled: true, bevelSize: 0.002, bevelThickness: 0.002, bevelSegments: 2 }); add(G, S, 0, 0.053, 0.029); for (let k = 0; k < 6; k++) { const a = (k + 0.5) / 6 * Math.PI * 2; add(new THREE.CylinderGeometry(0.0062, 0.0062, 0.001, 12), D, Math.cos(a) * 0.019, 0.053 + Math.sin(a) * 0.019, 0.0858, Math.PI / 2); } }
+  const y = 0.062; add(new THREE.CylinderGeometry(0.0105, 0.0125, L - 0.098, 24), S, 0, y, (L + 0.098) / 2, Math.PI / 2); add(new THREE.CylinderGeometry(0.0062, 0.0062, 0.002, 16), D, 0, y, L + 0.0002, Math.PI / 2); add(new THREE.CylinderGeometry(0.0055, 0.0055, (L - 0.1) * 0.8, 12), S, 0.004, y - 0.018, 0.1 + (L - 0.1) * 0.4, Math.PI / 2); add(new THREE.BoxGeometry(0.0035, 0.012, 0.012), S, 0, y + 0.015, L - 0.01);
+  { const t = new THREE.Mesh(new THREE.TorusGeometry(0.021, 0.003, 8, 28, Math.PI), S); t.rotation.set(0, Math.PI / 2, Math.PI); t.position.set(0, 0.014, 0.036); g.add(t); ext([[0.03, 0.014], [0.04, 0.004, 0.034, -0.006], [0.031, -0.004], [0.034, 0.004, 0.024, 0.014]], 0.006, S, 0.001); }
+  ext([[-0.008, 0.07], [-0.018, 0.088, -0.034, 0.094], [-0.032, 0.1], [-0.012, 0.1, 0.002, 0.078]], 0.009, S, 0.0015);
+  const mz = new THREE.Object3D(); mz.position.set(0, y, L); g.add(mz); g.userData.muzzle = mz; return g; }
+
 export class Actor extends Char3D {
   constructor(model, o) {
     super({ smooth: false, coatLen: 0 });
     const S = this.S = o.scale ?? 0.85; this.o5 = o; const G = this.group;
     // собственная геометрия каркаса не рисуется
     const own = []; G.traverse((m) => { if (m.isMesh) own.push(m); }); for (const m of own) if (m.parent !== this.hair) m.removeFromParent(); this.hair.visible = false; this.flaps = null;
+    { const ws = model.getObjectByName('mixamorigHips').parent.getWorldScale(V()).x; this.ws0 = ws; } this.relax = snapPose(model, 'Idle', 0); this.gunPose = snapPose(model, 'PistolIdle', 0.5);
     G.add(model); this.model = model; if (o.hide) model.traverse((m) => { if (m.isMesh && o.hide.test(m.name)) m.visible = false; });
     // plain: { Имя: '#цвет' } — деталь одежды одного цвета без рисунка (жилет строителя → кожаный)
     for (const [n, col] of Object.entries(o.plain || {})) model.traverse((m) => { if (m.isMesh && m.name.includes(n)) { m.material = m.material.clone(); m.material.map = null; m.material.color.set(col); m.material.side = THREE.DoubleSide; } });
@@ -100,21 +148,27 @@ export class Actor extends Char3D {
     // одежда: dye { Suit: '#цвет', Pants: … } — покрасить деталь; остальным — только плетение ткани
     model.traverse((m) => { if (!m.isSkinnedMesh || !m.visible) return; const cloth = /suit|pants|shirt|cloth|hoody|tops|bottoms|vest|tie|shorts/i.test(m.name) || (o.plain && Object.keys(o.plain).some((n) => m.name.includes(n))); if (!cloth) { if (/body/i.test(m.name)) m.material.roughness = 0.62; return; }
       const d = Object.entries(o.dye || {}).find(([n]) => m.name.includes(n)); const pl = Object.entries(o.plain || {}).find(([n]) => m.name.includes(n)); const lea = /vest/i.test(m.name); m.material = clothMaterial(m, { dye: d ? d[1] : pl ? pl[1] : null, kind: lea ? 'leather' : 'wool', bump: lea ? 0.35 : /shirt|tie/i.test(m.name) ? 0.22 : 0.45, tile: /shirt|tie/i.test(m.name) ? 0.05 : 0.09, size: S }); if (pl) m.material.side = THREE.DoubleSide; });
-    if (o.hat) this.pressHair(hair, c, rad, (o.brim ?? 0.5));
-    for (const m of hair) softHair(m, o.hair);
+    // шляпа: обхват черепа на высоте полей; волосы выше полей под шляпой не рисуются (без шляпы причёска целая)
+    this.capOn = { value: 0 }; if (o.hat) { const yB = c.y + ((o.brim ?? 0.38) - 0.3) * this.headK; this.headRing = this.skullRing(yB, c, rad, hair); capHair(hair, yB + 0.01); }
+    for (const m of hair) softHair(m, o.hair, o.hat ? this.capOn : null);
     // ---- соответствие «поза каркаса → кость» ----
     this.rootQ = wq(B.Hips.parent); this.hipsWS = B.Hips.parent.getWorldScale(V()).x; const down = V(0, -1, 0);
     const al = (a, b) => Q().setFromUnitVectors(wp(B[b]).sub(wp(B[a])).normalize(), down); const AL = {};
     for (const s of ['Left', 'Right']) { AL[s + 'Arm'] = al(s + 'Arm', s + 'ForeArm'); AL[s + 'ForeArm'] = al(s + 'ForeArm', s + 'Hand'); AL[s + 'Hand'] = al(s + 'Hand', s + 'HandMiddle1');
       AL[s + 'UpLeg'] = al(s + 'UpLeg', s + 'Leg'); AL[s + 'Leg'] = al(s + 'Leg', s + 'Foot'); AL[s + 'Foot'] = Q(); }
-    this.A = {}; for (const n of ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', ...Object.keys(AL)]) if (B[n]) this.A[n] = (AL[n] || Q()).multiply(wq(B[n]));
+    this.AL = AL_(AL); this.A = {}; for (const n of ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', ...Object.keys(AL)]) if (B[n]) this.A[n] = (AL[n] || Q()).multiply(wq(B[n]));
     // пальцы: ось сгиба — поперёк ладони
     this.fingers = [[], []]; for (const [i, s] of [[0, 'Right'], [1, 'Left']]) { if (!B[s + 'HandIndex1'] || !B[s + 'HandPinky1']) continue; const across = wp(B[s + 'HandIndex1']).sub(wp(B[s + 'HandPinky1'])).normalize();
       for (const f of ['Index', 'Middle', 'Ring', 'Pinky']) for (let j = 1; j <= 3; j++) { const b = B[s + 'Hand' + f + j]; if (b) this.fingers[i].push({ b, ax: across.clone().applyQuaternion(wq(b).invert()), w: f === 'Index' ? 0.9 : 1 }); }
       const dir = wp(B[s + 'HandMiddle1']).sub(wp(B[s + 'Hand'])).normalize(); for (let j = 1; j <= 3; j++) { const b = B[s + 'HandThumb' + j]; if (b) this.fingers[i].push({ b, ax: dir.clone().applyQuaternion(wq(b).invert()), w: 0.3 }); } }
     // кожа лица — для покраснения и т. п. (ch.M.skin.color)
     model.traverse((m) => { if (m.isMesh && /body/i.test(m.name) && !this._skin) this._skin = m.material; }); if (this._skin) this.M.skin = this._skin;
-    this.grip = [null, null]; this.pose({}); this.sync();
+    // хват: точка рукояти в системе кисти (–Y — пальцы, +Z — большой палец): в ладони, между средним и безымянным пальцем
+    this.gripAt = []; this.handHome = this.hands.map((h) => h.position.clone()); this.hipsHome = this.hips.position.clone();
+    for (const [i, s] of [[0, 'Right'], [1, 'Left']]) { const w = (n) => wp(B[s + n]).sub(wp(B[s + 'Hand'])).applyQuaternion(this.AL[s + 'Hand']); const k = w('HandMiddle1').lerp(w('HandRing1'), 0.35), sd = i ? -1 : 1; this.gripAt[i] = V(k.x + sd * GRIP5[0] / S, k.y + 0.055 / S + GRIP5[1] / S, k.z + GRIP5[2] / S); }
+    // подошвы: высота стоп в исходной позе (для постановки на землю)
+    this.sole = ['LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase'].filter((n) => B[n]).map((n) => [B[n], wp(B[n]).y]);
+    this.grip = [null, null]; this.mo = null; this.pose({}); this.sync();
   }
   // вершина i меша → точка p мира исходной позы (обратное преобразование скиннинга); пишет в attr
   static toBind(m, i, p, attr) { const SI = m.geometry.attributes.skinIndex, SW = m.geometry.attributes.skinWeight, S = new THREE.Matrix4().multiplyScalar(0), T = new THREE.Matrix4(); S.elements.fill(0); for (let j = 0; j < 4; j++) { const w = SW.getComponent(i, j); if (!w) continue; const b = SI.getComponent(i, j); T.multiplyMatrices(m.skeleton.bones[b].matrixWorld, m.skeleton.boneInverses[b]); for (let e = 0; e < 16; e++) S.elements[e] += T.elements[e] * w; }
@@ -128,31 +182,54 @@ export class Actor extends Char3D {
   paintScalp(col, c, rad, top = false) { const v = V(), C = new THREE.Color(col); this.model.traverse((m) => { if (!m.isSkinnedMesh || !/_body$/i.test(m.name)) return; m.geometry = m.geometry.clone(); const P = m.geometry.attributes.position, A = new Float32Array(P.count * 3).fill(1); for (let i = 0; i < P.count; i++) { m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld); if (v.y < c.y - rad * 1.1) continue; const z = (v.z - c.z) / (rad * this.headZ), y = (v.y - c.y) / rad; const ear = Math.abs(v.x - c.x) > rad * 1.02; const k = top ? smooth(seg(y, 0.62, 0.8)) : ear ? 0 : Math.max(smooth(seg(y, 0.52, 0.72)), smooth(seg(0.42 - z, 0, 0.18)) * smooth(seg(y, -0.35 - 0.3 * Math.max(0, -z), -0.05))); A[i * 3] = lerp(1, C.r, k); A[i * 3 + 1] = lerp(1, C.g, k); A[i * 3 + 2] = lerp(1, C.b, k); }
       m.geometry.setAttribute('color', new THREE.BufferAttribute(A, 3)); m.material.vertexColors = true; m.material.needsUpdate = true; }); }
   setFace(f) { Object.assign(this.face ||= {}, f); }                                     // у моделей нет мимики: эмоции — позой, наклоном головы, камерой
-  pose(p) { super.pose(p); if (this.hipH) this.hips.position.y = this.hipH * (1 + (p.hipY || 0) / 0.98); }
+  // кисти после sync() стоят в реальных костях; перед новой позой возвращаем их на каркас
+  pose(p) { if (this.hipsHome) { this.hips.position.copy(this.hipsHome); this.hips.quaternion.identity(); } super.pose(p); if (this.handHome) this.hands.forEach((h, i) => { h.position.copy(this.handHome[i]); if (h.userData.set && h.quaternion.angleTo(h.userData.set) < 1e-6) h.quaternion.identity(); }); if (this.hipH) this.hips.position.y = this.hipH * (1 + (p.hipY || 0) / 0.98); }
   // полуоси талии на высоте y (без рук)
   ring(y, model) { const v = V(); let x = 0, z0 = 1e9, z1 = -1e9; model.traverse((m) => { if (!m.isSkinnedMesh || !m.visible) return; const P = m.geometry.attributes.position; for (let i = 0; i < P.count; i++) { m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld); if (Math.abs(v.y - y) > 0.035 || Math.abs(v.x) > 0.33) continue; x = Math.max(x, Math.abs(v.x)); z0 = Math.min(z0, v.z); z1 = Math.max(z1, v.z); } });
     return { x, z: (z1 - z0) / 2, cz: (z1 + z0) / 2 - this.hips.position.z }; }
-  // волосы выше полей шляпы прижимаются к голове, чтобы не торчать сквозь тулью
-  pressHair(hair, c, rad, brim) { const yB = c.y + (brim - 0.3) * this.headK - 0.012, v = V(), M = new THREE.Matrix4(), T = new THREE.Matrix4();
-    for (const m of hair) { m.geometry = m.geometry.clone(); const P = m.geometry.attributes.position = m.geometry.attributes.position.clone(), src = new THREE.BufferAttribute(new Float32Array(P.count * 3), 3), SI = m.geometry.attributes.skinIndex; const W0 = [];
-      for (let i = 0; i < P.count; i++) { m.getVertexPosition(i, v); W0.push(v.clone().applyMatrix4(m.matrixWorld)); src.setXYZ(i, P.getX(i), P.getY(i), P.getZ(i)); }
-      for (let i = 0; i < P.count; i++) { const p = W0[i]; v.fromBufferAttribute(P, i); const up = smooth(seg(p.y, yB - 0.05, yB + 0.01));
-        if (up > 0) { const a = Math.atan2(p.x - c.x, (p.z - c.z) / this.headZ), r = Math.hypot(p.x - c.x, (p.z - c.z) / this.headZ), R = rad * 0.86 * Math.sqrt(Math.max(0.05, 1 - Math.pow(clamp((p.y - c.y) / (rad * 1.15)), 2))); const r2 = Math.min(r, lerp(r, R, up)); p.x = c.x + Math.sin(a) * r2; p.z = c.z + Math.cos(a) * r2 * this.headZ; p.y = Math.min(p.y, lerp(p.y, c.y + rad * 1.05, up));
-          const b = m.skeleton.bones[SI.getX(i)], bi = m.skeleton.boneInverses[SI.getX(i)]; M.copy(m.matrixWorld).multiply(m.bindMatrixInverse).multiply(T.multiplyMatrices(b.matrixWorld, bi)).multiply(m.bindMatrix).invert(); v.copy(p).applyMatrix4(M); }
-        src.setXYZ(i, v.x, v.y, v.z); }
-      m.geometry.setAttribute('position', src); } }
+  // обхват черепа на высоте y (координаты головы каркаса)
+  skullRing(y, c, rad) { const v = V(); let x = 0, z0 = 1e9, z1 = -1e9; this.model.traverse((m) => { if (!m.isSkinnedMesh || !m.visible || !/_body$/i.test(m.name)) return; const P = m.geometry.attributes.position; for (let i = 0; i < P.count; i++) { m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld); if (Math.abs(v.y - y) > 0.022 || Math.abs(v.x - c.x) > rad * 1.12) continue; x = Math.max(x, Math.abs(v.x - c.x)); z0 = Math.min(z0, v.z); z1 = Math.max(z1, v.z); } });
+    if (z1 < z0) { x = rad; z0 = c.z - rad * this.headZ; z1 = c.z + rad * this.headZ; } const K = this.headK; return { x: x / K, z: (z1 - z0) / 2 / K, cz: ((z1 + z0) / 2 - c.z) / K, y: (y - c.y) / K + 0.3 }; }
+  speed(clip) { return this.model.speed(clip) * this.hipsWS * this.group.scale.x / this.ws0; }   // м/с хода клипа — чтобы ноги не скользили
   // перенос позы каркаса на скелет; вызывать после pose()/IK/поворота кистей и до камеры, HUD и рендера
+  // ch.mo = { clip, t, loop, mix, mixT, k, legs, hips, spine, head, armR, armL, ground } — записанное движение Mixamo; числа 0..1 — чья поза:
+  // 1 — движение, 0 — каркас истории (pose/IK). По умолчанию ноги, таз и спина — движение, голова — взгляд истории. mo = null — только каркас.
   sync() {
     if (!this.group.visible) return; this.group.updateMatrixWorld(true); const gi = wq(this.group).invert(), rel = (n) => gi.clone().multiply(wq(n));
     const h = rel(this.hips), s = rel(this.spine), hd = rel(this.head); const D = { Hips: h, Spine: h.clone().slerp(s, 0.4), Spine1: h.clone().slerp(s, 0.75), Spine2: s, Neck: s.clone().slerp(hd, 0.45), Head: hd };
     for (const [i, n] of [[0, 'Right'], [1, 'Left']]) { D[n + 'Arm'] = rel(this.arms[i]); D[n + 'ForeArm'] = rel(this.elbows[i]); D[n + 'Hand'] = rel(this.hands[i]); D[n + 'UpLeg'] = rel(this.legs[i]); D[n + 'Leg'] = rel(this.knees[i]); D[n + 'Foot'] = rel(this.feet[i]); }
-    const W = new Map(); for (const b of this.bones) { const n = b.name.replace('mixamorig', ''); const pq = W.get(b.parent) || this.rootQ; const q = D[n] && this.A[n] ? D[n].multiply(this.A[n]) : pq.clone().multiply(b.userData.restQ); W.set(b, q); b.quaternion.copy(pq.clone().invert().multiply(q)); }
-    for (let i = 0; i < 2; i++) { const g = this.grip[i] ?? (this.hands[i].children.some((c) => c.visible && c.isGroup) ? 1.15 : 0.32); for (const f of this.fingers[i]) f.b.quaternion.copy(f.b.userData.restQ).multiply(Q().setFromAxisAngle(f.ax, g * f.w)); }
-    const H = this.B.Hips; H.position.copy(H.userData.restP).add(V(0, this.hips.position.y - this.hipH, 0).applyQuaternion(this.rootQ.clone().invert()).divideScalar(this.hipsWS));
-    // точки крепления головы и кистей — ровно в реальные кости (позвоночник гнётся по трём суставам, а каркас — по одному)
-    this.group.updateMatrixWorld(true); const gs = this.group.getWorldScale(V()).x; const at = wp(this.B.Head).add(this.headOff.clone().multiplyScalar(gs).applyQuaternion(wq(this.head))); this.head.position.copy(this.spine.worldToLocal(at)); this.head.updateMatrixWorld(true);
+    const mo = this.mo, C = mo ? snapPose(this.model, mo.clip, mo.t, mo) : null;
+    const wt = (n) => !mo ? 0 : n === 'Hips' ? mo.hips ?? 1 : /^Spine/.test(n) ? mo.spine ?? 1 : n === 'Neck' ? (mo.head ?? 0.25) * 0.5 + 0.5 : n === 'Head' ? mo.head ?? 0.25 : /Leg|Foot/.test(n) ? mo.legs ?? 1 : /^Right/.test(n) ? mo.armR ?? 1 : mo.armL ?? 1;
+    const gun = [0, 1].map((i) => this.hands[i].children.find((c) => c.visible && c.userData.muzzle)); const g = this.grip;
+    const W = new Map(); for (const b of this.bones) { const n = b.name.replace('mixamorig', ''); const pq = W.get(b.parent) || this.rootQ; let q; const fin = /Hand./.test(n), si = n.startsWith('Right') ? 0 : 1;
+      if (fin) { const src = gun[si] ? (si ? this.relax : this.gunPose) : C && (si ? mo.armL ?? 1 : mo.armR ?? 1) > 0.5 ? C : this.relax; q = pq.clone().multiply(src.get(b).q); }
+      else { const cq = pq.clone().multiply(C ? C.get(b).q : /Shoulder/.test(n) ? this.relax.get(b).q : b.userData.restQ); q = D[n] && this.A[n] ? D[n].multiply(this.A[n]).slerp(cq, wt(n)) : cq; }
+      W.set(b, q); b.quaternion.copy(pq.clone().invert().multiply(q)); if (b !== this.B.Hips) b.position.copy(b.userData.restP); }
+    // кулак по запросу: ch.grip[i] = 0..1.4 — дополнительный сгиб пальцев
+    for (let i = 0; i < 2; i++) if (g[i] != null && !gun[i]) for (const f of this.fingers[i]) f.b.quaternion.copy(f.b.userData.restQ).multiply(Q().setFromAxisAngle(f.ax, g[i] * f.w));
+    const H = this.B.Hips, wh = mo ? mo.hips ?? 1 : 0; H.position.copy(H.userData.restP).add(V(0, this.hips.position.y - this.hipH, 0).applyQuaternion(this.rootQ.clone().invert()).divideScalar(this.hipsWS)); if (C) H.position.lerp(C.get(H).p, wh);
+    this.group.updateMatrixWorld(true); const gs = this.group.getWorldScale(V()).x;
+    if (mo && mo.ground !== false) { const gy = wp(this.group).y; let d = 1e9; for (const [b, y0] of this.sole) d = Math.min(d, (wp(b).y - gy) / gs - y0); H.position.add(V(0, -d, 0).applyQuaternion(this.rootQ.clone().invert()).divideScalar(this.hipsWS)); this.group.updateMatrixWorld(true); }
+    // точки крепления головы и кистей — ровно в реальные кости
+    const gq = wq(this.group); const put = (node, p, q) => { node.parent.updateWorldMatrix(true, false); node.position.copy(node.parent.worldToLocal(p.clone())); node.quaternion.copy(wq(node.parent).invert().multiply(q)); node.updateMatrixWorld(true); };
+    const node = (n) => gq.clone().multiply(W.get(this.B[n]).clone().multiply(this.A[n].clone().invert()));
+    put(this.hips, wp(this.B.Hips), node('Hips')); // ремень и кобура едут с тазом
+    { const q = node('Head'); put(this.head, wp(this.B.Head).add(this.headOff.clone().multiplyScalar(gs).applyQuaternion(q)), q); }
+    for (const [i, n] of [[0, 'RightHand'], [1, 'LeftHand']]) { const q = node(n), hn = this.hands[i]; put(hn, wp(this.B[n]).add(V(0, -0.055 / this.S * gs, 0).applyQuaternion(q)), q); hn.userData.set = hn.quaternion.clone();
+      if (gun[i]) { const spin = gun[i].userData.spin || 0, u = gun[i]; u.position.copy(this.gripAt[i]).divideScalar(hn.scale.x); u.rotation.set(Math.PI / 2 + GRIP5[3] + spin, 0, 0); u.updateMatrixWorld(true); } }
+    if (this.hat) this.capOn.value = this.hat.visible ? 1 : 0;
   }
+  // шляпа по голове актёра
+  wear(col, band, o = {}) { const h = makeFeltHat(col, band, { ...o, ring: this.headRing }); h.position.set(0, this.headRing.y, this.headRing.cz); h.rotation.x = -0.05; this.head.add(h); return (this.hat = h); }
 }
+
+// кожаная кобура: сужается книзу, шов по краю, клапан-петля на ремень. Оси — как у holster в makeGunBelt; side: -1 правое бедро, +1 левое
+export function makeHolster5(side, col) { const g = new THREE.Group(), M = new THREE.MeshStandardMaterial({ color: col, roughness: 0.55, bumpMap: weave('leather'), bumpScale: 1.1 }), T = new THREE.MeshStandardMaterial({ color: 0xc9a878, roughness: 0.9 });
+  const P = [[-0.052, 0.05], [0.066, 0.036], [0.05, -0.06], [0.03, -0.2], [0.0, -0.222], [-0.028, -0.2], [-0.036, -0.06]], c = new THREE.CatmullRomCurve3(P.map(([z, y]) => V(z, y, 0)), true, 'catmullrom', 0.35), pts = c.getPoints(80);
+  const s = new THREE.Shape(pts.map((p) => new THREE.Vector2(p.x, p.y))), b = 0.016, G = new THREE.ExtrudeGeometry(s, { depth: 0.022, bevelEnabled: true, bevelSize: 0.006, bevelThickness: b, bevelSegments: 5 }); G.translate(0, 0, -0.011); G.rotateY(-Math.PI / 2); { const U = G.attributes.uv; for (let i = 0; i < U.count; i++) U.setXY(i, U.getX(i) * 5, U.getY(i) * 5); } g.add(new THREE.Mesh(G, M));
+  const X = side * 0.0275; for (let i = 0; i < 46; i++) { const p = c.getPointAt(i / 46), q = c.getTangentAt(i / 46), n = V(-q.y, q.x, 0).multiplyScalar(0.007); const k = V(0, -0.08, 0).sub(p).dot(n) > 0 ? 1 : -1; const m = new THREE.Mesh(new THREE.BoxGeometry(0.002, 0.0022, 0.006), T); m.position.set(X, p.y + n.y * k, p.x + n.x * k); m.rotation.x = -Math.atan2(q.y, q.x); g.add(m); }
+  const box = (w, h, d, x, y, z) => { const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, 0.005), M); m.position.set(x, y, z); g.add(m); }; box(0.014, 0.2, 0.075, -side * 0.024, 0.07, 0.005); box(0.05, 0.012, 0.075, -side * 0.044, 0.165, 0.005); box(0.058, 0.02, 0.088, 0, -0.035, 0.006);
+  g.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); return g; }
 
 // Ремень с кобурой из duel_models.js (makeGunBelt) — по реальной талии актёра
 export function fitBelt(belt, ch) { const w = ch.waist, [ring, buckle] = belt.children; const kx = w.x * 1.03 / 0.245, kz = w.z * 1.05 / 0.186; ring.scale.set(kx, 0.76 * kz, 0.95); ring.position.z = w.cz; buckle.scale.setScalar(0.8); buckle.position.z = w.cz + w.z * 1.05 + 0.028;

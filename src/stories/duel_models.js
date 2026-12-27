@@ -54,7 +54,9 @@ export function makeGunBelt(side = -1, col = 0x6a4022, o = {}) {
   box(hol, 0.05, 0.04, 0.06, sm(0x4a2a16), 0, -0.17, 0.035, 0.012);
   const tie = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.006, 6, 24), sm(0x3a2416)); tie.rotation.x = Math.PI / 2; tie.position.set(side * -0.04, -0.2, 0.0); tie.scale.set(0.6, 1, 0.8); hol.add(tie);
   // revolver sitting in the holster (grip up, barrel down)
-  const gun = makeRevolver(o.gun); gun.rotation.set(-Math.PI / 2 + 0.12, side > 0 ? Math.PI : 0, 0); gun.rotation.order = 'YXZ'; gun.position.set(0, 0.03, 0.03); hol.add(gun);
+  const gun = (o.makeGun || makeRevolver)(o.gun); gun.rotation.set(-Math.PI / 2 + 0.12, side > 0 ? Math.PI : 0, 0); gun.rotation.order = 'YXZ'; gun.position.set(0, 0.03, 0.03); hol.add(gun);
+  if (o.makeHolster) { for (const m of [...hol.children]) if (m !== gun) m.removeFromParent(); hol.add(o.makeHolster(side, col)); }
+  if (o.makeGun) { gun.rotation.set(Math.PI / 2 + 0.12, 0, 0, 'YXZ'); gun.position.set(0, 0.1, -0.03); } // стиль 5: ствол в кобуре, рукоять вверх и назад
   g.userData = { holster: hol, gun, gunHome: { p: gun.position.clone(), r: gun.rotation.clone() } };
   shadowAll(g); return g;
 }
@@ -173,7 +175,7 @@ export function makeFacade(w, h, wallCol, sign, opts = {}) {
   if (opts.saloon) { for (const s of [-1, 1]) { const dd = new THREE.Group(); dd.position.set(s * dw / 2, 0, 0.2); g.add(dd); const leaf = box(dd, dw / 2 - 0.03, 0.85, 0.04, sm(0xb07a3e), -s * (dw / 4), 1.25, 0, 0.01); for (let k = 0; k < 4; k++) box(dd, 0.04, 0.6, 0.05, sm(0x7a4a22), -s * (0.1 + k * 0.15), 1.25, 0.01); } }
   for (const s of [-1, 1]) { const x = s * (dw / 2 + 0.95); if (Math.abs(x) + 0.7 > w / 2) continue; box(g, 1.3, 1.4, 0.06, trim, x, 1.25, 0.1); box(g, 1.14, 1.24, 0.05, winM, x, 1.25, 0.12); box(g, 0.05, 1.24, 0.08, trim, x, 1.25, 0.14); }
   // porch: floor boards, posts, roof
-  const pd = opts.porch ?? 1.8; const pw = planksT(); const pm = new THREE.MeshStandardMaterial({ map: pw.map.clone(), roughness: 0.85 }); pm.map.repeat.set(w / 2, pd / 2); pm.map.needsUpdate = true; pm.userData.s5 = { set: 'brown_planks_03', tint: 0x8a6a4c, tile: 1.6, keep: 0.4 };
+  const pd = opts.porch ?? 1.8; const pw = planksT(); const pm = new THREE.MeshStandardMaterial({ map: pw.map.clone(), roughness: 0.85 }); pm.map.repeat.set(w / 2, pd / 2); pm.map.needsUpdate = true; pm.userData.s5 = { set: 'brown_planks_03', tint: 0x5e4430, tile: 1.6, keep: 0.25 };
   box(g, w, 0.22, pd, pm, 0, 0.11, pd / 2); box(g, w, 0.08, 0.08, sm(0x7a5434), 0, 0.2, pd);
   const postM = sm(0x8a5e3a, { roughness: 0.85 }); const np = Math.max(2, Math.round(w / 2.6) + 1); for (let i = 0; i < np; i++) { const x = -w / 2 + 0.12 + i * (w - 0.24) / (np - 1); box(g, 0.13, 2.7, 0.13, postM, x, 1.57, pd - 0.08); }
   const roof = box(g, w + 0.15, 0.08, pd + 0.25, sm(opts.roof ?? 0x7a4a2a, { roughness: 0.9 }), 0, 2.95, pd / 2 + 0.05); roof.rotation.x = 0.1;
