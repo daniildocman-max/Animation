@@ -18,7 +18,7 @@
 - `makeMarker`, `makeScissors`, `makeTapeRoll`, `makeBrush`, `makePaintCan`, `makeTray`, `makeSheet`, `makeRuler` («ПОДПИШИСЬ»), `makeCup`.
 - `makeClassroom` (доска с живым мелом `board.userData.draw`, стенд с инструментами, полки, часы, парты, выключатель), `makeWorkbench` (тиски), `makeMat`.
 
-`src/stories/hologram_hud.js` — размеры в см (`dim`), полоса яркости (`slider`), глаз (`eye`), конфетти, плашки (`badge`).
+`src/stories/hologram_hud.js` — размеры в см (`dim`), полоса яркости (`slider`), глаз (`eye`), конфетти, плашки — полоски малярного скотча с рукописным текстом (`tapeLabel`, `badge`, `callout` со стрелкой мелом).
 
 Сглаженная картинка (пожелание пользователя): без зерна, без царапин в пластилиновой фактуре, много сегментов, финальный рендер с `--ss 1.5` (от 2 на глаз не отличается, вдвое быстрее):
 `scripts/render_parallel.sh stories/hologram renders/hologram_1080x1920.mp4 42.4 --w 1080 --h 1920 --q final --ss 1.5 --seed 1`, затем ffmpeg со звуком.

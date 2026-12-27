@@ -55,6 +55,7 @@ function camAt(t) { if (t <= 0) return CK[0]; for (let i = 0; i < CK.length - 1;
 
 export async function init(renderer, W, Hh, Q) {
   for (const f of ['nunito-cyrillic-900-normal', 'nunito-latin-900-normal']) for (const weight of ['800', '900']) { const ff = new FontFace('Mont', `url(./fonts/${f}.woff2)`, { weight }); await ff.load(); document.fonts.add(ff); }
+  for (const f of ['neucha-cyrillic-400-normal', 'neucha-latin-400-normal']) { const ff = new FontFace('Hand', `url(./fonts/${f}.woff2)`); await ff.load(); document.fonts.add(ff); } // рукописный шрифт плашек
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x20242c); const cam = new THREE.PerspectiveCamera(38, W / Hh, 0.1, 200), camPrev = cam.clone();
   { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; }
   const plastics = []; // прозрачный пластик: своё усиление отражений, гаснет вместе со светом
