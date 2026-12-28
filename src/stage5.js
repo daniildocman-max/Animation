@@ -22,9 +22,10 @@ export async function makeStage5(renderer, W, H, { sunDir = STYLE5.sunDir, fog =
   const dir = V3(sunDir).normalize(); sun.position.copy(dir).multiplyScalar(40);
   const s5 = await style5Setup({ renderer, scene, cam, W, H, sun, hemi, fill, hideInBokeh: hide, fog }); hemi.groundColor.set(bounce); s5.grade.uniforms.flashCol.value.set(1, 0.97, 0.9);
   // квадрат теней двигается шагами в один пиксель карты — края теней не дрожат
-  const ax = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), dir).normalize(), ay = new THREE.Vector3().crossVectors(dir, ax), tx = 2 * shadow / R;
+  const ax = new THREE.Vector3(), ay = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), setSun = (d) => { dir.set(...d).normalize(); ax.crossVectors(up, dir).normalize(); ay.crossVectors(dir, ax); }; setSun(sunDir); const tx = 2 * shadow / R;
   const follow = (p) => { const f = new THREE.Vector3(p.x, 0, p.z), a = f.dot(ax), b = f.dot(ay); f.addScaledVector(ax, Math.round(a / tx) * tx - a).addScaledVector(ay, Math.round(b / tx) * tx - b); sun.target.position.copy(f); sun.position.copy(f).addScaledVector(dir, 40); s5.rim.update(1); };
-  return { ...s5, scene, cam, sun, hemi, fill, hide, follow, vivid: (k) => vivid5(scene, k),
+  return { ...s5, scene, cam, sun, hemi, fill, hide, follow, setSun, // setSun([x, y, z]) — движение солнца (таймлапс), вызывать до frame()
+    vivid: (k) => vivid5(scene, k),
     // камера, тени, отражатель, фокус, отрисовка. flash 0..1 — короткая вспышка на ударе
     frame(t, camAt, { flash = 0 } = {}) {
       const c = camAt(t, cam, s5.blur); let p = V3(c.target); if (DBG) { cam.position.set(DBG[0], DBG[1], DBG[2]); cam.up.set(0, 1, 0); cam.lookAt(DBG[3], DBG[4], DBG[5]); cam.fov = DBG[6] || 40; cam.updateProjectionMatrix(); s5.blur.enabled = false; p = new THREE.Vector3(DBG[3], DBG[4], DBG[5]); }

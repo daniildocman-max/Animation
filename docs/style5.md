@@ -51,6 +51,7 @@
 - `skin`: `green` / `grey` / `blue`; `seed` — другой рисунок пятен и сторона раны; `blood: 0` — без крови (для мягкой модерации).
 - Лицо — `z.face.play(t, ZFACE)`; походка — `InjuredWalk`, `InjuredWalk1`, `DrunkWalk` со `speed: 0.6`, ползёт — `ZombieCrawl`; руки вперёд — `pose({ armR, armL })` + `mo.armR/armL ≈ 0.15`.
 - Проверено на `businessman`, `man`, `businesswoman`. Пример — `src/stories/zombie_test.js` (`renders/zombie_test.mp4`), быстрая проверка без улицы — `--extra "style=5&lite=1"`.
+- Много зомби — `makeCrowd(zombies, копий)` из `src/crowd5.js` (образец — `src/stories/zombie_tree.js`). Хватает 15–20 (правка пользователя: огромная толпа не нужна). Годятся все модели с лицом: `builder`, `teen`, `woman`, `woman2`, `guy`, `hoodie`, `soldier2`.
 - `Zombie_Male` / `Zombie_Female` (роль `zombie`) — старые низкополигональные модели, в стиль 5 не ставить.
 
 ## Перевод готового ролика стиля 1 в стиль 5 (как «Дуэль»)

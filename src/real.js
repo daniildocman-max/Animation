@@ -242,7 +242,7 @@ function leafTex() {
 let barkM = null;
 // Листва: нормали «от центра кроны» (крона освещается как мягкий объём, без ряби отдельных листьев; 0.62 — доля сферы,
 // остальное — собственная нормаль карточки), обе стороны карточки — одна нормаль, мягкие края листьев (alpha-to-coverage, MSAA)
-function makeLeafMat(center, radii) {
+export function makeLeafMat(center, radii) {
   const m = new THREE.MeshStandardMaterial({ map: leafTex(), alphaTest: 0.4, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.8, color: 0xffffff });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.crownC = { value: center }; sh.uniforms.crownR = { value: radii };
