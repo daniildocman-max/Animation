@@ -21,3 +21,5 @@ python3 sfx_tree.py audio/tree_voice.mp3 frames/tree_mix.wav
 scripts/stills_par.sh stories/tree frames/chk "1,5.5,14,24.5,30"      # стопкадры в 3 процесса
 PROCS=3 scripts/render_parallel.sh stories/tree frames/tree_silent.mp4 36 --w 1080 --h 1920 --q final --ss 1 --seed 7
 ```
+
+Падение после взрыва — клип `Tripping`, таблица `DROP` в `tree.js` держит тело на земле. Проверки: `check_hits.js`, `check_steps.js`, `check_motion.js`, `check_hands.js`.
