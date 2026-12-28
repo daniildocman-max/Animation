@@ -22,8 +22,8 @@
 3. Люди: `makeActor({ model: 'businessman', height: 1.8, scale: 0.85, dye: { Suit: '#27426e' }, hair: '#4a2f1e' })`, затем `ch.group.scale.setScalar(0.85)`.
    Параметры: `model` — роль из `cast.js` (только Mixamo); `dye` — цвет детали одежды; `outfit: false` — исходный наряд; `plain`, `hide`, `hat: true` + `ch.wear(цвет, лента)`.
    В брюках — `businessman`, `man`, `guy`, `builder`; `hero` и `teen` — в шортах. Жилет `builder` не скрывать: под ним у рубашки дыра.
-4. Движение — дорожка клипов на героя: `[[0, 'Idle'], [T.RUN, 'Run', { path }], [T.ANGRY, 'AngryGesture', { mix: 0.3 }], …]`. Клипы — `docs/mixamo_animations.md`.
-5. Порядок в `render(t)`: `ch.pose({})` → `follow5` → `play5` → точные руки (`ch.pose({ armR, elbowR })` и `ch.mo.armR = 0`; `armR[0]` > 0 — вперёд) → `ch.sync()` → предметы → `st.probe(...)` → `st.frame(t, camAt)` → надписи.
+4. Мимика — дорожка эмоций (раздел «Мимика»). Движение — дорожка клипов на героя: `[[0, 'Idle'], [T.RUN, 'Run', { path }], [T.ANGRY, 'AngryGesture', { mix: 0.3 }], …]`. Клипы — `docs/mixamo_animations.md`.
+5. Порядок в `render(t)`: `ch.pose({})` → `follow5` → `play5` → точные руки (`ch.pose({ armR, elbowR })` и `ch.mo.armR = 0`; `armR[0]` > 0 — вперёд) → `ch.face.play(...)` → `ch.sync()` → предметы → `st.probe(...)` → `st.frame(t, camAt)` → надписи.
 6. Камера: `[t, pos, target, fov, вид]`; за идущим — функции `(t) => [x, y, z]`. Размытие движения — только в `'whip'`. Герой или предмет — в центре; ничто не закрывает лицо.
 7. Проверка: `node scripts/check_motion.js stories/<name> <длит.>` (должны остаться только склейки), стопкадры на каждый план, отладка `--extra "cam=x,y,z,tx,ty,tz,fov"`.
 8. Рендер: `PROCS=3 scripts/render_parallel.sh stories/<name> renders/<name>.mp4 <длит.> --w 1080 --h 1920 --q final --ss 1 --seed N`; самая мягкая картинка — `--ss 2` и `PROCS=2` (≈ в 4 раза дольше).
@@ -31,7 +31,18 @@
 **Субтитры и плашки:** одно слово; обычное — белое на тёмном стекле, ключевое — тёмное на янтарной плашке. Сноска — кольцо на предмете, тонкая линия, тёмная плашка с янтарной чертой. Без обводок и наклонов.
 Штампы (`stamp`) не ставить на лицо.
 
-**Мимики у моделей нет** — эмоции через клип, позу, наклон головы, камеру и текст. Голова меньше, чем у Char3D, — крупные планы ближе.
+## Мимика (обязательна в новых роликах) — `src/face5.js`
+У людей из `makeActor` лицо живое: брови, веки, моргание, взгляд, улыбка, рот с зубами, речь. Кадры — `docs/style5_quality/face_emotions.jpg`, `renders/face_demo.mp4`.
+- Дорожка на героя: `const FACE = [[0, 'calm'], [T.TRY, 'surprise', { mix: 0.12 }], [T.ANGRY, 'shout'], [T.WIN, 'joy', { k: 0.9, look: [0, -0.3] }]]`; в кадре до `ch.sync()`: `ch.face.play(t, FACE, { talk, seed })`.
+- Эмоции: `calm smile joy angry shout fear surprise sad pain think tired`; своя — объект каналов (`{ browDown: 0.4, jaw: 0.3 }`, список — `CH`). `k` — сила, `mix` — секунды перехода, `look: [вбок, вверх]` — взгляд −1…1.
+- Речь: `talk: [['ключи', начало, конец], …]` — рот открывается по буквам. Давать тому, кто говорит в кадре, а не диктору.
+- Моргание и мелкие движения глаз добавляются сами; у каждого героя свой `seed`.
+- Эмоция меняется на то же слово, что и событие; на важной эмоции камера ближе (голова ≥ 1/6 высоты кадра), лицо не закрыто надписью. На дальних планах мимика не видна — там клип и поза.
+- Работает у `hero man blonde hoodie businesswoman builder woman woman2 guy businessman teen soldier2`. У `prisoner` (манекен) и `swat` (противогаз) лица нет: `ch.face` — `undefined`, вызывать `ch.face?.play(...)`.
+- Герой стиля 3 (`castMember`) — `const face = addFace(ch)`. Проверка — `stories/face_test` (`?ids=…&em=joy,shout&yaw=0.7&z=1.5`).
+- Новая модель: снять разметку по `stories/face_lab` (`?ids=…&grid=1`) и добавить строку в `FACE_MARKS`; `cut: true` — если губы сплошные и рот не открывается.
+
+Голова меньше, чем у Char3D, — крупные планы ближе.
 
 ## Перевод готового ролика стиля 1 в стиль 5 (как «Дуэль»)
 `makeActor` вместо `new Char3D` (каркас понимает `pose()`, `walkPose`, IK, `hands[i]`), `realizeWorld(scene)` — фото-фактуры на геометрию стиля 1 (подсказка материалу: `userData.s5 = { set, tint, tile, keep, normal }`),

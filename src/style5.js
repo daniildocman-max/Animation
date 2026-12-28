@@ -10,6 +10,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { Char3D } from './char3d.js';
 import { castMember } from './cast.js';
+import { addFace, canFace } from './face5.js';
 import { realEnv, pbr, addRimLight, WhipShader } from './real.js';
 import { realComposer } from './real_scene.js';
 import { clamp, lerp, seg, smooth, easeOut, rng, canvasTex } from './lib.js';
@@ -63,7 +64,7 @@ export function clothAccessory(root, kind = 'felt', size = 0.3) { const C = new 
 //    dye { Suit: '#цвет' } — цвет детали одежды; hair — цвет волос; scalp — короткая стрижка на висках (если у модели была каска)
 export async function makeActor(o = {}) {
   const model = await castMember(o.model || 'hero', { height: 1.8, outfit: o.dye ? false : o.outfit, skin: null, key: o.key });
-  return new Actor(model, o);
+  const a = new Actor(model, o); if (o.face !== false && canFace(model.userData.id)) a.face = addFace(a); return a; // мимика: a.face.play(t, дорожка) — src/face5.js
 }
 // хват револьвера, м: от костяшек к ладони, к запястью, к большому пальцу; наклон ствола
 const GRIP5 = [0.030, 0.012, 0.012, 0.0];
