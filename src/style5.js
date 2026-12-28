@@ -164,9 +164,9 @@ export class Actor extends Char3D {
       AL[s + 'UpLeg'] = al(s + 'UpLeg', s + 'Leg'); AL[s + 'Leg'] = al(s + 'Leg', s + 'Foot'); AL[s + 'Foot'] = Q(); }
     this.AL = AL_(AL); this.A = {}; for (const n of ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', ...Object.keys(AL)]) if (B[n]) this.A[n] = (AL[n] || Q()).multiply(wq(B[n]));
     // пальцы: ось сгиба — поперёк ладони
-    this.fingers = [[], []]; for (const [i, s] of [[0, 'Right'], [1, 'Left']]) { if (!B[s + 'HandIndex1'] || !B[s + 'HandPinky1']) continue; const across = wp(B[s + 'HandIndex1']).sub(wp(B[s + 'HandPinky1'])).normalize();
+    this.fingers = [[], []]; for (const [i, s] of [[0, 'Right'], [1, 'Left']]) { if (!B[s + 'HandIndex1'] || !B[s + 'HandPinky1']) continue; const across = wp(B[s + 'HandIndex1']).sub(wp(B[s + 'HandPinky1'])).normalize().multiplyScalar(i ? -1 : 1);   // левая кисть — зеркальная: ось сгиба обратная
       for (const f of ['Index', 'Middle', 'Ring', 'Pinky']) for (let j = 1; j <= 3; j++) { const b = B[s + 'Hand' + f + j]; if (b) this.fingers[i].push({ b, ax: across.clone().applyQuaternion(wq(b).invert()), w: f === 'Index' ? 0.9 : 1 }); }
-      const dir = wp(B[s + 'HandMiddle1']).sub(wp(B[s + 'Hand'])).normalize(); for (let j = 1; j <= 3; j++) { const b = B[s + 'HandThumb' + j]; if (b) this.fingers[i].push({ b, ax: dir.clone().applyQuaternion(wq(b).invert()), w: 0.3 }); } }
+      const dir = wp(B[s + 'HandMiddle1']).sub(wp(B[s + 'Hand'])).normalize().multiplyScalar(i ? -1 : 1); for (let j = 1; j <= 3; j++) { const b = B[s + 'HandThumb' + j]; if (b) this.fingers[i].push({ b, ax: dir.clone().applyQuaternion(wq(b).invert()), w: 0.3 }); } }
     // кожа лица — для покраснения и т. п. (ch.M.skin.color)
     model.traverse((m) => { if (m.isMesh && /body/i.test(m.name) && !this._skin) this._skin = m.material; }); if (this._skin) this.M.skin = this._skin;
     // хват: точка рукояти в системе кисти (–Y — пальцы, +Z — большой палец): в ладони, между средним и безымянным пальцем
