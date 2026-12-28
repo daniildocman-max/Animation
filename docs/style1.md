@@ -18,8 +18,8 @@
    черновик `node render.js video ... --workers 4` (540×960, ~0,3–0,5 с/кадр), `tools/contact_sheet.sh`.
    **Обязательно проверять: ничего не проходит сквозь другие объекты** (руки сквозь стены/крышки, тело сквозь
    мебель, сиденья, шезлонги), предметы правильно лежат в руке, ноги стоят на полу.
-5. Финал: `node render.js video --story stories/<name> --to <DUR> --w 1080 --h 1920 --q final --workers 4
-   --audio frames/<name>_mix.wav --out renders/<name>_1080x1920.mp4` (1,2–2,5 с/кадр), затем лёгкая копия
+5. Финал — параллельно, 4 процесса + склейка (полная команда в CLAUDE.md): `PROCS=4 scripts/render_parallel.sh stories/<name> renders/<name>.mp4 <DUR> --w 1080 --h 1920 --q final`,
+   затем звук: `ffmpeg -i renders/<name>.mp4 -i frames/<name>_mix.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k renders/<name>_1080x1920.mp4`, и лёгкая копия
    `ffmpeg -i ...mp4 -c:v libx264 -preset slow -crf 24 -c:a aac -b:a 160k -movflags +faststart ..._web.mp4`
    (~20 МБ). В git — только `_web.mp4`, полный файл добавить в `.gitignore`. Пользователю отправлять `_web.mp4`.
 
