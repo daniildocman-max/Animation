@@ -14,7 +14,7 @@ import { realEnv, pbr, addRimLight, WhipShader } from './real.js';
 import { realComposer } from './real_scene.js';
 import { clamp, lerp, seg, smooth, easeOut, rng, canvasTex } from './lib.js';
 
-export const STYLE5 = { sat: 1.12, contrast: 1.05, vignette: 0.12, bloom: 0.16, sharpen: 0.16, clarity: 0.06, blurK: 0.8, sunDir: [6, 7.5, 9], amber: '#ffb52e', glass: 'rgba(17,19,24,0.74)' };
+export const STYLE5 = { sat: 1.2, contrast: 1.07, vignette: 0.12, bloom: 0.16, sharpen: 0.16, clarity: 0.06, blurK: 0.8, sunDir: [6.5, 8, 4], sunI: 4.3, sunCol: [1, 0.91, 0.79], envI: 0.42, hemiI: 0.75, fillI: 0.9, exposure: 0.95, texSat: 1.3, amber: '#ffb52e', glass: 'rgba(17,19,24,0.74)' };
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion();
 const wq = (n) => n.getWorldQuaternion(Q()), wp = (n) => n.getWorldPosition(V());
 
@@ -75,18 +75,23 @@ function snapPose(model, clip, t, o = {}) { const bones = (model.userData.bones5
 // высота вершины волос над полями шляпы (исходная поза) → aCap: в шейдере всё, что выше полей, под шляпой не рисуется
 function capHair(hair, yB) { const v = V(); for (const m of hair) { m.geometry = m.geometry.clone(); const P = m.geometry.attributes.position, a = new Float32Array(P.count); for (let i = 0; i < P.count; i++) a[i] = m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld).y - yB; m.geometry.setAttribute('aCap', new THREE.BufferAttribute(a, 1)); } }
 
+// макушка под шляпой: вторая геометрия тела без треугольников выше полей (череп модели выше тульи и вылезал сквозь фетр). Вырезано во всех проходах, включая затенение
+function capSkull(model, yB) { const out = [], v = V(); model.traverse((m) => { if (!m.isSkinnedMesh || !/_body$/i.test(m.name) || !m.geometry.index) return; const P = m.geometry.attributes.position, up = new Uint8Array(P.count); for (let i = 0; i < P.count; i++) up[i] = m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld).y > yB ? 1 : 0;
+  const bare = m.geometry, I = bare.index.clone(); for (let i = 0; i < I.count; i += 3) if (up[I.getX(i)] && up[I.getX(i + 1)] && up[I.getX(i + 2)]) { I.setX(i + 1, I.getX(i)); I.setX(i + 2, I.getX(i)); } const hat = bare.clone(); hat.setIndex(I); out.push({ m, bare, hat }); }); return out; }
+
 // ---------------- фетровая ковбойская шляпа по обхвату головы; единицы — голова каркаса (1 ≈ 0,25 м), низ тульи = 0 ----------------
 export function makeFeltHat(col, band = 0x3a2418, o = {}) { const R = o.ring || { x: 0.3, z: 0.36 }, rx = R.x + 0.022, rz = R.z + 0.022, H = o.height ?? 0.44, bw = o.brim ?? 0.34, N = 96, g = new THREE.Group();
-  const surf = (rows, f) => { const P = [], U = [], I = []; for (let j = 0; j <= rows; j++) for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, p = f(a, j / rows); P.push(p[0], p[1], p[2]); U.push(i / N * 8, j / rows * 2); } for (let j = 0; j < rows; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + N + 1; I.push(a, b, a + 1, b, b + 1, a + 1); }
+  const surf = (rows, f, out = (n) => n.z) => { const P = [], U = [], I = []; for (let j = 0; j <= rows; j++) for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, p = f(a, j / rows); P.push(p[0], p[1], p[2]); U.push(i / N * 8, j / rows * 2); } for (let j = 0; j < rows; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + N + 1; I.push(a, b, a + 1, b, b + 1, a + 1); }
+    { const p = (i) => V(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]), a = p(0), n = p(N + 1).sub(a).cross(p(1).sub(a)); if (out(n) < 0) for (let i = 0; i < I.length; i += 3) [I[i + 1], I[i + 2]] = [I[i + 2], I[i + 1]]; } // грани лицом наружу: затенение рисует только лицевые
     const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); G.setIndex(I); G.computeVertexNormals(); const n = G.attributes.normal, v = V(); for (let j = 0; j <= rows; j++) { const a = j * (N + 1), b = a + N; v.set(n.getX(a) + n.getX(b), n.getY(a) + n.getY(b), n.getZ(a) + n.getZ(b)).normalize(); n.setXYZ(a, v.x, v.y, v.z); n.setXYZ(b, v.x, v.y, v.z); } return G; };
-  const felt = new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.92, sheen: 0.5, sheenRoughness: 0.6, sheenColor: new THREE.Color(col).lerp(new THREE.Color('#fff0dc'), 0.35), side: THREE.DoubleSide, bumpMap: weave('felt'), bumpScale: 0.7 });
+  const felt = new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.92, sheen: 0.3, sheenRoughness: 0.6, sheenColor: new THREE.Color(col).lerp(new THREE.Color("#fff0dc"), 0.12), side: THREE.DoubleSide, bumpMap: weave('felt'), bumpScale: 0.7 });
   // тулья: стенка чуть сужается, верх с продольным заломом и двумя вмятинами спереди
   const crown = (a, v) => { const sx = Math.sin(a), cz = Math.cos(a), wall = 0.7; let k, y; if (v < wall) { const u = v / wall; k = 1 - 0.1 * u * u; y = H * 0.9 * u; } else { const u = (v - wall) / (1 - wall); k = 0.9 * Math.cos(u * Math.PI / 2); y = H * (0.9 + 0.1 * Math.sin(Math.min(1, u * 1.8) * Math.PI / 2)); }
     let x = sx * rx * k, z = cz * rz * k; const up = smooth(seg(y, H * 0.45, H * 0.95)); const front = smooth(seg(z / rz, 0.15, 0.85)); x *= 1 - 0.3 * up * front; const d = Math.exp(-Math.pow(x / (rx * 0.3), 2)) * (1 - smooth(seg(Math.abs(z / rz), 0.5, 0.95))); y -= 0.085 * d * smooth(seg(v, wall * 0.9, 0.85)); y -= 0.03 * up * smooth(seg(-z / rz, 0.2, 0.9)); y += 0.02 * up * front; return [x, y, z]; };
   g.add(new THREE.Mesh(surf(44, crown), felt));
   // поля: тонкое кольцо с подогнутой кромкой, бока приподняты, перед и зад опущены
   const T = 0.014, brim = (a, v) => { const sx = Math.sin(a), cz = Math.cos(a); const top = v < 0.5, u = top ? v / 0.5 : 1 - (v - 0.5) / 0.5, e = smooth(seg(u, 0.93, 1)), side = sx * sx; const w = bw * (0.9 + 0.12 * (1 - side)), q = u * w; let y = 0.2 * Math.pow(u, 2.2) * side - 0.055 * Math.pow(u, 1.6) * (1 - side) + (top ? T / 2 : -T / 2) * (1 - e * 0.9); const inn = 1 - 0.1 * side * u * u; return [sx * (rx - 0.012 + q * inn), y, cz * (rz - 0.012 + q)]; };
-  g.add(new THREE.Mesh(surf(48, brim), felt));
+  g.add(new THREE.Mesh(surf(48, brim, (n) => n.y), felt));
   const lea = new THREE.MeshStandardMaterial({ color: band, roughness: 0.5, bumpMap: weave('leather'), bumpScale: 1, side: THREE.DoubleSide }), met = new THREE.MeshStandardMaterial({ color: o.metal ?? 0xc9a45a, metalness: 0.9, roughness: 0.3 });
   const bh = 0.085; g.add(new THREE.Mesh(surf(6, (a, v) => { const p = crown(a, (0.012 + v * bh) / (H * 0.9) * 0.7), b = 0.007 * Math.sin(Math.PI * v) + 0.005, l = Math.hypot(p[0], p[2]); return [p[0] * (1 + b / l), p[1], p[2] * (1 + b / l)]; }), lea));
   for (const [a0, w] of [[Math.PI * 0.62, 0.05]]) { const b = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.008, 8, 4), met); b.rotation.set(0, a0, Math.PI / 4, 'YXZ'); b.position.set(Math.sin(a0) * (rx + 0.016), 0.054, Math.cos(a0) * (rz + 0.016)); g.add(b); }
@@ -149,7 +154,7 @@ export class Actor extends Char3D {
     model.traverse((m) => { if (!m.isSkinnedMesh || !m.visible) return; const cloth = /suit|pants|shirt|cloth|hoody|tops|bottoms|vest|tie|shorts/i.test(m.name) || (o.plain && Object.keys(o.plain).some((n) => m.name.includes(n))); if (!cloth) { if (/body/i.test(m.name)) m.material.roughness = 0.62; return; }
       const d = Object.entries(o.dye || {}).find(([n]) => m.name.includes(n)); const pl = Object.entries(o.plain || {}).find(([n]) => m.name.includes(n)); const lea = /vest/i.test(m.name); m.material = clothMaterial(m, { dye: d ? d[1] : pl ? pl[1] : null, kind: lea ? 'leather' : 'wool', bump: lea ? 0.35 : /shirt|tie/i.test(m.name) ? 0.22 : 0.45, tile: /shirt|tie/i.test(m.name) ? 0.05 : 0.09, size: S }); if (pl) m.material.side = THREE.DoubleSide; });
     // шляпа: обхват черепа на высоте полей; волосы выше полей под шляпой не рисуются (без шляпы причёска целая)
-    this.capOn = { value: 0 }; if (o.hat) { const yB = c.y + ((o.brim ?? 0.38) - 0.3) * this.headK; this.headRing = this.skullRing(yB, c, rad, hair); capHair(hair, yB + 0.01); }
+    this.capOn = { value: 0 }; if (o.hat) { const yB = c.y + ((o.brim ?? 0.38) - 0.3) * this.headK; this.headRing = this.skullRing(yB, c, rad, hair); capHair(hair, yB + 0.01); this.skulls = capSkull(this.model, yB + 0.02 * this.headK); }
     for (const m of hair) softHair(m, o.hair, o.hat ? this.capOn : null);
     // ---- соответствие «поза каркаса → кость» ----
     this.rootQ = wq(B.Hips.parent); this.hipsWS = B.Hips.parent.getWorldScale(V()).x; const down = V(0, -1, 0);
@@ -217,7 +222,7 @@ export class Actor extends Char3D {
     { const q = node('Head'); put(this.head, wp(this.B.Head).add(this.headOff.clone().multiplyScalar(gs).applyQuaternion(q)), q); }
     for (const [i, n] of [[0, 'RightHand'], [1, 'LeftHand']]) { const q = node(n), hn = this.hands[i]; put(hn, wp(this.B[n]).add(V(0, -0.055 / this.S * gs, 0).applyQuaternion(q)), q); hn.userData.set = hn.quaternion.clone();
       if (gun[i]) { const spin = gun[i].userData.spin || 0, u = gun[i]; u.position.copy(this.gripAt[i]).divideScalar(hn.scale.x); u.rotation.set(Math.PI / 2 + GRIP5[3] + spin, 0, 0); u.updateMatrixWorld(true); } }
-    if (this.hat) this.capOn.value = this.hat.visible ? 1 : 0;
+    if (this.hat) { this.capOn.value = this.hat.visible ? 1 : 0; for (const k of this.skulls) k.m.geometry = this.hat.visible ? k.hat : k.bare; }
   }
   // шляпа по голове актёра
   wear(col, band, o = {}) { const h = makeFeltHat(col, band, { ...o, ring: this.headRing }); h.position.set(0, this.headRing.y, this.headRing.cz); h.rotation.x = -0.05; this.head.add(h); return (this.hat = h); }
@@ -241,13 +246,15 @@ export function fitBelt(belt, ch) { const w = ch.waist, [ring, buckle] = belt.ch
 // средний цвет наборов (линейный) — тонируем так, чтобы средний цвет поверхности совпал с цветом из истории
 const AVG = {}; async function avgOf(name, res) { if (AVG[name]) return AVG[name]; const im = new Image(); im.src = `./assets/real/${name}_diff${res ? '_' + res : ''}.jpg`; await im.decode(); const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); g.drawImage(im, 0, 0, 32, 32); const d = g.getImageData(0, 0, 32, 32).data, a = [0, 0, 0], k = new THREE.Color(); for (let i = 0; i < d.length; i += 4) { k.setRGB(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255, THREE.SRGBColorSpace); a[0] += k.r; a[1] += k.g; a[2] += k.b; } return (AVG[name] = a.map((v) => v / 1024)); }
 // фактура со сниженным контрастом (soft: 1 — исходная, 0 — ровный цвет): без выжженных белых пятен и ряби
-const softC = new Map(); function softMap(name, res, soft, avg) { const key = name + res + soft; if (!softC.has(key)) softC.set(key, (async () => { const im = new Image(); im.src = `./assets/real/${name}_diff${res ? '_' + res : ''}.jpg`; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalAlpha = 1 - soft; g.fillStyle = '#' + new THREE.Color().setRGB(...avg).getHexString(); g.fillRect(0, 0, c.width, c.height); return c; })());
+const softC = new Map(); function softMap(name, res, soft, avg) { const key = name + res + soft; if (!softC.has(key)) softC.set(key, (async () => { const im = new Image(); im.src = `./assets/real/${name}_diff${res ? '_' + res : ''}.jpg`; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.filter = `saturate(${STYLE5.texSat})`; g.drawImage(im, 0, 0); g.filter = 'none'; g.globalAlpha = 1 - soft; g.fillStyle = '#' + new THREE.Color().setRGB(...avg).getHexString(); g.fillRect(0, 0, c.width, c.height); return c; })());
   return softC.get(key).then((c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 16; return t; }); }
 // стекло: в глубине тёмная комната со шторами, поверх — отражение неба
 let glassC = null; const glassMat = () => glassC || (glassC = new THREE.MeshStandardMaterial({ roughness: 0.08, metalness: 0.35, envMapIntensity: 0.9, map: canvasTex(512, 512, (g, w, h) => { const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#2c2a2a'); bg.addColorStop(1, '#5a4836'); g.fillStyle = bg; g.fillRect(0, 0, w, h); g.filter = 'blur(3px)';
   for (const s of [0, 1]) for (let i = 0; i < 9; i++) { const x = i * 17, l = 62 + 16 * Math.sin(i * 2.2); g.fillStyle = `hsl(34,28%,${l}%)`; g.beginPath(); const X = (q) => (s ? w - q : q); g.moveTo(X(x), 0); g.lineTo(X(x + 18), 0); g.quadraticCurveTo(X((x + 18) * 0.95), h * 0.5, X((x + 18) * 0.55), h); g.lineTo(X(x * 0.55), h); g.quadraticCurveTo(X(x * 0.95), h * 0.5, X(x), 0); g.fill(); } }) }));
+// насыщеннее при той же яркости (почти серые и белые краски не трогаем)
+function vivid(c, k) { const y = c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722, mx = Math.max(c.r, c.g, c.b), q = 1 + (k - 1) * smooth(seg((mx - Math.min(c.r, c.g, c.b)) / Math.max(mx, 1e-4), 0.08, 0.35)); c.setRGB(...[c.r, c.g, c.b].map((v) => clamp(lerp(y, v, q)))); return c; }
 // материал-фактура нужного цвета; keep — доля собственного цвета фотографии (0 — точно цвет tint)
-export async function tinted(name, tint, { res = null, normal = 1, keep = 0.15, rough = 1, soft = 0.6 } = {}) { const a = await avgOf(name, res); const m = pbr(name, [1, 1], { res, normalScale: normal, roughness: rough }); const t = new THREE.Color(tint); const l = a[0] * 0.3 + a[1] * 0.59 + a[2] * 0.11, L = t.r * 0.3 + t.g * 0.59 + t.b * 0.11;
+export async function tinted(name, tint, { res = null, normal = 1, keep = 0.15, rough = 1, soft = 0.75, sat = STYLE5.texSat } = {}) { const a = await avgOf(name, res); const m = pbr(name, [1, 1], { res, normalScale: normal, roughness: rough }); const t = new THREE.Color(tint); vivid(t, sat); const l = a[0] * 0.3 + a[1] * 0.59 + a[2] * 0.11, L = t.r * 0.3 + t.g * 0.59 + t.b * 0.11;
   m.color.setRGB(lerp(t.r / a[0], L / l, keep), lerp(t.g / a[1], L / l, keep), lerp(t.b / a[2], L / l, keep));
   m.map = await softMap(name, res, soft, a); return m; }
 // UV в метрах по доминирующей оси нормали — фактура не тянется на коробках любого размера
@@ -272,15 +279,18 @@ const SafeShader = { uniforms: { tDiffuse: { value: null } }, vertexShader: 'var
   fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec3 c = texture2D(tDiffuse, vUv).rgb; if (!(c.r == c.r && c.g == c.g && c.b == c.b)) c = vec3(0.0); gl_FragColor = vec4(clamp(c, 0.0, 8.0), 1.0); }' };
 // sun/hemi/fill — свет истории стиля 1 (перенастраивается). Возвращает { composer, bloom, blur, grade, focus(d), rim, frame() }
 export async function style5Setup({ renderer, scene, cam, W, H, sun, hemi, fill, hideInBokeh = [], fog = [0xd9cdbd, 45, 420] }) {
-  await realEnv(renderer, scene, { bg: 'sky_partly_cloudy_2k.hdr', intensity: 1.05, exposure: 0.98 });
+  await realEnv(renderer, scene, { bg: 'sky_partly_cloudy_2k.hdr', intensity: STYLE5.envI, exposure: STYLE5.exposure });
   renderer.shadowMap.type = THREE.PCFShadowMap; sun.shadow.radius = 2.6; // мягкий край теней
-  scene.fog = new THREE.Fog(...fog); if (hemi) hemi.intensity = 0.55; if (fill) fill.intensity = 0.15; sun.color.set(0xffe9cc); sun.intensity = 3.0; const rim = addRimLight(scene, sun, { intensity: 0.55, color: 0xe4ecff });
+  scene.fog = new THREE.Fog(...fog); // тёплое солнце, голубое небо в тенях, отсвет песка снизу
+  if (hemi) { hemi.color.set(0xb4cfff); hemi.groundColor.set(0xe0a468); hemi.intensity = STYLE5.hemiI; } if (fill) { fill.color.set(0xffe6d0); fill.intensity = STYLE5.fillI; scene.add(fill.target); } sun.color.setRGB(...STYLE5.sunCol); sun.intensity = STYLE5.sunI; const rim = addRimLight(scene, sun, { intensity: 0.55, color: 0xe4ecff });
   const C = realComposer(renderer, scene, cam, W, H, { hideInBokeh, bloom: [STYLE5.bloom, 0.5, 0.92] }); const ps = C.composer.passes; const iB = ps.indexOf(C.bloom);
   // затенение (GTAO) рисует сцену без прозрачности: карточки волос давали серые треугольники на лбу — волосы в нём не участвуют
-  for (const p of ps) if (p.overrideVisibility) { const ov = p.overrideVisibility.bind(p); p.overrideVisibility = () => { ov(); scene.traverse((o) => { if (o.userData.hair) o.visible = false; }); }; }
+  for (const p of ps) if (p.overrideVisibility) { p.updateGtaoMaterial({ radius: 0.45, distanceExponent: 1.4, thickness: 1.5, scale: 1.15, samples: 12 }); p.blendIntensity = 0.9; const ov = p.overrideVisibility.bind(p); p.overrideVisibility = () => { ov(); scene.traverse((o) => { if (o.userData.hair) o.visible = false; }); }; }
   C.composer.insertPass(new ShaderPass(SafeShader), iB); const blur = new ShaderPass(WhipShader); blur.enabled = false; C.composer.insertPass(blur, ps.indexOf(C.bloom) + 1);
   const u = C.grade.uniforms; u.sat.value = STYLE5.sat; u.contrast.value = STYLE5.contrast; u.vignette.value = STYLE5.vignette; u.sharpen.value = STYLE5.sharpen; u.clarity.value = STYLE5.clarity; u.grain.value = 0; u.ca.value = 0; for (const k of ['sepia', 'xray']) if (!u[k]) u[k] = { value: 0 };
-  return { ...C, blur, rim };
+  // отражатель: мягкий свет без теней со стороны камеры, чуть сверху и сбоку — лица и костюмы против солнца не проваливаются в чёрное. Вызывать после камеры.
+  const bounce = (at, k = 1) => { if (!fill) return; const d = cam.position.clone().sub(at).setY(0).normalize(); fill.target.position.copy(at); fill.position.set(at.x + d.x * 10 - d.z * 4, at.y + 3, at.z + d.z * 10 + d.x * 4); fill.intensity = STYLE5.fillI * k; };
+  return { ...C, blur, rim, bounce };
 }
 
 // ======================================================================================================================

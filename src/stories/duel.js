@@ -295,13 +295,13 @@ export async function init(renderer, W, Hh, Q) {
 
   if (S5) { // photo textures on the whole town; ground — packed sand with pebbles
     await realizeWorld(scene, { skip: (m) => m === groundMesh });
-    const gm = await tinted('forest_ground_04', 0xc79a66, { res: '2k', keep: 0.12, normal: 1.2 }); for (const k of ['map', 'normalMap', 'roughnessMap']) gm[k].repeat.set(6 / 3.2, 6 / 3.2); groundMesh.material = gm;
+    const gm = await tinted('forest_ground_04', 0xa87850, { res: '2k', keep: 0.12, normal: 1.2, sat: 1.05 }); for (const k of ['map', 'normalMap', 'roughnessMap']) gm[k].repeat.set(6 / 3.2, 6 / 3.2); groundMesh.material = gm;
     await dressTown5(scene, [{ list: B, z: -6.6, ry: 0 }, { list: B2, z: 6.6, ry: Math.PI }]); }
 
   // ---------- characters ----------
   const sk = '#f0c098';
   const heroA = S5 ? await makeActor({ model: 'businessman', height: 1.8, scale: HS, hat: true, brim: 0.38, dye: { Suit: '#8f7048', Pants: '#7a5f3e', Tie: '#7a231b' }, hair: '#4a2f1e' }) : new Char3D({ smooth: true, coat: '#efe2c4', pants: '#3a5a8a', shoes: '#6a3e22', sole: '#3a2214', coatLen: 0, hair: '#6a3a1e', skin: sk, cuff: '#efe2c4' });
-  const heroB = S5 ? await makeActor({ model: 'businessman', height: 1.8, scale: HS, dye: { Suit: '#5a3a24', Pants: '#4a3222', Tie: '#2a4260' }, hair: '#4a2f1e' }) : new Char3D({ smooth: true, coat: '#a8743e', pants: '#2e3a52', shoes: '#5a3420', sole: '#2a1a10', coatLen: 0, hair: '#6a3a1e', skin: sk, cuff: '#8a5a2e' });
+  const heroB = S5 ? await makeActor({ model: 'businessman', height: 1.8, scale: HS, dye: { Suit: '#77451f', Pants: '#573820', Tie: '#234f86' }, hair: '#4a2f1e' }) : new Char3D({ smooth: true, coat: '#a8743e', pants: '#2e3a52', shoes: '#5a3420', sole: '#2a1a10', coatLen: 0, hair: '#6a3a1e', skin: sk, cuff: '#8a5a2e' });
   const rival = S5 ? await makeActor({ model: 'builder', height: 1.88, scale: RS, hat: true, brim: 0.32, hide: /Helmet/i, plain: { Vest: '#3a2618' }, hair: '#241a14', scalp: '#3a2c24', outfit: false }) : new Char3D({ smooth: true, coat: '#2a2a32', pants: '#4a4a52', shoes: '#1a1a1e', sole: '#0e0e10', coatLen: 0.5, hair: '#1a1410', skin: '#e0a878', mustache: '#1a1410', stubble: true, cuff: '#3a3a44' });
   for (const [ch, s] of [[heroA, HS], [heroB, HS], [rival, RS]]) { ch.group.scale.setScalar(s); scene.add(ch.group); }
   // clay hair (from azs.js) for hatted characters
@@ -726,8 +726,9 @@ export async function init(renderer, W, Hh, Q) {
         const top = new THREE.Color(0x4a90d8).lerp(new THREE.Color(0x3a4a8a), dusk).lerp(new THREE.Color(0x0a1028), nn); const hor = new THREE.Color(0xf4dcb0).lerp(new THREE.Color(0xff8a4a), dusk).lerp(new THREE.Color(0x1a2448), nn);
         skyU.top.value.copy(top); skyU.hor.value.copy(hor); skyU.night.value = nn; scene.fog.color.copy(hor);
         const sd = SUN_DAY.clone().lerp(V3(1, 0.12, 0.25).normalize(), dusk).normalize(); skyU.sunDir.value.copy(sd); skyU.sunCol.value.setRGB(1, lerp(0.94, 0.55, dusk), lerp(0.75, 0.3, dusk)).multiplyScalar(1 - nn);
-        if (S5) { skyDome.visible = dusk > 0.01; s5.rim.update(1 - dusk); scene.environmentIntensity = 1.05 * (1 - 0.7 * dusk); if (dusk <= 0.01) scene.fog.color.set(0xd9cdbd); }
-        sun.intensity = 2.7 * (1 - nn * 0.85) * (1 - dusk * 0.25); sun.color.setRGB(1, lerp(0.94, 0.65, dusk), lerp(0.82, 0.45, dusk)); hemi.intensity = (S5 ? 0.55 : 1.1) * (1 - nn * 0.6);
+        if (S5) { skyDome.visible = dusk > 0.01; s5.rim.update(1 - dusk); scene.environmentIntensity = STYLE5.envI * (1 - 0.7 * dusk); if (dusk <= 0.01) scene.fog.color.set(0xd9cdbd); }
+        sun.intensity = 2.7 * (1 - nn * 0.85) * (1 - dusk * 0.25); sun.color.setRGB(1, lerp(0.94, 0.65, dusk), lerp(0.82, 0.45, dusk)); hemi.intensity = (S5 ? STYLE5.hemiI : 1.1) * (1 - nn * 0.6);
+        if (S5) { const C = STYLE5.sunCol; sun.intensity *= STYLE5.sunI / 2.7; sun.color.setRGB(1, lerp(C[1], 0.65, dusk), lerp(C[2], 0.45, dusk)); }
         const fp = V3(clamp(cam.position.x, -12, 12), 0, clamp(cam.position.z * 0.3, -3, 3)); sun.target.position.copy(fp); sun.position.copy(fp).add(sd.clone().multiplyScalar(40));
         if (ts > 19.45 && ts < 19.95) { snow.visible = true; const k = seg(ts, 19.45, 19.95); for (let i = 0; i < 500; i++) { const u = (ts * 0.7 + hash(i)) % 1; m4.makeTranslation(HX + 2 + hash(i * 3) * 14, 6 - u * 6, -5 + hash(i * 7) * 10); snow.setMatrixAt(i, m4); } snow.instanceMatrix.needsUpdate = true; } }
       // ---- camera ----
@@ -743,7 +744,7 @@ export async function init(renderer, W, Hh, Q) {
       const [cp1, ct1, fov] = camAt(ts); const [cp0, ct0, fov0] = camAt(Math.max(0, ts - 1 / 30));
       cam.position.set(...cp1); cam.lookAt(...ct1); cam.fov = fov;
       if (DBG) { cam.position.set(DBG[0], DBG[1], DBG[2]); cam.lookAt(DBG[3], DBG[4], DBG[5]); cam.fov = DBG[6] || 40; }
-      cam.updateProjectionMatrix(); if (S5) s5.focus(cam.position.distanceTo(V3(...ct1)));
+      cam.updateProjectionMatrix(); if (S5) { s5.focus(cam.position.distanceTo(V3(...ct1))); s5.bounce(V3(...ct1), Math.max(0.45, clamp(sun.intensity / STYLE5.sunI))); }
       camPrev.position.set(...cp0); camPrev.lookAt(...ct0); camPrev.fov = fov0; camPrev.aspect = cam.aspect; camPrev.updateProjectionMatrix(); cam.updateMatrixWorld(); camPrev.updateMatrixWorld();
       const frozen = (ts > T.FREEZE1 && ts < T.UNF1);
       const shake = (ts > T.HAT && ts < 0.6 ? wobble(ts, T.HAT, 9, 7) * 0.03 : 0) + (ts > T.HIT1 && ts < T.FREEZE1 ? wobble(ts, T.HIT1, 9, 6) * 0.03 : 0) + (ts > 17.25 && ts < 17.8 ? wobble(ts, 17.25, 9, 7) * 0.02 : 0) + (ts > 39.8 && ts < 40.3 ? wobble(ts, 39.8, 8, 6) * 0.03 : 0);
