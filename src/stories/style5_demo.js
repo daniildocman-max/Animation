@@ -58,6 +58,11 @@ export async function init(renderer, W, H) {
   const TRACK_W = [[-5, 'Walk', { path: R3 }], [9.8, 'Idle', { mix: 0.22 }], [T.WIN, 'Cheering', { mix: 0.28, off: 0.3, head: 0.8 }]];
   const TRACK_N = [[-5, 'Idle1', {}], [T.WAVE - 0.4, 'Waving1', { mix: 0.3, head: 0.8 }], [7.6, 'Idle', { mix: 0.35 }]];
 
+  // ---------- мимика: эмоция к каждому событию ----------
+  const FACE_H = [[-1, 'fear', { k: 0.75 }], [T.RUN1, { browDown: 0.35, browIn: 0.4, jaw: 0.3, stretch: 0.3 }, { mix: 0.25 }], [T.CAR, 'think', { look: [-0.2, -0.5] }], [T.TRY + 0.35, 'surprise', { mix: 0.12, k: 0.9, look: [-0.2, -0.5] }], [T.ANGRY, 'shout', { mix: 0.2 }], [4.75, 'angry', { mix: 0.3 }], [T.WAVE + 0.5, 'surprise', {}],
+    [T.RUN2, { browDown: 0.3, smile: 0.3, jaw: 0.35 }, {}], [T.NB, 'smile', { look: [0, -0.35] }], [T.TAKE, 'joy', { mix: 0.15 }], [9.2, 'smile', {}], [T.PRESS - 0.2, 'think', { mix: 0.2, look: [0, -0.3] }], [T.WIN - 0.05, 'joy', { mix: 0.15 }], [T.WIN + 0.35, { smile: 1, cheek: 0.9, squint: 0.35, jaw: 0.75, upper: 0.5, browUp: 0.5 }, { mix: 0.2 }]];
+  const FACE_N = [[-1, 'calm'], [T.WAVE - 0.3, 'joy', { mix: 0.3 }], [7.8, 'smile', { mix: 0.3, look: [0, -0.2] }]], TALK_H = [['где', 4.05, 4.3], ['ключи', 4.35, 4.75]], TALK_N = [['эй', 5.45, 5.75], ['лови', 5.85, 6.25]];
+
   // ---------- камера стиля 1: непрерывные наезды, перелёты 'whip', склейки 'cut' ----------
   const at = (ch, dx, y, dz) => (t) => { const g = ch === hero ? where(t) : { x: NBX, z: NBZ }; return [g.x + dx, y, g.z + dz]; };
   const where = (t) => (t < T.RUN2 - 0.14 ? R1 : t < 9.2 ? R2 : R3).at(t);
@@ -85,6 +90,7 @@ export async function init(renderer, W, H) {
     const give = smooth(seg(t, 8.15, T.GIVE)) * (1 - smooth(seg(t, T.TAKE + 0.05, 9.4))), take = late ? 0 : smooth(seg(t, 8.3, T.TAKE - 0.08));
     const reach = (ch, k, z, a = 0.85, e = 0.55) => { if (k <= 0) return; ch.pose({ armR: [a, z, 0], elbowR: e }); ch.mo.armR = 1 - k; }; const tug = late ? 0 : smooth(seg(t, 2.45, T.TRY + 0.1)) * (1 - smooth(seg(t, T.ANGRY - 0.1, T.ANGRY + 0.15))); reach(hero, tug, 0.05, 0.42 - 0.1 * Math.max(0, wobble(t, T.TRY + 0.35, 3, 2.5)), 0.45); reach(nb, give, 0.12); reach(hero, take, 0.12);
     const press = late ? smooth(seg(t, 9.85, T.PRESS - 0.1)) * (1 - smooth(seg(t, T.WIN - 0.15, T.WIN + 0.1))) : 0; reach(hero, press, 0.1);
+    hero.face.play(t, FACE_H, { talk: TALK_H, seed: 2 }); nb.face.play(t, FACE_N, { talk: TALK_N, seed: 5 });
     hero.sync(); nb.sync(); keyA.visible = t < T.TAKE; keyB.visible = t >= T.TAKE; for (const [k, ch] of [[keyA, nb], [keyB, hero]]) { ch.hands[0].getWorldQuaternion(k.quaternion).invert(); k.rotateY(0.6); }
     // ---- мир ----
     { const shut = t > T.TRY + 0.35 && t < T.TRY + 1.0 ? wobble(t, T.TRY + 0.35, 6, 5) : 0; car.rotation.x = shut * 0.012; const b = (t0) => smooth(seg(t, t0, t0 + 0.06)) * (1 - smooth(seg(t, t0 + 0.18, t0 + 0.28))); const l = Math.max(b(T.PRESS), b(T.PRESS + 0.34)); car.setLights(l, l * 1.4, 0.2); }
