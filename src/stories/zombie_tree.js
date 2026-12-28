@@ -13,6 +13,7 @@ import { makeActor, cleanHUD, STYLE5 } from '../style5.js';
 import { makeStage5, camera5, path5, play5 } from '../stage5.js';
 import { makeZombie, ZFACE } from '../zombie5.js';
 import { makeCrowd } from '../crowd5.js';
+import { climb5, limbIK } from '../climb5.js';
 import * as TM from './zombie_tree_models.js';
 
 export const DURATION = 34;
@@ -83,19 +84,22 @@ export async function init(renderer, W, H) {
   const around = (cx, cz, dr = 0, sq = 1) => ring.map(({ a, r }, i) => { const x = cx + Math.cos(a) * (r + dr) * sq, z = cz + Math.sin(a) * (r + dr); return { x, z, ry: Math.atan2(cx - x, cz - z) + (hash(i) - 0.5) * 0.3, s: 0.96 + hash(i * 3) * 0.08 }; });
 
   // ---------- пути героя ----------
-  const R1 = path5([[-2.5, -1.6, -25], [0.1, -1.3, -14], [2.7, -0.6, -3]]), RB = path5([[14.0, 2.2, 0.1], [15.7, 5.75, 0.1]], { ry0: PI / 2, ry1: PI / 2 }), RD = path5([[19.72, -2.24, 0.75], [19.95, -2.7, 0.95], [20.35, -4.4, 2.3]]), RS = path5([[19.4, -4.6, 3.0], [20.2, -6.6, 3.9], [21.2, SH[0] - 0.6, SH[1] + 3.3]]), RO = path5([[21.75, SH[0] - 1.6, SH[1] + 1.5], [22.9, SH[0] + 0.5, SH[1] + 7.2]]);
-  const FALL = (t) => { const u = clamp((t - 5.16) / (6.42 - 5.16)); return [1.95, lerp(3.01, 1.98, Math.pow(u, 1.7)) + (t > 6.42 ? 0.05 * Math.sin((t - 6.42) * 9) : 0), 0.2 + 0.0 * u]; };
+  const R1 = path5([[-2.5, -1.6, -25], [0.1, -1.3, -14], [2.7, -0.6, -3]]), RB = path5([[14.0, 2.2, 0.1], [15.7, 5.75, 0.1]], { ry0: PI / 2, ry1: PI / 2 }), RD = path5([[19.72, -2.32, 0.75], [19.95, -2.7, 0.95], [20.35, -4.4, 2.3]]), RS = path5([[19.4, -4.6, 3.0], [20.2, -6.6, 3.9], [21.2, SH[0] - 0.6, SH[1] + 3.3]]), RO = path5([[21.75, SH[0] - 1.6, SH[1] + 1.5], [22.9, SH[0] + 0.5, SH[1] + 7.2]]);
+  { const A = hero.face.A; hero.group.traverse((m) => { const C = m.isSkinnedMesh && m.geometry.attributes.color; if (!C || C.count !== A.S.n) return; // стенки ноздрей темнее: свет проходит сквозь нос модели
+    for (const [i, b] of A.vmap) { const x = A.base[b * 3], y = A.base[b * 3 + 1], d = A.DM.at(x, y) - A.base[b * 3 + 2]; if (Math.abs(x) < 0.22 && y > -0.645 && y < -0.48 && d > 0.09) C.setXYZ(i, 0.16, 0.07, 0.06); else if (Math.abs(x) < 0.14 && y > -0.66 && y < -0.5 && d > 0.015) C.setXYZ(i, 0.62, 0.5, 0.46); } C.needsUpdate = true; }); }
+  const SEAT_Y = 3.36, SEAT_Z = 0.47; // таз — над осью ветки (z ≈ 0,5), иначе сидит на краю бёдер и висит
+  const FALL = (t) => { const u = clamp((t - 5.16) / (6.42 - 5.16)); return [1.97, lerp(SEAT_Y - 0.33, 1.98, Math.pow(u, 1.7)) + (t > 6.42 ? 0.05 * Math.sin((t - 6.42) * 9) : 0), lerp(SEAT_Z, 0.2, smooth(clamp(u * 1.3)))]; };
 
   // ---------- мимика ----------
   const FACE = [[-1, 'fear', { k: 1 }], [0.5, 'shout', { mix: 0.2 }], [C.CLIMB, 'fear', {}], [C.SIT, 'tired', { mix: 0.01 }], [4.5, 'surprise', { mix: 0.1, look: [0.5, -0.5] }], [C.SLIP, 'shout', { mix: 0.1 }], [C.BUILD, 'think', { mix: 0.01 }], [C.REST, 'smile', { mix: 0.01 }], [9.9, 'joy', { mix: 0.4 }], [C.DAYS, 'think', { mix: 0.01 }], [C.FOOD, 'sad', { mix: 0.01, k: 1, look: [0, 0.3] }], [14.0, 'pain', { mix: 0.2 }], [C.CARRY, 'think', { mix: 0.01 }], [C.BOX, 'smile', { mix: 0.01, look: [0, -0.4] }], [16.15, 'joy', { mix: 0.15 }], [C.DOWN, 'fear', { mix: 0.01, k: 0.6 }], [C.RUN, { browDown: 0.35, jaw: 0.35, stretch: 0.2 }, { mix: 0.01 }], [C.RACK, { browUp: 0.5, wide: 0.4, smile: 0.5, jaw: 0.3 }, { mix: 0.01, look: [0, -0.3] }], [C.OUT, 'joy', { mix: 0.01 }], [C.GROW, 'smile', { mix: 0.01 }], [C.BEDS, 'smile', { mix: 0.01, look: [0, -0.5] }], [C.FILTER, 'joy', { mix: 0.01, look: [0, -0.2] }], [C.WIN, 'joy', { mix: 0.01 }]];
 
   // ---------- камера ----------
   const h1 = (dx, y, dz) => (t) => { const p = R1.at(t); return [p.x + dx, y, p.z + dz]; }, hs = (dx, y, dz) => (t) => { const p = RS.at(t); return [p.x + dx, y, p.z + dz]; }, hb = (dx, y, dz) => (t) => { const p = RB.at(t); return [p.x + dx, y, p.z + dz]; }, ho = (dx, y, dz) => (t) => { const p = RO.at(t); return [p.x + dx, y, p.z + dz]; }, cl = (dx, dy, dz) => (t) => [dx, climbY(t) + dy, dz], zl = (dx, y, dz) => (t) => [WX + dx, y, wz(t) + dz];
-  const climbY = (t) => lerp(0.55, 2.35, seg(t, C.CLIMB, C.SIT)), WX = -1.8, WZ0 = R1.at(0).z - 0.75, wz = (t) => WZ0 + 2.5 * t;
+  const climbY = (t) => lerp(0.35, 1.95, seg(t, C.CLIMB, C.SIT)), WX = -1.8, WZ0 = R1.at(0).z - 0.75, wz = (t) => WZ0 + 2.5 * t;
   const RX = RK[0], RZ = RK[2];
   const CK = [[0, h1(0.35, 1.15, 2.5), h1(0.05, 1.3, 0), 48], [1.05, h1(-0.35, 1.0, 3.3), h1(-0.1, 1.2, -0.6), 50], [1.6, zl(3.4, 4.6, 7.2), zl(0, 0.7, -1.6), 46, 'whip'], [1.85, zl(3.0, 4.2, 7.0), zl(0, 0.8, -1.4), 46], [1.88, zl(0.5, 1.15, 3.0), zl(0, 1.25, 0), 40, 'cut'], [2.48, zl(0.2, 1.3, 1.9), zl(0, 1.4, 0), 38],
     [C.CLIMB, cl(2.7, 0.5, 3.5), cl(0.1, 0.55, 0.4), 46, 'cut'], [3.78, cl(2.2, 1.0, 3.7), cl(0.1, 0.75, 0.4), 46],
-    [C.SIT, [2.7, 3.2, 5.3], [1.75, 3.55, 0.2], 40, 'cut'], [4.42, [2.4, 3.4, 4.5], [1.65, 3.55, 0.2], 38], [C.CRACK, [1.1, 3.6, 3.5], [1.65, 3.35, 0.3], 41, 'cut'], [5.12, [1.0, 3.5, 3.1], [1.62, 3.25, 0.3], 40],
+    [C.SIT, [2.7, 3.2, 5.3], [1.75, 3.55, 0.2], 40, 'cut'], [4.42, [2.5, 3.4, 4.7], [1.8, 3.55, 0.2], 38], [C.CRACK, [1.3, 3.6, 4.5], [1.68, 3.45, 0.3], 41, 'cut'], [5.12, [1.25, 3.5, 4.1], [1.68, 3.3, 0.3], 41],
     [C.SLIP, [3.4, 2.6, 5.4], [1.8, 2.9, 0.2], 44, 'cut'], [5.68, [3.0, 2.2, 5.0], [1.8, 2.6, 0.2], 44], [C.BELOW, [2.35, 0.55, 1.9], [1.9, 2.7, 0.25], 62, 'cut'], [6.28, [2.2, 0.6, 1.7], [1.92, 2.5, 0.25], 60], [C.HANDS, [2.1, 5.3, 1.5], [1.95, 1.6, 0.35], 44, 'cut'], [7.36, [2.05, 3.6, 1.0], [1.95, 1.6, 0.25], 44],
     [C.BUILD, [3.6, 5.6, 6.6], [0, 3.3, 0.3], 42, 'cut'], [9.0, [2.4, 5.2, 6.2], [-0.2, 3.5, 0.4], 40], [C.REST, [1.9, 2.1, 6.3], [0.75, 2.5, 0.8], 42, 'cut'], [9.95, [1.7, 4.2, 5.0], [0.75, 4.05, 0.8], 38], [10.9, [1.4, 4.4, 4.4], [0.75, 4.1, 0.8], 36],
     [C.DAYS, [3.0, 2.4, 9.6], [0.1, 2.75, 0], 44, 'cut'], [13.0, [1.4, 2.7, 8.9], [0.1, 2.75, 0], 44], [C.FOOD, [-0.35, 4.95, 3.05], [-0.4, 4.05, 0.7], 42, 'cut'], [14.4, [-0.3, 4.75, 2.65], [-0.4, 4.15, 0.7], 40],
@@ -111,6 +115,11 @@ export async function init(renderer, W, H) {
   const pin = (x, y, z) => { hero.B.Hips.getWorldPosition(v); hero.group.position.add(v2.set(x, y, z).sub(v)); hero.group.updateMatrixWorld(true); }; // таз — точно в точку (сидит, падает)
   const mid = (o, dy = 0, fwd = 0) => { hero.hands[0].getWorldPosition(v); hero.hands[1].getWorldPosition(v2); o.position.copy(v).add(v2).multiplyScalar(0.5); o.position.y += dy; o.rotation.set(0, hero.group.rotation.y, 0); o.position.x += Math.sin(hero.group.rotation.y) * fwd; o.position.z += Math.cos(hero.group.rotation.y) * fwd; };
   const carry = (a = 0.75, e = 1.05, z = 0.05) => { hero.pose({ armR: [a, z, 0], armL: [a, z, 0], elbowR: e, elbowL: e }); }, at = (x, y, z, ry) => { hero.group.position.set(x, y, z); hero.group.rotation.set(0, ry, 0); }, onPath = (P, t) => { const p = P.at(t); at(p.x, 0, p.z, p.ry); };
+  // кисть i в точку (мир); ящик, колонка — стоят перед телом, обе руки держат их за бока
+  const handTo = (i, x, y, z) => { const n = i ? 'Left' : 'Right', a = hero.group.rotation.y, q = i ? 1 : -1; limbIK(hero.B[n + 'Arm'], hero.B[n + 'ForeArm'], hero.B[n + 'Hand'], new THREE.Vector3(x, y, z), new THREE.Vector3(Math.cos(a) * q * 0.7 - Math.sin(a) * 0.4, -1, -Math.sin(a) * q * 0.7 - Math.cos(a) * 0.4)); };
+  const holdBox = (o, w, up, fwd, dy) => { const a = hero.group.rotation.y, sn = Math.sin(a), cs = Math.cos(a), H0 = hero.B.Hips.getWorldPosition(new THREE.Vector3()), x = hero.group.position.x + sn * fwd, z = hero.group.position.z + cs * fwd, y = H0.y + up; o.position.set(x, y, z); o.rotation.set(0, a, 0); for (const i of [0, 1]) { const q = i ? 1 : -1; handTo(i, x + cs * q * w - sn * 0.06, y + dy, z - sn * q * w - cs * 0.06); } };
+  // предмет в кулаке: ось предмета Y — вдоль кулака (к большому пальцу), dir -1 — вверх дном
+  const grasp = (o, i, palm = 0.045, dir = 1, along = 0) => { const h = hero.hands[i], q = h.getWorldQuaternion(new THREE.Quaternion()); h.getWorldPosition(o.position); o.position.add(v.set((i ? -1 : 1) * palm, -0.035, along).applyQuaternion(q)); o.quaternion.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(v.set(1, 0, 0), dir * PI / 2)); };
   const inHand = (o, i, dx = 0, dy = 0, dz = 0) => { hero.hands[i].getWorldPosition(o.position); o.position.add(v.set(dx, dy, dz)); };
 
   return { render(t) {
@@ -118,31 +127,31 @@ export async function init(renderer, W, H) {
     // ================= ЗОМБИ =================
     const reach = !is('HOOK', 'LURE'); let list, wc = null, arms = 1, lift = 1; // wc — [клип, скорость] ходьбы; lift — руки вверх (1) или вперёд (0)
     if (is('HOOK')) { list = wedge.map((w, i) => ({ x: WX + w.x, z: wz(t) + w.z, ry: (hash(i + 5) - 0.5) * 0.16, s: 0.96 + hash(i * 3) * 0.08 })); wc = 2.5; lift = 0; }
-    else if (is('CLIMB')) { const d = 1.5 * (1 - seg(t, C.CLIMB, C.SIT)); list = around(0, 0.1, d); wc = 1.5 / 1.3; lift = 0.55; }
+    else if (is('CLIMB')) { const d = 1.5 * (1 - seg(t, C.CLIMB, C.SIT)); list = around(0, 0.1, d).map((q, i) => { const a = Math.atan2(q.z, q.x); return (a > 0.35 && a < 1.45 && Math.hypot(q.x, q.z) < 9) || (a > 1.2 && a < 1.95 && i < 8) ? { ...q, hide: true } : q; }); wc = 1.5 / 1.3; lift = 0.55; }
     else if (is('SIT', 'CRACK', 'SLIP', 'BELOW', 'HANDS')) { list = around(1.95, 0.25, is('HANDS') ? -0.55 : -0.35).map((q, i) => (Math.hypot(q.x, q.z) < 0.95 ? { ...q, hide: true } : q)); lift = is('HANDS') ? 0.62 : 1; }
-    else if (is('LURE')) { const V0 = 0.85, w0 = 17.45; list = around(0, 0.1, 0.1).map((q, i) => { const a = i % 10 * 0.05, d = V0 * Math.max(0, t - w0 - a - 0.2), turn = smooth(seg(t, w0 + a - 0.3, w0 + a + 0.35)), tr = Math.atan2(B0[0] - q.x, (B0[1] + 0.8) * 0.3 - q.z * 0.3 + 0.001), blocked = q.x < 0 && Math.abs(q.z) < 0.95; const dd = blocked ? Math.min(d, Math.max(0, -q.x - 1.0)) : d; return { ...q, x: q.x + dd, ry: q.ry + Math.atan2(Math.sin(PI / 2 - q.ry), Math.cos(PI / 2 - q.ry)) * turn }; }); wc = t > w0 + 0.1 ? 0.85 : null; lift = 0.35; arms = 1; }
+    else if (is('LURE')) { const V0 = 1.15, w0 = 16.95; list = around(0, 0.1, 0.1).map((q, i) => { const a = i % 10 * 0.05, d = V0 * Math.max(0, t - w0 - a - 0.2), turn = smooth(seg(t, w0 + a - 0.3, w0 + a + 0.35)), tr = Math.atan2(B0[0] - q.x, (B0[1] + 0.8) * 0.3 - q.z * 0.3 + 0.001), blocked = q.x < 0 && Math.abs(q.z) < 1.25; const dd = blocked ? Math.min(d, Math.max(0, -q.x - 1.0 - (i >= 8 ? 0.95 : 0))) : d; return { ...q, hide: i === 15 /* догонял бы соседа */, x: q.x + dd, ry: q.ry + Math.atan2(Math.sin(PI / 2 - q.ry), Math.cos(PI / 2 - q.ry)) * turn }; }); wc = t > w0 + 0.1 ? 1.15 : null; lift = 0.35; arms = 1; }
     else if (is('DOWN', 'RUN', 'RACK', 'OUT', 'BOX', 'CARRY')) { list = is('CARRY', 'BOX') && t < C.LURE ? around(is('CARRY') ? 1.4 : 0, 0.1) : around(B0[0], B0[1], 0.05); }
     else if (is('GROW', 'BEDS', 'FILTER', 'WIN')) list = around(0, 0.4, 0.5, 1.35).map((q) => { for (const [x, z] of POSTS) { const dx = q.x - x, dz = q.z - z, d = Math.hypot(dx, dz); if (d < 0.6) { q.x = x + dx / d * 0.6; q.z = z + dz / d * 0.6; } } return q; });
     else list = around(0, 0.1);
-    const back = is('CRACK'); crowd.set(back ? [] : list);
+    list = list.map((q) => ([[0, 0], B0].some(([x, z]) => Math.hypot(q.x - x, q.z - z) < 0.85) ? { ...q, hide: true } : q)); const back = is('CRACK'); crowd.set(back ? [] : list);
     Z.forEach((z, i) => { if (!z.group.visible) return; const w = Math.sin(t * (1.9 + hash(i) * 1.2) + i * 2.1), w2 = Math.sin(t * (2.3 + hash(i + 9)) + i), up = lerp(1.35, 2.45 - (i % 4) * 0.16, lift);
-      z.pose({ armR: [up + w * 0.22, 0.12 + 0.06 * w2, 0], armL: [up - 0.12 - w2 * 0.22, 0.14 - 0.06 * w, 0], elbowR: 0.38 + 0.2 * w2, elbowL: 0.5 - 0.2 * w, head: [lift > 0.8 ? -0.45 + 0.08 * w : 0.05 * w, 0.12 * w2, 0.06 * w] });
+      z.pose({ armR: [up + w * 0.22, 0.26 + 0.06 * w2, 0], armL: [up - 0.12 - w2 * 0.22, 0.26 - 0.06 * w, 0], elbowR: 0.2 + 0.12 * w2, elbowL: 0.26 - 0.12 * w, head: [lift > 0.8 ? -0.45 + 0.08 * w : 0.05 * w, 0.12 * w2, 0.06 * w] });
       if (wc) { const clip = WC[i % 4]; play5(z, t, [[-5 - i * 0.7, clip, { speed: wc / z.speed(clip), head: 0.4 }]]); } else play5(z, t, [[-5 - i * 0.9, ['Idle', 'Idle2', 'Idle3', 'Idle1'][i % 4], { head: 0.2 }]]); const k = i % 5 === 3 && lift < 0.8 ? 0.75 : 0.12; z.mo.armR = z.mo.armL = k; z.mo.spine = 0.8;
       z.face?.play(t, ZFACE, { seed: i + 3 }); z.sync(); });
     crowd.set(back ? [] : list);
 
     // ================= ГЕРОЙ =================
-    hero.pose({}); hero.grip = [null, null]; let P = null; hero.group.visible = true; const HO = (o, vis) => { o.visible = vis; };
+    hero.pose({}); hero.grip = [null, null]; let P = null, CL = null; hero.group.visible = true; const HO = (o, vis) => { o.visible = vis; };
     if (is('HOOK')) { onPath(R1, t); play5(hero, t, [[-5, 'Running2', { path: R1, head: 0.7 }]]); hero.group.visible = t < 1.86; }
-    else if (is('CLIMB')) { at(0.02, climbY(t), 0.1 + TM.trunkR(climbY(t) + 0.6) + 0.27, PI); play5(hero, t, [[C.CLIMB - 0.2, 'ClimbingUpWall', { speed: 1.35, head: 0.8 }]]); }
-    else if (is('SIT', 'CRACK')) { at(1.9, 3.2, 0.3, 0.1); hero.pose({ head: [0.1, 0.35 * Math.sin(t * 2.2), 0] }); play5(hero, t, [[-3, 'SittingIdle', { head: 0.3, ground: false }]]); const tl = easeOut(seg(t, 4.78, 5.0)); P = [1.95 + 0.02 * tl, 3.34 - 0.33 * tl, 0.33]; hero.group.rotation.z = -0.2 * tl; }
+    else if (is('CLIMB')) { const y = climbY(t); at(0, y, TM.trunkR(y + 1.0) + 0.3, PI); hero.pose({ head: [-0.25, 0.5 * Math.sin((t - 2.6) * 3.2), 0], spine: [0.1, 0, 0] }); play5(hero, t, [[0, 'Idle', { head: 0.05, spine: 0.4 }]]); hero.grip = [0.55, 0.55]; CL = { y, step: 0.62, base: 0.05, hold: (sd, h, hand) => { const a = (sd ? -1 : 1) * (hand ? 0.95 : 0.5), q = TM.trunkR(h) + 0.0; return [Math.sin(a) * q, h, Math.cos(a) * q]; } }; }
+    else if (is('SIT', 'CRACK')) { at(1.9, 3.2, 0.3, 0.1); hero.pose({ head: [0.1, 0.35 * Math.sin(t * 2.2), 0] }); play5(hero, t, [[-3, 'SittingIdle', { head: 0.3, ground: false }]]); const tl = easeOut(seg(t, 4.78, 5.0)); P = [1.95 + 0.02 * tl, SEAT_Y - 0.33 * tl, SEAT_Z]; hero.group.rotation.z = -0.2 * tl; }
     else if (is('SLIP', 'BELOW', 'HANDS')) { const f = FALL(t), k = smooth(seg(t, 5.2, 6.2)); hero.group.rotation.set(-1.45 * k, 0.1 + 0.25 * k, 0.12 * Math.sin(t * 5) * k); play5(hero, t, [[-3, 'SittingIdle', { ground: false }], [5.16, 'FallingIdle', { mix: 0.35, ground: false, head: 0.6 }]]); P = f; }
     else if (is('BUILD')) { at(-0.95, PY, HZ, 1.15); const s = 0.5 + 0.5 * Math.sin((t - C.BUILD) * PI * 2 * 2.6); hero.pose({ armR: [0.75 + 1.25 * s, 0.1, 0], elbowR: 0.45 + 0.7 * s, armL: [0.75, 0.05, 0], elbowL: 0.35, head: [0.4, -0.15, 0], spine: [0.25, 0, 0] }); play5(hero, t, [[-3, 'KneelingIdle', { head: 0.1, spine: 0.5 }]]); hero.mo.armR = 0; hero.mo.armL = 0.2; hero.grip = [1.1, null]; }
     else if (is('REST', 'DAYS')) { at(0.75, PY, 0.95, 0.05); hero.pose({ head: [is('DAYS') ? 0.25 + 0.1 * Math.sin(t * 3) : -0.08, 0.12 * Math.sin(t), 0] }); play5(hero, t, [[-3, 'SittingIdle', { head: 0.35, ground: false }]]); P = [0.75, PY + 0.53, 0.78]; }
     else if (is('FOOD')) { at(-0.4, PY, 0.62, 0); const sh = 0.1 * Math.sin(t * 24) * smooth(seg(t, 13.3, 13.45)) * (1 - smooth(seg(t, 13.85, 14.0))); hero.pose({ armR: [1.2 + sh, 0.3, 0], elbowR: 1.0, armL: [0.55, 0.12, 0], elbowL: 0.6, head: [0.05 + 0.3 * smooth(seg(t, 13.95, 14.2)), -0.18, 0.05] }); play5(hero, t, [[-3, 'KneelingIdle', { head: 0.15 }]]); hero.mo.armR = 0; hero.grip = [0.9, null]; }
     else if (is('CARRY')) { const p = RB.at(t); at(p.x, PY + 0.06, p.z, PI / 2); carry(0.62, 1.15); play5(hero, t, [[-5, 'Walk', { path: RB, head: 0.6 }]]); hero.mo.armR = hero.mo.armL = 0; hero.grip = [0.5, 0.5]; }
     else if (is('BOX', 'LURE')) { const b = t > 16.12 ? 1 : 0; at(5.72, PY, -0.05, 0.75); const pr = smooth(seg(t, 15.5, 16.05)) * (1 - smooth(seg(t, 16.2, 16.5))); const TR = [[-3, 'KneelingIdle', {}], [16.3, 'Cheering', { mix: 0.45, off: 0.2 }]]; hero.pose({ armR: [0.75, 0.05, 0], elbowR: 0.25, head: [0.25 * (1 - seg(t, 16.2, 16.5)), 0.1, 0] }); play5(hero, t, TR); if (pr > 0) hero.mo.armR = 1 - pr; }
-    else if (is('DOWN')) { const u = seg(t, C.DOWN, 19.72), y = lerp(2.0, 0, u); if (t < 19.72) { at(-2.24, y, 0.75, PI / 2); play5(hero, t, [[C.DOWN - 3, 'ClimbingUpWall', { speed: -1.5, head: 0.8 }]]); } else { onPath(RD, t); hero.group.rotation.y = PI / 2 + Math.atan2(Math.sin(RD.at(t).ry - PI / 2), Math.cos(RD.at(t).ry - PI / 2)) * smooth(seg(t, 19.7, 19.95)); play5(hero, t, [[C.DOWN - 3, 'ClimbingUpWall', { speed: -1.5 }], [19.72, 'Running2', { path: RD, mix: 0.2 }]]); } }
+    else if (is('DOWN')) { const u = seg(t, C.DOWN, 19.72), y = lerp(1.3, 0, u); CL = { y, step: 0.6, base: 0.05, k: 1 - smooth(seg(t, 19.66, 19.84)), hold: (sd, h, hand) => [-1.97, h, 0.75 + (sd ? -1 : 1) * (hand ? 0.15 : 0.11)] }; if (t < 19.72) { at(-2.32, y, 0.75, PI / 2); hero.pose({ head: [0.3, -0.35, 0], spine: [0.08, 0, 0] }); play5(hero, t, [[0, 'Idle', { head: 0.05, spine: 0.4 }]]); hero.grip = [1.0, 1.0]; } else { onPath(RD, t); hero.group.rotation.y = PI / 2 + Math.atan2(Math.sin(RD.at(t).ry - PI / 2), Math.cos(RD.at(t).ry - PI / 2)) * smooth(seg(t, 19.7, 19.95)); play5(hero, t, [[0, 'Idle', {}], [19.72, 'Running2', { path: RD, mix: 0.2 }]]); } }
     else if (is('RUN')) { onPath(RS, t); play5(hero, t, [[-5, 'Running2', { path: RS, head: 0.7 }]]); }
     else if (is('RACK')) { at(RX, 0.05, RZ + 0.72, PI); const s = Math.sin((t - T0) * 12); hero.pose({ armR: [1.25 + 0.12 * s, -0.12 + 0.35 * Math.sin(t * 6), 0], elbowR: 0.35 + 0.3 * s, armL: [0.62, -0.08, 0], elbowL: 1.0, head: [0.12, 0.25 * Math.sin(t * 6), 0], spine: [0.1, 0.12 * Math.sin(t * 6), 0] }); play5(hero, t, [[-3, 'Idle', { head: 0.1, spine: 0.3 }]]); hero.mo.armR = hero.mo.armL = 0; hero.grip = [0.5, 0.5]; }
     else if (is('OUT')) { onPath(RO, t); carry(0.32, 1.25); play5(hero, t, [[-5, 'Run', { path: RO, head: 0.6 }]]); hero.mo.armR = hero.mo.armL = 0; hero.grip = [0.5, 0.5]; }
@@ -150,22 +159,24 @@ export async function init(renderer, W, H) {
     else if (is('BEDS')) { at(1.98, PY, 0.62, 0.95); const k = 0.06 * Math.sin(t * 5); hero.pose({ armR: [0.95 + k, 0.05, 0], elbowR: 0.35, armL: [0.2, 0.1, 0], elbowL: 0.3, head: [0.32, -0.05, 0], spine: [0.15, 0, 0] }); play5(hero, t, [[-3, 'Idle', { head: 0.1, spine: 0.4 }]]); hero.mo.armR = 0; hero.grip = [1.1, null]; }
     else if (is('FILTER')) { at(0.62, PY, 0.45, 1.75); hero.pose({ head: [0.2, 0.55, 0] }); play5(hero, t, [[C.FILTER - 0.5, 'Idle', { head: 0.1 }], [27.7, 'Clapping', { mix: 0.3, head: 0.2 }]]); }
     else { at(0.0, PY, 0.95, 0.02); play5(hero, t, [[C.WIN - 0.2, 'Cheering', { off: 0.3, head: 0.75 }], [31.0, 'Waving1', { mix: 0.35, head: 0.8 }]]); }
-    hero.face.play(t, FACE, { seed: 2 }); hero.sync(); if (P) { pin(...P); }
+    hero.face.play(t, FACE, { seed: 2 }); hero.sync(); if (P) pin(...P); if (CL) climb5(hero, CL); const lap = is('SIT', 'CRACK', 'REST', 'DAYS') ? 1 : is('SLIP') ? 1 - smooth(seg(t, 5.14, 5.34)) : 0;
+    if (lap > 0) for (const i of [0, 1]) { const n = i ? 'Left' : 'Right', u = hero.B[n + 'UpLeg'].getWorldPosition(new THREE.Vector3()), kn = hero.B[n + 'Leg'].getWorldPosition(new THREE.Vector3()), h = hero.B[n + 'Hand'], w = h.getWorldPosition(new THREE.Vector3()), a0 = hero.group.rotation.y, q = i ? 1 : -1; // ладони лежат на бёдрах, а не внутри
+      const T = u.lerp(kn, 0.62); T.y += 0.145; w.lerp(T, lap); limbIK(hero.B[n + 'Arm'], hero.B[n + 'ForeArm'], h, w, new THREE.Vector3(Math.cos(a0) * q - Math.sin(a0) * 0.5, -0.4, -Math.sin(a0) * q - Math.cos(a0) * 0.5), true); }
 
     // ================= МИР =================
     const built = t >= C.BUILD, big = t >= C.GROW, box = t >= C.CARRY;
     HO(branch, !built); HO(deck, built); HO(deckSup, built); { const a = easeOut(seg(t, 4.78, 5.0)) * 0.34, f = clamp((t - 5.14) / 0.75); part.rotation.z = -a - 1.1 * f; part.position.y = 0.05 - 5.2 * f * f * 0.6; const br = t > 4.78; spl.visible = br; spl.userData.b.forEach((c) => { c.visible = br; }); part.visible = f < 1; }
     if (built) buildAll(t); const pulse = t > 16.1 && t < 22.68 ? Math.pow(0.5 + 0.5 * Math.cos((t - 16.12) * PI * 2 * 2.1), 3) : 0;
     HO(deckB, box); HO(bridge, box); HO(ladder, is('DOWN', 'RUN', 'RACK', 'OUT')); HO(boom, box);
-    if (is('CARRY')) { mid(boom, -0.1, 0.12); } else { boom.position.set(6.2, PY, 0.5); boom.rotation.set(0, -0.05, 0); boom.scale.setScalar(1 + 0.05 * pulse); }
+    if (is('CARRY')) holdBox(boom, 0.36, 0.1, 0.36, 0.16); else { boom.position.set(6.2, PY, 0.5); boom.rotation.set(0, -0.05, 0); boom.scale.setScalar(1 + 0.05 * pulse); }
     waves.forEach((m, i) => { const u = ((t - 16.12) * 1.05 + i / 4) % 1, on = is('BOX', 'LURE', 'DOWN') && t > 16.12 && t > 16.12 + (1 - i / 4) * 0.2; m.visible = on; m.position.set(6.2, PY + 0.24, 0.62 + u * 0.9); m.scale.setScalar(0.25 + u * 1.5); m.material.opacity = 0.75 * (1 - u) * Math.min(1, u * 6); });
     HO(chair, is('REST', 'DAYS')); HO(crateE, is('REST', 'DAYS', 'FOOD')); crateE.position.set(is('FOOD') ? -0.42 : -0.9, PY, is('FOOD') ? 1.32 : 1.2); emptyCans.forEach((c) => HO(c, is('FOOD'))); HO(lant, is('REST', 'DAYS', 'FOOD'));
-    HO(hcan, is('FOOD')); if (is('FOOD')) { inHand(hcan, 0, -0.01, 0.0, 0.035); hcan.rotation.set(PI - 0.35, 0, 0.25); }
-    HO(hammer, is('BUILD')); if (is('BUILD')) { hero.hands[0].getWorldQuaternion(hammer.quaternion); hammer.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(PI / 2, 0, 0))); inHand(hammer, 0); hammer.position.add(v.set(0, -0.12, 0).applyQuaternion(hammer.quaternion)); }
+    HO(hcan, is('FOOD')); if (is('FOOD')) grasp(hcan, 0, 0.052, 1, -0.07);
+    HO(hammer, is('BUILD')); if (is('BUILD')) grasp(hammer, 0, 0.03, 1, -0.1);
     HO(wcan, is('BEDS')); if (is('BEDS')) { const tl = 0.55 + 0.08 * Math.sin(t * 5); inHand(wcan, 0, 0, -0.2, 0); wcan.rotation.set(tl, hero.group.rotation.y, 0, 'YXZ'); }
     // магазин
     const inS = is('RACK'), done = t >= C.OUT; rack.visible = t > 15; HO(crateF, inS || is('OUT')); inF.children.forEach((c, i) => { c.visible = done || (inS && t > T0 + 0.22 + i * 0.065); });
-    if (inS) { crateF.position.set(RX - 0.05, 0.86, RZ + 0.42); crateF.rotation.set(0, 0, 0); } else if (is('OUT')) mid(crateF, -0.12, 0.1);
+    if (inS) { crateF.position.set(RX - 0.05, 0.86, RZ + 0.42); crateF.rotation.set(0, 0, 0); const u = t - T0; handTo(0, RX - 0.42 * Math.sin(u * 7.5), 1.36 + 0.09 * Math.cos(u * 15), RZ + 0.24 + 0.16 * Math.sin(u * 15)); handTo(1, RX - 0.33, 0.98, RZ + 0.44); } else if (is('OUT')) holdBox(crateF, 0.28, 0.02, 0.36, 0.13);
     cans.forEach((c, i) => { const o = [4, 13, 5, 12, 3, 14, 6, 11, 2, 15, 7, 10, 1, 16, 8, 9, 0, 17].indexOf(i), u = smooth(seg(t, C.RACK + 0.02 + o * 0.058, C.RACK + 0.24 + o * 0.058)), h = canHome[i], tx = -0.05, ty = 0.9, tz = 0.42; c.visible = u < 1 && t < C.OUT; c.position.set(lerp(h.x, tx, u), lerp(h.y, ty, u) + 0.3 * Math.sin(PI * u), lerp(h.z, tz, u)); c.rotation.set(u * 2, PI, u * 1.5); });
     // домик
     for (const o of [ext, cabin, rails, bulbs, sign, filter, ...beds]) o.visible = big;
@@ -181,7 +192,7 @@ export async function init(renderer, W, H) {
     st.sun.intensity = moon ? 1.5 * (n - 0.5) * 2 : base.sunI * low * (1 - 0.62 * rk); st.sun.color.copy(moon ? moonC : base.sunC); if (!moon) st.sun.color.lerp(goldC, g * 0.7); st.hemi.intensity = base.hemiI * lerp(1, 0.32, n) * (1 + 0.5 * rk); scene.environmentIntensity = base.env * lerp(1, 0.2, n); scene.backgroundIntensity = base.bg * lerp(1, 0.2, n) * (1 - 0.45 * rk); sky.set(n); scene.fog.color.copy(base.fog).lerp(fogN, n).lerp(fogR, 0.8 * rk); lamp.intensity = 7 * smooth(seg(n, 0.4, 0.9)); st.grade.uniforms.sat.value = base.sat * (1 - 0.1 * rk); rain.userData.update(t, [1.3, PY + 1.6, 1.0], rk, (x, y, z) => (Math.hypot(x - 1.75, z - 2.9) < 0.9) || (y < 5.6 && Math.hypot(x - 1.3, z + 0.5) < 0.66) || y < PY);
     treeA.userData.crown.rotation.z = Math.sin(t * 1.1) * 0.006 + wobble(t, 4.78, 3, 3) * 0.02; for (const tr of trees) tr.userData.crown.rotation.z = Math.sin(t * 1.2 + tr.position.x) * 0.01;
 
-    if (st.probe({ H: hero })) return;
+    window.CROWD = { list, shot, back }; if (st.probe({ H: hero })) return;
     st.frame(t, camAt); if (window.DBGOBJ) window.DBGOBJ({ hero, Z, scene });
     // ================= НАДПИСИ =================
     const pj = (x, y, z) => hud.proj(v.set(x, y, z), cam), pop = (a, b) => clamp(Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.12, b))), s = hud.s, call = (str, p, dx, dy, a, b) => { if (t < a || t > b) return; const [x, y] = pj(...p); hud.callout(str, x, y, x + dx * s, y + dy * s, pop(a, b)); }; hud.begin();
@@ -189,7 +200,7 @@ export async function init(renderer, W, H) {
     if (is('DAYS')) { const p = seg(t, 11.35, 12.95), hh = Math.floor((12 + p * 24) % 24), mm = Math.floor(((12 + p * 24) % 1) * 6) * 10; hud.badge(p < 0.5 ? 'ДЕНЬ 1' : 'ДЕНЬ 2', `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`, t, 11.0, 13.0); }
     call('ПУСТО', [-0.42, PY + 0.12, 1.32], 250, 190, 13.5, 14.4); call('КОЛОНКА', [6.2, PY + 0.26, 0.6], 230, -470, 15.6, 16.5);
     if (is('GROW')) hud.title('ДОМ НА ДЕРЕВЕ', H * 0.13, pop(23.3, 24.8), 100);
-    call('МОРКОВЬ', [2.9, PY + 0.45, 1.4], 60, 300, 25.3, 26.24); if (is('FILTER')) { const A = filter.userData.at, f = (k) => [filter.position.x + A[k].x, PY + A[k].y, filter.position.z + A[k].z]; call('ГРАВИЙ', f('ГРАВИЙ'), 290, -130, 26.75, 28.4); call('ПЕСОК', f('ПЕСОК'), 300, 0, 27.0, 28.4); call('УГОЛЬ', f('УГОЛЬ'), 290, 130, 27.25, 28.4); call('ЧИСТАЯ ВОДА', f('JAR'), -300, -150, 27.6, 28.4); }
+    call('МОРКОВЬ', [2.9, PY + 0.45, 1.4], 150, -430, 25.3, 26.24); if (is('FILTER')) { const A = filter.userData.at, f = (k) => [filter.position.x + A[k].x, PY + A[k].y, filter.position.z + A[k].z]; call('ГРАВИЙ', f('ГРАВИЙ'), 290, -130, 26.75, 28.4); call('ПЕСОК', f('ПЕСОК'), 300, 0, 27.0, 28.4); call('УГОЛЬ', f('УГОЛЬ'), 290, 130, 27.25, 28.4); call('ЧИСТАЯ ВОДА', f('JAR'), -300, -150, 27.6, 28.4); }
     hud.title('УБЕЖИЩЕ ГОТОВО!', H * 0.12, pop(30.1, 35), 104, '#ffd21f');
     hud.subtitles(t); hud.end();
   } };
