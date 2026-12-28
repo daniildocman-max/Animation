@@ -45,6 +45,14 @@
 
 Голова меньше, чем у Char3D, — крупные планы ближе.
 
+## Зомби — `src/zombie5.js`
+`const z = await makeZombie({ model: 'businessman', height: 1.8, scale: 0.85, dye: {...} }, { seed: 1, skin: 'green', blood: 1 })` — любой человек из `makeActor` становится зомби.
+- Рисуется в шейдере поверх родных текстур: мёртвая кожа с венами, провалившиеся глазницы, мутные глаза с точкой зрачка, рана на щеке, кровь у рта и на руках, грязная рваная одежда. Мимика и 192 анимации работают как обычно.
+- `skin`: `green` / `grey` / `blue`; `seed` — другой рисунок пятен и сторона раны; `blood: 0` — без крови (для мягкой модерации).
+- Лицо — `z.face.play(t, ZFACE)`; походка — `InjuredWalk`, `InjuredWalk1`, `DrunkWalk` со `speed: 0.6`, ползёт — `ZombieCrawl`; руки вперёд — `pose({ armR, armL })` + `mo.armR/armL ≈ 0.15`.
+- Проверено на `businessman`, `man`, `businesswoman`. Пример — `src/stories/zombie_test.js` (`renders/zombie_test.mp4`), быстрая проверка без улицы — `--extra "style=5&lite=1"`.
+- `Zombie_Male` / `Zombie_Female` (роль `zombie`) — старые низкополигональные модели, в стиль 5 не ставить.
+
 ## Перевод готового ролика стиля 1 в стиль 5 (как «Дуэль»)
 `makeActor` вместо `new Char3D` (каркас понимает `pose()`, `walkPose`, IK, `hands[i]`), `realizeWorld(scene)` — фото-фактуры на геометрию стиля 1 (подсказка материалу: `userData.s5 = { set, tint, tile, keep, normal }`),
 `style5Setup(...)` вместо композера, `cleanHUD(hud)`. Земля — `tinted('forest_ground_04', цвет, { res: '2k' })`.
