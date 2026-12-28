@@ -63,7 +63,7 @@ music(); MUS = np.stack([L.copy(), R.copy()], 1)
 # ---------- эффекты ----------
 horde(0, 2.5, 0.75); add(0, whoosh(0.4, 200, 1500), 0.8); add(0.02, groan(0.9, 120), 1.3, -0.3)
 for i in range(8): add(0.05 + i * 0.27, step(), 0.7)
-add(1.1, whoosh(0.5), 0.9); add(1.95, groan(0.55, 82), 1.7)
+add(0.95, whoosh(0.9, 200, 1300), 0.5); add(1.95, groan(0.55, 82), 1.7)
 horde(2.5, 3.8, 0.45); [add(2.6 + i * 0.3, M(step() * 0.5, creak(0.18, 260) * 0.4), 0.7) for i in range(4)]
 horde(3.8, 4.4, 0.25); add(4.35, creak(0.42, 130), 0.9); add(4.77, crack(), 1.5); add(5.16, whoosh(1.0, 200, 1800), 0.9); horde(5.1, 7.35, 0.9); add(6.35, thud(0.3, 80), 1.0); add(6.9, groan(0.5, 110), 1.5)
 for i in range(9): add(7.52 + i * 0.16, knock(200 + rs.rand() * 140), 0.75, rs.rand() - 0.5)

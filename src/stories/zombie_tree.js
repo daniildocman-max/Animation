@@ -13,6 +13,7 @@ import { makeActor, cleanHUD, STYLE5 } from '../style5.js';
 import { makeStage5, camera5, path5, play5 } from '../stage5.js';
 import { makeZombie, ZFACE } from '../zombie5.js';
 import { makeCrowd } from '../crowd5.js';
+import { iconPlates } from '../plates5.js';
 import { climb5, limbIK } from '../climb5.js';
 import * as TM from './zombie_tree_models.js';
 
@@ -66,7 +67,6 @@ export async function init(renderer, W, H) {
   const chair = await put('plastic_monobloc_chair_01', 0.75, PY, 0.8), crateE = TM.makeCrateOpen(0.52, 0.28, 0.4); scene.add(crateE); const emptyCans = [[0.42, 1.5, 1], [0.14, 1.62, 0], [-0.95, 1.45, 1]].map(([x, z, l], i) => { const c = TM.makeCan(['#c8371f', '#2f7a3f', '#d99a1c'][i], ['БОБЫ', 'СУП', 'ТУНЕЦ'][i]); c.scale.setScalar(1.35); c.position.set(x, PY + (l ? 0.058 : 0), z); if (l) { c.rotation.set(0, 0.6 + i, PI / 2, 'YXZ'); } scene.add(c); return c; });
   const boom = await put('boombox', 0, 0, 0, 0, { width: 0.72 }), crateF = TM.makeCrateOpen(0.52, 0.3, 0.38); scene.add(crateF); const inF = new THREE.Group(); crateF.add(inF); { const cl = ['#c8371f', '#2f7a3f', '#d99a1c', '#2a5f9a', '#7a3a7a'], nm = ['БОБЫ', 'СУП', 'ТУНЕЦ', 'ГОРОХ', 'РАГУ']; for (let i = 0; i < 15; i++) { const c = TM.makeCan(cl[i % 5], nm[i % 5]); c.scale.setScalar(1.3); c.position.set(-0.19 + (i % 5) * 0.095, 0.02 + 0.13 * (hash(i) > 0.55), -0.12 + Math.floor(i / 5) * 0.12); inF.add(c); } }
   const hammer = await put('sledgehammer_01', 0, 0, 0, 0, { height: 0.42 }), wcan = await put('watering_can_metal_01', 0, 0, 0, 0, { height: 0.26 }), hcan = TM.makeCan('#c8371f', 'БОБЫ'); hcan.scale.setScalar(1.1); scene.add(hcan);
-  const waves = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(new THREE.TorusGeometry(1, 0.012, 10, 80), new THREE.MeshBasicMaterial({ color: 0xffc24a, transparent: true, opacity: 0, depthWrite: false })); scene.add(m); return m; });
   const drops = Array.from({ length: 26 }, () => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 6), new THREE.MeshStandardMaterial({ color: 0xa8dcf6, roughness: 0.05, emissive: 0x6ab4dc, emissiveIntensity: 0.25 })); m.scale.y = 2.2; scene.add(m); return m; });
   const chips = Array.from({ length: 34 }, (_, i) => { const m = TM.box(0.05 + 0.06 * hash(i), 0.012, 0.018, wood(0)); scene.add(m); return m; });
   const lamp = new THREE.PointLight(0xffb566, 0, 9, 1.8); lamp.position.set(1.35, PY + 1.35, 1.3); scene.add(lamp); const lant = await put('Lantern_01', 1.5, PY, 1.55, 0, { height: 0.34 });
@@ -84,7 +84,7 @@ export async function init(renderer, W, H) {
   const around = (cx, cz, dr = 0, sq = 1) => ring.map(({ a, r }, i) => { const x = cx + Math.cos(a) * (r + dr) * sq, z = cz + Math.sin(a) * (r + dr); return { x, z, ry: Math.atan2(cx - x, cz - z) + (hash(i) - 0.5) * 0.3, s: 0.96 + hash(i * 3) * 0.08 }; });
 
   // ---------- пути героя ----------
-  const R1 = path5([[-2.5, -1.6, -25], [0.1, -1.3, -14], [2.7, -0.6, -3]]), RB = path5([[14.0, 2.2, 0.1], [15.7, 5.75, 0.1]], { ry0: PI / 2, ry1: PI / 2 }), RD = path5([[19.72, -2.32, 0.75], [19.95, -2.7, 0.95], [20.35, -4.4, 2.3]]), RS = path5([[19.4, -4.6, 3.0], [20.2, -6.6, 3.9], [21.2, SH[0] - 0.6, SH[1] + 3.3]]), RO = path5([[21.75, SH[0] - 1.6, SH[1] + 1.5], [22.9, SH[0] + 0.5, SH[1] + 7.2]]);
+  const R1 = path5([[-3.2, -1.7, -28.4], [0, -1.8, -11.6], [1.4, -2.3, -4.6], [3.4, -3.6, 5.4]]), RB = path5([[14.0, 2.2, 0.1], [15.7, 5.75, 0.1]], { ry0: PI / 2, ry1: PI / 2 }), RD = path5([[19.72, -2.32, 0.75], [19.95, -2.7, 0.95], [20.35, -4.4, 2.3]]), RS = path5([[19.4, -4.6, 3.0], [20.2, -6.6, 3.9], [21.2, SH[0] - 0.6, SH[1] + 3.3]]), RO = path5([[21.75, SH[0] - 1.6, SH[1] + 1.5], [22.9, SH[0] + 0.5, SH[1] + 7.2]]);
   { const A = hero.face.A; hero.group.traverse((m) => { const C = m.isSkinnedMesh && m.geometry.attributes.color; if (!C || C.count !== A.S.n) return; // стенки ноздрей темнее: свет проходит сквозь нос модели
     for (const [i, b] of A.vmap) { const x = A.base[b * 3], y = A.base[b * 3 + 1], d = A.DM.at(x, y) - A.base[b * 3 + 2]; if (Math.abs(x) < 0.22 && y > -0.645 && y < -0.48 && d > 0.09) C.setXYZ(i, 0.16, 0.07, 0.06); else if (Math.abs(x) < 0.14 && y > -0.66 && y < -0.5 && d > 0.015) C.setXYZ(i, 0.62, 0.5, 0.46); } C.needsUpdate = true; }); }
   const SEAT_Y = 3.36, SEAT_Z = 0.47; // таз — над осью ветки (z ≈ 0,5), иначе сидит на краю бёдер и висит
@@ -97,8 +97,7 @@ export async function init(renderer, W, H) {
   const h1 = (dx, y, dz) => (t) => { const p = R1.at(t); return [p.x + dx, y, p.z + dz]; }, hs = (dx, y, dz) => (t) => { const p = RS.at(t); return [p.x + dx, y, p.z + dz]; }, hb = (dx, y, dz) => (t) => { const p = RB.at(t); return [p.x + dx, y, p.z + dz]; }, ho = (dx, y, dz) => (t) => { const p = RO.at(t); return [p.x + dx, y, p.z + dz]; }, cl = (dx, dy, dz) => (t) => [dx, climbY(t) + dy, dz], zl = (dx, y, dz) => (t) => [WX + dx, y, wz(t) + dz];
   const climbY = (t) => lerp(0.35, 1.95, seg(t, C.CLIMB, C.SIT)), WX = -1.8, WZ0 = R1.at(0).z - 0.75, wz = (t) => WZ0 + 2.5 * t;
   const RX = RK[0], RZ = RK[2];
-  const CK = [[0, h1(0.35, 1.15, 2.5), h1(0.05, 1.3, 0), 48], [1.05, h1(-0.35, 1.0, 3.3), h1(-0.1, 1.2, -0.6), 50], [1.6, zl(3.4, 4.6, 7.2), zl(0, 0.7, -1.6), 46, 'whip'], [1.85, zl(3.0, 4.2, 7.0), zl(0, 0.8, -1.4), 46], [1.88, zl(0.5, 1.15, 3.0), zl(0, 1.25, 0), 40, 'cut'], [2.48, zl(0.2, 1.3, 1.9), zl(0, 1.4, 0), 38],
-    [C.CLIMB, cl(2.7, 0.5, 3.5), cl(0.1, 0.55, 0.4), 46, 'cut'], [3.78, cl(2.2, 1.0, 3.7), cl(0.1, 0.75, 0.4), 46],
+  const CK = [[C.CLIMB, cl(2.7, 0.5, 3.5), cl(0.1, 0.55, 0.4), 46, 'cut'], [3.78, cl(2.2, 1.0, 3.7), cl(0.1, 0.75, 0.4), 46],
     [C.SIT, [2.7, 3.2, 5.3], [1.75, 3.55, 0.2], 40, 'cut'], [4.42, [2.5, 3.4, 4.7], [1.8, 3.55, 0.2], 38], [C.CRACK, [1.3, 3.6, 4.5], [1.68, 3.45, 0.3], 41, 'cut'], [5.12, [1.25, 3.5, 4.1], [1.68, 3.3, 0.3], 41],
     [C.SLIP, [3.4, 2.6, 5.4], [1.8, 2.9, 0.2], 44, 'cut'], [5.68, [3.0, 2.2, 5.0], [1.8, 2.6, 0.2], 44], [C.BELOW, [2.35, 0.55, 1.9], [1.9, 2.7, 0.25], 62, 'cut'], [6.28, [2.2, 0.6, 1.7], [1.92, 2.5, 0.25], 60], [C.HANDS, [2.1, 5.3, 1.5], [1.95, 1.6, 0.35], 44, 'cut'], [7.36, [2.05, 3.6, 1.0], [1.95, 1.6, 0.25], 44],
     [C.BUILD, [3.6, 5.6, 6.6], [0, 3.3, 0.3], 42, 'cut'], [9.0, [2.4, 5.2, 6.2], [-0.2, 3.5, 0.4], 40], [C.REST, [1.9, 2.1, 6.3], [0.75, 2.5, 0.8], 42, 'cut'], [9.95, [1.7, 4.2, 5.0], [0.75, 4.05, 0.8], 38], [10.9, [1.4, 4.4, 4.4], [0.75, 4.1, 0.8], 36],
@@ -108,8 +107,12 @@ export async function init(renderer, W, H) {
     [C.RACK, [RX + 0.12, 1.42, RZ - 1.62], [RX, 1.28, RZ + 0.7], 46, 'cut'], [21.88, [RX - 0.12, 1.4, RZ - 1.4], [RX, 1.28, RZ + 0.7], 44], [C.OUT, ho(0.9, 1.3, 4.3), ho(0, 1.5, 0), 48, 'cut'], [22.66, ho(0.3, 1.2, 3.7), ho(0, 1.4, 0), 46],
     [C.GROW, [3.0, 4.6, 14.2], [-0.6, 3.3, 0], 50, 'cut'], [24.8, [8.6, 5.8, 11.8], [-0.7, 3.4, 0], 50], [C.BEDS, [4.5, 5.5, 4.5], [2.35, 4.0, 1.1], 40, 'cut'], [26.24, [4.0, 5.2, 4.1], [2.3, 4.05, 1.1], 40], [C.FILTER, [2.5, 5.2, 3.7], [0.98, 4.38, -0.3], 45, 'cut'], [28.4, [2.1, 4.8, 3.3], [1.02, 4.28, -0.35], 43],
     [C.WIN, [0.3, 4.6, 5.4], [0.05, 4.55, 1.2], 38, 'cut'], [29.3, [0.5, 4.5, 6.2], [0.05, 4.4, 1.0], 40], [31.9, [7.0, 6.0, 13.0], [-0.55, 3.1, 0], 50], [34.2, [6.2, 5.8, 12.4], [-0.45, 3.2, 0], 49]];
-  const camAt = camera5(CK, { beats: [4.78, 16.12] });
-  const hud = cleanHUD(new HUDBase(renderer, W, H, { words: WORDS, keys: KEY, group: new Set(), end: 32.9, subY: 0.79 }));
+  // начало — ОДНО непрерывное движение без склеек: камера отъезжает перед бегущим героем, пропускает его мимо, поднимается над толпой и мягко наезжает на первого зомби
+  const S5 = (x) => { x = clamp(x); return x * x * x * (x * (x * 6 - 15) + 10); }, camHook = (t, cam, blur) => { const h = R1.at(t), k = S5(seg(t, 0.3, 1.9)), q = S5(seg(t, 1.0, 2.75)), b = S5(seg(t, 0.35, 1.45)) * (1 - S5(seg(t, 1.35, 2.7))), mix = (a, c) => a.map((v, i) => lerp(v, c[i], k));
+    const pos = mix([h.x + 0.75, 1.28, h.z + 2.55 + 0.35 * t], [WX + lerp(1.7, 0.35, q), lerp(1.55, 1.42, q) + 1.5 * b, wz(t) + lerp(6.4, 2.35, q)]), tg = mix([h.x + 0.05, 1.32, h.z], [WX, lerp(1.0, 1.42, q), wz(t) - 0.6]);
+    cam.position.set(...pos); cam.up.set(0, 1, 0); cam.lookAt(...tg); cam.fov = lerp(50, 42, S5(seg(t, 0.4, 2.5))); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); if (blur) blur.enabled = false; return { pos, target: tg, fov: cam.fov }; };
+  const cam5 = camera5(CK, { beats: [4.78, 16.12] }), camAt = (t, cam, blur) => (t < C.CLIMB - 1e-6 ? camHook(t, cam, blur) : cam5(t, cam, blur));
+  const hud = iconPlates(cleanHUD(new HUDBase(renderer, W, H, { words: WORDS, keys: KEY, group: new Set(), end: 32.9, subY: 0.79 })));
   await Promise.all([realReady(), charactersReady(), modelReady()]);
   const v = new THREE.Vector3(), v2 = new THREE.Vector3(), base = { sunI: st.sun.intensity, sunC: st.sun.color.clone(), hemiI: st.hemi.intensity, env: scene.environmentIntensity, bg: scene.backgroundIntensity, fog: scene.fog.color.clone(), sat: st.grade.uniforms.sat.value }, moonC = new THREE.Color(0x9db8ff), goldC = new THREE.Color(0xff9a50), fogN = new THREE.Color(0x141c2c), fogR = new THREE.Color(0x8d9aa6);
   const pin = (x, y, z) => { hero.B.Hips.getWorldPosition(v); hero.group.position.add(v2.set(x, y, z).sub(v)); hero.group.updateMatrixWorld(true); }; // таз — точно в точку (сидит, падает)
@@ -142,7 +145,7 @@ export async function init(renderer, W, H) {
 
     // ================= ГЕРОЙ =================
     hero.pose({}); hero.grip = [null, null]; let P = null, CL = null; hero.group.visible = true; const HO = (o, vis) => { o.visible = vis; };
-    if (is('HOOK')) { onPath(R1, t); play5(hero, t, [[-5, 'Running2', { path: R1, head: 0.7 }]]); hero.group.visible = t < 1.86; }
+    if (is('HOOK')) { onPath(R1, t); play5(hero, t, [[-5, 'Running2', { path: R1, head: 0.7 }]]); }
     else if (is('CLIMB')) { const y = climbY(t); at(0, y, TM.trunkR(y + 1.0) + 0.3, PI); hero.pose({ head: [-0.25, 0.5 * Math.sin((t - 2.6) * 3.2), 0], spine: [0.1, 0, 0] }); play5(hero, t, [[0, 'Idle', { head: 0.05, spine: 0.4 }]]); hero.grip = [0.55, 0.55]; CL = { y, step: 0.62, base: 0.05, hold: (sd, h, hand) => { const a = (sd ? -1 : 1) * (hand ? 0.95 : 0.5), q = TM.trunkR(h) + 0.0; return [Math.sin(a) * q, h, Math.cos(a) * q]; } }; }
     else if (is('SIT', 'CRACK')) { at(1.9, 3.2, 0.3, 0.1); hero.pose({ head: [0.1, 0.35 * Math.sin(t * 2.2), 0] }); play5(hero, t, [[-3, 'SittingIdle', { head: 0.3, ground: false }]]); const tl = easeOut(seg(t, 4.78, 5.0)); P = [1.95 + 0.02 * tl, SEAT_Y - 0.33 * tl, SEAT_Z]; hero.group.rotation.z = -0.2 * tl; }
     else if (is('SLIP', 'BELOW', 'HANDS')) { const f = FALL(t), k = smooth(seg(t, 5.2, 6.2)); hero.group.rotation.set(-1.45 * k, 0.1 + 0.25 * k, 0.12 * Math.sin(t * 5) * k); play5(hero, t, [[-3, 'SittingIdle', { ground: false }], [5.16, 'FallingIdle', { mix: 0.35, ground: false, head: 0.6 }]]); P = f; }
@@ -169,7 +172,6 @@ export async function init(renderer, W, H) {
     if (built) buildAll(t); const pulse = t > 16.1 && t < 22.68 ? Math.pow(0.5 + 0.5 * Math.cos((t - 16.12) * PI * 2 * 2.1), 3) : 0;
     HO(deckB, box); HO(bridge, box); HO(ladder, is('DOWN', 'RUN', 'RACK', 'OUT')); HO(boom, box);
     if (is('CARRY')) holdBox(boom, 0.36, 0.1, 0.36, 0.16); else { boom.position.set(6.2, PY, 0.5); boom.rotation.set(0, -0.05, 0); boom.scale.setScalar(1 + 0.05 * pulse); }
-    waves.forEach((m, i) => { const u = ((t - 16.12) * 1.05 + i / 4) % 1, on = is('BOX', 'LURE', 'DOWN') && t > 16.12 && t > 16.12 + (1 - i / 4) * 0.2; m.visible = on; m.position.set(6.2, PY + 0.24, 0.62 + u * 0.9); m.scale.setScalar(0.25 + u * 1.5); m.material.opacity = 0.75 * (1 - u) * Math.min(1, u * 6); });
     HO(chair, is('REST', 'DAYS')); HO(crateE, is('REST', 'DAYS', 'FOOD')); crateE.position.set(is('FOOD') ? -0.42 : -0.9, PY, is('FOOD') ? 1.32 : 1.2); emptyCans.forEach((c) => HO(c, is('FOOD'))); HO(lant, is('REST', 'DAYS', 'FOOD'));
     HO(hcan, is('FOOD')); if (is('FOOD')) grasp(hcan, 0, 0.052, 1, -0.07);
     HO(hammer, is('BUILD')); if (is('BUILD')) grasp(hammer, 0, 0.03, 1, -0.1);
@@ -195,13 +197,14 @@ export async function init(renderer, W, H) {
     window.CROWD = { list, shot, back }; if (st.probe({ H: hero })) return;
     st.frame(t, camAt); if (window.DBGOBJ) window.DBGOBJ({ hero, Z, scene });
     // ================= НАДПИСИ =================
-    const pj = (x, y, z) => hud.proj(v.set(x, y, z), cam), pop = (a, b) => clamp(Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.12, b))), s = hud.s, call = (str, p, dx, dy, a, b) => { if (t < a || t > b) return; const [x, y] = pj(...p); hud.callout(str, x, y, x + dx * s, y + dy * s, pop(a, b)); }; hud.begin();
+    const pj = (x, y, z) => hud.proj(v.set(x, y, z), cam), pop = (a, b) => clamp(Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.12, b))), s = hud.s, call = (str, p, dx, dy, a, b, icon) => { if (t < a || t > b) return; const [x, y] = pj(...p); hud.callout(str, x, y, x + dx * s, y + dy * s, pop(a, b), { icon }); }; hud.begin();
     if (t > 4.8 && t < 5.2) hud.stamp('ХРУСТЬ!', pop(4.8, 5.2), '#fff', 0.13);
-    if (is('DAYS')) { const p = seg(t, 11.35, 12.95), hh = Math.floor((12 + p * 24) % 24), mm = Math.floor(((12 + p * 24) % 1) * 6) * 10; hud.badge(p < 0.5 ? 'ДЕНЬ 1' : 'ДЕНЬ 2', `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`, t, 11.0, 13.0); }
-    call('ПУСТО', [-0.42, PY + 0.12, 1.32], 250, 190, 13.5, 14.4); call('КОЛОНКА', [6.2, PY + 0.26, 0.6], 230, -470, 15.6, 16.5);
-    if (is('GROW')) hud.title('ДОМ НА ДЕРЕВЕ', H * 0.13, pop(23.3, 24.8), 100);
-    call('МОРКОВЬ', [2.9, PY + 0.45, 1.4], 150, -430, 25.3, 26.24); if (is('FILTER')) { const A = filter.userData.at, f = (k) => [filter.position.x + A[k].x, PY + A[k].y, filter.position.z + A[k].z]; call('ГРАВИЙ', f('ГРАВИЙ'), 290, -130, 26.75, 28.4); call('ПЕСОК', f('ПЕСОК'), 300, 0, 27.0, 28.4); call('УГОЛЬ', f('УГОЛЬ'), 290, 130, 27.25, 28.4); call('ЧИСТАЯ ВОДА', f('JAR'), -300, -150, 27.6, 28.4); }
-    hud.title('УБЕЖИЩЕ ГОТОВО!', H * 0.12, pop(30.1, 35), 104, '#ffd21f');
+    if (is('DAYS')) { const p = seg(t, 11.35, 12.95), hh = Math.floor((12 + p * 24) % 24), mm = Math.floor(((12 + p * 24) % 1) * 6) * 10; hud.day(p, p < 0.5 ? 1 : 2, `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`, pop(10.98, 13.05)); }
+    call('ПУСТО', [-0.42, PY + 0.12, 1.32], 250, 190, 13.5, 14.4, 'empty'); call('КОЛОНКА', [6.2, PY + 0.26, 0.6], 230, -470, 15.6, 16.5, 'note');
+    if (is('GROW')) hud.title('ДОМ НА ДЕРЕВЕ', H * 0.13, pop(23.3, 24.8), 100, '#fff3d2', t);
+    call('МОРКОВЬ', [2.9, PY + 0.45, 1.4], 150, -430, 25.3, 26.24, 'carrot'); if (is('FILTER')) { const A = filter.userData.at, f = (k) => [filter.position.x + A[k].x, PY + A[k].y, filter.position.z + A[k].z]; call('ГРАВИЙ', f('ГРАВИЙ'), 290, -130, 26.75, 28.4, 'stones'); call('ПЕСОК', f('ПЕСОК').map((q, i) => (i === 0 ? q - 0.07 : q)), 380, 0, 27.0, 28.4, 'sand'); call('УГОЛЬ', f('УГОЛЬ'), 290, 130, 27.25, 28.4, 'coal'); call('ЧИСТАЯ ВОДА', f('JAR'), -300, -150, 27.6, 28.4, 'drop'); }
+    hud.title('УБЕЖИЩЕ ГОТОВО!', H * 0.12, pop(30.1, 35), 104, '#ffd21f', t);
+    if (is('BOX', 'LURE') && t > 16.12) { const p = [6.2, PY + 0.3, 0.6], [x, y] = pj(...p), [, y2] = pj(p[0], p[1] + 1, p[2]); hud.notes(x, y, Math.abs(y - y2) * (is('BOX') ? 0.42 : 1), t - 16.12); }
     hud.subtitles(t); hud.end();
   } };
   function buildAll(t) { TM.buildUp(deck, t < C.REST ? seg(t, 7.45, 8.85) : 1, { from: [0.6, 1.3, 0.5] }); }
