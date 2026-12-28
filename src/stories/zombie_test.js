@@ -32,8 +32,9 @@ export async function init(renderer, W, H) {
   const near = (t, x, y, z) => [x + HD[0], HD[1] + y, HD[2] + V * t + z], HD = [-0.05, 1.33, 0.6]; // голова первого зомби
   const camAt = camera5([[0, [0.5, 1.3, 5.4], [0.05, 1.0, 0], 38], [3.4, [0.2, 1.3, 6.0], [0.05, 1.05, 1.4], 38], [3.8, (t) => near(t, 0.5, 0.05, 2.1), (t) => near(t, 0, 0, 0), 27, 'whip'], [7, (t) => near(t, -0.3, 0.05, 1.9), (t) => near(t, 0, 0, 0), 27]]);
   await Promise.all([realReady(), charactersReady(), modelReady()]);
+  window.ZS = zs;
   return { render(t) { zs.forEach((z, i) => { const [x, z0, clip, ry] = P[i], d = V * t; z.group.position.set(x, 0, z0 + d); z.group.rotation.y = ry;
       const w = Math.sin(t * 1.7 + i * 2) * 0.09, a = i === 0 ? 1 : i === 2 ? 0.8 : 0.45; z.pose({ armR: [1.32 * a + w, 0.1, 0], armL: [1.12 * a - w, 0.14, 0], elbowR: 0.35, elbowL: 0.6 });
-      play5(z, t, [[-5 - i, clip, { speed: 0.6, head: 0.75 }]]); z.mo.armR = 1 - 0.85 * a; z.mo.armL = 1 - 0.85 * a; z.face?.play(t, ZFACE, { seed: i + 3 }); z.sync(); }); if (LITE) { const h = zs[0].B.Head.getWorldPosition(new THREE.Vector3()); console.warn('HEAD', t, h.toArray().map((q) => q.toFixed(2)).join(), 'z0', (V * t).toFixed(2)); }
+      play5(z, t, [[-5 - i, clip, { speed: 0.6, head: 0.75 }]]); z.mo.armR = 1 - 0.85 * a; z.mo.armL = 1 - 0.85 * a; z.face?.play(t, ZFACE, { seed: i + 3 }); z.sync(); });
     if (st.probe({ A: zs[0], B: zs[1], C: zs[2] })) return; st.frame(t, camAt); } };
 }
