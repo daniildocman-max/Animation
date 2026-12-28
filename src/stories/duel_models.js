@@ -54,7 +54,9 @@ export function makeGunBelt(side = -1, col = 0x6a4022, o = {}) {
   box(hol, 0.05, 0.04, 0.06, sm(0x4a2a16), 0, -0.17, 0.035, 0.012);
   const tie = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.006, 6, 24), sm(0x3a2416)); tie.rotation.x = Math.PI / 2; tie.position.set(side * -0.04, -0.2, 0.0); tie.scale.set(0.6, 1, 0.8); hol.add(tie);
   // revolver sitting in the holster (grip up, barrel down)
-  const gun = makeRevolver(o.gun); gun.rotation.set(-Math.PI / 2 + 0.12, side > 0 ? Math.PI : 0, 0); gun.rotation.order = 'YXZ'; gun.position.set(0, 0.03, 0.03); hol.add(gun);
+  const gun = (o.makeGun || makeRevolver)(o.gun); gun.rotation.set(-Math.PI / 2 + 0.12, side > 0 ? Math.PI : 0, 0); gun.rotation.order = 'YXZ'; gun.position.set(0, 0.03, 0.03); hol.add(gun);
+  if (o.makeHolster) { for (const m of [...hol.children]) if (m !== gun) m.removeFromParent(); hol.add(o.makeHolster(side, col)); }
+  if (o.makeGun) { gun.rotation.set(Math.PI / 2 + 0.12, 0, 0, 'YXZ'); gun.position.set(0, 0.1, -0.03); } // стиль 5: ствол в кобуре, рукоять вверх и назад
   g.userData = { holster: hol, gun, gunHome: { p: gun.position.clone(), r: gun.rotation.clone() } };
   shadowAll(g); return g;
 }
@@ -157,7 +159,8 @@ export function makeFacade(w, h, wallCol, sign, opts = {}) {
   const siding = canvasTex(512, 512, (c, W, H) => { const r = rng(w * 13 + h); c.fillStyle = wallCol; c.fillRect(0, 0, W, H); for (let y = 0; y < H; y += 26) { c.fillStyle = 'rgba(0,0,0,0.22)'; c.fillRect(0, y + 22, W, 4); c.fillStyle = 'rgba(255,240,210,0.14)'; c.fillRect(0, y, W, 3); for (let x = r() * 200; x < W; x += 140 + r() * 200) { c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(x, y, 3, 26); } }
     for (let i = 0; i < 500; i++) { c.fillStyle = `rgba(${r() > 0.5 ? '0,0,0' : '255,240,200'},${r() * 0.07})`; c.fillRect(r() * W, r() * H, 3 + r() * 30, 2); } }, [w / 3, h / 3]);
   const wm = new THREE.MeshStandardMaterial({ map: siding, roughness: 0.85 });
-  const trim = sm(opts.trim ?? 0xf0e2c0, { roughness: 0.8 }), dark = sm(0x2a1c14, { roughness: 0.9 });
+  wm.userData.s5 = { set: 'weathered_brown_planks', tint: wallCol, tile: 2.2, keep: 0.12, normal: 1.3 }; // подсказка для стиля 5 (src/style5.js)
+  const trim = sm(opts.trim ?? 0xf0e2c0, { roughness: 0.8 }), dark = sm(0x2a1c14, { roughness: 0.9 }); dark.userData.s5 = { set: 'brown_planks_03', tint: 0x5a3a24, tile: 1.3, keep: 0.1 };
   box(g, w, h * 0.82, d, wm, 0, h * 0.41, -d / 2);                       // body
   box(g, w, h, 0.18, wm, 0, h / 2, 0.0);                                 // false front
   box(g, w + 0.2, 0.18, 0.3, trim, 0, h + 0.05, 0.05);                   // cornice
@@ -172,7 +175,7 @@ export function makeFacade(w, h, wallCol, sign, opts = {}) {
   if (opts.saloon) { for (const s of [-1, 1]) { const dd = new THREE.Group(); dd.position.set(s * dw / 2, 0, 0.2); g.add(dd); const leaf = box(dd, dw / 2 - 0.03, 0.85, 0.04, sm(0xb07a3e), -s * (dw / 4), 1.25, 0, 0.01); for (let k = 0; k < 4; k++) box(dd, 0.04, 0.6, 0.05, sm(0x7a4a22), -s * (0.1 + k * 0.15), 1.25, 0.01); } }
   for (const s of [-1, 1]) { const x = s * (dw / 2 + 0.95); if (Math.abs(x) + 0.7 > w / 2) continue; box(g, 1.3, 1.4, 0.06, trim, x, 1.25, 0.1); box(g, 1.14, 1.24, 0.05, winM, x, 1.25, 0.12); box(g, 0.05, 1.24, 0.08, trim, x, 1.25, 0.14); }
   // porch: floor boards, posts, roof
-  const pd = opts.porch ?? 1.8; const pw = planksT(); const pm = new THREE.MeshStandardMaterial({ map: pw.map.clone(), roughness: 0.85 }); pm.map.repeat.set(w / 2, pd / 2); pm.map.needsUpdate = true;
+  const pd = opts.porch ?? 1.8; const pw = planksT(); const pm = new THREE.MeshStandardMaterial({ map: pw.map.clone(), roughness: 0.85 }); pm.map.repeat.set(w / 2, pd / 2); pm.map.needsUpdate = true; pm.userData.s5 = { set: 'brown_planks_03', tint: 0x5e4430, tile: 1.6, keep: 0.25 };
   box(g, w, 0.22, pd, pm, 0, 0.11, pd / 2); box(g, w, 0.08, 0.08, sm(0x7a5434), 0, 0.2, pd);
   const postM = sm(0x8a5e3a, { roughness: 0.85 }); const np = Math.max(2, Math.round(w / 2.6) + 1); for (let i = 0; i < np; i++) { const x = -w / 2 + 0.12 + i * (w - 0.24) / (np - 1); box(g, 0.13, 2.7, 0.13, postM, x, 1.57, pd - 0.08); }
   const roof = box(g, w + 0.15, 0.08, pd + 0.25, sm(opts.roof ?? 0x7a4a2a, { roughness: 0.9 }), 0, 2.95, pd / 2 + 0.05); roof.rotation.x = 0.1;
@@ -183,7 +186,7 @@ export function makeFacade(w, h, wallCol, sign, opts = {}) {
 // clock tower facing +x (clock face on the +x side). Returns { group, minute, hour, bell, faceCenter (local) }
 export function makeClockTower() {
   const g = new THREE.Group();
-  const bT = TX.brick(31, [168, 96, 64]); bT.map.repeat.set(1.5, 4); const bm = new THREE.MeshStandardMaterial({ map: bT.map, bumpMap: bT.bump, bumpScale: 2, roughness: 0.9 });
+  const bT = TX.brick(31, [168, 96, 64]); bT.map.repeat.set(1.5, 4); const bm = new THREE.MeshStandardMaterial({ map: bT.map, bumpMap: bT.bump, bumpScale: 2, roughness: 0.9 }); bm.userData.s5 = { set: 'red_brick_03', tint: 0x9a5236, tile: 1.5, keep: 0.3 };
   box(g, 3.2, 7.4, 3.2, bm, 0, 3.7, 0);
   box(g, 3.5, 0.3, 3.5, sm(0xe8d8b8), 0, 7.45, 0); box(g, 3.5, 0.4, 3.5, sm(0xe8d8b8), 0, 0.2, 0);
   // belfry: 4 posts + roof + bell
@@ -221,7 +224,7 @@ export function makeBarrel(label = null, col = 0x9a6a3a) {
   shadowAll(g); return g;
 }
 export function makeCactus(seed = 1, h = 2.2) {
-  const g = new THREE.Group(); const r = rng(seed); const M = sm(0x4a8a3a, { roughness: 0.7 });
+  const g = new THREE.Group(); const r = rng(seed); const M = sm(0x4a8a3a, { roughness: 0.7 }); M.userData.s5 = { set: 'bark_brown_02', tint: 0x6a8450, tile: 0.7, keep: 0.05, normal: 1.4 };
   const seg = (rad, len, parent, x, y, z, rz = 0) => { const gg = new THREE.CapsuleGeometry(rad, len, 6, 16); const p = gg.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)); const k = 1 + 0.08 * Math.cos(a * 8); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } gg.computeVertexNormals(); const m = new THREE.Mesh(gg, M); m.position.set(x, y, z); m.rotation.z = rz; parent.add(m); return m; };
   seg(0.17, h - 0.34, g, 0, h / 2, 0);
   for (const s of [-1, 1]) { if (r() < 0.25) continue; const y = h * (0.35 + r() * 0.25), len = 0.4 + r() * 0.4; const arm = new THREE.Group(); arm.position.set(s * 0.16, y, 0); g.add(arm); seg(0.1, 0.25, arm, s * 0.16, 0, 0, Math.PI / 2); seg(0.11, len, arm, s * 0.3, len / 2 + 0.05, 0); }
@@ -238,10 +241,11 @@ export function makeMesa(w, h, seed = 1) {
   const g = new THREE.Group(); const r = rng(seed);
   const tx = canvasTex(256, 256, (c, W, H) => { const gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#d88a5a'); gr.addColorStop(0.5, '#c06a42'); gr.addColorStop(1, '#a85a3a'); c.fillStyle = gr; c.fillRect(0, 0, W, H); for (let y = 0; y < H; y += 10 + r() * 14) { c.fillStyle = `rgba(${r() > 0.5 ? '255,220,180' : '90,40,20'},0.18)`; c.fillRect(0, y, W, 3 + r() * 4); } });
   const m = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.42, w * 0.55, h, 9, 3), new THREE.MeshStandardMaterial({ map: tx, roughness: 1, fog: true })); const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + (hash(i * 3 + seed) - 0.5) * 0.15; p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k * 0.6); } m.geometry.computeVertexNormals(); m.position.y = h / 2; g.add(m);
+  m.material.userData.s5 = { set: 'brown_mud_02', tint: 0xb87650, tile: 34, cyl: true, keep: 0.05, normal: 1.6 };
   return g;
 }
 export function makeTrough() { const g = new THREE.Group(); const W = sm(0x8a5e3a, { roughness: 0.85 }); box(g, 1.8, 0.08, 0.6, W, 0, 0.15, 0); for (const s of [-1, 1]) { box(g, 1.8, 0.5, 0.06, W, 0, 0.4, s * 0.28); box(g, 0.06, 0.5, 0.6, W, s * 0.87, 0.4, 0); }
-  box(g, 1.7, 0.02, 0.5, new THREE.MeshStandardMaterial({ color: 0x5a8aa8, roughness: 0.1, metalness: 0.2 }), 0, 0.55, 0); shadowAll(g); return g; }
+  box(g, 1.7, 0.02, 0.5, Object.assign(new THREE.MeshStandardMaterial({ color: 0x5a8aa8, roughness: 0.1, metalness: 0.2 }), { userData: { s5: { water: true } } }), 0, 0.55, 0); shadowAll(g); return g; }
 export function makeHitchRail(len = 3) { const g = new THREE.Group(); const W = sm(0x7a5434, { roughness: 0.9 }); box(g, len, 0.1, 0.1, W, 0, 0.95, 0); for (const s of [-1, 1]) box(g, 0.12, 1.0, 0.12, W, s * (len / 2 - 0.1), 0.5, 0); shadowAll(g); return g; }
 export function makeBench() { const g = new THREE.Group(); const W = sm(0x8a5e3a, { roughness: 0.85 }); box(g, 1.6, 0.06, 0.4, W, 0, 0.45, 0); box(g, 1.6, 0.35, 0.05, W, 0, 0.7, -0.18); for (const s of [-1, 1]) box(g, 0.06, 0.45, 0.36, W, s * 0.72, 0.22, 0); shadowAll(g); return g; }
 // wanted-style poster of the gunslinger (canvas)

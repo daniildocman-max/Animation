@@ -104,7 +104,7 @@ export class DuelHUD extends DogHUD {
     // ================= REVEAL =================
     if (t > 44.2 && t < 44.62) this.rewind(t, seg(t, 44.2, 44.28));
     if (t > 44.6 && t < 52.9) this.replayTag(t, seg(t, 44.6, 44.7) * (1 - seg(t, 52.75, 52.9)));
-    if (t > 45.28 && t < 48.0) { const o = 1 - seg(t, 47.85, 48.0); this.title('ПРАВОЙ!', H * 0.13, seg(t, 45.28, 45.5) * o, 150, '#ffd21f'); }
+    if (t > 45.28 && t < 48.0) { const o = 1 - seg(t, 47.85, 48.0); this.title('ПРАВОЙ!', H * (this.clean ? 0.16 : 0.13), seg(t, 45.28, 45.5) * o, 150, '#ffd21f'); }
     if (t > 44.7 && t < 46.1) { const [x, y] = wpos(c.HB.pocketFront, 0, 0, 0.03); this.callout('ВТОРОЙ РЕВОЛЬВЕР', x, y, x - 60 * s, y + 360 * s, seg(t, 44.75, 45.15) * (1 - seg(t, 45.95, 46.1)), { size: 52, color: '#5ec8ff' }); }
     if (t > 45.72 && t < 46.1) { const [x, y] = wpos(c.HB.pocketFront, 0, 0, 0.05); this.burst(x + 90 * s, y - 60 * s, 120 * s, seg(t, 45.72, 46.1), '#ffd21f', 'БАХ!'); }
     if (t > 46.1 && t < 47.0) { const a = wpos(c.HB.pocketFront, 0, 0, 0.04), b = P(V(-4, 1.3, 0)); this.arrowDashed([[a[0], a[1]], [b[0], b[1]]], t * 2, seg(t, 46.15, 46.4) * (1 - seg(t, 46.85, 47.0)), '#ffd21f'); this.tag('ИЗ КАРМАНА!', seg(t, 46.2, 46.4) * (1 - seg(t, 46.85, 47.0)), '#111', '#ffd21f', 420); }
