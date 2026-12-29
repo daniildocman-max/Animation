@@ -357,7 +357,8 @@ if len(sys.argv) > 2:
 else:
     out = sys.argv[1] if len(sys.argv) > 1 else 'sfx_bro.wav'
 pk = np.abs(sfx_ref).max(); nrm = np.abs(np.tanh(sfx_ref / (pk * 0.35))).max(); sfx = np.tanh(sfx / (pk * 0.35)) / nrm * 0.14  # same compressor settings as before the FX cut, so the cut is not normalized away  # soft-compress so music/foley are not buried under the gunshots
-BG_GAIN = 0.65; sfx = sfx * BG_GAIN  # user edit: the whole background (music + effects) 35% quieter, voice untouched
+BG_GAIN = 0.65 * 0.5; sfx = sfx * BG_GAIN  # user edits: background (music + effects) -35 %, then half of that again; voice untouched
+HIT = 0.028; sfx = HIT * np.tanh(sfx / HIT)  # the loudest hits (falls, crashes) are rounded off so they do not stick out
 vp = np.abs(voice).max() or 1; voice = voice / vp * 0.9
 mx = np.tanh((sfx + voice) * 1.05)
 mx[-int(0.3 * SR):] *= np.linspace(1, 0, int(0.3 * SR))[:, None]
