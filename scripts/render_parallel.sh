@@ -10,9 +10,10 @@ STORY=$1; OUT=$2; DUR=$3; shift 3
 N=${PROCS:-$(nproc)}; ROOT=$(cd "$(dirname "$0")/.." && pwd); TMP=$(mktemp -d)
 cd "$ROOT"
 [[ " $* " == *" --seed "* ]] || { S=$((RANDOM * 32768 + RANDOM)); set -- "$@" --seed "$S"; echo "зерно нарядов $S (повторить: --seed $S)"; }
+FPS=30; prev=; for a in "$@"; do [[ $prev == --fps ]] && FPS=$a; prev=$a; done # --fps 60 — плавнее, вдвое дольше
 pids=()
 for ((i = 0; i < N; i++)); do
-  A=$(python3 -c "print(round($DUR*$i/$N*30)/30)"); B=$(python3 -c "print(round($DUR*($i+1)/$N*30)/30)")
+  A=$(python3 -c "print(round($DUR*$i/$N*$FPS)/$FPS)"); B=$(python3 -c "print(round($DUR*($i+1)/$N*$FPS)/$FPS)")
   node render.js video --story "$STORY" --out "$TMP/p$i.mp4" --from "$A" --to "$B" --workers 1 --frames "$TMP/f$i" "$@" > "$TMP/log$i" 2>&1 &
   pids+=($!)
 done
