@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { clamp, lerp, hash, rng, canvasTex } from '../lib.js';
 import { V3, sm, metal, RB, box, cyl, shadowAll, makeHouse, makeFence, makeTree } from './bus_models.js';
 import { puffTex } from './train_models.js';
+import { glassTex, causticTex, detailMansion, detailCar } from './bro_world.js';
 export { V3, sm, metal, RB, box, cyl, shadowAll, makeHouse, makeFence, makeTree, puffTex };
 
 const GOLD = () => new THREE.MeshStandardMaterial({ color: 0xf2b62a, roughness: 0.28, metalness: 0.55, emissive: 0x5a3a00, emissiveIntensity: 0.35 });
@@ -56,9 +57,9 @@ export function makeSheet(w = 1.05, l = 3.9, i = 0) {
 }
 
 // ---------- old window frames: centre at the origin, visible from both sides ----------
-const glassM = () => new THREE.MeshStandardMaterial({ color: 0x7fc0ea, roughness: 0.12, metalness: 0.2, emissive: 0x1f4a6a, emissiveIntensity: 0.45 });
+const GT = []; const glassM = (k = 0) => { const [a, b, c] = [['#ffe9c4', '#3a78a8', '#a8dcf6'], ['#ffd0c0', '#2f7090', '#a0dcf0'], ['#d8f0d0', '#3a78a8', '#b0e0f8'], ['#f6d4ea', '#3f74a8', '#a8d8f6'], ['#cfe6f4', '#3a7aa0', '#c0ecfa']][k % 5]; const map = GT[k % 5] ||= glassTex(a, b, c); return new THREE.MeshStandardMaterial({ map, roughness: 0.12, metalness: 0.05, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.12 }); };
 export function makeWindow(w, h, kind = 0) {
-  const g = new THREE.Group(); const col = [0xf4efe2, 0x3f8a6a, 0xd8892f, 0xe8e2f0, 0xc23b36][kind % 5]; const fm = sm(col), gl = glassM(); g.userData.glass = gl;
+  const g = new THREE.Group(); const col = [0xf4efe2, 0x3f8a6a, 0xd8892f, 0xe8e2f0, 0xc23b36][kind % 5]; const fm = sm(col), gl = glassM(kind); g.userData.glass = gl;
   if (kind === 4) { // porthole made of a washing-machine door
     const R = Math.min(w, h) / 2; const t = mesh(g, new THREE.TorusGeometry(R, 0.09, 14, 40), metal(0xd8dee4, 0.25)); t.scale.z = 1.3; const c = mesh(g, new THREE.CylinderGeometry(R, R, 0.16, 40), gl); c.rotation.x = Math.PI / 2; return shadowAll(g); }
   box(g, w, h, 0.13, gl, 0, 0, 0); const D = 0.22, F = 0.1;
@@ -78,7 +79,7 @@ export function makeFridge(w = 0.98, h = 2.08) {
   const dw = w, dd = 0.13; box(door, dw, h - 0.6, dd, paint, dw / 2, (h - 0.6) / 2 + 0.02, dd / 2 + 0.01, 0.05); box(door, dw, 0.54, dd, paint, dw / 2, h - 0.27, dd / 2 + 0.01, 0.05);
   const ch = metal(0xc6ccd2, 0.22); box(door, 0.05, 0.42, 0.07, ch, dw - 0.13, 1.12, dd + 0.05, 0.02); box(door, 0.05, 0.22, 0.07, ch, dw - 0.13, h - 0.3, dd + 0.05, 0.02);
   // magnets + ПОДПИШИСЬ sticker
-  const st = mesh(door, new THREE.PlaneGeometry(0.62, 0.2), texM(textTex('ПОДПИШИСЬ', { w: 512, h: 164, bg: '#e8302a', fg: '#fff', size: 76, border: '#fff' }), { roughness: 0.5 }), 0.42, 1.22, dd + 0.018); st.rotation.z = 0.07;
+  const st = mesh(door, new THREE.PlaneGeometry(0.62, 0.2), texM(textTex('ПОДПИШИСЬ', { w: 512, h: 164, bg: '#e8302a', fg: '#fff', size: 64, border: '#fff' }), { roughness: 0.5 }), 0.42, 1.22, dd + 0.018); st.rotation.z = 0.07;
   for (const [x, y, c] of [[0.22, 0.95, 0xffd21f], [0.4, 0.8, 0x3a8ee8], [0.62, 0.92, 0x6cc04a]]) { const m = mesh(door, new THREE.CylinderGeometry(0.04, 0.04, 0.03, 16), sm(c), x, y, dd + 0.025); m.rotation.x = Math.PI / 2; }
   // shelves on the inner side of the door
   for (const y of [0.35, 0.8, 1.6]) { box(door, dw - 0.24, 0.12, 0.1, inside, dw / 2, y, -0.05, 0.02); for (let i = 0; i < 4; i++) { const b = mesh(door, new THREE.CylinderGeometry(0.035, 0.04, 0.2, 12), sm([0xffffff, 0xd8302a, 0x4aa84a, 0xf2a51e][(i + Math.round(y * 5)) % 4]), 0.22 + i * 0.18, y + 0.12, -0.05); b.castShadow = true; } }
@@ -116,7 +117,7 @@ export const MAN = { w: 10, d: 6, bal: 4.02, balZ: 4.0, top: 12.6 };
 export function makeMansion() {
   const g = new THREE.Group(); const { w, d } = MAN; const zf = d / 2;
   const wallT = canvasTex(1024, 1024, (c, W, H) => { const r = rng(4); c.fillStyle = '#f6ead0'; c.fillRect(0, 0, W, H); for (let y = 0; y < H; y += 128) for (let x = (y / 128 % 2) * -128; x < W; x += 256) { c.fillStyle = `rgba(${r() > 0.5 ? '255,250,235' : '190,160,110'},${0.1 + r() * 0.12})`; c.fillRect(x + 3, y + 3, 250, 122); c.strokeStyle = 'rgba(150,120,80,0.35)'; c.lineWidth = 4; c.strokeRect(x, y, 256, 128); } }, [3, 2]);
-  const wall = texM(wallT, { roughness: 0.75 }), trim = sm(0xffffff, { roughness: 0.4 }), stone = sm(0xc9bfae), glass = new THREE.MeshStandardMaterial({ color: 0x3f7fb4, roughness: 0.1, metalness: 0.3, emissive: 0x16344e, emissiveIntensity: 0.5 });
+  const wall = texM(wallT, { roughness: 0.75 }), trim = sm(0xffffff, { roughness: 0.4 }), stone = sm(0xc9bfae), gmap = glassTex(), glass = new THREE.MeshStandardMaterial({ map: gmap, roughness: 0.1, metalness: 0.05, emissive: 0xffffff, emissiveMap: gmap, emissiveIntensity: 0.1 });
   g.userData.glass = glass; g.userData.wall = wall;
   const roofT = canvasTex(512, 512, (c, W, H) => { const r = rng(6); c.fillStyle = '#2f5f8f'; c.fillRect(0, 0, W, H); for (let y = 0; y < H; y += 32) for (let x = (y / 32 % 2) * -20; x < W; x += 40) { c.fillStyle = `rgba(${r() > 0.5 ? '120,180,230' : '10,25,50'},${0.1 + r() * 0.18})`; c.beginPath(); c.roundRect(x + 1, y + 1, 38, 34, [0, 0, 18, 18]); c.fill(); c.strokeStyle = 'rgba(10,20,40,0.5)'; c.lineWidth = 2; c.stroke(); } }, [4, 1]); const roof = texM(roofT, { roughness: 0.5 });
   box(g, w + 0.4, 0.5, d + 0.4, stone, 0, 0.25, 0, 0.05); box(g, w, 6.8, d, wall, 0, 3.8, 0);
@@ -130,7 +131,7 @@ export function makeMansion() {
   // central dome with a golden $ 
   cyl(g, 1.15, 1.25, 0.9, wall, 0, 10.05, 0.3, 40); cyl(g, 1.32, 1.32, 0.14, trim, 0, 10.5, 0.3, 40); const dm = mesh(g, new THREE.SphereGeometry(1.2, 40, 20, 0, 6.2832, 0, Math.PI / 2), goldM, 0, 10.55, 0.3); dm.scale.y = 1.05; cyl(g, 0.05, 0.07, 0.8, goldM, 0, 12.1, 0.3, 10); mesh(g, new THREE.SphereGeometry(0.16, 16, 12), goldM, 0, 12.5, 0.3);
   // windows
-  const win = (x, y, h = 1.75) => { box(g, 1.02, h + 0.24, 0.12, trim, x, y, zf + 0.04, 0.02); box(g, 0.8, h, 0.12, glass, x, y, zf + 0.07); box(g, 0.05, h, 0.14, trim, x, y, zf + 0.09); box(g, 0.8, 0.05, 0.14, trim, x, y + h * 0.18, zf + 0.09); box(g, 1.25, 0.12, 0.26, trim, x, y - h / 2 - 0.14, zf + 0.12, 0.02); const p = mesh(g, new THREE.CylinderGeometry(0.0, 0.72, 0.28, 4, 1), trim, x, y + h / 2 + 0.26, zf + 0.08); p.rotation.y = Math.PI / 4; p.scale.z = 0.25; };
+  const win = (x, y, h = 1.75) => { box(g, 1.02, h + 0.24, 0.12, trim, x, y, zf + 0.04, 0.02); box(g, 0.8, h, 0.12, glass, x, y, zf + 0.07); box(g, 0.05, h, 0.14, trim, x, y, zf + 0.09); box(g, 0.8, 0.05, 0.14, trim, x, y + h * 0.18, zf + 0.09); box(g, 1.25, 0.12, 0.26, trim, x, y - h / 2 - 0.14, zf + 0.12, 0.02); };
   for (const x of [-2.9, 2.9]) { win(x, 2.2); win(x, 5.6); } for (const x of [-1.25, 1.25]) win(x, 5.6);
   for (const x of [-2.6, 0, 2.6]) { box(g, 1.0, 1.1, 0.7, trim, x, 8.35, zf - 0.3, 0.04); box(g, 0.66, 0.76, 0.1, glass, x, 8.35, zf + 0.06); const r = mesh(g, new THREE.CylinderGeometry(0.5, 0.5, 0.9, 24, 1, false, -Math.PI / 2, Math.PI), roof, x, 8.88, zf - 0.32); r.rotation.x = Math.PI / 2; }
   // portico with balcony
@@ -143,17 +144,17 @@ export function makeMansion() {
   box(g, 1.1, 2.4, 0.12, glass, 0, 5.35, zf + 0.07); // balcony door
   // wall lamps, crest
   for (const s of [-1, 1]) { const l = mesh(g, new THREE.SphereGeometry(0.13, 16, 12), new THREE.MeshStandardMaterial({ color: 0xfff0c0, emissive: 0xffd070, emissiveIntensity: 0.8 }), s * 1.25, 2.5, zf + 0.25); box(g, 0.05, 0.2, 0.3, goldM, s * 1.25, 2.3, zf + 0.15); }
-  shadowAll(g); return g;
+  shadowAll(g); detailMansion(g, MAN, goldM); return g;
 }
 
 // ---------- pool (raised rim), convertible car, golden statue ----------
-export function makePool(w, d) { const g = new THREE.Group(); const tile = sm(0xf4efe4, { roughness: 0.4 }); for (const s of [-1, 1]) { box(g, w + 0.8, 0.26, 0.4, tile, 0, 0.13, s * (d / 2 + 0.2), 0.05); box(g, 0.4, 0.26, d, tile, s * (w / 2 + 0.2), 0.13, 0, 0.05); }
-  const t = canvasTex(512, 512, (c, W, H) => { const r = rng(5); c.fillStyle = '#25b4dc'; c.fillRect(0, 0, W, H); for (let i = 0; i < 90; i++) { c.strokeStyle = 'rgba(235,255,255,0.45)'; c.lineWidth = 2 + r() * 4; const x = r() * W, y = r() * H, q = 16 + r() * 38; c.beginPath(); for (let a = 0; a <= 6.4; a += 0.5) { const k = q * (0.75 + 0.35 * hash(i * 9 + Math.round(a * 2))); a ? c.lineTo(x + Math.cos(a) * k, y + Math.sin(a) * k) : c.moveTo(x + k, y); } c.stroke(); } }, [1.5, 1.5]);
+export function makePool(w, d) { const g = new THREE.Group(); const tile = new THREE.MeshStandardMaterial({ roughness: 0.4, map: canvasTex(1024, 256, (c, W, H) => { const r = rng(3); for (let i = 0; i < 8; i++) for (let j = 0; j < 2; j++) { c.fillStyle = ['#f6f0e2', '#eee4d0', '#f9f5ea', '#e8dcc6'][Math.floor(r() * 4)]; c.fillRect(i * 128, j * 128, 128, 128); c.strokeStyle = 'rgba(130,110,84,0.55)'; c.lineWidth = 5; c.strokeRect(i * 128, j * 128, 128, 128); } }) }); for (const s of [-1, 1]) { box(g, w + 0.8, 0.26, 0.4, tile, 0, 0.13, s * (d / 2 + 0.2), 0.05); box(g, 0.4, 0.26, d, tile, s * (w / 2 + 0.2), 0.13, 0, 0.05); }
+  const t = causticTex();
   const wt = mesh(g, new THREE.PlaneGeometry(w, d, 40, 40), new THREE.MeshStandardMaterial({ map: t, roughness: 0.12, metalness: 0.05, emissive: 0x0a5a78, emissiveIntensity: 0.35 }), 0, 0.19, 0); wt.rotation.x = -Math.PI / 2; g.userData.tex = t; shadowAll(g); wt.castShadow = false; return g; }
 export function makeSportCar(col = goldM) { const g = new THREE.Group(); const dk = sm(0x18181c, { roughness: 0.4 }), gl = new THREE.MeshStandardMaterial({ color: 0x9ad0f0, transparent: true, opacity: 0.45, roughness: 0.05 });
   box(g, 1.8, 0.4, 4.1, col, 0, 0.5, 0, 0.17); box(g, 1.62, 0.26, 1.35, col, 0, 0.72, 1.1, 0.12); box(g, 1.66, 0.3, 0.95, col, 0, 0.74, -1.45, 0.12); box(g, 1.34, 0.12, 1.4, dk, 0, 0.72, -0.25, 0.04);
   for (const s of [-1, 1]) { box(g, 0.5, 0.55, 0.16, sm(0xd8302a), s * 0.36, 0.95, -0.75, 0.06); box(g, 0.5, 0.14, 0.5, sm(0xd8302a), s * 0.36, 0.78, -0.45, 0.05); box(g, 0.36, 0.1, 0.06, sm(0xffffff, { emissive: 0xffffff, emissiveIntensity: 0.6 }), s * 0.58, 0.58, 2.03, 0.02); for (const z of [-1.3, 1.3]) { const w = cyl(g, 0.36, 0.36, 0.26, dk, s * 0.82, 0.36, z, 28); w.rotation.z = Math.PI / 2; const h = cyl(g, 0.21, 0.21, 0.27, metal(0xd8dee4, 0.2), s * 0.825, 0.36, z, 10); h.rotation.z = Math.PI / 2; } }
-  const ws = box(g, 1.44, 0.46, 0.05, gl, 0, 1.02, 0.42, 0.01); ws.rotation.x = -0.5; box(g, 1.5, 0.05, 0.4, col, 0, 1.05, -1.85, 0.02); shadowAll(g); return g; }
+  const ws = box(g, 1.44, 0.46, 0.05, gl, 0, 1.02, 0.42, 0.01); ws.rotation.x = -0.5; box(g, 1.5, 0.05, 0.4, col, 0, 1.05, -1.85, 0.02); for (const s of [-1, 1]) box(g, 0.05, 0.2, 0.2, col, s * 0.6, 0.95, -1.85, 0.01); shadowAll(g); detailCar(g, col); return g; }
 
 // ---------- jacuzzi: half of a huge barrel ----------
 export const TUB = { R: 1.0, H: 0.86, WY: 0.7 };

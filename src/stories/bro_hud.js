@@ -38,7 +38,7 @@ export class BroHUD extends HUDBase {
     big(17.55, 19.35, 'СТЕНЫ', 'СТОЛЫ'); big(19.8, 21.42, 'КРЫША', 'ЖЕСТЬ'); big(21.75, 23.0, 'ОКНА', 'РАМЫ'); big(23.65, 25.4, 'ДВЕРЬ', 'ХОЛОДИЛЬНИК');
     if (t > 26.0 && t < 27.6) { const d = Math.round(lerp(1, 90, smooth(seg(t, 26.05, 27.4)))); this.pill('ДЕНЬ ' + d, W / 2, H * 0.14, w1(26.0, 27.6), '#ffffff', '#111', 84); }
     if (t > 27.7 && t < 29.32) { const F = [[1, 27.7], [2, 28.02], [3, 28.5]]; for (const [n, a] of F) { const [x, y] = P(c.floorP[n - 1]); this.pill(String(n), clamp(x, 80 * s, W), y, w1(a, 29.32), '#ffd21f', '#111', 78); } }
-    { const F = [['СПАЛЬНЯ', 29.72, 2], ['ДУШ', 29.98, 1], ['ГОСТИНАЯ', 30.24, 0]]; for (const [n, a, i] of F) if (t > a && t < 30.8) { const [x, y] = P(c.roomP[i]); this.tick(n, W / 2, y, w1(a, 30.8)); } }
+    { const F = [['СПАЛЬНЯ', 29.72, 2], ['ДУШ', 29.98, 1], ['ГОСТИНАЯ', 30.24, 0]]; for (const [n, a, i] of F) if (t > a && t < 30.8) { const [x, y] = P(c.roomP[i]); this.tick(n, i ? W / 2 : W * 0.7, y, w1(a, 30.8)); } }
     if (t > 31.5 && t < 32.55) this.stamp('ДЖАКУЗИ!', W / 2, H * 0.15, w1(31.5, 32.55), '#0f8fc0', 118, -0.06);
     // brother goes down
     if (t > 33.1 && t < 34.62) this.graph(w1(33.1, 34.62), smooth(seg(t, 33.2, 34.3)));

@@ -23,3 +23,7 @@ python3 sfx_bro.py audio/bro_voice.mp3 frames/bro_mix.wav
 scripts/render_parallel.sh stories/bro frames/bro_silent.mp4 43.4 --w 1080 --h 1920 --q final --seed 7
 ffmpeg -y -i frames/bro_silent.mp4 -i frames/bro_mix.wav -c:v libx264 -preset slow -crf 22 -c:a aac -b:a 192k -movflags +faststart renders/bro_1080x1920_web.mp4
 ```
+
+## Версия 2 (правка: «улучши качество и проработку, края ландшафта — нарисованной 2D-картинкой, как в старых играх»)
+Новый модуль `src/stories/bro_world.js`: нарисованный задник с плоскими декорациями, лиственные деревья и изгородь, цветы, детали особняка (карнизы, ставни, плющ, ковёр, топиарии),
+асфальт с трещинами и номером 13, бордюры, фонари, баки, зонт с шезлонгом, обстановка комнат, детали машин и одежды; в `bro.js` — GTAO и отражения неба. Тайминг, камера и звук не менялись.
