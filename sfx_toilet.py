@@ -261,7 +261,7 @@ if len(sys.argv) > 2:
     out = sys.argv[2]
 else:
     out = sys.argv[1] if len(sys.argv) > 1 else 'sfx_toilet.wav'
-pk = np.abs(sfx_ref).max(); nrm = np.abs(np.tanh(sfx_ref / (pk * 0.35))).max(); FX_CUT = 0.65; comp = lambda x: np.tanh(x / (pk * 0.35)) / nrm * 0.14; m0 = comp(mus); sfx = m0 + FX_CUT * (comp(sfx) - m0)  # правка пользователя: эффекты ещё на 35% тише, музыка и голос как были
+pk = np.abs(sfx_ref).max(); nrm = np.abs(np.tanh(sfx_ref / (pk * 0.35))).max(); FX_CUT = 0.65; comp = lambda x: np.tanh(x / (pk * 0.35)) / nrm * 0.14; m0 = comp((1 - FX_GAIN) * mus); sfx = m0 + FX_CUT * (comp(sfx) - m0)  # правка пользователя: эффекты ещё на 35% тише, музыка и голос как были
 #  # same compressor settings as before the FX cut, so the cut is not normalized away  # soft-compress so music/foley are not buried under the gunshots
 vp = np.abs(voice).max() or 1; voice = voice / vp * 0.9
 mx = np.tanh((sfx + voice) * 1.05)
