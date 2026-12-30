@@ -6,6 +6,7 @@ import { V3, sm, mtl, box, cyl, sph, plainWood } from './hologram_models.js';
 
 const NOISE = `float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
   float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*f*(f*(f*6.0-15.0)+10.0); return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y); }
+  vec3 pal(float x){ x = fract(x) * 4.0; vec3 a = vec3(1.0, 0.42, 0.68), b = vec3(1.0, 0.84, 0.32), c = vec3(0.32, 0.90, 0.62), d = vec3(0.62, 0.48, 1.0); return x < 1.0 ? mix(a, b, smoothstep(0.2, 0.8, x)) : x < 2.0 ? mix(b, c, smoothstep(0.2, 0.8, x - 1.0)) : x < 3.0 ? mix(c, d, smoothstep(0.2, 0.8, x - 2.0)) : mix(d, a, smoothstep(0.2, 0.8, x - 3.0)); } // цвета пасты
   float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * vn(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 3.1; a *= 0.5; } return s; }`;
 const latheX = (p, pts, m, x, y) => { const o = new THREE.Mesh(new THREE.LatheGeometry(pts.map(([a, b]) => new THREE.Vector2(a, b)), 72), m); o.rotation.z = -Math.PI / 2; o.position.set(x, y, 0); o.castShadow = o.receiveShadow = true; p.add(o); return o; }; // ось вдоль +x
 
@@ -17,6 +18,7 @@ export function tubeSect(u, ur) { // полуширина и полувысот�
 export function tubePoint(u, th, ur, off = 0) { const [w, h] = tubeSect(u, ur); const n = V3(0, Math.cos(th) / h, Math.sin(th) / w).normalize(); return { p: V3(TX0 + TL * u, h + h * Math.cos(th), w * Math.sin(th)).addScaledVector(n, off), n }; }
 // отверстия: шахматная сетка на верхней стороне; левое шило берёт левую половину, правое — правую
 export const HOLES = []; for (let c = 0; c < 7; c++) for (let r = 0; r < 4; r++) HOLES.push({ u: 0.36 + c * 0.087, th: -0.78 + ((r % 4) + (c % 2 ? 0.5 : 0)) * 0.44, side: c < 4 ? 0 : 1 });
+export const PASTE = [0xff4f93, 0xffc51f, 0x2fd08a, 0x9a62ff, 0xff7a2e];
 export function makeTube() {
   const g = new THREE.Group(), NU = 90, NA = 72;
   const tex = canvasTex(2048, 2048, (c, w, h) => { // верх тюбика — середина холста по вертикали
@@ -36,10 +38,11 @@ export function makeTube() {
   const holeM = new THREE.MeshStandardMaterial({ color: 0x04142c, roughness: 0.9 }), rimM = sm(0x9fd0ff, { roughness: 0.35 });
   const N = HOLES.length, discs = new THREE.InstancedMesh(new THREE.CircleGeometry(0.036, 28), holeM, N), rims = new THREE.InstancedMesh(new THREE.TorusGeometry(0.038, 0.0085, 12, 32), rimM, N); discs.frustumCulled = rims.frustumCulled = false; g.add(discs, rims);
   // «червячки» пасты: одна геометрия на все отверстия
-  const RS = 26, RA = 12, wp = new Float32Array(N * (RS + 1) * RA * 3), wn = new Float32Array(wp.length), wi = [];
+  const RS = 26, RA = 24, wp = new Float32Array(N * (RS + 1) * RA * 3), wn = new Float32Array(wp.length), wi = [];
   for (let k = 0; k < N; k++) for (let i = 0; i < RS; i++) for (let j = 0; j < RA; j++) { const o = k * (RS + 1) * RA, a = o + i * RA + j, b = o + i * RA + (j + 1) % RA; wi.push(a, b, a + RA, b, b + RA, a + RA); }
   const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.BufferAttribute(wp, 3)); wg.setAttribute('normal', new THREE.BufferAttribute(wn, 3)); wg.setIndex(wi);
-  const worms = new THREE.Mesh(wg, sm(0xffffff, { roughness: 0.28, emissive: 0xdffcf4, emissiveIntensity: 0.16, side: THREE.DoubleSide })); worms.castShadow = worms.receiveShadow = true; worms.frustumCulled = false; g.add(worms);
+  { const col = [], c = new THREE.Color(); for (let k = 0; k < N; k++) for (let i = 0; i <= RS; i++) for (let j = 0; j < RA; j++) { c.setHex(PASTE[(k * 3 + (k >> 2)) % PASTE.length]); if ((j + 2 * (k % 5)) % 12 < 3) c.setHex(0xffffff); col.push(c.r, c.g, c.b); } wg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); } // цветная паста с белыми полосками
+  const worms = new THREE.Mesh(wg, sm(0xffffff, { vertexColors: true, roughness: 0.28, side: THREE.DoubleSide })); worms.castShadow = worms.receiveShadow = true; worms.frustumCulled = false; g.add(worms);
   const R = rng(17), W = HOLES.map((h) => ({ ph: R() * 6.28, len: 0.27 + R() * 0.15, d: R() * 0.3, sp: R() > 0.5 ? 1 : -1 }));
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), Z = V3(0, 0, 1), key = {};
   // st: { ur, holes: [0..1 по каждому отверстию], paste 0..1, melt 0..1 }
@@ -89,13 +92,13 @@ export function makeToilet() {
   const VS = 'varying vec2 vQ; varying vec3 vP; void main(){ vQ = uv; vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
   const flowM = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: VS, fragmentShader: `uniform float t, flow, mint; varying vec2 vQ; ${NOISE}
     void main(){ float an = vQ.x * 6.28318 + vQ.y * 1.6 - t * 1.2; vec2 c = vec2(cos(an), sin(an)); float s = fbm(c * 6.0 + vec2(0.0, vQ.y * 2.2 - t * 3.4)), f = fbm(c * 11.0 + vec2(3.0, vQ.y * 4.0 - t * 5.0));
-      float front = smoothstep(0.0, 0.12, flow * 1.25 - vQ.y); float w = smoothstep(0.36, 0.62, s); vec3 col = mix(vec3(0.16, 0.62, 0.82), vec3(0.72, 0.97, 0.94), clamp(w * 0.8 + f * 0.45 * mint, 0.0, 1.0)); float foam = smoothstep(0.52, 0.66, f + 0.14 * mint); col = mix(col, vec3(0.93, 1.0, 0.98), foam);
+      float front = smoothstep(0.0, 0.12, flow * 1.25 - vQ.y); float w = smoothstep(0.36, 0.62, s); vec3 col = mix(vec3(0.16, 0.62, 0.82), vec3(0.72, 0.97, 0.94), clamp(w * 0.8 + f * 0.45 * mint, 0.0, 1.0)); col = mix(col, pal(vQ.x + s * 0.8 + vQ.y * 0.5), 0.5 * mint); float foam = smoothstep(0.52, 0.66, f + 0.08 * mint); col = mix(col, vec3(0.93, 1.0, 0.98), foam);
       gl_FragColor = vec4(col, front * smoothstep(0.0, 0.25, flow) * (0.28 + 0.4 * w + 0.35 * foam)); }` });
   const flow = new THREE.Mesh(loft((v, a) => inner(v * 0.84, a, 0.022), 50, 128), flowM); flow.renderOrder = 3; g.add(flow);
   const kW = 1 - 0.72 * 0.8 * 0.8, poolG = new THREE.CircleGeometry(1, 96); poolG.rotateX(-Math.PI / 2); poolG.scale(0.95 * kW, 1, 1.2 * kW);
   const poolM = new THREE.ShaderMaterial({ uniforms: U, vertexShader: VS, fragmentShader: `uniform float t, flow, mint; varying vec3 vP; ${NOISE}
     void main(){ vec2 p = vP.xz / vec2(0.51, 0.65); float r = length(p), a = atan(p.y, p.x) + (1.0 - r) * 5.0 * flow + t * (0.25 + 5.0 * flow); vec2 q = vec2(cos(a), sin(a)) * r; float n = fbm(q * 3.2 + t * 0.15), k = pow(max(0.0, n * 1.7 - 0.45), 1.5);
-      vec3 c = mix(vec3(0.10, 0.45, 0.62), vec3(0.30, 0.74, 0.84), n + 0.2 * r); c = mix(c, vec3(0.62, 0.95, 0.90), mint * 0.5); c = mix(c, vec3(0.92, 1.0, 0.98), clamp(k * (0.35 + 1.5 * flow), 0.0, 1.0)); c = mix(c, vec3(0.05, 0.25, 0.36), 0.75 * flow * smoothstep(0.28, 0.0, r)); gl_FragColor = vec4(c, 1.0); }` });
+      vec3 c = mix(vec3(0.10, 0.45, 0.62), vec3(0.30, 0.74, 0.84), n + 0.2 * r); c = mix(c, pal(n * 1.3 + r * 0.4), mint * 0.24); c = mix(c, vec3(0.92, 1.0, 0.98), clamp(k * (0.35 + 1.5 * flow), 0.0, 1.0)); c = mix(c, vec3(0.05, 0.25, 0.36), 0.75 * flow * smoothstep(0.28, 0.0, r)); gl_FragColor = vec4(c, 1.0); }` });
   const pool = new THREE.Mesh(poolG, poolM); pool.position.set(0, WY - 0.03, BZ - 0.12); g.add(pool);
   // сиденье
   const egg = (rx, rz) => { const s = []; for (let i = 0; i < 120; i++) { const a = i / 120 * Math.PI * 2; s.push(new THREE.Vector2(rx * Math.sin(a), -(rz * Math.cos(a)))); } return s; };
@@ -117,10 +120,10 @@ export function makeToilet() {
       vec3 c = mix(vec3(0.34, 0.80, 0.90), vec3(0.06, 0.42, 0.66), clamp(d / 1.7, 0.0, 1.0)); float a = bk > 0.5 ? 0.88 : 0.2;
       vec2 q = p * vec2(1.5, 1.2) + bk * 7.0; vec2 wv = vec2(fbm(q + vec2(t * 0.22, 0.0)), fbm(q + vec2(4.0, -t * 0.28))); float n = fbm(q * 1.3 + wv * 2.4 + vec2(0.0, -t * 0.2));
       vec2 e = (p - tp.xy) / vec2(1.9, 1.25); float near = exp(-dot(e, e) * (2.6 - 1.9 * milk)); float m = clamp(smoothstep(0.34, 0.72, n) * near * milk * 1.7, 0.0, 1.0) + 0.22 * milk;
-      c = mix(c, vec3(0.80, 1.0, 0.95), clamp(m, 0.0, 0.95)); a = mix(a, bk > 0.5 ? 0.95 : 0.8, clamp(m * 0.8, 0.0, 1.0)); float s = smoothstep(0.045, 0.0, d); c = mix(c, vec3(0.86, 0.99, 1.0), s * 0.8); a = max(a, s * 0.7); gl_FragColor = vec4(c, a); }` })); m.renderOrder = bk ? 1 : 5; g.add(m); return m; };
+      vec3 tint = mix(pal(p.x * 0.42 + wv.x * 0.9 + 0.12 * t), vec3(1.0), 0.18); c = mix(c, pal(p.x * 0.3 + 0.35 * wv.y + 0.55), 0.3 * milk); c = mix(c, tint, clamp(m, 0.0, 0.62)); a = mix(a, bk > 0.5 ? 0.95 : 0.8, clamp(m * 0.8, 0.0, 1.0)); float s = smoothstep(0.045, 0.0, d); c = mix(c, vec3(0.86, 0.99, 1.0), s * 0.8); a = max(a, s * 0.7); gl_FragColor = vec4(c, a); }` })); m.renderOrder = bk ? 1 : 5; g.add(m); return m; };
   wall(1).position.z = z0 + w + 0.01; wall(0).position.z = z1 - w - 0.005;
   const sg = new THREE.PlaneGeometry(FW, CD - 2 * w, 1, 1); sg.rotateX(-Math.PI / 2); const surf = new THREE.Mesh(sg, new THREE.ShaderMaterial({ uniforms: { ...C, rp: C.rp = { value: 0 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: VS, fragmentShader: `uniform float t, milk, rp; varying vec3 vP; ${NOISE}
-    void main(){ vec2 p = vP.xz; float n = fbm(p * 2.6 + vec2(t * 0.5, -t * 0.35)); float r = length(p * vec2(0.55, 1.0)); float w = sin(r * 22.0 - t * 16.0) * exp(-r * 1.6) * rp; vec3 c = mix(vec3(0.12, 0.55, 0.75), vec3(0.55, 0.92, 0.97), clamp(n * 1.1 + w * 0.5, 0.0, 1.0)); c = mix(c, vec3(0.8, 1.0, 0.95), milk * 0.35); gl_FragColor = vec4(c, 0.62); }` })); surf.position.z = CZ; surf.renderOrder = 4; g.add(surf);
+    void main(){ vec2 p = vP.xz; float n = fbm(p * 2.6 + vec2(t * 0.5, -t * 0.35)); float r = length(p * vec2(0.55, 1.0)); float w = sin(r * 22.0 - t * 16.0) * exp(-r * 1.6) * rp; vec3 c = mix(vec3(0.12, 0.55, 0.75), vec3(0.55, 0.92, 0.97), clamp(n * 1.1 + w * 0.5, 0.0, 1.0)); c = mix(c, pal(p.x * 0.3 + n), milk * 0.45); gl_FragColor = vec4(c, 0.62); }` })); surf.position.z = CZ; surf.renderOrder = 4; g.add(surf);
   // крышка с кнопкой
   const lid = new THREE.Group(); box(lid, CW + 0.18, 0.24, CD + 0.18, cer, 0, 0.12, 0, 0.1); cyl(lid, 0.42, 0.44, 0.06, mtl(0xc4ccd6, 0.22), 0, 0.26, 0, 72); const btn = cyl(lid, 0.34, 0.34, 0.1, mtl(0xe8eef4, 0.16), 0, 0.31, 0, 72); box(btn, 0.02, 0.012, 0.6, mtl(0x707a88), 0, 0.05, 0, 0.005); lid.position.set(0, CY1 + 0.01, CZ); g.add(lid);
   g.userData = { U, C, lid, btn, setLevel(lv) { C.lv.value = lv; surf.position.y = lv; fl.position.y = Math.min(lv, CY1 - 0.4); } }; g.userData.setLevel(LV_HI); return g; }

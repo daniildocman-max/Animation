@@ -17,7 +17,7 @@ export const DURATION = 24;
 const QS = new URLSearchParams(location.search), DBG = QS.get('cam')?.split(',').map(Number);
 // ---------- ключевые времена ----------
 const T_HOP = 0.36, T_LAND = 0.95, T_POKE0 = 2.22, T_POKE1 = 4.3, T_BOARD = 6.52, T_BACK = 8.72, T_ROLL0 = 9.2, T_ROLL1 = 10.5, T_PASTE0 = 10.0, T_PASTE1 = 11.7, T_LID = 12.3, T_FLY = 12.62, T_OVER = 13.42, T_SPL = 13.78, T_LIDB = 14.25, T_BTN = 15.5, T_FL1 = 15.62, T_FL2 = 18.35;
-const TZ = -2.3, TB = V3(0, 0, 1.2), YAW = 0.5, TANK = V3(0, 3.16, TZ - 1.62);
+const TZ = -2.3, TB = V3(0, 0, 1.2), YAW = 0.5, TANK = V3(0, 2.93, TZ - 1.5), TS = 0.55;
 // моменты проколов: два шила работают одновременно
 const POKE = (() => { const n = [0, 1].map((s) => TM.HOLES.filter((h) => h.side === s).length), c = [0, 0]; return TM.HOLES.map((h) => { const i = c[h.side]++, k = i / (n[h.side] - 1); return lerp(T_POKE0 + 0.1, T_POKE1 - 0.05, Math.pow(k, 0.85)) + h.side * 0.05; }); })();
 
@@ -35,7 +35,7 @@ const CK = [
   [8.72, [-1.6, 4.0, 7.5], [0.1, 0.4, 1.1], 38, 'cut'], [10.1, [-0.9, 3.6, 7.2], [0.15, 0.4, 1.1], 38], [11.1, [1.1, 1.75, 4.5], [0.3, 0.6, 1.1], 34], [12.15, [1.6, 1.9, 4.3], [0.35, 0.6, 1.1], 34],
   [12.95, [1.6, 7.0, 6.3], [0.1, 4.3, -3.4], 42, 'whip'], [13.6, [0.9, 6.9, 5.2], [0, 4.2, -3.9], 42], [14.6, [0.2, 5.3, 5.0], [0, 3.8, -4], 40],
   [15.35, [1.5, 8.1, 1.7], [0, 5.15, -4.1], 38], [15.7, [1.4, 7.9, 1.5], [0, 5.1, -4.1], 38], [16.2, [0.5, 8.1, 5.0], [0, 2.9, -2.9], 42, 'whip'], [16.5, [0.4, 8.0, 4.9], [0, 2.9, -2.9], 42],
-  [16.95, [0.7, 4.4, 3.9], [0, 3.55, -4], 38, 'whip'], [18.2, [-0.5, 3.9, 2.5], [0, 3.5, -4], 38],
+  [16.95, [0.7, 4.3, 3.2], [0, 3.45, -4], 38, 'whip'], [18.2, [-0.45, 3.8, 1.3], [0, 3.35, -4], 38],
   [18.6, [0.4, 7.7, 2.2], [0, 1.75, -1.95], 38, 'whip'], [20.2, [-0.5, 7.0, 2.6], [0, 1.75, -1.95], 38], [21.2, [-1.7, 5.4, 9.4], [0, 2.7, -2.0], 40], [24.0, [1.5, 4.9, 9.0], [0, 2.8, -2.0], 40],
 ];
 const CUTS = CK.filter((k) => k[4] === 'cut').map((k) => k[0]);
@@ -62,7 +62,7 @@ export async function init(renderer, W, Hh, Q) {
   const awls = [TM.makeAwl(0xe8402e), TM.makeAwl(0xf4b020)], roller = TM.makeRoller(); scene.add(...awls, roller);
   const splash = TM.makeSplash(), leaves = TM.makeLeaves(); leaves.position.set(0, 2.3, TZ + 0.35); scene.add(splash, leaves);
   // крупинки пасты в воде
-  const crumbs = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshStandardMaterial({ color: 0xf2fffb, roughness: 0.4 }), 60); crumbs.frustumCulled = false; scene.add(crumbs); const cr = rng(31), CR = Array.from({ length: 60 }, () => ({ x: (cr() - 0.5) * 2.2, z: cr() * 0.5 + 0.12, p: cr(), v: 0.35 + cr() * 0.35, s: 0.012 + cr() * 0.022, w: cr() * 6 }));
+  const crumbs = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 }), 60); for (let i = 0; i < 60; i++) crumbs.setColorAt(i, new THREE.Color(TM.PASTE[i % TM.PASTE.length])); crumbs.frustumCulled = false; scene.add(crumbs); const cr = rng(31), CR = Array.from({ length: 60 }, () => ({ x: (cr() - 0.5) * 1.4, z: cr() * 0.35 + 0.05, p: cr(), v: 0.35 + cr() * 0.35, s: 0.012 + cr() * 0.022, w: cr() * 6 }));
 
   // мягкая пластилиновая фактура (сглаженная: без царапин, только плавные вмятины)
   { const clayB = canvasTex(1024, 1024, (g, w, h) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); const r = rng(42); for (let i = 0; i < 90; i++) { const x = r() * w, y = r() * h, rad = 50 + r() * 110, d = r() > 0.5; const q = g.createRadialGradient(x, y, 0, x, y, rad); q.addColorStop(0, d ? 'rgba(60,60,60,0.4)' : 'rgba(200,200,200,0.35)'); q.addColorStop(1, 'rgba(128,128,128,0)'); g.fillStyle = q; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); } }, [1, 1], false);
@@ -82,8 +82,8 @@ export async function init(renderer, W, Hh, Q) {
     const hop = seg(t, T_HOP, T_LAND), fl = smoother(seg(t, T_FLY, T_OVER)), sink = seg(t, T_OVER, 14.5), sk = sink < 0.35 ? easeIn(sink / 0.35) * 0.45 : 0.45 + 0.55 * easeOut((sink - 0.35) / 0.65);
     const yaw = lerp(0.1, YAW, smooth(hop)) + Math.sin(hop * Math.PI) * 0.25, shake = seg(t, 5.55, 5.75) * seg(6.5 - t, 0, 0.3) * Math.sin(t * 15) * 0.07; // «испортили?» — тюбик качает головой
     const c = TB.clone().add(V3(0, TM.TR + Math.sin(hop * Math.PI) * 1.0, 0)); if (fl > 0) c.lerp(V3(0, 6.35, TANK.z), fl).add(V3(0, Math.sin(fl * Math.PI) * 0.9, 0)); if (sink > 0) c.y = lerp(6.35, TANK.y, sk);
-    if (t > 14.5) c.y += Math.sin((t - 14.5) * 1.8) * 0.025;
-    tube.rotation.set(lerp(0, 0.5, fl), lerp(yaw + shake, 0, fl), lerp(Math.sin(hop * Math.PI) * 0.35, -0.1, fl) + (t > T_LAND && t < 2 ? wobble(t, T_LAND, 3, 7) * 0.03 : 0)); tube.position.copy(c).sub(V3(0, TM.TR, 0).applyEuler(tube.rotation)); tube.updateMatrixWorld(true);
+    if (t > 14.5) c.y += Math.sin((t - 14.5) * 1.8) * 0.02;
+    tube.rotation.set(lerp(0, 0.5, fl), lerp(yaw + shake, 0, fl), lerp(Math.sin(hop * Math.PI) * 0.35, -0.1, fl) + (t > T_LAND && t < 2 ? wobble(t, T_LAND, 3, 7) * 0.03 : 0)); const sc = lerp(1, TS, smooth(seg(t, 12.4, 12.95))); tube.scale.setScalar(sc); /* в бачке тюбик в реальном масштабе; уменьшается во время смазанного перелёта камеры */ tube.position.copy(c).sub(V3(0, TM.TR * sc, 0).applyEuler(tube.rotation)); tube.updateMatrixWorld(true);
     // ---- два шила ----
     awls.forEach((a, s) => { const L = TM.HOLES.map((h, i) => [h, POKE[i]]).filter(([h]) => h.side === s); let i = 0; while (i < L.length - 1 && t > L[i + 1][1]) i++; const [h0, t0] = L[i], [h1, t1] = L[Math.min(i + 1, L.length - 1)]; const k = t1 > t0 ? seg(t, t0, t1) : 0; const A = TM.tubePoint(h0.u, h0.th, 0), B = TM.tubePoint(h1.u, h1.th, 0), km = smooth(seg(k, 0.15, 0.85));
       const p = A.p.lerp(B.p, km), n = A.n.lerp(B.n, km).normalize(); p.addScaledVector(n, -0.07 + 0.34 * Math.sin(k * Math.PI)); const dir = V3(s ? 0.5 : -0.5, 1, -0.25).add(n.multiplyScalar(0.7)).normalize(); a.quaternion.setFromUnitVectors(V3(0, 1, 0), dir).premultiply(tube.quaternion); a.position.copy(tube.localToWorld(p));
