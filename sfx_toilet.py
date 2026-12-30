@@ -257,11 +257,12 @@ if len(sys.argv) > 2:
     # duck sfx/music under speech
     e = np.abs(voice).mean(1); win = int(0.08 * SR); e = np.convolve(e, np.ones(win) / win, 'same'); e = e / (e.max() + 1e-9)
     duck = 1 - 0.45 * np.clip(e * 4, 0, 1)
-    sfx *= duck[:, None]; sfx_ref *= duck[:, None]
+    sfx *= duck[:, None]; mus *= duck[:, None]; sfx_ref *= duck[:, None]
     out = sys.argv[2]
 else:
     out = sys.argv[1] if len(sys.argv) > 1 else 'sfx_toilet.wav'
-pk = np.abs(sfx_ref).max(); nrm = np.abs(np.tanh(sfx_ref / (pk * 0.35))).max(); sfx = np.tanh(sfx / (pk * 0.35)) / nrm * 0.14  # same compressor settings as before the FX cut, so the cut is not normalized away  # soft-compress so music/foley are not buried under the gunshots
+pk = np.abs(sfx_ref).max(); nrm = np.abs(np.tanh(sfx_ref / (pk * 0.35))).max(); FX_CUT = 0.65; comp = lambda x: np.tanh(x / (pk * 0.35)) / nrm * 0.14; m0 = comp(mus); sfx = m0 + FX_CUT * (comp(sfx) - m0)  # правка пользователя: эффекты ещё на 35% тише, музыка и голос как были
+#  # same compressor settings as before the FX cut, so the cut is not normalized away  # soft-compress so music/foley are not buried under the gunshots
 vp = np.abs(voice).max() or 1; voice = voice / vp * 0.9
 mx = np.tanh((sfx + voice) * 1.05)
 mx[-int(0.3 * SR):] *= np.linspace(1, 0, int(0.3 * SR))[:, None]
