@@ -29,8 +29,8 @@ export class SageHUD extends HUDBase {
     { const k = win(-0.35, 1.55, 0.12); if (k > 0) { const z = easeOutBack(clamp(k * 3 + 0.3), 1.6); this.text('УМНЫЙ', W / 2, H * 0.1, 118 * s, '#fff', { scale: z }); this.text('МУДРЕЦ', W / 2, H * 0.1 + 126 * s, 150 * s, '#ffd21f', { scale: z }); } }
     if (c.king) { const k = win(2.3, 3.08); if (k > 0) this.exclaim(c.king[0] + 300 * s, c.king[1] - 40 * s, k, 1.25); }
     this.parch('всю ночь играет', W / 2, H * 0.14, win(3.35, 4.55), 66);
-    this.parch('любая награда', W / 2, H * 0.14, win(5.95, 6.84), 74);
-    this.parch('хоть целый дворец', W / 2, H * 0.1, win(7.2, 8.14), 74);
+    this.parch('любая награда', W / 2, H * 0.1, win(5.85, 6.72), 74);
+    this.parch('хоть целый дворец', W / 2, H * 0.1, win(7.1, 8.05), 74);
     // счётчик зёрен
     if (t > 10.5 && t < 17.0) { let d = -1; DAYS_T.forEach((q, i) => { if (t >= q) d = i; }); if (d >= 0) { const k = seg(t, DAYS_T[d], DAYS_T[d] + 0.4); const names = ['сегодня', 'завтра', 'послезавтра']; this.parch(names[d] || `день ${d + 1}`, W / 2, H * 0.115, d < 3 ? k : 1, 70); this.text(String(1 << d), W / 2, H * 0.215, 210 * s, '#ffd21f', { scale: 0.75 + 0.25 * easeOutBack(clamp(k * 2.2), 3), stroke: 0.12 }); if (d >= 3) this.text('×2', W / 2 + 300 * s, H * 0.215, 96 * s, '#fff', { scale: easeOutBack(clamp(k * 3), 2.6), rot: 0.1 }); } }
     if (t > 17.1 && t < 20.5) { const n = clamp(Math.floor(c.lit), 1, 64); const k = win(17.1, 20.5); this.text(`${n}`, W / 2, H * 0.115, 190 * s, '#ffd21f', { scale: easeOutBack(clamp(k * 3), 1.6), stroke: 0.12 }); this.parch(t < 18.8 ? 'дней подряд' : 'по числу клеток', W / 2, H * 0.205, win(t < 18.8 ? 17.4 : 18.8, t < 18.8 ? 18.8 : 20.5, 0.08), 66); }
@@ -44,7 +44,7 @@ export class SageHUD extends HUDBase {
     { const k = win(31.35, 32.28); if (k > 0) this.parch('на 64-й день?', W / 2, H * 0.09, k, 72); }
     { const k = win(33.95, 34.66, 0.08); if (k > 0 && c.king) for (let i = 0; i < 3; i++) this.text('.', W / 2 + (i - 1) * 90 * s, H * 0.13, 220 * s, '#fff', { scale: easeOutBack(clamp((k * 3 - i * 0.5)), 2) }); if (c.king) this.sweat(c.king[0] + 190 * s, c.king[1] + 210 * s, win(33.6, 34.66, 0.08) * (0.4 + (t - 33.6)), 1); }
     { const k = win(34.95, 36.9, 0.1); if (k > 0) { const n = lerp(0, 230, easeOut(seg(t, 34.95, 36.1))); this.text(`${Math.round(n)}`, W / 2, H * 0.1, 200 * s, '#ffd21f', { scale: easeOutBack(clamp(k * 3), 1.6), stroke: 0.12 }); this.parch('миллиардов тонн риса', W / 2, H * 0.19, k, 68); } }
-    { const k = win(39.95, 42.2, 0.05); if (k > 0) { const z = easeOutBack(clamp(k * 2.4), 2); this.text('ШАХ И МАТ!', W / 2, H * 0.13, 156 * s, '#ffd21f', { scale: z, rot: -0.03 }); } }
+    { const k = win(39.0, 42.2, 0.05); if (k > 0) { const z = easeOutBack(clamp(k * 2.4), 2); this.text('ШАХ И МАТ!', W / 2, H * 0.13, 156 * s, '#ffd21f', { scale: z, rot: -0.03 }); } }
     this.subtitles(t); this.end();
   }
 }

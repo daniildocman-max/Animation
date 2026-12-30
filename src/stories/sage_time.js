@@ -1,5 +1,5 @@
 // Общие моменты времени «Умного Мудреца» (озвучка audio/sage_voice.mp3)
-export const DURATION = 42;
+export const DURATION = 40.4;
 export const DAYS_T = [10.98, 12.52, 13.24, 14.55, 15.05, 15.52, 15.98, 16.42]; // день n → 2^(n−1) зёрен падают на клетку n
 export const BOARD_T = [17.05, 20.15]; // загораются все 64 клетки
-export const T = { WOW: 1.9, MORN: 4.64, PALACE: 6.9, SAGE: 8.2, BOARD: 10.12, TOP: 17.02, LAUGH: 20.54, GRAN: 23.64, EMPTY: 26.72, CALL: 27.2, RUN: 28.42, SCROLL: 32.34, SHOCK: 33.48, WORLD: 34.7, SORRY: 36.96, FINAL: 39.05, MOVE: 39.45, FALL: 39.95 };
+export const T = { WOW: 1.9, MORN: 4.64, GOLD: 5.62, PALACE: 6.9, SAGE: 8.2, BOARD: 10.12, TOP: 17.02, LAUGH: 20.54, GRAN: 23.64, EMPTY: 26.72, CALL: 27.2, RUN: 28.42, SCROLL: 32.34, SHOCK: 33.48, WORLD: 34.7, FINAL: 36.96, MOVE: 38.4, FALL: 38.98 };

@@ -1,6 +1,6 @@
 # Sound for «Умный Мудрец»: procedural SFX + music + voice-over mix. Usage: python3 sfx_sage.py audio/sage_voice.mp3 frames/sage_mix.wav
 import numpy as np, wave, sys
-SR = 48000; DUR = 42.0
+SR = 48000; DUR = 40.4
 N = int(SR * DUR); L = np.zeros(N); R = np.zeros(N)
 rs = np.random.RandomState(7)
 def tt(d): return np.arange(int(SR * d)) / SR
@@ -248,7 +248,7 @@ def music():
     A = [0, 2, 4, 2, 3, 2, 1, 2]; B = [4, 5, 4, 3, 2, 3, 1, 0]; C = [7, 6, 5, 4, 5, 4, 3, 2]; low = [0, 2, 0, 1]
     t = 0.0; k = 0
     while t < DUR - 0.4:
-        quiet = 33.4 < t < 34.7; bar = (k // 8) % 4; seq = C if t > 39.9 else [A, B, A, C][bar]
+        quiet = 33.4 < t < 34.7; bar = (k // 8) % 4; seq = C if t > 39.0 else [A, B, A, C][bar]
         if not quiet:
             add(t, pluck(D[seq[k % 8]], 0.6, 0.12), 1.0, -0.25 if k % 2 else 0.25)
             if k % 8 == 0: add(t, tone(146.83 if bar != 3 else 155.56, 1.6, 1.3, (1, 2)) * 0.13, 1.0)
@@ -258,12 +258,13 @@ def music():
 music(); ML, MR = L.copy(), R.copy(); L[:] = 0; R[:] = 0
 
 # ---------------- события ----------------
-for k in range(16): add(0.18 + k * 0.05, piece(420 + (k * 53) % 260), 0.6, -0.6 + k * 0.08)
+for k in range(16): add(0.12 + k * 0.028, piece(420 + (k * 53) % 260), 0.6, -0.6 + k * 0.08)
 add(0.1, harp([293.66, 369.99, 440, 587.33]), 0.5)
 add(1.98, M(ding(1318), pop()), 0.6); add(2.4, crowd(0.6, 190), 0.4)
 add(3.12, crickets(1.4), 0.7); add(4.15, piece(480), 1.0)
-for k in range(8): add(3.28 + k * 0.045, piece(420 + (k * 91) % 260), 0.45); add(4.3, harp([392, 440, 523.25, 587.33, 783.99], 0.05), 0.5); add(4.3, birds(0.5), 0.6)
-add(5.2, horn(0.9, 220), 0.45); add(6.25, M(sparkle(0.7), rattle(0.5) * 0.6), 0.8); add(7.0, horn(1.3, 147), 0.5); add(7.05, wind(1.1), 0.4)
+for k in range(8): add(3.28 + k * 0.045, piece(420 + (k * 91) % 260), 0.45)
+add(4.3, harp([392, 440, 523.25, 587.33, 783.99], 0.05), 0.5); add(4.3, birds(0.5), 0.6)
+add(5.2, horn(0.9, 220), 0.45); add(5.65, M(sparkle(0.9), rattle(0.6) * 0.6), 0.8); add(6.95, horn(1.3, 147), 0.5); add(7.05, wind(1.1), 0.4)
 add(8.75, ding(1568) * 0.7, 0.5)
 DAYS = [10.98, 12.52, 13.24, 14.55, 15.05, 15.52, 15.98, 16.42]
 for d, t0 in enumerate(DAYS):
@@ -282,8 +283,8 @@ add(32.45, M(paper(0.7) * 1.4, roller(0.7) * 0.4), 0.9)
 for k in range(12): add(32.5 + k * 0.045, tick(), 0.5)
 add(33.55, record_scratch(), 0.6); add(33.6, M(boom(1.0) * 0.45, clank(1200) * 0.15), 0.7); add(34.0, trombone([(220, 0.2), (207.65, 0.2), (196, 0.35)]) * 0.5, 0.4)
 add(34.75, avalanche(2.2), 1.0); add(37.35, tone(196, 0.5, 4, (1, 2)) * 0.3, 0.5); add(37.75, tone(185, 0.6, 4, (1, 2)) * 0.3, 0.5)
-add(39.4, scrape(0.35) * 0.3, 0.5); add(39.84, piece(440), 1.1); add(40.29, M(piece(360) * 1.2, thud(0.25, 120) * 0.6), 1.0); add(40.36, piece(400) * 0.5, 0.7)
-add(40.35, fanfare(), 0.7); add(40.35, cheer(1.6), 0.7)
+add(38.4, scrape(0.35) * 0.3, 0.5); add(38.87, piece(440), 1.1); add(39.32, M(piece(360) * 1.2, thud(0.25, 120) * 0.6), 1.0); add(39.39, piece(400) * 0.5, 0.7)
+add(39.3, fanfare(), 0.7); add(39.3, cheer(1.1), 0.7)
 
 # ---------------- сведение: эффекты на 25% тише, музыка отдельно ----------------
 import subprocess
