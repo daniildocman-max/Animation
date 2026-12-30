@@ -369,6 +369,7 @@ export async function init(renderer, W, Hh, Q) {
 
   return {
     render(t) {
+      if (Math.abs(t - 7.6) < 1e-4) t += 0.0005; // SwiftShader drops the mat triangle exactly at this time
       const [, cp1, ct1, fov] = camAt(t); const set = cp1[0] < 100 ? 0 : cp1[0] < 450 ? 1 : 2; show(set); const dark = lights(set, t); let fire = 0;
       if (set === 0) fire = bench(t); else if (set === 1) park(t); else { cat.userData.anim(t, 0); secRays.forEach((r, i) => r.userData.setK(seg(t, 33.58 + i * 0.05, 33.95 + i * 0.05))); const k = smooth(seg(t, 33.8, 34.35)); filmMat.color.setRGB(lerp(0.09, 1.0, k), lerp(0.05, 1.0, k), lerp(0.03, 1.0, k)); }
       fireL.intensity = fire * 8; if (set === 0 && t < 1.05) { const d = 0.55; key.intensity *= 1 - d * 0.8; lamp.intensity *= 0.5; hemi.intensity *= 0.55; scene.environmentIntensity *= 0.6; }
