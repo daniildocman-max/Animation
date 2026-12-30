@@ -25,3 +25,6 @@ scripts/render_parallel.sh stories/camera frames/camera_v.mp4 39.6 --w 1080 --h 
 
 ## Правка: сглаживание и обводка
 `src/outline.js`: `addOutline` + `smoothGeometry`; размытие движения 40 выборок. Финал: `scripts/render_parallel.sh stories/camera frames/camera_v.mp4 39.6 --w 1080 --h 1920 --q final --ss 2 --seed 7`, затем звук `frames/camera_mix.wav`.
+
+## Правка: меньше плашек, без пересечений, мягче
+Оставлено 5 плашек; коробок приподнимается, пока его обматывают изолентой (рулон обходит его по контуру); проверка — `scripts/audit_camera.js`; правила — в конце `docs/style1.md`.

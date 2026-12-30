@@ -6,7 +6,7 @@ import { clamp, lerp, rng, canvasTex } from '../lib.js';
 import { V3, sm, metal, box, cyl, sph, shadowAll, woodM } from './spy_models.js';
 
 export const BW = 1.6, BD = 1.08, BH = 0.45, TH = 0.028; // sleeve outer size, card thickness
-export const WIN = 0.72, HOLE = 0.2, FOIL = 0.5, CR = 0.38, CX = BW / 2 + CR + 0.02; // window 24 mm, hole 6 mm, foil, cassette radius / position
+export const WIN = 0.72, HOLE = 0.2, FOIL = 0.5, CR = 0.38, CX = BW / 2 + CR + 0.04; // window 24 mm, hole 6 mm, foil, cassette radius / position
 
 // flat plate (thickness along Y, top at y=th) with an optional square hole, planar UVs 0..1
 export function plateGeo(w, d, th, hole = 0) {
@@ -42,13 +42,13 @@ export function paintMat() { const m = new THREE.MeshStandardMaterial({ color: 0
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLp; uniform float uFront;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nfloat eg = sin(vLp.z*31.0)*0.035 + sin(vLp.z*73.0+vLp.y*40.0)*0.018 + sin(vLp.z*9.0)*0.05; if (vLp.x > uFront + eg) discard;'); }; return m; }
 
 // ---------- tray (origin: centre of its bottom) ----------
-export const TW = BW - 0.02, TD = BD - TH * 2 - 0.02, TY = 0.36;
+export const TW = BW - 0.02, TD = BD - TH * 2 - 0.02, TY = 0.35;
 export function makeTray() { const g = new THREE.Group(); const card = sm(0xf3e6c8, { map: cardTex(), roughness: 0.85 }), blue = sm(0x4a86c8, { map: cardTex(), roughness: 0.8 });
-  const full = new THREE.Mesh(plateGeo(TW, TD, TH), card), cut = new THREE.Mesh(plateGeo(TW, TD, TH, WIN), card), plug = new THREE.Mesh(plugGeo(WIN - 0.012, TH, TW, TD), card); g.add(full, cut, plug); cut.visible = plug.visible = false;
+  const full = new THREE.Mesh(plateGeo(TW - TH * 2 - 0.004, TD - TH * 2 - 0.004, TH - 0.003), card), cut = new THREE.Mesh(plateGeo(TW - TH * 2 - 0.004, TD - TH * 2 - 0.004, TH - 0.003, WIN), card), plug = new THREE.Mesh(plugGeo(WIN - 0.012, TH, TW, TD), card); g.add(full, cut, plug); cut.visible = plug.visible = false; for (const m of [full, cut]) m.position.y = 0.003;
   for (const s of [-1, 1]) { box(g, TW, TY, TH, blue, 0, TY / 2, s * (TD / 2 - TH / 2)); box(g, TH, TY, TD - TH * 2, blue, s * (TW / 2 - TH / 2), TY / 2, 0);
     // light card inside + rim
-    box(g, TW - TH * 2, TY + 0.002, 0.006, card, 0, TY / 2, s * (TD / 2 - TH - 0.003)); box(g, 0.006, TY + 0.002, TD - TH * 2, card, s * (TW / 2 - TH - 0.003), TY / 2, 0); }
-  const pm = paintMat(); const paint = new THREE.Group(); const e = 0.0075; { const b = new THREE.Mesh(plateGeo(TW - TH * 2 - 0.014, TD - TH * 2 - 0.014, 0.003, WIN + 0.004), pm); b.position.y = TH + 0.001; paint.add(b); }
+    box(g, TW - TH * 2, TY - 0.004, 0.006, card, 0, TY / 2 + 0.004, s * (TD / 2 - TH - 0.003)); box(g, 0.006, TY - 0.006, TD - TH * 2 - 0.012, card, s * (TW / 2 - TH - 0.003), TY / 2 + 0.003, 0); }
+  const pm = paintMat(); const paint = new THREE.Group(); const e = 0.018; { const b = new THREE.Mesh(plateGeo(TW - TH * 2 - 0.014, TD - TH * 2 - 0.014, 0.003, WIN + 0.004), pm); b.position.y = TH + 0.001; paint.add(b); }
   const wall = (w, x, z, ry) => { const geo = new THREE.PlaneGeometry(w, TY - 0.012, 40, 4); geo.rotateY(ry); geo.translate(x, TY / 2 + 0.004, z); const m = new THREE.Mesh(geo, pm); paint.add(m); };
   for (const s of [-1, 1]) { wall(TW - TH * 2 - 0.01, 0, s * (TD / 2 - TH - 0.006 - e / 4), 0); wall(TD - TH * 2 - 0.01, s * (TW / 2 - TH - 0.006 - e / 4), 0, Math.PI / 2); }
   g.add(paint); shadowAll(g); g.userData = { full, cut, plug, paint: pm.userData.u.uFront, paintG: paint, mats: [card, blue, pm] };
@@ -88,22 +88,26 @@ export function makeStrip(len, w, fix, mat, tab = null) { const N = 26; const g 
   g.userData.setBend = (ang, wave = 0) => { const p = geo.attributes.position; let y = 0, z = 0, a = 0; const ds = len / N; const nb = N - Math.round(N * fix); for (let i = 0; i <= N; i++) { for (let j = 0; j < 2; j++) p.setXYZ(i * 2 + j, (j - 0.5) * w, y, z); if (i < N) { if (i >= N - nb) a += ang / nb * (i < N - nb * 0.55 ? 1.8 : 0.35) + Math.sin(i * 0.7) * wave; z += Math.cos(a) * ds; y += Math.sin(a) * ds; } } p.needsUpdate = true; geo.computeVertexNormals(); geo.computeBoundingSphere(); };
   g.userData.setBend(0); return g; }
 // ribbon loop around the box in the YZ plane; a/b = {x, y0, y1, d}; setK(0..1) reveals; head(k) → point
-export function makeLoop(a, b, mat, rings = [a, b]) { const K = rings.length; const N = 96; const prof = (o, u) => { const h = o.y1 - o.y0, d = o.d, P = 2 * (h + d); let s = ((u + (d / 2) / P) % 1) * P; if (s < d) return [o.y1, -d / 2 + s]; s -= d; if (s < h) return [o.y1 - s, d / 2]; s -= h; if (s < d) return [o.y0, d / 2 - s]; s -= d; return [o.y0 + s, -d / 2]; };
-  const pos = [], idx = []; for (let i = 0; i <= N; i++) { for (const o of rings) { const [y, z] = prof(o, i / N); pos.push(o.x, y, z); } if (i < N) for (let j = 0; j < K - 1; j++) { const q = i * K + j; idx.push(q, q + 1, q + K, q + 1, q + K + 1, q + K); } }
+export function makeLoop(a, b, mat, rings = [a, b]) { const K = rings.length;
+  // every ring turns its corners at the same u (fractions of ring a) — otherwise the edges come out saw-toothed
+  const ha = a.y1 - a.y0, P = 2 * (ha + a.d), br = [0, a.d / 2, a.d / 2 + ha, a.d * 1.5 + ha, a.d * 1.5 + ha * 2, P].map((v) => v / P), cnt = [14, 18, 28, 18, 14];
+  const prof = (o, u) => { let i = 0; while (i < 4 && u > br[i + 1]) i++; const f = clamp((u - br[i]) / (br[i + 1] - br[i])), h = o.d / 2; return i === 0 ? [o.y1, h * f] : i === 1 ? [lerp(o.y1, o.y0, f), h] : i === 2 ? [o.y0, lerp(h, -h, f)] : i === 3 ? [lerp(o.y0, o.y1, f), -h] : [o.y1, lerp(-h, 0, f)]; };
+  const us = [0]; cnt.forEach((n, i) => { for (let k = 1; k <= n; k++) us.push(lerp(br[i], br[i + 1], k / n)); }); const N = us.length - 1;
+  const pos = [], idx = []; us.forEach((u, i) => { for (const o of rings) { const [y, z] = prof(o, u); pos.push(o.x, y, z); } if (i < N) for (let j = 0; j < K - 1; j++) { const q = i * K + j; idx.push(q, q + 1, q + K, q + 1, q + K + 1, q + K); } });
   let geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo = geo.toNonIndexed(); geo.computeVertexNormals(); const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true;
-  m.userData.setK = (k) => { m.visible = k > 0; geo.setDrawRange(0, Math.round(clamp(k) * N) * 6 * (K - 1)); }; m.userData.head = (k) => { const p = prof(a, clamp(k) * 0.9999), q = prof(b, clamp(k) * 0.9999); return V3((a.x + b.x) / 2, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }; return m; }
+  m.userData.setK = (k) => { m.visible = k > 0; let n = 0; while (n < N && us[n + 1] <= clamp(k) + 1e-6) n++; geo.setDrawRange(0, n * 6 * (K - 1)); }; m.userData.head = (k) => { const p = prof(a, clamp(k)), q = prof(b, clamp(k)); return V3((a.x + b.x) / 2, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }; return m; }
 
 // ---------- the whole camera: parts at their assembled places ----------
-export function makeCamera() { const g = new THREE.Group(); const sleeve = makeSleeve(), tray = makeTray(); tray.position.y = TH + 0.03; g.add(sleeve, tray);
-  const foilM = new THREE.MeshStandardMaterial({ color: 0xdfe5ea, roughness: 0.28, metalness: 0.75 }); const foil = new THREE.Group(); const fp = box(foil, FOIL, 0.01, FOIL, foilM, 0, 0.005, 0); foil.position.y = BH + 0.002; g.add(foil);
+export function makeCamera() { const g = new THREE.Group(); const sleeve = makeSleeve(), tray = makeTray(); tray.position.y = TH + 0.036; g.add(sleeve, tray);
+  const foilM = new THREE.MeshStandardMaterial({ color: 0xdfe5ea, roughness: 0.28, metalness: 0.75 }); const foil = new THREE.Group(); const fp = box(foil, FOIL, 0.01, FOIL, foilM, 0, 0.005, 0); foil.position.y = BH + 0.006; g.add(foil);
   const back = box(foil, FOIL - 0.002, 0.004, FOIL - 0.002, sm(0xff8a2a, { roughness: 0.4 }), 0, -0.003, 0); back.castShadow = false;
   const pin = new THREE.Mesh(new THREE.CircleGeometry(0.013, 20), new THREE.MeshBasicMaterial({ color: 0x050506 })); pin.rotation.x = -Math.PI / 2; pin.position.y = 0.0115; const rim = new THREE.Mesh(new THREE.TorusGeometry(0.017, 0.0045, 8, 24), foilM); rim.rotation.x = -Math.PI / 2; rim.position.y = 0.011; foil.add(pin, rim);
-  const tm = tapeM(), bt = tapeM(0x1f74d8); const tapes = []; for (let i = 0; i < 4; i++) { const s = box(g, 0.66, 0.006, 0.13, bt, 0, 0, 0); const a = i * Math.PI / 2; s.userData.home = V3(Math.sin(a) * 0.255, BH + 0.016 + (i % 2) * 0.005, -Math.cos(a) * 0.255); s.position.copy(s.userData.home); s.rotation.y = -a; tapes.push(s); }
-  const shutter = makeStrip(0.86, 0.3, 0.38, tm, tapeM(0xe8302a)); shutter.position.set(0, BH + 0.03, -0.5); g.add(shutter);
+  const tm = tapeM(), bt = tapeM(0x1f74d8); const tapes = []; for (let i = 0; i < 4; i++) { const s = box(g, 0.66, 0.006, 0.13, bt, 0, 0, 0); const a = i * Math.PI / 2; s.userData.home = V3(Math.sin(a) * 0.255, BH + 0.02 + (i % 2) * 0.009, -Math.cos(a) * 0.255); s.position.copy(s.userData.home); s.rotation.y = -a; tapes.push(s); }
+  const shutter = makeStrip(0.86, 0.3, 0.38, tm, tapeM(0xe8302a)); shutter.position.set(0, BH + 0.04, -0.5); g.add(shutter);
   const cL = makeCassette('full'), cR = makeCassette('empty'); cL.position.set(-CX, CR, 0); cR.position.set(CX, CR, 0); g.add(cL, cR);
   const film = makeFilm(1.72); film.position.set(-CX + 0.34, 0.048, 0); g.add(film);
-  const joint = box(g, 0.24, 0.008, 0.9, tapeM(0xf2efe2), CX - 0.42, 0.056, 0);
-  const e = 0.012; const A = (x) => ({ x, y0: -e, y1: BH + e, d: BD + e * 2 }); const hug = (sg) => { const R = [0.79, 0.84, 0.88, 0.93, 0.98, 1.04].map((x) => ({ x: sg * x, y0: -e, y1: Math.max(BH + e + 0.004, CR + Math.sqrt(Math.max(0, CR * CR - (CX - x) ** 2)) + 0.014), d: BD + 0.03 })); return makeLoop(R[0], R[5], tm, R); }; const loops = [makeLoop(A(-0.84), A(-0.54), tm), makeLoop(A(0.54), A(0.84), tm), hug(-1), hug(1)]; loops.forEach((l) => g.add(l));
+  const joint = box(g, 0.24, 0.008, 0.9, tapeM(0xf2efe2), CX - 0.42, 0.0555, 0);
+  const e = 0.012; const A = (x) => ({ x, y0: -e, y1: BH + e, d: BD + e * 2 }); const hug = (sg) => { const Rc = CR + 0.016, a0 = Math.asin((BH + 0.02 - CR) / Rc), ring = (x, y1) => ({ x: sg * x, y0: -e - 0.005, y1, d: BD + 0.034 }); const R = [ring(0.785, BH + 0.02)]; for (let i = 0; i <= 12; i++) { const an = lerp(a0, 1.1, i / 12); R.push(ring(CX - Math.cos(an) * Rc, CR + Math.sin(an) * Rc)); } return makeLoop(R[0], R[R.length - 1], tm, R); }; const loops = [makeLoop(A(-0.84), A(-0.54), tm), makeLoop(A(0.54), A(0.84), tm), hug(-1), hug(1)]; loops.forEach((l) => g.add(l));
   const parts = { sleeve, tray, foil, pin, rim, tapes, shutter, cL, cR, film, joint, loops }; for (const k of ['sleeve', 'tray', 'foil', 'shutter', 'cL', 'cR', 'film', 'joint']) parts[k].userData.home = parts[k].position.clone();
   const xm = [...sleeve.userData.mats, ...tray.userData.mats, foilM, tm, bt]; let last = -1;
   parts.xray = (k) => { if (k === last) return; last = k; film.material.emissive.setHex(0xc0622a).multiplyScalar(k * 0.75); const o = 1 - k * 0.92; for (const m of xm) { const tr = k > 0.001; if (m.transparent !== tr) { m.transparent = tr; m.depthWrite = !tr; m.needsUpdate = true; } m.opacity = o; } };
@@ -117,7 +121,7 @@ export function makeFlame() { const g = new THREE.Group(); const mk = (r, h, c, 
 
 // ---------- tools: tip at the origin, handle up along +Y ----------
 export function makeCutter() { const g = new THREE.Group(); const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(0.1, 0.2); s.lineTo(0.1, 0.75); s.lineTo(-0.1, 0.75); s.lineTo(-0.1, 0.36); s.closePath(); const bl = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.014, bevelEnabled: false }), metal(0xd4dbe0, 0.22)); bl.position.z = -0.007; g.add(bl);
-  for (let i = 0; i < 3; i++) box(g, 0.2, 0.008, 0.017, metal(0x707a80), 0, 0.42 + i * 0.11, 0).rotation.z = 0.45; box(g, 0.3, 2.3, 0.2, sm(0xffc21f, { roughness: 0.4 }), 0, 1.85, 0, 0.07); box(g, 0.12, 1.4, 0.03, sm(0x2a2a2e), 0, 1.9, 0.1, 0.01); box(g, 0.16, 0.24, 0.1, sm(0xe8302a), 0, 1.35, 0.12, 0.03); shadowAll(g); g.userData.grip = V3(0, 1.75, 0); return g; }
+  for (let i = 0; i < 3; i++) box(g, 0.2, 0.008, 0.017, metal(0x707a80), 0, 0.42 + i * 0.11, 0).rotation.z = 0.45; box(g, 0.3, 2.3, 0.2, sm(0xffc21f, { roughness: 0.4 }), 0, 1.85, 0, 0.07); box(g, 0.12, 1.4, 0.03, sm(0x2a2a2e), 0, 1.9, 0.1, 0.01); box(g, 0.16, 0.24, 0.1, sm(0xe8302a), 0, 1.35, 0.12, 0.03); shadowAll(g); g.userData.grip = V3(0, 1.5, 0); return g; }
 export function makeBrush() { const g = new THREE.Group(); const br = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.05, 0.36, 20), sm(0x141416, { roughness: 0.5 })); br.position.y = 0.18; br.scale.z = 0.6; g.add(br); const f = cyl(g, 0.1, 0.13, 0.32, metal(0xc8ccd0, 0.25), 0, 0.5, 0, 20); f.scale.z = 0.65; cyl(g, 0.045, 0.09, 1.9, sm(0xd8342a, { roughness: 0.35 }), 0, 1.6, 0, 16); shadowAll(g); g.userData.grip = V3(0, 1.35, 0); return g; }
 export function makeNeedle() { const g = new THREE.Group(); const m = metal(0xe2e8ee, 0.16); cyl(g, 0.018, 0.001, 0.4, m, 0, 0.2, 0, 14); cyl(g, 0.018, 0.018, 1.0, m, 0, 0.9, 0, 14); sph(g, 0.13, sm(0x2a8ae8, { roughness: 0.25 }), 0, 1.45, 0); shadowAll(g); g.userData.grip = V3(0, 1.5, -0.1); return g; }
 export function makeScissors() { const g = new THREE.Group(); const m = metal(0xd4dbe0, 0.22), h = sm(0xe8302a, { roughness: 0.4 }); g.userData.b = []; for (const s of [-1, 1]) { const b = new THREE.Group(); b.position.y = 1.0; const sh = new THREE.Shape(); sh.moveTo(0, -1.0); sh.lineTo(s * 0.13, -0.2); sh.lineTo(s * 0.1, 0.3); sh.lineTo(-s * 0.05, 0.3); sh.lineTo(-s * 0.03, -0.9); sh.closePath(); const bl = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.03, bevelEnabled: false }), m); bl.position.z = s * 0.018 - 0.015; b.add(bl);

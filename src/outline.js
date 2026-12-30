@@ -49,3 +49,15 @@ export function smoothGeometry(root, seg = 64) {
   root.traverse((m) => { if (!m.isMesh || m.isInstancedMesh || m.isSkinnedMesh || (!Array.isArray(m.material) && m.material.flatShading)) return; if (!cache.has(m.geometry)) cache.set(m.geometry, conv(m.geometry)); const f = cache.get(m.geometry); if (f) { m.geometry = f; n++; } });
   return n;
 }
+
+// Мягкость картинки: последним проходом. blur — лёгкое смягчение резкости (доля), glow — широкое нежное свечение (доля); радиусы в px кадра 1080.
+export function addSoften(composer, W, H, { blur = 0.55, r = 1.5, glow = 0.13, R = 20 } = {}) {
+  const p = new ShaderPass({ uniforms: { tDiffuse: { value: null }, px: { value: new THREE.Vector2(1 / W, 1 / H).multiplyScalar(W / 1080) } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+    fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 px; varying vec2 vUv;
+      void main(){ vec3 c = texture2D(tDiffuse, vUv).rgb, s = c * 2.0, w = c; float sw = 1.0;
+        for (int i = 0; i < 8; i++) { float a = float(i) * 0.7854; s += texture2D(tDiffuse, vUv + vec2(cos(a), sin(a)) * px * ${r.toFixed(2)}).rgb; }
+        for (int i = 0; i < 28; i++) { float f = (float(i) + 0.5) / 28.0, a = float(i) * 2.39996; float k = 1.0 - f * 0.7; w += texture2D(tDiffuse, vUv + vec2(cos(a), sin(a)) * px * ${R.toFixed(1)} * sqrt(f)).rgb * k; sw += k; }
+        c = mix(c, s / 10.0, ${blur.toFixed(2)}); c = mix(c, w / sw, ${glow.toFixed(2)}); gl_FragColor = vec4(c, 1.0); }` });
+  composer.addPass(p); return p;
+}
