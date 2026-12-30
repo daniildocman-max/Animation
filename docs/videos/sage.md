@@ -17,3 +17,4 @@
 python3 sfx_sage.py audio/sage_voice.mp3 frames/sage_mix.wav
 scripts/render_parallel.sh stories/sage frames/sage_video.mp4 42 --w 1080 --h 1920 --q final --seed 7
 ```
+`renders/sage_1080x1920_web.mp4` — crf 23 с дорожкой `frames/sage_mix.wav`. `--ss 2` сравнивали: ряби меньше не стало, а рендер в 3–4 раза дольше.
