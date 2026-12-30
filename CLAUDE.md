@@ -36,6 +36,13 @@
     небо/насыщенность/размытие — из `STYLE4`. Не делать: «полу-комикс», контур, зерно, теги без предмета.
   - финальный рендер — `scripts/render_parallel.sh stories/<name> renders/<name>_1080.mp4 <длит.> --extra "style=4" --w 1080 --h 1920 --q final --seed N`.
 
+- «Стиль: 5» (= стиль 1 + стиль 3) → `docs/style1.md` + `docs/style5.md`: мир, 3D-модели и анимации Mixamo — из стиля 3; камера (`'whip'`, `'cut'`, наезды) и структура
+  (событие на слово, новое каждые 1–2 с) — из стиля 1; свет и насыщенность — `STYLE5`.
+  - **ЭТАЛОН — `src/stories/style5_demo.js` (`renders/style5_demo.mp4`)**: собирать новые ролики так же, по «Рецепту нового ролика» в `docs/style5.md`:
+    `makeStage5` → мир функциями стиля 3 → `st.vivid()` → `makeActor` + `play5`/`path5` + мимика `ch.face.play(t, FACE, { talk })` (`src/face5.js`) → `camera5(CK)` → `cleanHUD(hud)` (`src/stage5.js`, `src/style5.js`).
+  - Зомби — `makeZombie` из `src/zombie5.js` (раздел «Зомби» в `docs/style5.md`, образец — `src/stories/zombie_test.js`, `renders/zombie_test.mp4`); заново не писать, `Zombie_Male`/`Zombie_Female` не брать.
+  - Пластилин, чёрные обводки, «БАХ!», мультяшные значки, растворения и длинные планы стиля 3 не использовать. Второй образец (оружие, шляпы, толпа) — `src/stories/duel.js`, запуск `--extra "style=5"`.
+
 Рендер: `node render.js video --story stories/<name> --out renders/<name>.mp4 --from 0 --to <длительность>`
 (всегда указывать `--to`, иначе рендерится лишнее). Файлы >100 МБ в git не класть — делать `_web.mp4`.
 

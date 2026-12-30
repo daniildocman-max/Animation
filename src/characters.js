@@ -201,6 +201,7 @@ export async function loadCharacter(id, o = {}) {
   const isMixamo = !!gltf.scene.getObjectByName('mixamorigHips'); const lib = isMixamo && o.animLib !== false ? await loadAnimLibrary() : null;
   const kLib = lib ? gltf.scene.getObjectByName('mixamorigHips').position.y / lib.hy : 1;
   const inner = SkeletonUtils.clone(gltf.scene);
+  inner.traverse((b) => { if (/^mixamorig/.test(b.name)) { b.userData.restQ = b.quaternion.clone(); b.userData.restP = b.position.clone(); } }); // исходная поза скелета (для src/style5.js)
   const mats = {};
   inner.traverse((m) => {
     if (!m.isMesh) return;
@@ -216,8 +217,9 @@ export async function loadCharacter(id, o = {}) {
   const clips = {}; for (const c of gltf.animations) clips[c.name.split('|').pop()] = c;
   // Mixamo-клипы без «In Place»: убираем движение корня (Hips) по x/z, запоминаем скорость клипа (м/с) — героя двигает история
   const rootDrift = {}; for (const [n, c] of Object.entries(clips)) { const tr = c.tracks.find((q) => /Hips\.position$/.test(q.name)); if (!tr) continue; const v = tr.values, L = v.length;
+    const known = cache.get(id + '#inplace:' + n); if (known && !o.rootMotion) { rootDrift[n] = known; continue; } // клипы у копий модели общие: ход уже убран первым экземпляром, скорость берём его
     const dx = v[L - 3] - v[0], dz = v[L - 1] - v[2]; if (Math.hypot(dx, dz) < 1e-3 || o.rootMotion) continue; const T = tr.times, d = T[T.length - 1] - T[0] || 1;
-    if (!cache.has(id + '#inplace:' + n)) { for (let i = 0; i < T.length; i++) { const u = (T[i] - T[0]) / d; v[i * 3] -= dx * u; v[i * 3 + 2] -= dz * u; } cache.set(id + '#inplace:' + n, true); }
+    if (!cache.has(id + '#inplace:' + n)) { for (let i = 0; i < T.length; i++) { const u = (T[i] - T[0]) / d; v[i * 3] -= dx * u; v[i * 3 + 2] -= dz * u; } cache.set(id + '#inplace:' + n, [dx / d, dz / d]); }
     rootDrift[n] = [dx / d, dz / d]; }
   // клипы сняты со скелета Remy → пересчитать под исходную позу этой модели (o.retarget: false — как раньше)
   const doRT = lib && o.retarget !== false && id !== 'Remy'; if (doRT && !restCache.has(id)) restCache.set(id, restOf(gltf.scene));
