@@ -10,6 +10,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { clamp, lerp, seg, smooth, smoother, easeIn, easeOut, easeOutBack, wobble, rng, hash, canvasTex } from '../lib.js';
 import { Char3D } from '../char3d.js';
 import * as TX from '../tex.js';
+import { addOutline, smoothGeometry } from '../outline.js';
 import { makeSoftHighlights, setSoftHighlights } from '../style1.js';
 import { CameraHUD } from './camera_hud.js';
 import { V3, sm, metal, box, cyl, sph, shadowAll, woodM, makeCrate } from './spy_models.js';
@@ -30,7 +31,7 @@ export const T = { STRIKE1: 0.5, BOX: 1.1, BOOM: 2.1, SNAP: 3.76, REW: 4.12, S1:
 
 const BlurShader = { uniforms: { tDiffuse: { value: null }, vel: { value: new THREE.Vector2() } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-  fragmentShader: 'uniform sampler2D tDiffuse; uniform vec2 vel; varying vec2 vUv; void main(){ vec4 c = vec4(0.0); for(int i=0;i<12;i++){ float k = float(i)/11.0 - 0.5; c += texture2D(tDiffuse, vUv + vel*k); } gl_FragColor = c/12.0; }' };
+  fragmentShader: 'uniform sampler2D tDiffuse; uniform vec2 vel; varying vec2 vUv; void main(){ vec4 c = vec4(0.0); for(int i=0;i<40;i++){ float k = float(i)/39.0 - 0.5; c += texture2D(tDiffuse, vUv + vel*k); } gl_FragColor = c/40.0; }' };
 const GradeShader = {
   uniforms: { tDiffuse: { value: null }, time: { value: 0 }, res: { value: new THREE.Vector2(1, 1) }, vignette: { value: 0.3 }, grain: { value: 0.022 }, sat: { value: 1.1 }, contrast: { value: 1.07 }, tint: { value: new THREE.Vector3(1, 1, 1) }, flash: { value: 0 }, fade: { value: 0 }, flashCol: { value: new THREE.Vector3(1, 1, 1) }, vhs: { value: 0 }, knee: { value: 0.72 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
@@ -212,10 +213,11 @@ export async function init(renderer, W, Hh, Q) {
     const done = new Set(); const clay = (root, bs, skip = []) => root.traverse((m) => { if (!m.isMesh || skip.includes(m) || !m.material || Array.isArray(m.material) || done.has(m.material) || m.material.transparent || !m.material.isMeshStandardMaterial || m.material.metalness > 0.3 || m.material.userData.u) return; const x = m.material; done.add(x); if (!x.map) x.map = clayTone; x.bumpMap = clayBump; x.bumpScale = bs; x.needsUpdate = true; });
     clay(hero.group, 20, [hero.faceMesh]); clay(hero2.group, 5, [hero2.faceMesh]); clay(cat, 5); for (const g of [cutter, brush, needle, scissors, roll, pot]) clay(g, 14); }
 
+  smoothGeometry(scene);
   // ---------- post ----------
   const rt = new THREE.WebGLRenderTarget(W, Hh, { type: THREE.HalfFloatType, samples: 4 });
   const composer = new EffectComposer(renderer, rt); composer.setPixelRatio(1); composer.setSize(W, Hh);
-  composer.addPass(new RenderPass(scene, cam));
+  composer.addPass(new RenderPass(scene, cam)); addOutline(composer, cam, W, Hh);
   composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: BlurShader.vertexShader, fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); if (!(c.r >= 0.0)) c.r = 0.0; if (!(c.g >= 0.0)) c.g = 0.0; if (!(c.b >= 0.0)) c.b = 0.0; gl_FragColor = vec4(clamp(c.rgb, 0.0, 8.0), 1.0); }' })); // clamp NaN/Inf
   const bloom = new UnrealBloomPass(new THREE.Vector2(W, Hh), 0.18, 0.5, 0.92); composer.addPass(bloom);
   const blur = new ShaderPass(BlurShader); composer.addPass(blur); composer.addPass(new OutputPass());

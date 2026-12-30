@@ -22,3 +22,6 @@
 python3 sfx_camera.py audio/camera_voice.mp3 frames/camera_mix.wav
 scripts/render_parallel.sh stories/camera frames/camera_v.mp4 39.6 --w 1080 --h 1920 --q final --seed 7   # затем подложить frames/camera_mix.wav
 ```
+
+## Правка: сглаживание и обводка
+`src/outline.js`: `addOutline` + `smoothGeometry`; размытие движения 40 выборок. Финал: `scripts/render_parallel.sh stories/camera frames/camera_v.mp4 39.6 --w 1080 --h 1920 --q final --ss 2 --seed 7`, затем звук `frames/camera_mix.wav`.
