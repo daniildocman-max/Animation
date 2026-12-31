@@ -58,7 +58,7 @@ const bump = (t, t0, amp, f = 9, dec = 6) => (t < t0 ? 0 : Math.sin((t - t0) * f
 const SIT = { legR: [1.25, 0.1], legL: [1.25, 0.1], kneeR: 1.25, kneeL: 1.25, hipY: -0.32 };
 
 export async function init(renderer, W, Hh, Q) {
-  for (const [n, f] of [['Mont', 'nunito-cyrillic-900-normal'], ['Mont', 'nunito-latin-900-normal'], ['Sub', 'montserrat-cyrillic-800-normal'], ['Sub', 'montserrat-latin-800-normal'], ['Hand', 'neucha-cyrillic-400-normal'], ['Hand', 'neucha-latin-400-normal']]) { const ff = new FontFace(n, `url(./fonts/${f}.woff2)`, { weight: n === 'Hand' ? '400' : '800' }); await ff.load(); document.fonts.add(ff); }
+  for (const [n, f] of [['Mont', 'nunito-cyrillic-900-normal'], ['Mont', 'nunito-latin-900-normal'], ['Sub', 'mplus-rounded-cyrillic-900-normal'], ['Sub', 'mplus-rounded-latin-900-normal'], ['Hand', 'neucha-cyrillic-400-normal'], ['Hand', 'neucha-latin-400-normal']]) { const ff = new FontFace(n, `url(./fonts/${f}.woff2)`, { weight: n === 'Hand' ? '400' : '800' }); await ff.load(); document.fonts.add(ff); }
   const scene = new THREE.Scene(); const cam = new THREE.PerspectiveCamera(44, W / Hh, 0.05, 400); scene.add(cam);
   { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; }
   const hemi = new THREE.HemisphereLight(0xffffff, 0x8a7a5a, 1); scene.add(hemi); const key = new THREE.DirectionalLight(0xfff0dc, 2); key.castShadow = true; const SMS = Q === 'final' ? 4096 : 2048; key.shadow.mapSize.set(SMS, SMS); scene.add(key, key.target); const fill = new THREE.DirectionalLight(0xc8d8ff, 0.4); scene.add(fill, fill.target);
