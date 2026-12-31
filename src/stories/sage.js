@@ -34,12 +34,12 @@ const SHOTS = [
   kingShot(T.PALACE, 'E', [-30, 44, 215], [[0, 60, 0], 210], { balcony: 1, dz: 0.5 }),
   S(T.SAGE, 'H', 'cut', [[0, 1, -13], 10], [[T.SAGE, [0.8, 1.8, -17.2], [0.06, 1.72, -13.5], 42], [T.BOARD, [0.3, 1.9, -16.6], [0.08, 1.76, -13.5], 41]]),
   S(T.BOARD, 'H', 'cut', [[0, 0.8, TB], 1.6], [[T.BOARD, [0.0, 1.32, -4.55], [-0.2, 1.0, -6.2], 42], [10.95, [-0.38, 1.0, -5.12], [-0.455, 0.812, gz - 0.01], 27], [12.2, [-0.41, 0.98, -5.15], [-0.455, 0.812, gz - 0.01], 25], [12.6, [-0.28, 0.98, -5.15], [-0.325, 0.81, gz - 0.01], 26], [13.1, [-0.28, 0.98, -5.15], [-0.325, 0.81, gz - 0.01], 26], [13.4, [-0.155, 0.99, -5.14], [-0.195, 0.81, gz - 0.01], 26], [14.3, [-0.15, 1.0, -5.13], [-0.19, 0.81, gz - 0.01], 27], [16.45, [0.4, 1.15, -4.98], [0.45, 0.815, gz - 0.02], 37], [T.TOP, [0.34, 1.24, -4.8], [0.3, 0.82, gz - 0.06], 36]], { macro: 1, table: 'rice' }),
-  S(T.TOP, 'H', 'move', [[0, 0.8, TB], 1.6], [[T.TOP, [0.34, 1.24, -4.8], [0.3, 0.82, gz - 0.06], 36], [18.4, [0.1, 3.4, -4.4], [0, 0.88, TB - 0.02], 40], [20.54, [-0.1, 3.85, -5.1], [0, 0.88, TB - 0.02], 40]], { macro: 1, table: 'rice' }),
-  S(T.LAUGH, 'H', 'cut', [[0, 1, -24], 9], [[T.LAUGH, [0.7, 2.75, -22.5], [0, 2.75, -25.6], 42], [21.7, [0.3, 2.75, -22.4], [0, 2.8, -25.6], 42], [22.0, [-0.3, 2.8, -20.9], [0, 3.3, -25.6], 42], [T.GRAN, [-0.45, 2.85, -20.4], [0, 3.36, -25.6], 42]]),
-  S(T.GRAN, 'G', 'cut', [[0, 4, 0], 36], [[T.GRAN, [4.5, 10, 38.5], [0, 8.2, -6], 60], [25.7, [3.4, 6.2, 35], [0, 6.4, -2], 58], [T.EMPTY, [1.6, 2.1, 28.6], [0, 2.35, 22], 48], [T.CALL, [1.2, 2.05, 27.6], [0, 2.3, 22], 48]]),
+  S(T.TOP, 'H', 'move', [[0, 0.8, TB], 1.6], [[T.TOP, [0.34, 1.24, -4.8], [0.3, 0.82, gz - 0.06], 36], [18.4, [0.1, 3.75, -4.3], [0, 0.88, TB + 0.2], 40], [20.54, [-0.1, 4.25, -5.0], [0, 0.88, TB + 0.24], 40]], { macro: 1, table: 'rice' }),
+  S(T.LAUGH, 'H', 'cut', [[0, 1, -24], 9], [[T.LAUGH, [0.7, 2.75, -22.5], [0, 2.75, -25.6], 42], [21.7, [0.3, 2.75, -22.4], [0, 2.8, -25.6], 42], [22.0, [-0.3, 2.8, -20.9], [0, 2.95, -25.6], 42], [T.GRAN, [-0.45, 2.85, -20.4], [0, 3.0, -25.6], 42]]),
+  S(T.GRAN, 'G', 'cut', [[0, 4, 0], 36], [[T.GRAN, [4.5, 10, 38.5], [0, 8.2, -6], 60], [25.7, [3.4, 6.2, 35], [0, 6.4, -2], 58], [T.EMPTY, [1.6, 2.1, 28.6], [0, 1.85, 22], 48], [T.CALL, [1.2, 2.05, 27.6], [0, 1.8, 22], 48]]),
   S(T.CALL, 'H', 'cut', [[0, 1, -24], 9], [[T.CALL, [-0.9, 2.6, -21.9], [0, 2.7, -25.5], 42], [T.RUN, [-0.5, 2.6, -22.3], [0, 2.75, -25.5], 40]]),
-  S(T.RUN, 'H', 'cut', [[0, 1, -10], 14], [[T.RUN, [-1.3, 2.6, -19.6], [0.0, 2.5, -4], 52], [29.55, [0.6, 1.95, -17.0], [0, 1.5, -13.5], 44], [T.SCROLL, [-0.25, 1.85, -16.4], [0, 1.48, -13.5], 43]]),
-  S(T.SCROLL, 'H', 'cut', [[0, 1, -14], 9], [[T.SCROLL, [0.35, 2.6, -9.6], [0, 1.0, -14.2], 46], [T.SHOCK, [0.0, 2.85, -9.0], [0, 0.42, -13.7], 46]]),
+  S(T.RUN, 'H', 'cut', [[0, 1, -10], 14], [[T.RUN, [-1.3, 2.6, -19.6], [0.0, 2.5, -4], 52], [29.55, [0.6, 1.95, -17.4], [0, 1.22, -13.5], 44], [T.SCROLL, [-0.25, 1.85, -16.95], [0, 1.2, -13.5], 43]]),
+  S(T.SCROLL, 'H', 'cut', [[0, 1, -14], 9], [[T.SCROLL, [0.35, 2.7, -9.0], [0, 0.5, -13.9], 50], [T.SHOCK, [0.0, 2.95, -8.7], [0, 0.05, -13.4], 52]]),
   S(T.SHOCK, 'H', 'cut', [[0, 1, -24], 9], [[T.SHOCK, [0.35, 2.85, -23.1], [0, 2.8, -25.6], 42], [T.WORLD, [0.12, 2.85, -23.7], [0, 2.84, -25.6], 40]]),
   S(T.WORLD, 'E', 'cut', [[0, 90, -40], 430], [[T.WORLD, [150, 74, 330], [0, 88, 0], 54], [T.FINAL, [250, 150, 520], [0, 92, -40], 56]], { rice: 1 }),
   S(T.FINAL, 'H', 'cut', [[0, 1, -7], 13], [[T.FINAL, [0.9, 2.2, -0.9], [0, 1.3, TB], 44], [38.2, [0.2, 1.44, -4.3], [0.15, 0.8, -5.6], 46], [39.25, [0.1, 1.48, -4.15], [0.07, 0.84, -5.6], 50], [DURATION, [0.2, 2.35, -0.4], [0, 1.4, -7], 49]], { table: 'mate' }),
@@ -58,7 +58,7 @@ const bump = (t, t0, amp, f = 9, dec = 6) => (t < t0 ? 0 : Math.sin((t - t0) * f
 const SIT = { legR: [1.25, 0.1], legL: [1.25, 0.1], kneeR: 1.25, kneeL: 1.25, hipY: -0.32 };
 
 export async function init(renderer, W, Hh, Q) {
-  for (const [n, f] of [['Mont', 'nunito-cyrillic-900-normal'], ['Mont', 'nunito-latin-900-normal'], ['Hand', 'neucha-cyrillic-400-normal'], ['Hand', 'neucha-latin-400-normal']]) { const ff = new FontFace(n, `url(./fonts/${f}.woff2)`, { weight: n === 'Mont' ? '800' : '400' }); await ff.load(); document.fonts.add(ff); }
+  for (const [n, f] of [['Mont', 'nunito-cyrillic-900-normal'], ['Mont', 'nunito-latin-900-normal'], ['Sub', 'montserrat-cyrillic-800-normal'], ['Sub', 'montserrat-latin-800-normal'], ['Hand', 'neucha-cyrillic-400-normal'], ['Hand', 'neucha-latin-400-normal']]) { const ff = new FontFace(n, `url(./fonts/${f}.woff2)`, { weight: n === 'Hand' ? '400' : '800' }); await ff.load(); document.fonts.add(ff); }
   const scene = new THREE.Scene(); const cam = new THREE.PerspectiveCamera(44, W / Hh, 0.05, 400); scene.add(cam);
   { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; }
   const hemi = new THREE.HemisphereLight(0xffffff, 0x8a7a5a, 1); scene.add(hemi); const key = new THREE.DirectionalLight(0xfff0dc, 2); key.castShadow = true; const SMS = Q === 'final' ? 4096 : 2048; key.shadow.mapSize.set(SMS, SMS); scene.add(key, key.target); const fill = new THREE.DirectionalLight(0xc8d8ff, 0.4); scene.add(fill, fill.target);
