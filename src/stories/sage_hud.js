@@ -13,7 +13,7 @@ const KEY = new Set(['мудрец', 'шахматы,', 'царь', 'Царь', 
 export const fmt = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
 export class SageHUD extends HUDBase {
-  constructor(r, W, H) { super(r, W, H, { words: WORDS, keys: KEY, group: new Set(), end: 39.75, subY: 0.655 }); this.PH = WORDS.map(([t, w], i) => ({ t, words: [w], end: Math.min(WORDS[i + 1]?.[0] ?? 39.75, t + 1.1) })); }
+  constructor(r, W, H) { super(r, W, H, { words: WORDS, keys: KEY, group: new Set(), end: 39.75, subY: 0.71 }); this.PH = WORDS.map(([t, w], i) => ({ t, words: [w], end: Math.min(WORDS[i + 1]?.[0] ?? 39.75, t + 1.1) })); }
 // субтитры: Montserrat, все буквы заглавные — одной высоты, первая не выделяется
   subtitles(t) { const p = this.PH.find((q) => t >= q.t && t < q.end); if (!p) return; const w = p.words[0], sc = 0.35 + 0.65 * easeOutBack(seg(t, p.t, p.t + 0.13), 2.2), g = this.g, S = 79 * this.s, str = w.replace(/[.,:]+$/, '').toUpperCase(); g.save(); g.translate(this.W / 2, this.H * (t > 32.34 && t < 33.48 ? 0.755 : this.subY)); g.scale(sc, sc); g.font = `800 ${S}px Sub`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
     g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillText(str, S * 0.04, S * 0.07); g.lineWidth = S * 0.18; g.strokeStyle = '#111'; g.strokeText(str, 0, 0); g.fillStyle = this.KEY.has(w) ? '#ffd21f' : '#ffffff'; g.fillText(str, 0, 0); g.restore(); }
