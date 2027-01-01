@@ -27,6 +27,7 @@ export class ArmyHUD extends HUDBase {
     if (c.heads) c.heads.forEach((h, i) => this.exclaim(h[0], h[1] - 30 * s, win(T.TURN - 0.15 + i * 0.05, 11.36), 0.9));
     for (const [str, a, b] of [['танк', T.TANK + 0.75, 16.4], ['самолёт', T.PLANE + 0.35, 17.05], ['грузовик', T.TRUCK + 0.3, 17.66]]) this.parch(str, W / 2, H * 0.1, win(a, b, 0.08), 84);
     this.finder(win(17.9, T.SNAP + 0.05, 0.05)); { const f = clamp(1 - Math.abs(t - T.SNAP) / 0.07) * 0.2; if (f > 0) { g.fillStyle = `rgba(255,255,255,${f})`; g.fillRect(0, 0, W, H); } } if (this.photos) { const e = 1 - seg(t, 20.05, 20.2); this.photo(this.photos[0], W * 0.27, H * 0.32, -0.06, seg(t, T.SNAP + 0.03, T.SNAP + 0.3) * e, 'макет'); this.photo(this.photos[1], W * 0.73, H * 0.34, 0.05, seg(t, 19.42, 19.7) * e, 'настоящий'); const k = seg(t, 19.66, 19.85) * e; if (k > 0) this.text('=', W / 2, H * 0.33, 190 * s, '#ffd21f', { scale: easeOutBack(k, 2) }); }
+    this.parch('«танк» весом 42 кг', W / 2, H * 0.1, win(22.25, 23.3), 74);
     this.parch('настоящая армия', W / 2, H * 0.1, win(24.35, 25.35), 74); { const k = win(25.25, 27, 0.05); if (k > 0) this.text('ТС-С-С!', W / 2, H * 0.12, 150 * s, '#ffd21f', { scale: easeOutBack(clamp(k * 2.4), 2), rot: -0.04 }); }
     this.subtitles(t); this.end(); } }
 ArmyHUD.prototype.parch = SageHUD.prototype.parch;

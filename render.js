@@ -3,6 +3,7 @@
 //  add --story stories/<name> to render src/stories/<name>.js instead of src/story.js
 //  node render.js video   --out out.mp4 [--w 1080 --h 1920] [--from 0 --to 35] [--q final] [--workers 2] [--seed N] [--frames dir]
 //  --ss 2 — суперсэмплинг: кадр рендерится в 2× размере и уменьшается (гладкие края, без ряби мелких деталей; ≈3–4× дольше); в стиле 5 включён по умолчанию
+//  --fps 60 — плавное видео: вдвое больше кадров (по умолчанию 30)
 //  --seed N — зерно случайных нарядов стиля 3 (по умолчанию новое при каждом запуске, печатается в консоль)
 const http = require('http');
 const fs = require('fs');
@@ -13,7 +14,7 @@ const { chromium } = require('playwright');
 const args = process.argv.slice(2);
 const mode = args[0];
 const opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
-const W = +opt('w', 540), H = +opt('h', 960), FPS = 30;
+const W = +opt('w', 540), H = +opt('h', 960), FPS = +opt('fps', 30);
 const SS = Math.max(1, +opt('ss', /(^|&)style=5(&|$)/.test(opt('extra', '')) ? 2 : 1));   // суперсэмплинг: рендер в W·SS × H·SS, затем уменьшение до W × H
 const Q = opt('q', 'draft');
 // случайные наряды стиля 3: одно зерно на весь запуск (все потоки получают одно и то же) — повторить: --seed N
